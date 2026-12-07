@@ -1,25 +1,79 @@
 extends Node
 
-# Notice the "Scenes/" added to the paths!
-var base_scene = preload("res://Scenes/worldmap.tscn") 
-var combat_scene = preload("res://Scenes/combat_scene.tscn") 
+const GAME_DATA_PATH: String = "res://Data/game_data.json"
+const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
 
-var current_scene = null
+var base_scene: PackedScene = preload("res://Scenes/worldmap.tscn")
+var combat_scene: PackedScene = preload("res://Scenes/combat_scene.tscn")
 
-func _ready():
-	# Start the game by loading the base
+var current_scene: Node = null
+var game_data: Dictionary = {}
+var mutants_pool: Array = []
+
+func _ready() -> void:
+	_load_game_data()
+	_load_mutants_data()
 	go_to_base()
 
-func go_to_base():
+func _load_game_data() -> void:
+	if not FileAccess.file_exists(GAME_DATA_PATH):
+		push_error("Main: Could not find " + GAME_DATA_PATH)
+		return
+
+	var file := FileAccess.open(GAME_DATA_PATH, FileAccess.READ)
+	if not file:
+		push_error("Main: Failed to open " + GAME_DATA_PATH)
+		return
+
+	var json_text: String = file.get_as_text()
+	file.close()
+
+	var json := JSON.new()
+	if json.parse(json_text) == OK and json.data is Dictionary:
+		game_data = json.data
+	else:
+		push_error("Main: JSON parse error in game_data.json: " + json.get_error_message())
+
+func _load_mutants_data() -> void:
+	if FileAccess.file_exists(MUTANTS_DATA_PATH):
+		var file := FileAccess.open(MUTANTS_DATA_PATH, FileAccess.READ)
+		if file:
+			var text: String = file.get_as_text()
+			file.close()
+			var json := JSON.new()
+			if json.parse(text) == OK:
+				if json.data is Dictionary and json.data.has("mutants"):
+					mutants_pool = json.data["mutants"]
+					return
+				elif json.data is Array:
+					mutants_pool = json.data
+					return
+
+	if game_data.has("mutants") and game_data["mutants"] is Array:
+		mutants_pool = game_data["mutants"]
+
+func get_game_data() -> Dictionary:
+	if game_data.is_empty():
+		_load_game_data()
+	return game_data
+
+func get_mutants_pool() -> Array:
+	if mutants_pool.is_empty():
+		_load_mutants_data()
+	return mutants_pool
+
+func go_to_base() -> void:
 	if current_scene:
 		current_scene.queue_free()
-	
+
 	current_scene = base_scene.instantiate()
 	add_child(current_scene)
 
-func go_to_combat():
+func go_to_combat() -> void:
 	if current_scene:
 		current_scene.queue_free()
-		
+
 	current_scene = combat_scene.instantiate()
+	if current_scene.has_method("configure_3v3_arena"):
+		current_scene.configure_3v3_arena(get_mutants_pool(), get_game_data())
 	add_child(current_scene)

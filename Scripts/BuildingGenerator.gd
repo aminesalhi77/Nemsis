@@ -55,8 +55,8 @@ func _run() -> void:
 		
 		# Auto-scale it down to fit the grid
 		sprite.scale = Vector2(0.2, 0.2) 
-		# Auto-offset the Y so the bottom of the image sits on the origin (0,0)
-		sprite.offset.y = -(tex.get_height() / 2.0) * sprite.scale.y
+		# Auto-offset the Y in local texture space so the bottom of the image sits on the origin (0,0)
+		sprite.offset.y = -tex.get_height() * 0.5
 			
 		root.add_child(sprite)
 		sprite.owner = root
