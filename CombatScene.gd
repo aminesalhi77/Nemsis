@@ -14,7 +14,6 @@ var game_data: Dictionary = {}
 var player_animators: Array[CombatSpriteAnimator] = []
 var enemy_animators: Array[CombatSpriteAnimator] = []
 
-# Maps CharacterStats -> Dictionary of HUD controls {panel, name_lbl, stats_lbl, hp_bar, hp_text}
 var hud_cards: Dictionary = {}
 
 var round_banner_label: Label
@@ -33,18 +32,24 @@ func _ready() -> void:
 	randomize()
 	_ensure_data_loaded()
 
-	# 1. Draft 3 random unique mutants for Player Team and 3 for Enemy Team
-	var drafted: Array[Dictionary] = _pick_random_mutants(6)
+	# 1. Draft Player Squad from owned mutants (prioritizing spliced Tier 2 hybrids!) & Enemy Squad from 100-mutant pool
+	var p_dicts: Array[Dictionary] = _pick_player_squad_mutants(3)
+	var e_dicts: Array[Dictionary] = _pick_random_mutants(3)
+
 	var p_team: Array[CharacterStats] = []
 	var e_team: Array[CharacterStats] = []
 
 	for i in range(3):
-		p_team.append(_build_stats_from_mutant_dict(drafted[i]))
-	for i in range(3, 6):
-		e_team.append(_build_stats_from_mutant_dict(drafted[i]))
+		var p_stat: CharacterStats = _build_stats_from_mutant_dict(p_dicts[i])
+		p_stat.formation_slot = _slot_from_index(i)
+		p_team.append(p_stat)
 
-	# 2. Ensure 3v3 CombatSpriteAnimator nodes exist on left & right sides
-	_setup_team_sprites()
+		var e_stat: CharacterStats = _build_stats_from_mutant_dict(e_dicts[i])
+		e_stat.formation_slot = _slot_from_index(i)
+		e_team.append(e_stat)
+
+	# 2. Arrange 3v3 sprites in Vanguard (front), Center (middle), and Flank (back) formations
+	_setup_team_sprites(p_team, e_team)
 
 	# 3. Configure TurnManager
 	turn_manager = get_node_or_null("TurnManager") as TurnManager
@@ -67,19 +72,26 @@ func _ready() -> void:
 	_tint_team_sprites(p_team, player_animators)
 	_tint_team_sprites(e_team, enemy_animators)
 
-	# 5. Build 3v3 Combat HUD (6 Health Bars + Turn Order Banner + Battle Log + Attack Button)
+	# 5. Build 3v3 Combat HUD (6 Health Bars with Formation & Trait badges)
 	_setup_combat_ui(p_team, e_team)
 
-	# 6. Connect TurnManager signals BEFORE starting combat so Round 1 logs cleanly
+	# 6. Connect TurnManager signals & start battle (which applies trait modifiers & sorts by Speed)
 	turn_manager.round_started.connect(_on_round_started)
 	turn_manager.turn_ready.connect(_on_turn_ready)
 	turn_manager.attack_performed.connect(_on_attack_performed)
 	turn_manager.combatant_defeated.connect(_on_combatant_defeated)
 	turn_manager.combat_ended.connect(_on_combat_ended)
 
-	_append_log("=== 3v3 GENETIC ARENA BATTLE ===")
+	_append_log("=== 3v3 TACTICAL ARENA (FORMATIONS & TRAITS ACTIVE) ===")
 	turn_manager.start_combat()
 	_refresh_all_health_bars()
+
+func _slot_from_index(idx: int) -> CharacterStats.FormationSlot:
+	if idx == 0:
+		return CharacterStats.FormationSlot.VANGUARD
+	elif idx == 1:
+		return CharacterStats.FormationSlot.CENTER
+	return CharacterStats.FormationSlot.FLANK
 
 # --- DATA LOADING & DRAFTING ---
 
@@ -88,6 +100,8 @@ func _ensure_data_loaded() -> void:
 		var main_node: Node = get_node_or_null("/root/Main")
 		if main_node and main_node.has_method("get_game_data"):
 			game_data = main_node.get_game_data()
+		elif not GameManager.game_data.is_empty():
+			game_data = GameManager.game_data
 		elif FileAccess.file_exists(GAME_DATA_PATH):
 			var g_file := FileAccess.open(GAME_DATA_PATH, FileAccess.READ)
 			if g_file:
@@ -115,6 +129,22 @@ func _ensure_data_loaded() -> void:
 	if mutants_pool.is_empty() and game_data.has("mutants") and game_data["mutants"] is Array:
 		mutants_pool = game_data["mutants"]
 
+func _pick_player_squad_mutants(count: int) -> Array[Dictionary]:
+	var owned_dicts: Array[Dictionary] = GameManager.get_all_owned_mutant_dicts()
+	if owned_dicts.size() < count:
+		return _pick_random_mutants(count)
+
+	# Sort owned mutants so Tier 2+ hybrids take priority, shuffling within the same tier
+	owned_dicts.shuffle()
+	owned_dicts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("tier", 1)) > int(b.get("tier", 1))
+	)
+
+	var picked: Array[Dictionary] = []
+	for i in range(count):
+		picked.append(owned_dicts[i])
+	return picked
+
 func _pick_random_mutants(count: int) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var pool_copy: Array = mutants_pool.duplicate()
@@ -124,16 +154,17 @@ func _pick_random_mutants(count: int) -> Array[Dictionary]:
 		if i < pool_copy.size() and pool_copy[i] is Dictionary:
 			result.append(pool_copy[i])
 		else:
-			# Fallback only if JSON is missing or has fewer than 6 entries
 			result.append({
 				"id": "fallback_%d" % i,
 				"name": "Magma Golem #%d" % (i + 1),
 				"family": "Pyroclast",
+				"tier": 1,
 				"hp": 250,
 				"attack": 40,
 				"defense": 15,
 				"speed": 30 + i * 10,
-				"element": "Pyro"
+				"element": "Pyro",
+				"trait": "Stoic"
 			})
 	return result
 
@@ -141,13 +172,15 @@ func _build_stats_from_mutant_dict(data: Dictionary) -> CharacterStats:
 	var m_id: String = str(data.get("id", "mutant_000"))
 	var m_name: String = str(data.get("name", "Unknown Mutant"))
 	var m_family: String = str(data.get("family", "Pyroclast"))
+	var m_tier: int = int(data.get("tier", 1))
 	var hp: int = int(data.get("hp", 200))
 	var atk: int = int(data.get("attack", 30))
 	var def_val: int = int(data.get("defense", 10))
 	var spd: int = int(data.get("speed", 50))
+	var m_trait: String = str(data.get("trait", "Stoic"))
 	var elem_enum: CharacterStats.Element = _parse_element(str(data.get("element", "Neutral")))
 
-	return CharacterStats.new(m_name, hp, atk, def_val, spd, elem_enum, m_id, m_family)
+	return CharacterStats.new(m_name, hp, atk, def_val, spd, elem_enum, m_id, m_family, m_trait, m_tier)
 
 func _parse_element(elem_name: String) -> CharacterStats.Element:
 	match elem_name.to_lower():
@@ -197,9 +230,9 @@ func _get_element_color(elem: CharacterStats.Element) -> Color:
 		CharacterStats.Element.PRISM: return Color("ff66c4")
 		_: return Color.WHITE
 
-# --- SPRITE SETUP ---
+# --- FORMATION SPRITE SETUP ---
 
-func _setup_team_sprites() -> void:
+func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterStats]) -> void:
 	player_animators.clear()
 	enemy_animators.clear()
 
@@ -217,16 +250,21 @@ func _setup_team_sprites() -> void:
 		e_container.name = "EnemyTeamSprites"
 		add_child(e_container)
 
+	# Formation coordinates:
+	# Slot 0 = Vanguard (Front, closest to center battle line)
+	# Slot 1 = Center (Middle)
+	# Slot 2 = Flank (Back, furthest from center battle line)
 	var player_positions: Array[Vector2] = [
-		Vector2(300, 275),
-		Vector2(225, 375),
-		Vector2(300, 475)
+		Vector2(445, 285), # Vanguard (Front)
+		Vector2(365, 380), # Center (Middle)
+		Vector2(285, 475)  # Flank (Back)
 	]
 	var enemy_positions: Array[Vector2] = [
-		Vector2(850, 275),
-		Vector2(925, 375),
-		Vector2(850, 475)
+		Vector2(705, 285), # Vanguard (Front)
+		Vector2(785, 380), # Center (Middle)
+		Vector2(865, 475)  # Flank (Back)
 	]
+	var slot_titles: Array[String] = ["VANGUARD (-10% Dmg Taken)", "CENTER", "FLANK (+10% Dmg Dealt)"]
 
 	for i in range(3):
 		var p_node_name: String = "PlayerSprite%d" % (i + 1)
@@ -235,9 +273,11 @@ func _setup_team_sprites() -> void:
 			p_anim = CombatSpriteAnimator.new()
 			p_anim.name = p_node_name
 			p_anim.texture_sheet = sheet
-			p_anim.scale = Vector2(0.4, 0.4)
 			p_container.add_child(p_anim)
+		var p_scale: float = 0.45 if p_team[i].tier >= 2 else 0.39
+		p_anim.scale = Vector2(p_scale, p_scale)
 		p_anim.position = player_positions[i]
+		_attach_formation_pedestal_label(p_anim, slot_titles[i], Color("7fd4ff"))
 		player_animators.append(p_anim)
 
 		var e_node_name: String = "EnemySprite%d" % (i + 1)
@@ -247,10 +287,27 @@ func _setup_team_sprites() -> void:
 			e_anim.name = e_node_name
 			e_anim.texture_sheet = sheet
 			e_anim.flip_h = true
-			e_anim.scale = Vector2(0.4, 0.4)
 			e_container.add_child(e_anim)
+		e_anim.scale = Vector2(0.39, 0.39)
 		e_anim.position = enemy_positions[i]
+		_attach_formation_pedestal_label(e_anim, slot_titles[i], Color("ff9eb5"))
 		enemy_animators.append(e_anim)
+
+func _attach_formation_pedestal_label(sprite_node: Node2D, slot_text: String, col: Color) -> void:
+	var existing: Label = sprite_node.get_node_or_null("FormationTag") as Label
+	if not existing:
+		existing = Label.new()
+		existing.name = "FormationTag"
+		existing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		existing.position = Vector2(-150, 95)
+		existing.custom_minimum_size = Vector2(300, 26)
+		existing.add_theme_font_size_override("font_size", 24)
+		existing.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+		existing.add_theme_constant_override("shadow_offset_x", 1)
+		existing.add_theme_constant_override("shadow_offset_y", 2)
+		sprite_node.add_child(existing)
+	existing.text = slot_text
+	existing.add_theme_color_override("font_color", col)
 
 func _tint_team_sprites(team: Array[CharacterStats], animators: Array[CombatSpriteAnimator]) -> void:
 	for i in range(mini(team.size(), animators.size())):
@@ -264,7 +321,6 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	hud_cards.clear()
 	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
 
-	# Deep Arena Backdrop
 	var bg_layer := CanvasLayer.new()
 	bg_layer.name = "ArenaBackground"
 	bg_layer.layer = -50
@@ -284,8 +340,8 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	var banner_panel := PanelContainer.new()
 	banner_panel.theme = ui_theme
 	banner_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	banner_panel.offset_left = 260.0
-	banner_panel.offset_right = -260.0
+	banner_panel.offset_left = 290.0
+	banner_panel.offset_right = -290.0
 	banner_panel.offset_top = 10.0
 	banner_panel.offset_bottom = 64.0
 	ui_layer.add_child(banner_panel)
@@ -294,22 +350,18 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	round_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	round_banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	round_banner_label.add_theme_color_override("font_color", Color("ffd86b"))
-	round_banner_label.add_theme_font_size_override("font_size", 16)
+	round_banner_label.add_theme_font_size_override("font_size", 15)
 	banner_panel.add_child(round_banner_label)
 
 	# Left Column: 3 Player Mutant Health Bar Cards
 	var left_col := VBoxContainer.new()
 	left_col.name = "PlayerTeamHUD"
 	left_col.theme = ui_theme
-	left_col.anchor_left = 0.0
-	left_col.anchor_right = 0.0
-	left_col.anchor_top = 0.0
-	left_col.anchor_bottom = 0.0
-	left_col.offset_left = 18.0
-	left_col.offset_right = 278.0
-	left_col.offset_top = 74.0
-	left_col.offset_bottom = 440.0
-	left_col.add_theme_constant_override("separation", 10)
+	left_col.offset_left = 14.0
+	left_col.offset_right = 294.0
+	left_col.offset_top = 70.0
+	left_col.offset_bottom = 452.0
+	left_col.add_theme_constant_override("separation", 8)
 	ui_layer.add_child(left_col)
 
 	for fighter in p_team:
@@ -321,13 +373,11 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	right_col.theme = ui_theme
 	right_col.anchor_left = 1.0
 	right_col.anchor_right = 1.0
-	right_col.anchor_top = 0.0
-	right_col.anchor_bottom = 0.0
-	right_col.offset_left = -278.0
-	right_col.offset_right = -18.0
-	right_col.offset_top = 74.0
-	right_col.offset_bottom = 440.0
-	right_col.add_theme_constant_override("separation", 10)
+	right_col.offset_left = -294.0
+	right_col.offset_right = -14.0
+	right_col.offset_top = 70.0
+	right_col.offset_bottom = 452.0
+	right_col.add_theme_constant_override("separation", 8)
 	ui_layer.add_child(right_col)
 
 	for fighter in e_team:
@@ -337,10 +387,10 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	var bottom_panel := PanelContainer.new()
 	bottom_panel.theme = ui_theme
 	bottom_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom_panel.offset_left = 20.0
-	bottom_panel.offset_right = -20.0
-	bottom_panel.offset_top = -185.0
-	bottom_panel.offset_bottom = -14.0
+	bottom_panel.offset_left = 18.0
+	bottom_panel.offset_right = -18.0
+	bottom_panel.offset_top = -182.0
+	bottom_panel.offset_bottom = -12.0
 	ui_layer.add_child(bottom_panel)
 
 	var bottom_hbox := HBoxContainer.new()
@@ -387,24 +437,32 @@ func _create_fighter_hud_card(fighter: CharacterStats, is_player: bool) -> Panel
 	card_sb.set_corner_radius_all(10)
 	card_sb.content_margin_left = 10.0
 	card_sb.content_margin_right = 10.0
-	card_sb.content_margin_top = 8.0
-	card_sb.content_margin_bottom = 8.0
+	card_sb.content_margin_top = 7.0
+	card_sb.content_margin_bottom = 7.0
 	card.add_theme_stylebox_override("panel", card_sb)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
+	vbox.add_theme_constant_override("separation", 3)
 	card.add_child(vbox)
 
+	var tier_prefix: String = "[T%d] " % fighter.tier if fighter.tier > 1 else ""
 	var name_lbl := Label.new()
-	name_lbl.text = "%s [%s]" % [fighter.character_name, _element_to_short_tag(fighter.element)]
-	name_lbl.add_theme_font_size_override("font_size", 14)
+	name_lbl.text = "%s%s [%s]" % [tier_prefix, fighter.character_name, _element_to_short_tag(fighter.element)]
+	name_lbl.add_theme_font_size_override("font_size", 13)
 	name_lbl.add_theme_color_override("font_color", _get_element_color(fighter.element).lightened(0.25))
 	name_lbl.clip_text = true
 	vbox.add_child(name_lbl)
 
+	var role_lbl := Label.new()
+	role_lbl.text = "%s  |  Trait: %s" % [fighter.get_formation_name(), fighter.character_trait]
+	role_lbl.add_theme_font_size_override("font_size", 11)
+	role_lbl.add_theme_color_override("font_color", Color("ffd86b"))
+	role_lbl.clip_text = true
+	vbox.add_child(role_lbl)
+
 	var stats_lbl := Label.new()
 	stats_lbl.text = "SPD %d  |  ATK %d  |  DEF %d" % [fighter.speed, fighter.attack, fighter.defense]
-	stats_lbl.add_theme_font_size_override("font_size", 12)
+	stats_lbl.add_theme_font_size_override("font_size", 11)
 	stats_lbl.add_theme_color_override("font_color", Color("bfd2f2"))
 	vbox.add_child(stats_lbl)
 
@@ -413,7 +471,7 @@ func _create_fighter_hud_card(fighter: CharacterStats, is_player: bool) -> Panel
 	hp_bar.max_value = float(fighter.max_health)
 	hp_bar.value = float(fighter.current_health)
 	hp_bar.show_percentage = false
-	hp_bar.custom_minimum_size = Vector2(0, 18)
+	hp_bar.custom_minimum_size = Vector2(0, 17)
 
 	var bar_bg := StyleBoxFlat.new()
 	bar_bg.bg_color = Color("08111f")
@@ -440,6 +498,7 @@ func _create_fighter_hud_card(fighter: CharacterStats, is_player: bool) -> Panel
 		"stylebox": card_sb,
 		"is_player": is_player,
 		"name_lbl": name_lbl,
+		"role_lbl": role_lbl,
 		"stats_lbl": stats_lbl,
 		"hp_bar": hp_bar,
 		"hp_text": hp_text
@@ -454,9 +513,14 @@ func _refresh_all_health_bars() -> void:
 		var ui: Dictionary = hud_cards[fighter]
 		var bar: ProgressBar = ui["hp_bar"] as ProgressBar
 		var txt: Label = ui["hp_text"] as Label
+		var stats_lbl: Label = ui["stats_lbl"] as Label
+		var role_lbl: Label = ui["role_lbl"] as Label
 		var sb: StyleBoxFlat = ui["stylebox"] as StyleBoxFlat
 		var panel: PanelContainer = ui["panel"] as PanelContainer
 		var is_player: bool = bool(ui["is_player"])
+
+		stats_lbl.text = "SPD %d  |  ATK %d  |  DEF %d" % [c.speed, c.attack, c.defense]
+		role_lbl.text = "%s  |  Trait: %s" % [c.get_formation_name(), c.character_trait]
 
 		bar.max_value = float(c.max_health)
 		bar.value = float(c.current_health)
@@ -494,23 +558,25 @@ func _on_round_started(round_number: int, turn_order: Array[CharacterStats]) -> 
 func _on_turn_ready(active_combatant: CharacterStats, is_player_team: bool) -> void:
 	var team_tag: String = "ALLY" if is_player_team else "ENEMY"
 	if round_banner_label and turn_manager:
-		round_banner_label.text = "Round %d  |  Next Up: [%s] %s (SPD %d)" % [
+		round_banner_label.text = "Round %d  |  Next: [%s | %s] %s (SPD %d, %s)" % [
 			turn_manager.current_round,
 			team_tag,
+			active_combatant.get_formation_short_tag(),
 			active_combatant.character_name,
-			active_combatant.speed
+			active_combatant.speed,
+			active_combatant.character_trait
 		]
 	if attack_button and not _is_animating_turn:
 		attack_button.text = "Attack! (%s)" % active_combatant.character_name
 	_refresh_all_health_bars()
 
 func _on_attack_performed(attacker: CharacterStats, defender: CharacterStats, damage: int) -> void:
-	var side_tag: String = "[Ally]" if turn_manager.is_player_combatant(attacker) else "[Enemy]"
-	_append_log("%s %s (SPD %d) strikes %s for %d dmg! (%d/%d HP)" % [
+	var side_tag: String = "[Ally %s]" % attacker.get_formation_short_tag() if turn_manager.is_player_combatant(attacker) else "[Enemy %s]" % attacker.get_formation_short_tag()
+	_append_log("%s %s strikes %s (%s) for %d dmg! (%d/%d HP)" % [
 		side_tag,
 		attacker.character_name,
-		attacker.speed,
 		defender.character_name,
+		defender.get_formation_short_tag(),
 		damage,
 		defender.current_health,
 		defender.max_health
@@ -530,7 +596,7 @@ func _on_attack_performed(attacker: CharacterStats, defender: CharacterStats, da
 
 func _on_combatant_defeated(combatant: CharacterStats, was_player_team: bool) -> void:
 	var fallen_side: String = "Ally" if was_player_team else "Enemy"
-	_append_log("  >> %s %s has fallen!" % [fallen_side, combatant.character_name])
+	_append_log("  >> %s %s (%s) has fallen!" % [fallen_side, combatant.character_name, combatant.get_formation_short_tag()])
 	_refresh_all_health_bars()
 
 func _on_combat_ended(player_won: bool) -> void:
@@ -543,7 +609,7 @@ func _on_combat_ended(player_won: bool) -> void:
 		round_banner_label.text = "VICTORY! +500 Gold!" if player_won else "DEFEAT!"
 
 	if player_won:
-		_append_log("\nVICTORY! Your mutant squad conquered the arena (+500 Gold)!")
+		_append_log("\nVICTORY! Your squad conquered the arena (+500 Gold)!")
 		GameManager.add_gold(500)
 	else:
 		_append_log("\nDEFEAT... Your squad was overwhelmed. Returning to Sanctuary.")

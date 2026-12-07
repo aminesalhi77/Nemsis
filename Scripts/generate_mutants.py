@@ -1,11 +1,20 @@
 #!/usr/bin/env python3
 """
-Generates 100 unique mutant characters across all 7 Nemsis families
-and writes them to Data/mutants.json (and syncs Data/game_data.json).
+Generates 100 unique Tier 1 mutant characters (with combat traits) across all 7 Nemsis families,
+plus Tier 2 DNA Splicing hybrid recipes & traits metadata, writing Data/mutants.json and Data/game_data.json.
 """
 import json
 import os
 import random
+
+TRAITS = {
+    "Stoic": {"def": 5, "desc": "+5 DEF"},
+    "Frenzied": {"atk": 5, "spd": -2, "desc": "+5 ATK, -2 SPD"},
+    "Swift": {"spd": 10, "desc": "+10 SPD"},
+    "Juggernaut": {"hp": 45, "spd": -3, "desc": "+45 HP, -3 SPD"},
+    "Ruthless": {"atk": 7, "def": -2, "desc": "+7 ATK, -2 DEF"},
+    "Vigilant": {"def": 3, "spd": 5, "desc": "+3 DEF, +5 SPD"},
+}
 
 FAMILIES = [
     {
@@ -36,7 +45,7 @@ FAMILIES = [
         "prefixes": [
             "Abyssal", "Coral", "Tidal", "Riptide", "Bioluminescent",
             "Maelstrom", "Deepsea", "Glacial", "Tempest", "Nautical",
-            "Pelagic", "Brineborn", "Siren's", "leviathan", "Frostwave"
+            "Pelagic", "Brineborn", "Siren's", "Leviathan", "Frostwave"
         ],
         "nouns": [
             "Siren", "Trident", "Corsair", "Lancer", "Oracle",
@@ -58,7 +67,7 @@ FAMILIES = [
         ],
         "nouns": [
             "Treant", "Guardian", "Warden", "Ancientspawn", "Goliath",
-            "hemoth", "Druid", "Keeper", "Protector", "Watcher",
+            "Behemoth", "Druid", "Keeper", "Protector", "Watcher",
             "Sentinel", "Elder", "Colossus", "Shepherd", "Dryad"
         ],
     },
@@ -112,7 +121,7 @@ FAMILIES = [
         ],
         "nouns": [
             "Automaton", "Centurion", "Dreadnought", "Goliath", "Enforcer",
-            "Warmachine", "Construct", "strider", "Bastion", "mech",
+            "Warmachine", "Construct", "Strider", "Bastion", "Mech",
             "Artillery", "Vanguard", "Colossus", "Sentinel", "Titan"
         ],
     },
@@ -136,6 +145,44 @@ FAMILIES = [
     },
 ]
 
+# Deterministic Tier 2 DNA Splicing Rules for Element Pairs (sorted alphabetically by element key)
+HYBRID_RECIPES = {
+    "Pyro+Pyro": {"name": "Magmacore Overlord", "family": "Pyroclast", "element": "Pyro", "bonus_mult": 1.35},
+    "Aqua+Aqua": {"name": "Maelstrom Empress", "family": "Tideborn", "element": "Aqua", "bonus_mult": 1.35},
+    "Terra+Terra": {"name": "Worldtree Behemoth", "family": "Sylvan", "element": "Terra", "bonus_mult": 1.35},
+    "Aether+Aether": {"name": "Solaris Seraphim", "family": "Aetherian", "element": "Aether", "bonus_mult": 1.35},
+    "Umbra+Umbra": {"name": "Oblivion Nightlord", "family": "Umbral", "element": "Umbra", "bonus_mult": 1.35},
+    "Mecha+Mecha": {"name": "Omega Dreadnought", "family": "Mechatron", "element": "Mecha", "bonus_mult": 1.35},
+    "Prism+Prism": {"name": "Astral Diamond Wyrm", "family": "Prismatic", "element": "Prism", "bonus_mult": 1.35},
+
+    "Aqua+Pyro": {"name": "Steamveil Leviathan", "family": "Tideborn-Pyroclast", "element": "Pyro", "bonus_mult": 1.40},
+    "Pyro+Terra": {"name": "Ashroot Treant", "family": "Pyroclast-Sylvan", "element": "Pyro", "bonus_mult": 1.40},
+    "Aether+Pyro": {"name": "Sunflare Archon", "family": "Aetherian-Pyroclast", "element": "Aether", "bonus_mult": 1.40},
+    "Pyro+Umbra": {"name": "Hellshade Reaper", "family": "Pyroclast-Umbral", "element": "Umbra", "bonus_mult": 1.40},
+    "Mecha+Pyro": {"name": "Furnace Goliath", "family": "Mechatron-Pyroclast", "element": "Mecha", "bonus_mult": 1.40},
+    "Prism+Pyro": {"name": "Rubyfire Chimera", "family": "Prismatic-Pyroclast", "element": "Prism", "bonus_mult": 1.40},
+
+    "Aqua+Terra": {"name": "Mirebloom Hydra", "family": "Tideborn-Sylvan", "element": "Terra", "bonus_mult": 1.40},
+    "Aether+Aqua": {"name": "Tempest Valkyrie", "family": "Aetherian-Tideborn", "element": "Aqua", "bonus_mult": 1.40},
+    "Aqua+Umbra": {"name": "Abyssal Phantom", "family": "Tideborn-Umbral", "element": "Umbra", "bonus_mult": 1.40},
+    "Aqua+Mecha": {"name": "Nautilus Submersible", "family": "Mechatron-Tideborn", "element": "Mecha", "bonus_mult": 1.40},
+    "Aqua+Prism": {"name": "Sapphire Tideweaver", "family": "Prismatic-Tideborn", "element": "Prism", "bonus_mult": 1.40},
+
+    "Aether+Terra": {"name": "Edenwing Guardian", "family": "Aetherian-Sylvan", "element": "Aether", "bonus_mult": 1.40},
+    "Terra+Umbra": {"name": "Blightwood Stalker", "family": "Sylvan-Umbral", "element": "Terra", "bonus_mult": 1.40},
+    "Mecha+Terra": {"name": "Ironbark Colossus", "family": "Mechatron-Sylvan", "element": "Terra", "bonus_mult": 1.40},
+    "Prism+Terra": {"name": "Emerald Geode Titan", "family": "Prismatic-Sylvan", "element": "Prism", "bonus_mult": 1.40},
+
+    "Aether+Umbra": {"name": "Twilight Nephilim", "family": "Aetherian-Umbral", "element": "Aether", "bonus_mult": 1.42},
+    "Aether+Mecha": {"name": "Cybernetic Seraph", "family": "Aetherian-Mechatron", "element": "Mecha", "bonus_mult": 1.40},
+    "Aether+Prism": {"name": "Starlight Prismancer", "family": "Aetherian-Prismatic", "element": "Aether", "bonus_mult": 1.40},
+
+    "Mecha+Umbra": {"name": "Stealthblade Cyborg", "family": "Mechatron-Umbral", "element": "Umbra", "bonus_mult": 1.40},
+    "Prism+Umbra": {"name": "Amethyst Voidwyrm", "family": "Prismatic-Umbral", "element": "Umbra", "bonus_mult": 1.40},
+
+    "Mecha+Prism": {"name": "Lasercore Automaton", "family": "Mechatron-Prismatic", "element": "Mecha", "bonus_mult": 1.40},
+}
+
 
 def title_clean(word: str) -> str:
     return word[0].upper() + word[1:]
@@ -144,6 +191,7 @@ def title_clean(word: str) -> str:
 def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
     rng = random.Random(seed)
     used_names = set()
+    trait_keys = list(TRAITS.keys())
     mutants = []
 
     for idx in range(total_count):
@@ -151,12 +199,9 @@ def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
         family = fam_cfg["family"]
         element = fam_cfg["element"]
 
-        # Pick a unique epic two-word name
         for _ in range(200):
             prefix = title_clean(rng.choice(fam_cfg["prefixes"]))
             noun = title_clean(rng.choice(fam_cfg["nouns"]))
-            if noun == "Hemoth":
-                noun = "Behemoth"
             candidate = f"{prefix} {noun}"
             if candidate not in used_names:
                 used_names.add(candidate)
@@ -165,26 +210,23 @@ def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
             candidate = f"{title_clean(fam_cfg['prefixes'][0])} {title_clean(fam_cfg['nouns'][0])} {idx + 1}"
             used_names.add(candidate)
 
-        hp = rng.randint(*fam_cfg["hp_range"])
-        attack = rng.randint(*fam_cfg["atk_range"])
-        defense = rng.randint(*fam_cfg["def_range"])
-        speed = rng.randint(*fam_cfg["spd_range"])
-
-        # Clamp strictly to prompt specifications
-        hp = max(100, min(500, hp))
-        attack = max(10, min(80, attack))
-        defense = max(0, min(40, defense))
-        speed = max(10, min(100, speed))
+        hp = max(100, min(500, rng.randint(*fam_cfg["hp_range"])))
+        attack = max(10, min(80, rng.randint(*fam_cfg["atk_range"])))
+        defense = max(0, min(40, rng.randint(*fam_cfg["def_range"])))
+        speed = max(10, min(100, rng.randint(*fam_cfg["spd_range"])))
+        trait = rng.choice(trait_keys)
 
         mutants.append({
             "id": f"mutant_{idx + 1:03d}",
             "name": candidate,
             "family": family,
+            "tier": 1,
             "hp": hp,
             "attack": attack,
             "defense": defense,
             "speed": speed,
             "element": element,
+            "trait": trait,
         })
 
     return mutants
@@ -199,12 +241,11 @@ def main() -> None:
     mutants = generate_mutants(100)
 
     with open(mutants_path, "w", encoding="utf-8") as f:
-        json.dump({"mutants": mutants}, f, indent=2)
+        json.dump({"traits": TRAITS, "mutants": mutants}, f, indent=2)
 
     with open(game_data_path, "r", encoding="utf-8") as f:
         game_data = json.load(f)
 
-    # Ensure all 7 family elements exist with vibrant colors & rock-paper-scissors counters
     game_data["elements"] = {
         "Pyro": {"color": "#FF5522", "counter_element": "Terra"},
         "Aqua": {"color": "#1E90FF", "counter_element": "Pyro"},
@@ -214,12 +255,18 @@ def main() -> None:
         "Mecha": {"color": "#5CC8D7", "counter_element": "Aether"},
         "Prism": {"color": "#FF66C4", "counter_element": "Mecha"},
     }
+    game_data["traits"] = TRAITS
+    game_data["splicing_rules"] = {
+        "cost": 1000,
+        "required_town_hall_level": 2,
+        "hybrids": HYBRID_RECIPES,
+    }
     game_data["mutants"] = mutants
 
     with open(game_data_path, "w", encoding="utf-8") as f:
         json.dump(game_data, f, indent=2)
 
-    print(f"Generated {len(mutants)} unique mutants in {mutants_path} and synced {game_data_path}.")
+    print(f"Generated {len(mutants)} Tier 1 mutants with traits & splicing rules in {mutants_path} and {game_data_path}.")
 
 
 if __name__ == "__main__":

@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://87yeau44peob" path="res://UIManager.gd" id="3_a6mtw"]
 [ext_resource type="Script" uid="uid://uf6qr2b8dhh7" path="res://Scenes/shop_ui.gd" id="4_3h8wm"]
 [ext_resource type="Script" uid="uid://c9m2x7k4v8qp1" path="res://Scripts/Managers/WorldBackground.gd" id="5_wbg1a"]
+[ext_resource type="PackedScene" uid="uid://building_info_panel" path="res://BuildingInfoPanel.tscn" id="6_bip1a"]
+[ext_resource type="PackedScene" uid="uid://dna_splicer_ui" path="res://Scenes/UI/DNASplicerUI.tscn" id="7_dna1a"]
 
 [node name="WorldMap" type="Node2D" unique_id=839876810]
 y_sort_enabled = true
@@ -20,6 +22,9 @@ script = ExtResource("2_pt32d")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1947005256]
 script = ExtResource("3_a6mtw")
+
+[node name="BuildingInfoPanel" parent="CanvasLayer" unique_id=1947005999 instance=ExtResource("6_bip1a")]
+visible = false
 
 [node name="HBoxContainer" type="HBoxContainer" parent="CanvasLayer" unique_id=1318106964]
 anchors_preset = 12
@@ -124,6 +129,11 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Marketplace"
 
+[node name="ManaWellButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Economy" unique_id=1372804899]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Mana Well"
+
 [node name="Military" type="GridContainer" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer" unique_id=875324486]
 visible = false
 layout_mode = 2
@@ -140,6 +150,11 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "DefenseTower"
 
+[node name="BlacksmithButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Military" unique_id=1543793999]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Blacksmith"
+
 [node name="Core" type="GridContainer" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer" unique_id=653555579]
 visible = false
 layout_mode = 2
@@ -155,3 +170,15 @@ text = "TownHall"
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Aviary"
+
+[node name="LavaLairButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Core" unique_id=692248082]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Lava Dragon Lair"
+
+[node name="DNASplicerButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Core" unique_id=692248083]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "DNA Splicer"
+
+[node name="DNASplicerUI" parent="." unique_id=95099 instance=ExtResource("7_dna1a")]

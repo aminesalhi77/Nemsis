@@ -1,0 +1,176 @@
+extends CanvasLayer
+class_name DNASplicerUI
+
+const UIManagerScript = preload("res://UIManager.gd")
+const SPLICE_COST: int = 1000
+
+@onready var backdrop: ColorRect = $ModalBackdrop
+@onready var panel: PanelContainer = $PanelContainer
+@onready var close_button: Button = $PanelContainer/VBoxContainer/HeaderBar/CloseButton
+@onready var slot_a_option: OptionButton = $PanelContainer/VBoxContainer/SlotsRow/SlotACol/SlotAOption
+@onready var slot_b_option: OptionButton = $PanelContainer/VBoxContainer/SlotsRow/SlotBCol/SlotBOption
+@onready var slot_a_stats: Label = $PanelContainer/VBoxContainer/SlotsRow/SlotACol/SlotAStats
+@onready var slot_b_stats: Label = $PanelContainer/VBoxContainer/SlotsRow/SlotBCol/SlotBStats
+@onready var preview_label: Label = $PanelContainer/VBoxContainer/PreviewPanel/PreviewLabel
+@onready var splice_button: Button = $PanelContainer/VBoxContainer/ActionRow/SpliceButton
+@onready var manage_building_button: Button = $PanelContainer/VBoxContainer/ActionRow/ManageBuildingButton
+@onready var result_label: Label = $PanelContainer/VBoxContainer/ResultLabel
+
+var active_splicer_building: Building = null
+var _tier1_choices: Array[Dictionary] = []
+
+func _ready() -> void:
+	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
+	panel.theme = ui_theme
+
+	close_button.pressed.connect(close_splicer)
+	splice_button.pressed.connect(_on_splice_pressed)
+	manage_building_button.pressed.connect(_on_manage_building_pressed)
+	slot_a_option.item_selected.connect(func(_idx: int): _update_preview())
+	slot_b_option.item_selected.connect(func(_idx: int): _update_preview())
+
+	backdrop.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			close_splicer()
+	)
+
+	GameManager.mutants_inventory_changed.connect(_on_inventory_changed)
+	GameManager.gold_changed.connect(func(_g: int): _update_preview())
+
+	hide_all()
+
+func open_splicer(building_node: Building = null) -> void:
+	active_splicer_building = building_node
+	result_label.text = ""
+	_populate_dropdowns()
+	backdrop.show()
+	panel.show()
+
+func close_splicer() -> void:
+	hide_all()
+
+func hide_all() -> void:
+	panel.hide()
+	backdrop.hide()
+
+func _on_inventory_changed() -> void:
+	if panel.visible:
+		_populate_dropdowns()
+
+func _populate_dropdowns() -> void:
+	slot_a_option.clear()
+	slot_b_option.clear()
+	_tier1_choices = GameManager.get_owned_mutants_by_tier(1)
+
+	if _tier1_choices.is_empty():
+		slot_a_option.add_item("No Tier 1 Mutants Owned")
+		slot_b_option.add_item("No Tier 1 Mutants Owned")
+		slot_a_option.disabled = true
+		slot_b_option.disabled = true
+		_update_preview()
+		return
+
+	slot_a_option.disabled = false
+	slot_b_option.disabled = false
+
+	for i in range(_tier1_choices.size()):
+		var m: Dictionary = _tier1_choices[i]
+		var label_txt: String = "%s [%s | %s]" % [
+			str(m.get("name", "Mutant")),
+			str(m.get("element", "Pyro")),
+			str(m.get("trait", "Stoic"))
+		]
+		slot_a_option.add_item(label_txt, i)
+		slot_b_option.add_item(label_txt, i)
+
+	slot_a_option.selected = 0
+	slot_b_option.selected = 1 if _tier1_choices.size() > 1 else 0
+	_update_preview()
+
+func _update_preview() -> void:
+	if _tier1_choices.size() < 2:
+		slot_a_stats.text = "Need at least 2 Tier 1 mutants in roster."
+		slot_b_stats.text = "Owned Tier 1 count: %d" % _tier1_choices.size()
+		preview_label.text = "Collect at least two Tier 1 Pureblood mutants to splice a Tier 2 Hybrid."
+		splice_button.disabled = true
+		splice_button.text = "Splice (%d Gold)" % SPLICE_COST
+		return
+
+	var idx_a: int = slot_a_option.selected
+	var idx_b: int = slot_b_option.selected
+	if idx_a < 0 or idx_a >= _tier1_choices.size() or idx_b < 0 or idx_b >= _tier1_choices.size():
+		splice_button.disabled = true
+		return
+
+	var m_a: Dictionary = _tier1_choices[idx_a]
+	var m_b: Dictionary = _tier1_choices[idx_b]
+
+	slot_a_stats.text = "HP %d | ATK %d | DEF %d | SPD %d\nFamily: %s  |  Trait: %s" % [
+		int(m_a.get("hp", 0)), int(m_a.get("attack", 0)), int(m_a.get("defense", 0)), int(m_a.get("speed", 0)),
+		str(m_a.get("family", "")), str(m_a.get("trait", "Stoic"))
+	]
+	slot_b_stats.text = "HP %d | ATK %d | DEF %d | SPD %d\nFamily: %s  |  Trait: %s" % [
+		int(m_b.get("hp", 0)), int(m_b.get("attack", 0)), int(m_b.get("defense", 0)), int(m_b.get("speed", 0)),
+		str(m_b.get("family", "")), str(m_b.get("trait", "Stoic"))
+	]
+
+	if idx_a == idx_b:
+		preview_label.text = "Select TWO DIFFERENT Tier 1 mutants in Slot A and Slot B to fuse their DNA!"
+		splice_button.disabled = true
+		splice_button.text = "Select 2 Distinct Mutants"
+		return
+
+	var hybrid: Dictionary = GameManager.preview_hybrid(str(m_a.get("id", "")), str(m_b.get("id", "")))
+	if hybrid.is_empty():
+		preview_label.text = "Incompatible DNA strands."
+		splice_button.disabled = true
+		return
+
+	preview_label.text = "Tier 2 Outcome: %s [%s]\nProjected Stats: HP %d | ATK %d | DEF %d | SPD %d | Trait: %s" % [
+		str(hybrid.get("name", "Hybrid")),
+		str(hybrid.get("element", "Pyro")),
+		int(hybrid.get("hp", 0)),
+		int(hybrid.get("attack", 0)),
+		int(hybrid.get("defense", 0)),
+		int(hybrid.get("speed", 0)),
+		str(hybrid.get("trait", "Stoic"))
+	]
+
+	var can_afford: bool = GameManager.current_gold >= SPLICE_COST
+	splice_button.disabled = not can_afford
+	splice_button.text = "Splice (%d Gold)" % SPLICE_COST if can_afford else "Splice (%d Gold - Need Gold)" % SPLICE_COST
+
+func _on_splice_pressed() -> void:
+	var idx_a: int = slot_a_option.selected
+	var idx_b: int = slot_b_option.selected
+	if idx_a < 0 or idx_b < 0 or idx_a == idx_b or idx_a >= _tier1_choices.size() or idx_b >= _tier1_choices.size():
+		return
+
+	var inv_a: int = int(_tier1_choices[idx_a].get("inventory_index", -1))
+	var inv_b: int = int(_tier1_choices[idx_b].get("inventory_index", -1))
+
+	var created_hybrid: Dictionary = GameManager.splice_mutants(inv_a, inv_b, SPLICE_COST)
+	if not created_hybrid.is_empty():
+		result_label.text = "SUCCESS! Spliced Tier 2 %s [%s] — added to your Battle Squad!" % [
+			str(created_hybrid.get("name", "Hybrid")),
+			str(created_hybrid.get("element", ""))
+		]
+		result_label.add_theme_color_override("font_color", Color("6bff95"))
+		_populate_dropdowns()
+
+func _on_manage_building_pressed() -> void:
+	var target: Building = active_splicer_building
+	close_splicer()
+	if target and is_instance_valid(target):
+		var world_map: Node = get_parent()
+		if world_map:
+			var hud: Node = world_map.get_node_or_null("CanvasLayer")
+			if hud:
+				var info_panel: BuildingInfoPanel = hud.get_node_or_null("BuildingInfoPanel") as BuildingInfoPanel
+				if info_panel:
+					info_panel.open_panel(target)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if panel.visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		close_splicer()
+		get_viewport().set_input_as_handled()

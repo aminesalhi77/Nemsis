@@ -15,7 +15,7 @@ script = ExtResource("5_tm9k1")
 [node name="PlayerTeamSprites" type="Node2D" parent="." unique_id=199260510]
 
 [node name="PlayerSprite1" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907542]
-position = Vector2(280, 290)
+position = Vector2(440, 290)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 hframes = 8
@@ -23,7 +23,7 @@ vframes = 4
 script = ExtResource("3_vqmxj")
 
 [node name="PlayerSprite2" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907543]
-position = Vector2(210, 390)
+position = Vector2(360, 385)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 hframes = 8
@@ -31,7 +31,7 @@ vframes = 4
 script = ExtResource("3_vqmxj")
 
 [node name="PlayerSprite3" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907544]
-position = Vector2(280, 490)
+position = Vector2(280, 480)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 hframes = 8
@@ -41,7 +41,7 @@ script = ExtResource("3_vqmxj")
 [node name="EnemyTeamSprites" type="Node2D" parent="." unique_id=199260511]
 
 [node name="EnemySprite1" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973096]
-position = Vector2(870, 290)
+position = Vector2(710, 290)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 flip_h = true
@@ -50,7 +50,7 @@ vframes = 4
 script = ExtResource("3_vqmxj")
 
 [node name="EnemySprite2" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973097]
-position = Vector2(940, 390)
+position = Vector2(790, 385)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 flip_h = true
@@ -59,7 +59,7 @@ vframes = 4
 script = ExtResource("3_vqmxj")
 
 [node name="EnemySprite3" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973098]
-position = Vector2(870, 490)
+position = Vector2(870, 480)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 flip_h = true
