@@ -21,6 +21,10 @@ class_name WorldMap
 		_update_camera_limits()
 		queue_redraw()
 
+@export_group("Sanctuary Obstacles")
+@export var min_starting_obstacles: int = 5
+@export var max_starting_obstacles: int = 10
+
 @export_group("Mountain Border")
 @export var mountain_border_thickness: int = 2:
 	set(value):
@@ -64,12 +68,74 @@ var camera: Camera2D
 var background_layer: WorldBackground
 var is_dragging: bool = false
 var _mountain_data: Dictionary = {}
+var style_score: int = 0
 
 func _ready() -> void:
 	_regenerate_mountain_decor()
 	_setup_camera()
 	_setup_background()
+	_connect_style_score_signals()
+	call_deferred("_initialize_sanctuary_entities")
 	queue_redraw()
+
+func _connect_style_score_signals() -> void:
+	if not GameManager.buildings_updated.is_connected(recalculate_style_score):
+		GameManager.buildings_updated.connect(recalculate_style_score)
+	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
+	if bm and not bm.grid_entities_changed.is_connected(recalculate_style_score):
+		bm.grid_entities_changed.connect(recalculate_style_score)
+
+func _initialize_sanctuary_entities() -> void:
+	_spawn_initial_obstacles()
+	recalculate_style_score()
+
+func _spawn_initial_obstacles() -> void:
+	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
+	if not bm:
+		return
+
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var count: int = rng.randi_range(min_starting_obstacles, max_starting_obstacles)
+
+	var candidate_cells: Array[Vector2i] = []
+	for x in range(-map_radius, map_radius + 1):
+		for y in range(-map_radius, map_radius + 1):
+			# Keep the central 4x4 sanctuary plaza clear so the player can always place a Town Hall immediately
+			if abs(x) <= 2 and abs(y) <= 2:
+				continue
+			var cell := Vector2i(x, y)
+			if not bm.placed_buildings.has(cell):
+				candidate_cells.append(cell)
+
+	candidate_cells.shuffle()
+	var spawned: int = 0
+	for cell in candidate_cells:
+		if spawned >= count:
+			break
+		var obs := Obstacle.new()
+		obs.name = "Obstacle_%d_%d" % [cell.x, cell.y]
+		obs.obstacle_type = Obstacle.ObstacleType.ROCK if (rng.randf() < 0.5) else Obstacle.ObstacleType.TREE
+		obs.clear_cost = 50
+		if bm.register_obstacle(obs, cell):
+			spawned += 1
+
+func recalculate_style_score() -> int:
+	# Style Score rewards building variety across the Sanctuary:
+	# +10 Style Score per unique building type placed (+2 bonus per extra level above Lv1)
+	var unique_types: Dictionary = {}
+	var level_bonus: int = 0
+
+	for b in GameManager.placed_buildings:
+		if is_instance_valid(b) and not b.is_ghost:
+			var type_key: String = b.building_name.to_lower().replace(" ", "")
+			unique_types[type_key] = true
+			if b.current_level > 1:
+				level_bonus += (b.current_level - 1) * 2
+
+	style_score = (unique_types.size() * 10) + level_bonus
+	GameManager.set_style_score(style_score)
+	return style_score
 
 func _setup_camera() -> void:
 	camera = get_node_or_null("Camera2D") as Camera2D
@@ -208,10 +274,8 @@ func _regenerate_mountain_decor() -> void:
 func _draw() -> void:
 	var total_radius: int = map_radius + mountain_border_thickness
 
-	# Subtle floating-island cliff base & shoreline glow where the sanctuary meets the ocean/abyss
 	_draw_island_foundation(total_radius)
 
-	# Painter's algorithm (back to front)
 	for d in range(-2 * total_radius, 2 * total_radius + 1):
 		for x in range(-total_radius, total_radius + 1):
 			var y: int = d - x
@@ -236,7 +300,6 @@ func _draw_island_foundation(total_radius: int) -> void:
 	var bottom_pt := Vector2(0.0, 2.0 * r * (tile_height * 0.5))
 	var left_pt := Vector2(-2.0 * r * (tile_width * 0.5), 0.0)
 
-	# Magical shoreline aura around the floating island
 	var glow_scale: float = 1.045
 	var glow_pts := PackedVector2Array([
 		top_pt * glow_scale + Vector2(0.0, 24.0),
@@ -246,7 +309,6 @@ func _draw_island_foundation(total_radius: int) -> void:
 	])
 	draw_colored_polygon(glow_pts, shoreline_glow_color)
 
-	# Rocky cliff underside so the island looks suspended in the sky/ocean
 	var cliff_depth: float = 58.0
 	var left_cliff := PackedVector2Array([
 		left_pt,

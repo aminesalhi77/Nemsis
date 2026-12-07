@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const UIManagerScript = preload("res://UIManager.gd")
+const TH_LV2_TOOLTIP: String = "Requires Town Hall Level 2"
 
 @onready var panel: PanelContainer = $PanelContainer
 @onready var vbox: VBoxContainer = $PanelContainer/VBoxContainer
@@ -10,34 +11,40 @@ const UIManagerScript = preload("res://UIManager.gd")
 var backdrop: ColorRect
 var close_button: Button
 var title_label: Label
+var dna_splicer_button: Button
+
+var _gated_buttons: Array[Button] = []
+
+const BUILDING_COSTS: Dictionary = {
+	"TownHall": 0,
+	"GoldMine": 150,
+	"Marketplace": 250,
+	"ManaWell": 250,
+	"Aviary": 300,
+	"LavaDragonLair": 300,
+	"MilitaryBarracks": 350,
+	"DefenseTower": 250,
+	"Blacksmith": 300,
+	"DNASplicer": 600
+}
 
 func _ready() -> void:
-	# Apply the shared mobile deep-blue & gold theme
 	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
 	panel.theme = ui_theme
 
 	_setup_backdrop()
 	_setup_header_and_close_button()
+	_ensure_extra_shop_buttons()
 	_style_tabs_and_cards()
+	_connect_shop_buttons()
 
+	GameManager.town_hall_level_changed.connect(func(_lv: int): _refresh_town_hall_gating())
+	GameManager.buildings_updated.connect(_refresh_town_hall_gating)
+
+	_refresh_town_hall_gating()
 	panel.hide()
 	if backdrop:
 		backdrop.hide()
-
-	# ECONOMY TAB
-	var economy: GridContainer = tab_container.get_node("Economy") as GridContainer
-	economy.get_node("GoldMineButton").pressed.connect(func(): _spawn("GoldMine"))
-	economy.get_node("MarketplaceButton").pressed.connect(func(): _spawn("Marketplace"))
-
-	# MILITARY TAB
-	var military: GridContainer = tab_container.get_node("Military") as GridContainer
-	military.get_node("BarracksButton").pressed.connect(func(): _spawn("MilitaryBarracks"))
-	military.get_node("DefenseTowerButton").pressed.connect(func(): _spawn("DefenseTower"))
-
-	# CORE TAB
-	var core: GridContainer = tab_container.get_node("Core") as GridContainer
-	core.get_node("TownHallButton").pressed.connect(func(): _spawn("TownHall"))
-	core.get_node("AviaryButton").pressed.connect(func(): _spawn("Aviary"))
 
 func _setup_backdrop() -> void:
 	backdrop = get_node_or_null("ModalBackdrop") as ColorRect
@@ -112,7 +119,6 @@ func _setup_header_and_close_button() -> void:
 	if not close_button.pressed.is_connected(close_shop):
 		close_button.pressed.connect(close_shop)
 
-	# Decorative gold divider below header
 	if not vbox.has_node("GoldDivider"):
 		var divider := ColorRect.new()
 		divider.name = "GoldDivider"
@@ -121,6 +127,33 @@ func _setup_header_and_close_button() -> void:
 		vbox.add_child(divider)
 		vbox.move_child(divider, 1)
 
+func _ensure_extra_shop_buttons() -> void:
+	var economy: GridContainer = tab_container.get_node_or_null("Economy") as GridContainer
+	if economy and not economy.has_node("ManaWellButton"):
+		var mana_btn := Button.new()
+		mana_btn.name = "ManaWellButton"
+		economy.add_child(mana_btn)
+
+	var military: GridContainer = tab_container.get_node_or_null("Military") as GridContainer
+	if military and not military.has_node("BlacksmithButton"):
+		var smith_btn := Button.new()
+		smith_btn.name = "BlacksmithButton"
+		military.add_child(smith_btn)
+
+	var core: GridContainer = tab_container.get_node_or_null("Core") as GridContainer
+	if core:
+		if not core.has_node("DNASplicerButton"):
+			dna_splicer_button = Button.new()
+			dna_splicer_button.name = "DNASplicerButton"
+			core.add_child(dna_splicer_button)
+		else:
+			dna_splicer_button = core.get_node("DNASplicerButton") as Button
+
+		if not core.has_node("LavaLairButton"):
+			var lair_btn := Button.new()
+			lair_btn.name = "LavaLairButton"
+			core.add_child(lair_btn)
+
 func _style_tabs_and_cards() -> void:
 	tab_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tab_container.tabs_visible = true
@@ -128,16 +161,20 @@ func _style_tabs_and_cards() -> void:
 	var tab_names: Dictionary = {
 		"Economy": "Economy",
 		"Military": "Military",
-		"Core": "Core"
+		"Core": "Core & Labs"
 	}
 
 	var button_labels: Dictionary = {
-		"GoldMineButton": "Gold Mine\n(2x2 Resource)",
-		"MarketplaceButton": "Marketplace\n(2x2 Trade Hub)",
-		"BarracksButton": "Military Barracks\n(2x2 Garrison)",
-		"DefenseTowerButton": "Defense Tower\n(1x1 Bastion)",
-		"TownHallButton": "Town Hall\n(4x4 Citadel Core)",
-		"AviaryButton": "Aetherian Aviary\n(3x3 Habitat)"
+		"GoldMineButton": "Gold Mine (150G)\n2x2 Resource",
+		"MarketplaceButton": "Marketplace (250G)\n2x2 Trade Hub",
+		"ManaWellButton": "Mana Well (250G)\n2x2 Arcane Font",
+		"BarracksButton": "Military Barracks (350G)\n2x2 Garrison",
+		"DefenseTowerButton": "Defense Tower (250G)\n1x1 Bastion",
+		"BlacksmithButton": "Blacksmith (300G)\n2x2 War Forge",
+		"TownHallButton": "Town Hall (Free)\n4x4 Citadel Core",
+		"AviaryButton": "Aetherian Aviary (300G)\n3x3 Habitat",
+		"LavaLairButton": "Lava Dragon Lair (300G)\n3x3 Pyro Habitat",
+		"DNASplicerButton": "DNA Splicer (600G)\n3x3 Fusion Chamber"
 	}
 
 	for i in range(tab_container.get_tab_count()):
@@ -156,11 +193,65 @@ func _style_tabs_and_cards() -> void:
 			if child is Button:
 				var btn: Button = child as Button
 				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				btn.custom_minimum_size = Vector2(260, 96)
+				btn.custom_minimum_size = Vector2(260, 88)
 				if button_labels.has(btn.name):
+					btn.set_meta("base_label", button_labels[btn.name])
 					btn.text = button_labels[btn.name]
 
+func _connect_shop_buttons() -> void:
+	_gated_buttons.clear()
+
+	# ECONOMY TAB
+	var economy: GridContainer = tab_container.get_node_or_null("Economy") as GridContainer
+	if economy:
+		_bind_spawn_btn(economy, "GoldMineButton", "GoldMine")
+		_bind_spawn_btn(economy, "MarketplaceButton", "Marketplace")
+		_bind_spawn_btn(economy, "ManaWellButton", "ManaWell")
+
+	# MILITARY TAB (All gated behind Town Hall Level 2+)
+	var military: GridContainer = tab_container.get_node_or_null("Military") as GridContainer
+	if military:
+		_bind_spawn_btn(military, "BarracksButton", "MilitaryBarracks", true)
+		_bind_spawn_btn(military, "DefenseTowerButton", "DefenseTower", true)
+		_bind_spawn_btn(military, "BlacksmithButton", "Blacksmith", true)
+
+	# CORE TAB (DNASplicer gated behind Town Hall Level 2+)
+	var core: GridContainer = tab_container.get_node_or_null("Core") as GridContainer
+	if core:
+		_bind_spawn_btn(core, "TownHallButton", "TownHall")
+		_bind_spawn_btn(core, "AviaryButton", "Aviary")
+		_bind_spawn_btn(core, "LavaLairButton", "LavaDragonLair")
+		_bind_spawn_btn(core, "DNASplicerButton", "DNASplicer", true)
+
+func _bind_spawn_btn(parent: Node, btn_name: String, scene_name: String, requires_th_lv2: bool = false) -> void:
+	var btn: Button = parent.get_node_or_null(btn_name) as Button
+	if not btn:
+		return
+	btn.pressed.connect(func(): _spawn(scene_name, requires_th_lv2))
+	if requires_th_lv2:
+		_gated_buttons.append(btn)
+
+func _refresh_town_hall_gating() -> void:
+	var th_placed: bool = GameManager.has_placed_town_hall()
+	var th_lv: int = GameManager.get_town_hall_level() if th_placed else 1
+	var unlocked: bool = th_placed and th_lv >= 2
+
+	for btn in _gated_buttons:
+		if not is_instance_valid(btn):
+			continue
+		var base_txt: String = str(btn.get_meta("base_label", btn.text))
+		btn.disabled = not unlocked
+		if unlocked:
+			btn.text = base_txt
+			btn.tooltip_text = "Unlocked (Town Hall Lv.%d)" % th_lv
+			btn.modulate = Color.WHITE
+		else:
+			btn.text = "%s\n[Locked: TH Lv.2]" % base_txt.split("\n")[0]
+			btn.tooltip_text = TH_LV2_TOOLTIP
+			btn.modulate = Color(0.68, 0.72, 0.78, 0.92)
+
 func open_shop() -> void:
+	_refresh_town_hall_gating()
 	if backdrop:
 		backdrop.show()
 	panel.show()
@@ -175,7 +266,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_shop()
 		get_viewport().set_input_as_handled()
 
-func _spawn(building_name: String) -> void:
+func _spawn(building_name: String, requires_th_lv2: bool = false) -> void:
+	if requires_th_lv2:
+		if not GameManager.has_placed_town_hall() or GameManager.get_town_hall_level() < 2:
+			GameManager.purchase_failed.emit(TH_LV2_TOOLTIP)
+			return
+
+	var cost: int = int(BUILDING_COSTS.get(building_name, 0))
+	if cost > 0 and not GameManager.spend_gold(cost):
+		return
+
 	var path: String = "res://Scenes/Buildings/" + building_name + ".tscn"
 	var scene: PackedScene = load(path) as PackedScene
 
