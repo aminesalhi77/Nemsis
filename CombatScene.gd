@@ -4,6 +4,9 @@ const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
 const GAME_DATA_PATH: String = "res://Data/game_data.json"
 const WARRIOR_SHEET_PATH: String = "res://warrior_sheet.png"
 const FOREGROUND_DIR_PATH: String = "res://Assets/Environment/Foreground"
+const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
+const VICTORY_SCREEN_SCENE_PATH: String = "res://Scenes/UI/VictoryScreen.tscn"
+const DEFEAT_SCREEN_SCENE_PATH: String = "res://Scenes/UI/DefeatScreen.tscn"
 const UIManagerScript = preload("res://UIManager.gd")
 
 # Strict Z-Index / Canvas Layer Hierarchy:
@@ -35,6 +38,7 @@ var combat_camera: Camera2D
 var hit_flash_overlay: ColorRect
 
 var _bg_anim_time: float = 0.0
+var _hp_pulse_time: float = 0.0
 var _shake_time_left: float = 0.0
 var _shake_duration_total: float = 0.0
 var _shake_intensity_current: float = 0.0
@@ -177,6 +181,45 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_update_animated_background(delta)
 	_update_camera_shake(delta)
+	_update_active_hp_bar_pulse(delta)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if get_node_or_null("PauseMenu"):
+			return
+		var scene: PackedScene = load(PAUSE_MENU_SCENE_PATH) as PackedScene
+		if scene:
+			var pause_menu: CanvasLayer = scene.instantiate() as CanvasLayer
+			pause_menu.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+			add_child(pause_menu)
+			get_tree().paused = true
+			get_viewport().set_input_as_handled()
+
+func _update_active_hp_bar_pulse(delta: float) -> void:
+	if not turn_manager or not turn_manager.combat_active:
+		return
+	_hp_pulse_time += delta * 6.5
+	var active_actor: CharacterStats = turn_manager.get_current_actor()
+	var pulse_val: float = 0.5 + 0.5 * sin(_hp_pulse_time)
+
+	for fighter in hud_cards.keys():
+		var c: CharacterStats = fighter as CharacterStats
+		var ui: Dictionary = hud_cards[fighter]
+		var hp_bar: ProgressBar = ui["hp_bar"] as ProgressBar
+		var hp_fill: StyleBoxFlat = ui.get("hp_fill") as StyleBoxFlat
+		var is_player: bool = bool(ui["is_player"])
+		var base_col: Color = Color("2ecc71") if is_player else Color("e74c3c")
+
+		if c == active_actor and c.is_alive():
+			hp_bar.pivot_offset = hp_bar.size * 0.5
+			var s_pulse: float = 1.0 + 0.04 * pulse_val
+			hp_bar.scale = Vector2(s_pulse, s_pulse)
+			if hp_fill:
+				hp_fill.bg_color = base_col.lerp(Color("fff29c"), 0.48 * pulse_val)
+		else:
+			hp_bar.scale = Vector2.ONE
+			if hp_fill:
+				hp_fill.bg_color = base_col
 
 # --- TASK 1: FULL-SCREEN ANIMATED BACKGROUND (Bottom Layer) ---
 
@@ -980,6 +1023,7 @@ func _create_fighter_hud_card(fighter: CharacterStats, is_player: bool) -> Panel
 		"is_player": is_player,
 		"stats_lbl": stats_lbl,
 		"hp_bar": hp_bar,
+		"hp_fill": hp_fill,
 		"hp_text": hp_text,
 		"mana_bar": mana_bar,
 		"mana_text": mana_text
@@ -1177,14 +1221,13 @@ func _on_combat_ended(player_won: bool) -> void:
 	_is_animating_turn = false
 	_update_action_buttons()
 
+	var summary_text: String = ""
 	if player_won:
 		if AudioManager:
 			AudioManager.play_sfx("victory")
 		if is_replay_battle:
 			round_banner_label.text = "REPLAY VICTORY!"
-			end_title_label.text = "REPLAY COMPLETE — VICTORY!"
-			end_title_label.add_theme_color_override("font_color", Color("63f2ff"))
-			end_summary_label.text = "Deterministic Seed #%d replayed cleanly.\n(Rewards were already claimed on the original match.)" % (encounter_seed % 100000)
+			summary_text = "Deterministic Seed #%d replayed cleanly.\n(Rewards were already claimed on the original match.)" % (encounter_seed % 100000)
 			_append_log("\nREPLAY VICTORY!")
 		else:
 			var loot: Dictionary = GameManager.record_arena_victory()
@@ -1192,20 +1235,25 @@ func _on_combat_ended(player_won: bool) -> void:
 			var gm_won: int = int(loot.get("gems", 2))
 			var lg_name: String = str(loot.get("league_name", "Bronze League"))
 			round_banner_label.text = "VICTORY! +%d Gold, +%d Gems!" % [g_won, gm_won]
-			end_title_label.text = "COLOSSEUM VICTORY!"
-			end_title_label.add_theme_color_override("font_color", Color("ffd86b"))
-			end_summary_label.text = "Arena Wins: %d (%s)\nLoot Earned: +%d Gold  &  +%d Gems!" % [
+			summary_text = "Arena Wins: %d (%s)\nLoot Earned: +%d Gold  &  +%d Gems!" % [
 				GameManager.arena_wins, lg_name, g_won, gm_won
 			]
 			_append_log("\nVICTORY! Earned +%d Gold & +%d Gems (%s)!" % [g_won, gm_won, lg_name])
 	else:
 		round_banner_label.text = "DEFEAT!"
-		end_title_label.text = "SQUAD DEFEATED"
-		end_title_label.add_theme_color_override("font_color", Color("ff7575"))
-		end_summary_label.text = "Level up, Feed, or Merge Tier 2 Mutants in your Roster — or watch the Battle Replay!"
+		summary_text = "Your squad fell in the Colosseum.\nLevel up, Feed, or Merge Tier 2 Mutants in your Roster — or watch the Battle Replay!"
 		_append_log("\nDEFEAT... Your squad fell in the Colosseum.")
 
-	end_modal.visible = true
+	var result_path: String = VICTORY_SCREEN_SCENE_PATH if player_won else DEFEAT_SCREEN_SCENE_PATH
+	var result_scene: PackedScene = load(result_path) as PackedScene
+	if result_scene:
+		var result_instance: CombatResultScreen = result_scene.instantiate() as CombatResultScreen
+		add_child(result_instance)
+		result_instance.configure_result(player_won, summary_text)
+		result_instance.return_to_base_requested.connect(_on_retreat_pressed)
+		result_instance.replay_requested.connect(_on_replay_pressed)
+	else:
+		end_modal.visible = true
 
 func _on_replay_pressed() -> void:
 	if AudioManager:

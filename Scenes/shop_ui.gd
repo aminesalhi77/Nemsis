@@ -1,7 +1,9 @@
 extends CanvasLayer
 
 const UIManagerScript = preload("res://UIManager.gd")
+const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 const TH_LV2_TOOLTIP: String = "Requires Town Hall Level 2"
+const LARGE_GOLD_CONFIRM_THRESHOLD: int = 350
 
 @onready var panel: PanelContainer = $PanelContainer
 @onready var vbox: VBoxContainer = $PanelContainer/VBoxContainer
@@ -14,7 +16,7 @@ var title_label: Label
 var dna_splicer_button: Button
 var builder_hut_button: Button
 
-var _gated_buttons: Array[Button] = []
+var _shop_button_entries: Array[Dictionary] = []
 
 const BUILDING_COSTS: Dictionary = {
 	"TownHall": 0,
@@ -33,6 +35,23 @@ const BUILDING_COSTS: Dictionary = {
 	"CrystalFont": 380
 }
 
+const BUILDING_TOOLTIPS: Dictionary = {
+	"TownHall": "Cost: Free | Income: 35 Gold/5s | Vault: +1,500 Cap (4x4 Core)",
+	"GoldMine": "Cost: 150 Gold | Income: 25 Gold/5s | Storage: 300 (2x2)",
+	"GoldVault": "Cost: 300 Gold | Income: 0/5s | Vault Capacity: +4,000 Gold (2x2)",
+	"Marketplace": "Cost: 250 Gold | Income: 20 Gold/5s | Vault: +500 Cap (2x2)",
+	"ManaWell": "Cost: 250 Gold | Income: 20 Gold/5s | Storage: 250 (2x2)",
+	"BuilderHut": "Cost: 450 Gold | Unlocks +1 Permanent Sanctuary Builder (2x1)",
+	"MilitaryBarracks": "Cost: 350 Gold | Income: 8 Gold/5s | Garrison (+10 Style)",
+	"DefenseTower": "Cost: 250 Gold | Income: 5 Gold/5s | Bastion (+10 Style)",
+	"Blacksmith": "Cost: 300 Gold | Income: 10 Gold/5s | War Forge (+10 Style)",
+	"Aviary": "Cost: 300 Gold | Income: 18 Gold/5s | Aetherian Habitat (+12 Style)",
+	"LavaDragonLair": "Cost: 300 Gold | Income: 18 Gold/5s | Pyro Habitat (+12 Style)",
+	"DNASplicer": "Cost: 600 Gold | Income: 12 Gold/5s | Splice Tier 2 Hybrids (3x3)",
+	"ImperialStatue": "Cost: 220 Gold | Decoration: +20 Style Score (+10% Gold Yield!)",
+	"CrystalFont": "Cost: 380 Gold | Decoration: +30 Style Score (+15% Gold Yield!)"
+}
+
 func _ready() -> void:
 	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
 	panel.theme = ui_theme
@@ -43,10 +62,12 @@ func _ready() -> void:
 	_style_tabs_and_cards()
 	_connect_shop_buttons()
 
-	GameManager.town_hall_level_changed.connect(func(_lv: int): _refresh_town_hall_gating())
-	GameManager.buildings_updated.connect(_refresh_town_hall_gating)
+	GameManager.town_hall_level_changed.connect(func(_lv: int): _refresh_shop_states())
+	GameManager.buildings_updated.connect(_refresh_shop_states)
+	GameManager.gold_changed.connect(func(_g: int): _refresh_shop_states())
+	GameManager.gems_changed.connect(func(_gm: int): _refresh_shop_states())
 
-	_refresh_town_hall_gating()
+	_refresh_shop_states()
 	panel.hide()
 	if backdrop:
 		backdrop.hide()
@@ -84,9 +105,9 @@ func _setup_header_and_close_button() -> void:
 		title_label.name = "TitleLabel"
 		header.add_child(title_label)
 
-	title_label.text = "Empire Shop  (Tip: Press 'R' while placing to rotate 90°)"
+	title_label.text = "Empire Shop  (Hover for Stats • Press 'R' while placing to rotate 90°)"
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.add_theme_font_size_override("font_size", 21)
+	title_label.add_theme_font_size_override("font_size", 20)
 	title_label.add_theme_color_override("font_color", Color("ffd86b"))
 
 	close_button = header.get_node_or_null("CloseButton") as Button
@@ -98,28 +119,6 @@ func _setup_header_and_close_button() -> void:
 	close_button.text = "X"
 	close_button.custom_minimum_size = Vector2(44, 44)
 	close_button.tooltip_text = "Close Shop"
-
-	var close_normal := StyleBoxFlat.new()
-	close_normal.bg_color = Color("7d1d28")
-	close_normal.border_color = Color("f0b94a")
-	close_normal.set_border_width_all(2)
-	close_normal.set_corner_radius_all(10)
-	close_normal.content_margin_left = 12.0
-	close_normal.content_margin_right = 12.0
-	close_normal.content_margin_top = 6.0
-	close_normal.content_margin_bottom = 6.0
-
-	var close_hover := close_normal.duplicate() as StyleBoxFlat
-	close_hover.bg_color = Color("a62634")
-	close_hover.border_color = Color("ffe082")
-
-	var close_pressed := close_normal.duplicate() as StyleBoxFlat
-	close_pressed.bg_color = Color("541118")
-
-	close_button.add_theme_stylebox_override("normal", close_normal)
-	close_button.add_theme_stylebox_override("hover", close_hover)
-	close_button.add_theme_stylebox_override("pressed", close_pressed)
-	close_button.add_theme_stylebox_override("focus", close_hover)
 
 	if not close_button.pressed.is_connected(close_shop):
 		close_button.pressed.connect(close_shop)
@@ -170,7 +169,6 @@ func _ensure_extra_shop_buttons() -> void:
 			lair_btn.name = "LavaLairButton"
 			core.add_child(lair_btn)
 
-	# Decorations Tab (Statues & Fountains for Style Score!)
 	var decor: GridContainer = tab_container.get_node_or_null("Decorations") as GridContainer
 	if not decor:
 		decor = GridContainer.new()
@@ -242,7 +240,7 @@ func _style_tabs_and_cards() -> void:
 					btn.text = button_labels[btn.name]
 
 func _connect_shop_buttons() -> void:
-	_gated_buttons.clear()
+	_shop_button_entries.clear()
 
 	var economy: GridContainer = tab_container.get_node_or_null("Economy") as GridContainer
 	if economy:
@@ -272,62 +270,90 @@ func _connect_shop_buttons() -> void:
 		var gb_btn: Button = decor.get_node_or_null("GemBuilderButton") as Button
 		if gb_btn:
 			gb_btn.pressed.connect(func():
-				if GameManager.buy_builder_hut():
-					gb_btn.text = "Hire Instant Builder\nCosts %d Gems (+1 Builder)" % GameManager.get_next_builder_gem_cost()
+				var gem_cost: int = GameManager.get_next_builder_gem_cost()
+				ConfirmDialogScript.prompt(self, "Spend %d Gems to hire a permanent Sanctuary Builder?" % gem_cost, func():
+					if GameManager.buy_builder_hut():
+						_refresh_shop_states()
+				)
 			)
 
 func _bind_spawn_btn(parent: Node, btn_name: String, scene_name: String, requires_th_lv2: bool = false) -> void:
 	var btn: Button = parent.get_node_or_null(btn_name) as Button
 	if not btn:
 		return
-	btn.pressed.connect(func(): _spawn(scene_name, requires_th_lv2))
-	if requires_th_lv2:
-		_gated_buttons.append(btn)
+	btn.pressed.connect(func(): _request_spawn(scene_name, requires_th_lv2))
+	_shop_button_entries.append({
+		"button": btn,
+		"scene_name": scene_name,
+		"requires_th_lv2": requires_th_lv2
+	})
 
-func _refresh_town_hall_gating() -> void:
+func _refresh_shop_states() -> void:
 	var th_placed: bool = GameManager.has_placed_town_hall()
 	var th_lv: int = GameManager.get_town_hall_level() if th_placed else 1
-	var unlocked: bool = th_placed and th_lv >= 2
+	var th_unlocked: bool = th_placed and th_lv >= 2
 
-	for btn in _gated_buttons:
+	for entry in _shop_button_entries:
+		var btn: Button = entry["button"] as Button
 		if not is_instance_valid(btn):
 			continue
+
+		var scene_name: String = str(entry["scene_name"])
+		var req_th2: bool = bool(entry["requires_th_lv2"])
+		var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
 		var base_txt: String = str(btn.get_meta("base_label", btn.text))
-		btn.disabled = not unlocked
-		if unlocked:
-			btn.text = base_txt
-			btn.tooltip_text = "Unlocked (Town Hall Lv.%d)" % th_lv
-			btn.modulate = Color.WHITE
-		else:
+		var base_tip: String = str(BUILDING_TOOLTIPS.get(scene_name, "Cost: %d Gold" % cost))
+
+		if req_th2 and not th_unlocked:
+			btn.disabled = true
 			btn.text = "%s\n[Locked: TH Lv.2]" % base_txt.split("\n")[0]
-			btn.tooltip_text = TH_LV2_TOOLTIP
-			btn.modulate = Color(0.68, 0.72, 0.78, 0.92)
+			btn.tooltip_text = "%s\n(%s)" % [base_tip, TH_LV2_TOOLTIP]
+			btn.modulate = Color(0.58, 0.62, 0.68, 0.90)
+		elif GameManager.current_gold < cost:
+			btn.disabled = true
+			btn.text = "%s\n[Need %dG]" % [base_txt.split("\n")[0], cost]
+			btn.tooltip_text = "%s\nNot enough Gold! (%d / %dG)" % [base_tip, GameManager.current_gold, cost]
+			btn.modulate = Color(0.55, 0.58, 0.64, 0.88)
+		else:
+			btn.disabled = false
+			btn.text = base_txt
+			btn.tooltip_text = base_tip
+			btn.modulate = Color.WHITE
 
 	var decor: GridContainer = tab_container.get_node_or_null("Decorations") as GridContainer
 	if decor:
 		var gb_btn: Button = decor.get_node_or_null("GemBuilderButton") as Button
 		if gb_btn:
-			gb_btn.text = "Hire Instant Builder\nCosts %d Gems (+1 Builder)" % GameManager.get_next_builder_gem_cost()
+			var gem_cost: int = GameManager.get_next_builder_gem_cost()
+			gb_btn.text = "Hire Instant Builder\nCosts %d Gems (+1 Builder)" % gem_cost
+			gb_btn.tooltip_text = "Cost: %d Gems | Permanently adds +1 Sanctuary Builder" % gem_cost
+			gb_btn.disabled = GameManager.premium_gems < gem_cost
+			gb_btn.modulate = Color(0.55, 0.58, 0.64, 0.88) if gb_btn.disabled else Color.WHITE
 
 func open_shop() -> void:
-	if AudioManager:
-		AudioManager.play_button_click()
-	_refresh_town_hall_gating()
+	_refresh_shop_states()
 	if backdrop:
 		backdrop.show()
 	panel.show()
 
 func close_shop() -> void:
-	if AudioManager and panel.visible:
-		AudioManager.play_button_click()
 	panel.hide()
 	if backdrop:
 		backdrop.hide()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel.visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	if panel.visible and event.is_action_pressed("ui_cancel"):
 		close_shop()
 		get_viewport().set_input_as_handled()
+
+func _request_spawn(building_name: String, requires_th_lv2: bool = false) -> void:
+	var cost: int = int(BUILDING_COSTS.get(building_name, 0))
+	if cost >= LARGE_GOLD_CONFIRM_THRESHOLD:
+		ConfirmDialogScript.prompt(self, "Spend %d Gold to construct %s?" % [cost, building_name], func():
+			_spawn(building_name, requires_th_lv2)
+		)
+	else:
+		_spawn(building_name, requires_th_lv2)
 
 func _spawn(building_name: String, requires_th_lv2: bool = false) -> void:
 	if requires_th_lv2:

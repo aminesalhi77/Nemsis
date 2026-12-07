@@ -76,10 +76,13 @@ func open_panel() -> void:
 	panel.show()
 
 func close_panel() -> void:
-	if AudioManager and panel.visible:
-		AudioManager.play_button_click()
 	backdrop.hide()
 	panel.hide()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if panel and panel.visible and event.is_action_pressed("ui_cancel"):
+		close_panel()
+		get_viewport().set_input_as_handled()
 
 func _refresh() -> void:
 	for child in list_vbox.get_children():

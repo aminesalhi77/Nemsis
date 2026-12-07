@@ -4,6 +4,7 @@ class_name WorldMap
 const FLOATING_ISLAND_TEX_PATH: String = "res://Assets/Environment/FloatingIsland.png"
 const MOUNTAIN_TILE_TEX_PATH: String = "res://Assets/Environment/MountainTile.png"
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
+const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
 @export_group("Grid Settings")
 @export var map_radius: int = 5:
@@ -273,8 +274,28 @@ func _clamp_camera_position() -> void:
 	else:
 		camera.position.y = clampf(camera.position.y, min_y, max_y)
 
-# --- CAMERA CONTROLS ---
+# --- CAMERA & PAUSE CONTROLS ---
+func _open_pause_menu() -> void:
+	if get_node_or_null("PauseMenu"):
+		return
+	var scene: PackedScene = load(PAUSE_MENU_SCENE_PATH) as PackedScene
+	if scene:
+		var pause_menu: CanvasLayer = scene.instantiate() as CanvasLayer
+		pause_menu.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+		add_child(pause_menu)
+		get_tree().paused = true
+
+func _notify_hud_panning(panning: bool) -> void:
+	var hud: Node = get_node_or_null("CanvasLayer")
+	if hud and hud.has_method("set_map_panning_active"):
+		hud.set_map_panning_active(panning)
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_open_pause_menu()
+		get_viewport().set_input_as_handled()
+		return
+
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera.zoom += Vector2(zoom_speed, zoom_speed)
@@ -284,8 +305,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera.zoom -= Vector2(zoom_speed, zoom_speed)
 			camera.zoom = camera.zoom.clamp(Vector2(min_zoom, min_zoom), Vector2(max_zoom, max_zoom))
 			_clamp_camera_position()
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
+		elif event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE:
 			is_dragging = event.pressed
+			_notify_hud_panning(is_dragging)
 
 	elif event is InputEventMouseMotion and is_dragging:
 		camera.position -= event.relative / camera.zoom

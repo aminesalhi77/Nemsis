@@ -2,6 +2,7 @@ extends PanelContainer
 class_name BuildingInfoPanel
 
 const UIManagerScript = preload("res://UIManager.gd")
+const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 
 @onready var name_label: Label = get_node_or_null("VBoxContainer/HeaderRow/NameLabel") as Label
 @onready var close_button: Button = get_node_or_null("VBoxContainer/HeaderRow/CloseButton") as Button
@@ -241,16 +242,27 @@ func _on_open_lab_pressed() -> void:
 func _on_upgrade_button_pressed() -> void:
 	if not current_building or not is_instance_valid(current_building):
 		return
-	if current_building.start_timed_upgrade():
+	var b_ref: Building = current_building
+	var u_cost: int = b_ref.upgrade_cost
+	if u_cost >= 400:
+		ConfirmDialogScript.prompt(self, "Spend %d Gold to upgrade %s to Lv.%d?" % [u_cost, b_ref.building_name, b_ref.current_level + 1], func():
+			if is_instance_valid(b_ref) and b_ref.start_timed_upgrade():
+				_refresh_ui()
+		)
+	elif b_ref.start_timed_upgrade():
 		_refresh_ui()
 
 func _on_rush_button_pressed() -> void:
 	if not current_building or not is_instance_valid(current_building):
 		return
-	if current_building.rush_upgrade_with_gems():
-		if AudioManager:
-			AudioManager.play_sfx("victory")
-		_refresh_ui()
+	var b_ref: Building = current_building
+	var gem_cost: int = b_ref.get_rush_gem_cost()
+	ConfirmDialogScript.prompt(self, "Spend %d Gems to instantly finish upgrading %s?" % [gem_cost, b_ref.building_name], func():
+		if is_instance_valid(b_ref) and b_ref.rush_upgrade_with_gems():
+			if AudioManager:
+				AudioManager.play_sfx("victory")
+			_refresh_ui()
+	)
 
 func _on_move_button_pressed() -> void:
 	var target_building: Building = current_building

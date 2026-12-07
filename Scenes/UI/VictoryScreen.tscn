@@ -1,0 +1,62 @@
+[gd_scene format=3 uid="uid://victory_screen_1"]
+
+[ext_resource type="Script" uid="uid://combatresult1" path="res://Scenes/UI/CombatResultScreen.gd" id="1_crs"]
+[ext_resource type="Theme" uid="uid://nemsis_ui_theme1" path="res://Assets/UI/FantasyTheme.tres" id="2_thm"]
+
+[node name="VictoryScreen" type="CanvasLayer" unique_id=7800501]
+layer = 35
+script = ExtResource("1_crs")
+is_victory = true
+
+[node name="Dimmer" type="ColorRect" parent="." unique_id=7800502]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.58)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=7800503]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_thm")
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer" unique_id=7800504]
+custom_minimum_size = Vector2(510, 290)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer" unique_id=7800505]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800506]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.42, 1)
+theme_override_font_sizes/font_size = 38
+text = "VICTORY"
+horizontal_alignment = 1
+
+[node name="LootLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800507]
+layout_mode = 2
+text = "Loot Earned: +500 Gold & +2 Gems"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ButtonsRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800508]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ReplayButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonsRow" unique_id=7800509]
+custom_minimum_size = Vector2(195, 52)
+layout_mode = 2
+text = "Battle Replay"
+
+[node name="ReturnButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonsRow" unique_id=7800510]
+custom_minimum_size = Vector2(195, 52)
+layout_mode = 2
+text = "Return to Base"

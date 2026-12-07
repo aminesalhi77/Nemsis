@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name DNASplicerUI
 
 const UIManagerScript = preload("res://UIManager.gd")
+const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 const SPLICE_COST: int = 1000
 
 @onready var backdrop: ColorRect = $ModalBackdrop
@@ -148,15 +149,19 @@ func _on_splice_pressed() -> void:
 
 	var inv_a: int = int(_tier1_choices[idx_a].get("inventory_index", -1))
 	var inv_b: int = int(_tier1_choices[idx_b].get("inventory_index", -1))
+	var name_a: String = str(_tier1_choices[idx_a].get("name", "Mutant A"))
+	var name_b: String = str(_tier1_choices[idx_b].get("name", "Mutant B"))
 
-	var created_hybrid: Dictionary = GameManager.splice_mutants(inv_a, inv_b, SPLICE_COST)
-	if not created_hybrid.is_empty():
-		result_label.text = "SUCCESS! Spliced Tier 2 %s [%s] — added to your Battle Squad!" % [
-			str(created_hybrid.get("name", "Hybrid")),
-			str(created_hybrid.get("element", ""))
-		]
-		result_label.add_theme_color_override("font_color", Color("6bff95"))
-		_populate_dropdowns()
+	ConfirmDialogScript.prompt(self, "Spend %d Gold and fuse %s + %s into a Tier 2 Hybrid?" % [SPLICE_COST, name_a, name_b], func():
+		var created_hybrid: Dictionary = GameManager.splice_mutants(inv_a, inv_b, SPLICE_COST)
+		if not created_hybrid.is_empty():
+			result_label.text = "SUCCESS! Spliced Tier 2 %s [%s] — added to your Battle Squad!" % [
+				str(created_hybrid.get("name", "Hybrid")),
+				str(created_hybrid.get("element", ""))
+			]
+			result_label.add_theme_color_override("font_color", Color("6bff95"))
+			_populate_dropdowns()
+	)
 
 func _on_manage_building_pressed() -> void:
 	var target: Building = active_splicer_building
@@ -171,6 +176,6 @@ func _on_manage_building_pressed() -> void:
 					info_panel.open_panel(target)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel.visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	if panel.visible and event.is_action_pressed("ui_cancel"):
 		close_splicer()
 		get_viewport().set_input_as_handled()
