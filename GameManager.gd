@@ -21,10 +21,15 @@ signal style_score_changed(new_score: int, bonus_multiplier: float)
 signal gold_collected(amount: int)
 signal gold_collected_from_building(amount: int)
 
-# Quest, Arena & Inventory Signals
+# Quest, Arena, Faction, Mailbox & Inventory Signals
 signal quest_updated(quest: Dictionary)
 signal quest_completed(quest: Dictionary, reward_gold: int)
 signal mutants_inventory_changed()
+signal mutant_leveled_up(mutant_dict: Dictionary, new_level: int)
+signal faction_changed(new_faction: String)
+signal inventory_changed()
+signal mailbox_updated()
+signal daily_deal_updated()
 signal arena_league_changed(wins: int, league: Dictionary)
 signal daily_login_available(streak_day: int, reward_gold: int, reward_gems: int)
 
@@ -36,6 +41,31 @@ signal daily_login_available(streak_day: int, reward_gold: int, reward_gems: int
 var current_gold: int = 2000
 var premium_gems: int = 50
 var max_gold_capacity: int = BASE_GOLD_CAPACITY
+
+# Task 4: Faction Town Halls (Pyro, Tide, Sylvan, Aether, Umbra, Mecha, Prism)
+var selected_faction: String = "Pyro"
+
+# Task 16: Consumable & Booster Inventory System
+var inventory: Dictionary = {
+	"speed_potion": 2,
+	"gold_booster": 1,
+	"xp_tome": 2,
+	"gem_pouch": 1
+}
+
+# Task 13: Daily Shop Deal State (refreshes every 24h)
+var daily_deal_state: Dictionary = {}
+
+# Task 15: Notification Mailbox Rewards Queue
+var mailbox_messages: Array[Dictionary] = [
+	{
+		"id": "welcome_gift",
+		"title": "Sanctuary Council Welcome Gift",
+		"gold": 400,
+		"gems": 10,
+		"claimed": false
+	}
+]
 
 # Builders System
 var builders_total: int = 1
@@ -128,6 +158,9 @@ func _ready() -> void:
 	_load_static_data()
 	_seed_starting_mutants(10)
 	_check_daily_login()
+	_ensure_daily_deal_fresh()
+	if AchievementManager and not AchievementManager.achievement_unlocked.is_connected(_on_achievement_unlocked_mail):
+		AchievementManager.achievement_unlocked.connect(_on_achievement_unlocked_mail)
 
 	gold_changed.emit(current_gold)
 	gems_changed.emit(premium_gems)
@@ -204,12 +237,24 @@ func _seed_starting_mutants(count: int) -> void:
 # --- SAVE / LOAD INTEGRATION ---
 
 func apply_loaded_save_data(data: Dictionary) -> void:
+	selected_faction = str(data.get("selected_faction", selected_faction))
 	current_gold = int(data.get("current_gold", starting_gold))
 	premium_gems = int(data.get("premium_gems", starting_gems))
 	arena_wins = int(data.get("arena_wins", 0))
 	builders_total = maxi(1, int(data.get("builders_total", 1)))
 	_hybrid_counter = int(data.get("hybrid_counter", 0))
 	_mutant_instance_counter = int(data.get("instance_counter", _mutant_instance_counter))
+
+	if data.has("inventory") and data["inventory"] is Dictionary:
+		inventory = (data["inventory"] as Dictionary).duplicate(true)
+	if data.has("daily_deal_state") and data["daily_deal_state"] is Dictionary:
+		daily_deal_state = (data["daily_deal_state"] as Dictionary).duplicate(true)
+	if data.has("mailbox_messages") and data["mailbox_messages"] is Array:
+		mailbox_messages.clear()
+		for msg in data["mailbox_messages"]:
+			if msg is Dictionary:
+				mailbox_messages.append((msg as Dictionary).duplicate(true))
+	_ensure_daily_deal_fresh()
 
 	if data.has("owned_mutants") and data["owned_mutants"] is Array and not (data["owned_mutants"] as Array).is_empty():
 		owned_mutants.clear()
@@ -242,6 +287,10 @@ func apply_loaded_save_data(data: Dictionary) -> void:
 	mutants_inventory_changed.emit()
 	quest_updated.emit(current_quest)
 	arena_league_changed.emit(arena_wins, get_current_league())
+	faction_changed.emit(selected_faction)
+	inventory_changed.emit()
+	mailbox_updated.emit()
+	daily_deal_updated.emit()
 
 func sync_placed_buildings_snapshot() -> void:
 	# Only overwrite snapshot when placed_buildings has active live WorldMap instances
@@ -652,6 +701,7 @@ func _apply_mutant_level_gains(m: Dictionary, levels: int) -> void:
 
 	if AchievementManager:
 		AchievementManager.record_stat_set("highest_mutant_level", new_lvl)
+	mutant_leveled_up.emit(m, new_lvl)
 
 func find_mergeable_triplets() -> Dictionary:
 	# Returns template_id -> Array[int] of inventory indices for Tier 1 mutants with count >= 3
@@ -848,3 +898,261 @@ func splice_mutants(inv_index_a: int, inv_index_b: int, splice_cost: int = 1000)
 	if SaveManager:
 		SaveManager.save_game()
 	return inst
+
+# --- TASK 4: FACTION TOWN HALL SYSTEM ---
+
+const FACTION_OPTIONS: Array[String] = ["Pyro", "Tide", "Sylvan", "Aether", "Umbra", "Mecha", "Prism"]
+
+static func get_faction_color(faction_name: String) -> Color:
+	match faction_name.to_lower():
+		"pyro", "fire", "pyroclast":
+			return Color(1.0, 0.42, 0.35, 1.0) # Red/Crimson
+		"tide", "aqua", "water", "tideborn":
+			return Color(0.38, 0.76, 1.0, 1.0) # Ocean Blue
+		"sylvan", "terra", "earth":
+			return Color(0.45, 0.96, 0.52, 1.0) # Emerald Green
+		"aether", "aetherian":
+			return Color(1.0, 0.88, 0.46, 1.0) # Radiant Gold
+		"umbra", "umbral":
+			return Color(0.76, 0.46, 1.0, 1.0) # Shadow Violet
+		"mecha", "mechatron":
+			return Color(0.45, 0.94, 0.96, 1.0) # Cyber Cyan
+		"prism", "prismatic":
+			return Color(1.0, 0.54, 0.88, 1.0) # Prismatic Rose
+		_:
+			return Color.WHITE
+
+func set_selected_faction(new_faction: String) -> void:
+	selected_faction = new_faction
+	faction_changed.emit(selected_faction)
+	for b in placed_buildings:
+		if is_instance_valid(b) and b.has_method("refresh_faction_tint"):
+			b.refresh_faction_tint()
+	if SaveManager:
+		SaveManager.save_game()
+
+func cycle_selected_faction() -> String:
+	var idx: int = FACTION_OPTIONS.find(selected_faction)
+	var next_idx: int = (idx + 1) % FACTION_OPTIONS.size()
+	set_selected_faction(FACTION_OPTIONS[next_idx])
+	return selected_faction
+
+func has_placed_building_type(normalized_name: String) -> bool:
+	var target: String = normalized_name.to_lower().replace(" ", "")
+	for b in placed_buildings:
+		if is_instance_valid(b) and not b.is_ghost:
+			if b.building_name.to_lower().replace(" ", "") == target:
+				return true
+	return false
+
+# --- TASK 16: INVENTORY SYSTEM ---
+
+const INVENTORY_ITEM_META: Dictionary = {
+	"speed_potion": {
+		"title": "Chrono Speed Potion",
+		"desc": "Instantly finishes all active building upgrades on your Sanctuary!"
+	},
+	"gold_booster": {
+		"title": "Royal Gold Booster",
+		"desc": "Instantly grants +750 Gold into your Sanctuary treasury!"
+	},
+	"xp_tome": {
+		"title": "Mutant Resonance Tome",
+		"desc": "Levels up your strongest Mutant by +1 Level for free!"
+	},
+	"gem_pouch": {
+		"title": "Arcane Gem Pouch",
+		"desc": "Cracks open for +8 Premium Sanctuary Gems!"
+	}
+}
+
+func add_inventory_item(item_id: String, count: int = 1) -> void:
+	if count <= 0:
+		return
+	inventory[item_id] = int(inventory.get(item_id, 0)) + count
+	inventory_changed.emit()
+	if SaveManager:
+		SaveManager.save_game()
+
+func use_inventory_item(item_id: String) -> String:
+	var cur: int = int(inventory.get(item_id, 0))
+	if cur <= 0:
+		purchase_failed.emit("No %s left in Inventory!" % item_id)
+		return ""
+
+	var effect_msg: String = ""
+	match item_id:
+		"speed_potion":
+			var rushed: int = 0
+			for b in placed_buildings:
+				if is_instance_valid(b) and not b.is_ghost and b.is_upgrading:
+					b.upgrade_time_remaining = 0.01
+					rushed += 1
+			if rushed == 0:
+				add_gold(300, false)
+				effect_msg = "No active upgrades — converted Speed Potion into +300 Gold!"
+			else:
+				effect_msg = "Finished %d building upgrade(s) instantly!" % rushed
+		"gold_booster":
+			add_gold(750, false)
+			effect_msg = "Used Gold Booster: +750 Gold!"
+		"xp_tome":
+			if owned_mutants.is_empty():
+				return ""
+			_apply_mutant_level_gains(owned_mutants[0], 1)
+			mutants_inventory_changed.emit()
+			effect_msg = "Leveled up %s to Lv.%d!" % [str(owned_mutants[0].get("name", "Mutant")), int(owned_mutants[0].get("level", 1))]
+		"gem_pouch":
+			add_gems(8)
+			effect_msg = "Opened Arcane Gem Pouch: +8 Gems!"
+		_:
+			add_gold(250, false)
+			effect_msg = "Used %s (+250 Gold)!" % item_id
+
+	inventory[item_id] = cur - 1
+	inventory_changed.emit()
+	if SaveManager:
+		SaveManager.save_game()
+	return effect_msg
+
+# --- TASK 13: DAILY SHOP REFRESH (24-Hour Discounted Gem Offer) ---
+
+func _ensure_daily_deal_fresh() -> void:
+	var now_unix: int = int(Time.get_unix_time_from_system())
+	var expires_at: int = int(daily_deal_state.get("expires_unix", 0))
+	if daily_deal_state.is_empty() or now_unix >= expires_at:
+		_roll_new_daily_deal(now_unix)
+
+func _roll_new_daily_deal(now_unix: int) -> void:
+	@warning_ignore("integer_division")
+	var day_bucket: int = now_unix / 86400
+	var rng := RandomNumberGenerator.new()
+	rng.seed = day_bucket * 2654435761
+	var is_egg: bool = (rng.randf() < 0.65)
+	if is_egg and not mutant_catalog.is_empty():
+		var keys: Array = mutant_catalog.keys()
+		var pick_id: String = str(keys[rng.randi_range(0, keys.size() - 1)])
+		var tpl: Dictionary = mutant_catalog[pick_id]
+		var gem_price: int = 12 if str(tpl.get("rarity", "Common")) in ["Common", "Rare"] else 22
+		daily_deal_state = {
+			"type": "mutant_egg",
+			"mutant_id": pick_id,
+			"title": "Daily Mutant Egg: %s [%s]" % [str(tpl.get("name", "Mystery Mutant")), str(tpl.get("rarity", "Rare"))],
+			"desc": "Hatch a guaranteed %s (%s • %s) straight into your Roster!" % [
+				str(tpl.get("name", "Mutant")),
+				str(tpl.get("family", "Pyroclast")),
+				str(tpl.get("element", "Pyro"))
+			],
+			"original_gems": gem_price * 2,
+			"gem_cost": gem_price,
+			"purchased": false,
+			"expires_unix": (day_bucket + 1) * 86400
+		}
+	else:
+		var decos: Array[Dictionary] = [
+			{"scene": "CrystalFont", "title": "Daily Decor Deal: Crystal Fountain (+30 Style)", "gem_cost": 9, "orig": 20},
+			{"scene": "ImperialStatue", "title": "Daily Decor Deal: Imperial Statue (+20 Style)", "gem_cost": 6, "orig": 15}
+		]
+		var chosen: Dictionary = decos[rng.randi_range(0, decos.size() - 1)]
+		daily_deal_state = {
+			"type": "decoration",
+			"scene": str(chosen["scene"]),
+			"title": str(chosen["title"]),
+			"desc": "50%+ OFF Sanctuary Style Decoration + Bonus Gold Booster!",
+			"original_gems": int(chosen["orig"]),
+			"gem_cost": int(chosen["gem_cost"]),
+			"purchased": false,
+			"expires_unix": (day_bucket + 1) * 86400
+		}
+	daily_deal_updated.emit()
+
+func get_daily_deal() -> Dictionary:
+	_ensure_daily_deal_fresh()
+	return daily_deal_state
+
+func purchase_daily_deal() -> Dictionary:
+	_ensure_daily_deal_fresh()
+	if bool(daily_deal_state.get("purchased", false)):
+		purchase_failed.emit("Today's Daily Deal was already claimed! Check back after refresh.")
+		return {}
+	var cost: int = int(daily_deal_state.get("gem_cost", 10))
+	if not spend_gems(cost):
+		return {}
+
+	daily_deal_state["purchased"] = true
+	var result: Dictionary = daily_deal_state.duplicate(true)
+	if str(result.get("type", "")) == "mutant_egg":
+		var m_id: String = str(result.get("mutant_id", ""))
+		var tpl: Dictionary = mutant_catalog.get(m_id, {})
+		if not tpl.is_empty():
+			var hatched: Dictionary = _create_mutant_instance(tpl)
+			owned_mutants.append(hatched)
+			mutants_inventory_changed.emit()
+			result["hatched_mutant"] = hatched
+	else:
+		add_inventory_item("gold_booster", 1)
+
+	daily_deal_updated.emit()
+	if SaveManager:
+		SaveManager.save_game()
+	return result
+
+# --- TASK 15: NOTIFICATION MAILBOX SYSTEM ---
+
+func _on_achievement_unlocked_mail(ach: Dictionary) -> void:
+	mailbox_messages.append({
+		"id": "ach_%s_%d" % [str(ach.get("id", "trophy")), mailbox_messages.size()],
+		"title": "Achievement Tribute: %s" % str(ach.get("title", "Sanctuary Trophy")),
+		"gold": 300,
+		"gems": 3,
+		"claimed": false
+	})
+	mailbox_updated.emit()
+
+func has_unclaimed_mail_or_rewards() -> bool:
+	if not pending_daily_reward.is_empty():
+		return true
+	for msg in mailbox_messages:
+		if msg is Dictionary and not bool(msg.get("claimed", false)):
+			return true
+	return false
+
+func claim_all_mailbox_rewards() -> Dictionary:
+	var total_gold: int = 0
+	var total_gems: int = 0
+	var claimed_count: int = 0
+
+	if not pending_daily_reward.is_empty():
+		var dl: Dictionary = claim_daily_login()
+		total_gold += int(dl.get("gold", 0))
+		total_gems += int(dl.get("gems", 0))
+		claimed_count += 1
+
+	for msg in mailbox_messages:
+		if msg is Dictionary and not bool(msg.get("claimed", false)):
+			msg["claimed"] = true
+			var g: int = int(msg.get("gold", 0))
+			var gm: int = int(msg.get("gems", 0))
+			total_gold += g
+			total_gems += gm
+			add_gold(g, false)
+			add_gems(gm)
+			claimed_count += 1
+
+	if claimed_count > 0:
+		mailbox_updated.emit()
+		if SaveManager:
+			SaveManager.save_game()
+	return {"count": claimed_count, "gold": total_gold, "gems": total_gems}
+
+func get_mutant_lore(mutant_dict: Dictionary) -> String:
+	if mutant_dict.has("lore") and str(mutant_dict["lore"]).strip_edges() != "":
+		return str(mutant_dict["lore"])
+	var tpl_id: String = str(mutant_dict.get("template_id", mutant_dict.get("id", "")))
+	if mutant_catalog.has(tpl_id) and (mutant_catalog[tpl_id] as Dictionary).has("lore"):
+		return str((mutant_catalog[tpl_id] as Dictionary)["lore"])
+	return "A %s %s gladiator channeling pure %s energy inside the Nemsis Sanctuary." % [
+		str(mutant_dict.get("rarity", "Rare")),
+		str(mutant_dict.get("family", "Hybrid")),
+		str(mutant_dict.get("element", "Arcane"))
+	]

@@ -2,6 +2,8 @@ extends CanvasLayer
 class_name RosterUI
 
 const UIManagerScript = preload("res://UIManager.gd")
+const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
+const MUTANT_DETAIL_SCENE_PATH: String = "res://Scenes/UI/MutantDetailUI.tscn"
 const FALLBACK_SHEET_PATH: String = "res://warrior_sheet.png"
 
 var backdrop: ColorRect
@@ -17,6 +19,8 @@ var feed_btn: Button
 var merge_option: OptionButton
 var merge_btn: Button
 var feedback_label: Label
+var codex_detail_btn: Button
+var mutant_detail_modal: MutantDetailUI
 
 var selected_inv_index: int = 0
 var _fodder_indices: Array[int] = []
@@ -32,7 +36,13 @@ const RARITY_COLORS: Dictionary = {
 
 func _ready() -> void:
 	_build_ui()
+	if ResourceLoader.exists(MUTANT_DETAIL_SCENE_PATH):
+		var md_scn: PackedScene = load(MUTANT_DETAIL_SCENE_PATH) as PackedScene
+		if md_scn:
+			mutant_detail_modal = md_scn.instantiate() as MutantDetailUI
+			add_child(mutant_detail_modal)
 	GameManager.mutants_inventory_changed.connect(_on_inventory_changed)
+	GameManager.mutant_leveled_up.connect(_on_mutant_leveled_up_vfx)
 	GameManager.gold_changed.connect(func(_g: int): _refresh_inspector())
 	hide_all()
 
@@ -152,6 +162,12 @@ func _build_ui() -> void:
 	level_up_btn.custom_minimum_size = Vector2(0, 40)
 	level_up_btn.pressed.connect(_on_level_up_pressed)
 	right_col.add_child(level_up_btn)
+
+	codex_detail_btn = Button.new()
+	codex_detail_btn.text = "📖 Open Mutant Detail & Lore Codex"
+	codex_detail_btn.custom_minimum_size = Vector2(0, 38)
+	codex_detail_btn.pressed.connect(_open_selected_mutant_detail)
+	right_col.add_child(codex_detail_btn)
 
 	# Feeding Section
 	var feed_hdr := Label.new()
@@ -319,8 +335,12 @@ func _rebuild_roster_list() -> void:
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 				if AudioManager:
 					AudioManager.play_button_click()
+				var already_selected: bool = (selected_inv_index == idx_capture)
 				selected_inv_index = idx_capture
 				_rebuild_roster_list()
+				# Task 11: Clicking a mutant in the Roster opens MutantDetailUI!
+				if already_selected or ev.double_click or mutant_detail_modal:
+					_open_selected_mutant_detail()
 		)
 		avatar_grid.add_child(card)
 
@@ -413,6 +433,17 @@ func _on_level_up_pressed() -> void:
 	if GameManager.level_up_mutant_with_gold(selected_inv_index):
 		var m: Dictionary = GameManager.owned_mutants[selected_inv_index]
 		feedback_label.text = "Leveled up %s to Level %d!" % [str(m.get("name", "")), int(m.get("level", 1))]
+
+func _on_mutant_leveled_up_vfx(_uid: String, _new_level: int) -> void:
+	if panel and panel.visible and inspector_avatar:
+		var vfx_pos: Vector2 = inspector_avatar.global_position + inspector_avatar.size * 0.5
+		LevelUpVFXScript.spawn_ui_burst(panel, vfx_pos)
+
+func _open_selected_mutant_detail() -> void:
+	if GameManager.owned_mutants.is_empty() or not mutant_detail_modal:
+		return
+	var idx: int = clampi(selected_inv_index, 0, GameManager.owned_mutants.size() - 1)
+	mutant_detail_modal.show_mutant_detail(GameManager.owned_mutants[idx])
 
 func _on_feed_pressed() -> void:
 	var sel: int = feed_option.selected

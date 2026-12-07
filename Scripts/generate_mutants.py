@@ -215,6 +215,32 @@ def pick_weighted_rarity(rng: random.Random) -> str:
     return "Legendary"
 
 
+def build_lore_entry(name: str, family: str, element: str, trait: str, rarity: str) -> str:
+    family_origins = {
+        "Pyroclast": "forged beneath the boiling magma vents of the Volcanic Rift",
+        "Tideborn": "awakened in the crushing bioluminescent trenches of the Abyssal Reef",
+        "Sylvan": "bound to the ancient root-shrines of the Primeval Canopy",
+        "Aetherian": "born amid the storm-crowned spires of the Sky Citadel",
+        "Umbral": "summoned from the starless void fractures beyond the Eclipse Gate",
+        "Mechatron": "assembled inside the high-voltage foundries of the Cyber Foundry",
+        "Prismatic": "crystallized within the refracting ley-chambers of the Prism Spire",
+    }
+    trait_notes = {
+        "Stoic": "Unshakeable under fire, it anchors the frontline like living bastion stone.",
+        "Frenzied": "Driven by volatile battle-rage, every strike surges with reckless power.",
+        "Swift": "Moving faster than stadium floodlights can track, it strikes before foes react.",
+        "Juggernaut": "Its towering mass shrugs off blows that would shatter lesser gladiators.",
+        "Ruthless": "Engineered for relentless offense, it presses every opening without mercy.",
+        "Vigilant": "Hyper-attuned to arena currents, it counters threats with razor precision.",
+    }
+    origin = family_origins.get(family, "awakened within the Floating Sanctuary labs")
+    t_note = trait_notes.get(trait, "Feared across every league of the Nemsis Colosseum.")
+    return (
+        f"A {rarity} {family} gladiator {origin}. Channeling pure {element} energy, "
+        f"{name} enters the Nemsis Colosseum as a prized genetic champion. {t_note}"
+    )
+
+
 def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
     rng = random.Random(seed)
     used_names = set()
@@ -258,6 +284,7 @@ def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
             "speed": speed,
             "element": element,
             "trait": trait,
+            "lore": build_lore_entry(candidate, family, element, trait, rarity),
         })
 
     return mutants

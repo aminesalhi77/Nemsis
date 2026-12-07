@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://leaderboard_ui1"]
+
+[ext_resource type="Script" uid="uid://leaderbrdui01" path="res://Scenes/UI/LeaderboardUI.gd" id="1_lbgd"]
+
+[node name="LeaderboardUI" type="CanvasLayer" unique_id=8100301]
+layer = 46
+script = ExtResource("1_lbgd")

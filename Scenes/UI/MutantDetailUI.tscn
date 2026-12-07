@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://mutant_detail_1"]
+
+[ext_resource type="Script" uid="uid://mutantdetail1" path="res://Scenes/UI/MutantDetailUI.gd" id="1_mdgd"]
+
+[node name="MutantDetailUI" type="CanvasLayer" unique_id=8100201]
+layer = 48
+script = ExtResource("1_mdgd")

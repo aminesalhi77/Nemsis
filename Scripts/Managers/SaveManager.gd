@@ -1,6 +1,7 @@
 extends Node
 
 const SAVE_PATH: String = "user://savegame.json"
+const BACKUP_SAVE_PATH: String = "user://savegame_backup.json"
 
 signal game_saved()
 signal game_loaded()
@@ -31,12 +32,16 @@ func save_game() -> bool:
 	GameManager.sync_placed_buildings_snapshot()
 
 	var payload: Dictionary = {
-		"version": 2,
+		"version": 3,
 		"saved_at_unix": int(Time.get_unix_time_from_system()),
+		"selected_faction": GameManager.selected_faction,
 		"current_gold": GameManager.current_gold,
 		"premium_gems": GameManager.premium_gems,
 		"arena_wins": GameManager.arena_wins,
 		"builders_total": GameManager.builders_total,
+		"inventory": GameManager.inventory.duplicate(true),
+		"daily_deal_state": GameManager.daily_deal_state.duplicate(true),
+		"mailbox_messages": GameManager.mailbox_messages.duplicate(true),
 		"owned_mutants": GameManager.owned_mutants.duplicate(true),
 		"hybrid_counter": GameManager._hybrid_counter,
 		"instance_counter": GameManager._mutant_instance_counter,
@@ -48,34 +53,55 @@ func save_game() -> bool:
 		"achievements": AchievementManager.serialize_state() if AchievementManager else {}
 	}
 
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if not file:
-		push_warning("SaveManager: Could not write to " + SAVE_PATH)
+	var serialized: String = JSON.stringify(payload, "\t")
+	var wrote_primary: bool = _write_json_string(SAVE_PATH, serialized)
+	var wrote_backup: bool = _write_json_string(BACKUP_SAVE_PATH, serialized)
+
+	if not wrote_primary and not wrote_backup:
+		push_warning("SaveManager: Failed writing both primary and backup save files!")
 		return false
 
-	file.store_string(JSON.stringify(payload, "\t"))
-	file.close()
 	game_saved.emit()
 	return true
 
+func _write_json_string(path: String, content: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not file:
+		push_warning("SaveManager: Could not write to " + path)
+		return false
+	file.store_string(content)
+	file.close()
+	return true
+
+func _try_read_dictionary(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if not file:
+		return {}
+	var text: String = file.get_as_text()
+	file.close()
+	if text.strip_edges() == "":
+		return {}
+	var json := JSON.new()
+	if json.parse(text) != OK or not (json.data is Dictionary):
+		push_warning("SaveManager: Corrupted or unreadable save file at " + path)
+		return {}
+	return json.data as Dictionary
+
 func load_game() -> bool:
-	if not FileAccess.file_exists(SAVE_PATH):
+	var data: Dictionary = _try_read_dictionary(SAVE_PATH)
+	if data.is_empty():
+		# Automatically fall back to savegame_backup.json if primary save is missing or corrupted
+		data = _try_read_dictionary(BACKUP_SAVE_PATH)
+		if not data.is_empty():
+			push_warning("SaveManager: Primary save failed; automatically restored from " + BACKUP_SAVE_PATH)
+
+	if data.is_empty():
 		has_loaded_save = false
 		return false
 
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if not file:
-		return false
-
-	var text: String = file.get_as_text()
-	file.close()
-
-	var json := JSON.new()
-	if json.parse(text) != OK or not (json.data is Dictionary):
-		push_warning("SaveManager: Corrupted save file at " + SAVE_PATH)
-		return false
-
-	loaded_save_data = json.data
+	loaded_save_data = data
 	has_loaded_save = true
 
 	if AchievementManager and loaded_save_data.has("achievements") and loaded_save_data["achievements"] is Dictionary:
