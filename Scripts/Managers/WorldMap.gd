@@ -6,16 +6,19 @@ class_name WorldMap
 	set(value):
 		map_radius = maxi(1, value)
 		_regenerate_mountain_decor()
+		_update_camera_limits()
 		queue_redraw()
 
 @export var tile_width: float = 64.0:
 	set(value):
 		tile_width = maxf(8.0, value)
+		_update_camera_limits()
 		queue_redraw()
 
 @export var tile_height: float = 32.0:
 	set(value):
 		tile_height = maxf(4.0, value)
+		_update_camera_limits()
 		queue_redraw()
 
 @export_group("Mountain Border")
@@ -23,11 +26,13 @@ class_name WorldMap
 	set(value):
 		mountain_border_thickness = maxi(1, value)
 		_regenerate_mountain_decor()
+		_update_camera_limits()
 		queue_redraw()
 
 @export var mountain_height: float = 46.0:
 	set(value):
 		mountain_height = value
+		_update_camera_limits()
 		queue_redraw()
 
 @export_group("Visuals & Colors")
@@ -43,20 +48,27 @@ class_name WorldMap
 @export var mountain_right_face_color: Color = Color("574637")
 @export var mountain_peak_color: Color = Color("a69482")
 
+@export var island_cliff_color: Color = Color("3b3129")
+@export var island_cliff_shadow_color: Color = Color("241d18")
+@export var shoreline_glow_color: Color = Color(0.32, 0.82, 1.0, 0.22)
+
 @export_group("Camera Settings")
 @export var zoom_speed: float = 0.1
 @export var min_zoom: float = 0.5
 @export var max_zoom: float = 3.0
+@export var camera_bounds_margin: float = 220.0
 
 var hovered_tile: Vector2i = Vector2i(-9999, -9999)
 var has_hover: bool = false
 var camera: Camera2D
+var background_layer: WorldBackground
 var is_dragging: bool = false
 var _mountain_data: Dictionary = {}
 
 func _ready() -> void:
 	_regenerate_mountain_decor()
 	_setup_camera()
+	_setup_background()
 	queue_redraw()
 
 func _setup_camera() -> void:
@@ -65,11 +77,62 @@ func _setup_camera() -> void:
 		camera = Camera2D.new()
 		camera.name = "Camera2D"
 		add_child(camera)
-	
+
 	camera.enabled = true
 	camera.position = Vector2.ZERO
 	camera.zoom = Vector2(1.2, 1.2)
 	camera.make_current()
+	_update_camera_limits()
+	_clamp_camera_position()
+
+func _setup_background() -> void:
+	background_layer = get_node_or_null("WorldBackground") as WorldBackground
+	if not background_layer:
+		background_layer = WorldBackground.new()
+		background_layer.name = "WorldBackground"
+		add_child(background_layer)
+	background_layer.set_camera(camera)
+
+func get_map_world_bounds() -> Rect2:
+	var total_radius: int = map_radius + mountain_border_thickness
+	var half_x: float = float(total_radius + 1) * tile_width + camera_bounds_margin
+	var top_y: float = -float(total_radius + 1) * tile_height - (mountain_height * 2.0) - camera_bounds_margin
+	var bottom_y: float = float(total_radius + 1) * tile_height + 120.0 + camera_bounds_margin
+	return Rect2(Vector2(-half_x, top_y), Vector2(half_x * 2.0, bottom_y - top_y))
+
+func _update_camera_limits() -> void:
+	if not camera:
+		return
+	var bounds: Rect2 = get_map_world_bounds()
+	camera.limit_left = int(floor(bounds.position.x))
+	camera.limit_right = int(ceil(bounds.end.x))
+	camera.limit_top = int(floor(bounds.position.y))
+	camera.limit_bottom = int(ceil(bounds.end.y))
+
+func _clamp_camera_position() -> void:
+	if not camera:
+		return
+
+	var bounds: Rect2 = get_map_world_bounds()
+	var vp: Viewport = get_viewport()
+	var half_view: Vector2 = Vector2.ZERO
+	if vp:
+		half_view = (vp.get_visible_rect().size * 0.5) / camera.zoom
+
+	var min_x: float = bounds.position.x + half_view.x
+	var max_x: float = bounds.end.x - half_view.x
+	var min_y: float = bounds.position.y + half_view.y
+	var max_y: float = bounds.end.y - half_view.y
+
+	if min_x > max_x:
+		camera.position.x = bounds.get_center().x
+	else:
+		camera.position.x = clampf(camera.position.x, min_x, max_x)
+
+	if min_y > max_y:
+		camera.position.y = bounds.get_center().y
+	else:
+		camera.position.y = clampf(camera.position.y, min_y, max_y)
 
 # --- CAMERA CONTROLS ---
 func _unhandled_input(event: InputEvent) -> void:
@@ -77,14 +140,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera.zoom += Vector2(zoom_speed, zoom_speed)
 			camera.zoom = camera.zoom.clamp(Vector2(min_zoom, min_zoom), Vector2(max_zoom, max_zoom))
+			_clamp_camera_position()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			camera.zoom -= Vector2(zoom_speed, zoom_speed)
 			camera.zoom = camera.zoom.clamp(Vector2(min_zoom, min_zoom), Vector2(max_zoom, max_zoom))
+			_clamp_camera_position()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			is_dragging = event.pressed
 
 	elif event is InputEventMouseMotion and is_dragging:
 		camera.position -= event.relative / camera.zoom
+		_clamp_camera_position()
 
 # --- MAP LOGIC ---
 func _input(event: InputEvent) -> void:
@@ -92,7 +158,7 @@ func _input(event: InputEvent) -> void:
 		var mouse_local: Vector2 = get_local_mouse_position()
 		var grid_pos: Vector2i = world_to_map(mouse_local)
 		var is_inside_grass: bool = (abs(grid_pos.x) <= map_radius and abs(grid_pos.y) <= map_radius)
-		
+
 		if is_inside_grass:
 			if not has_hover or hovered_tile != grid_pos:
 				hovered_tile = grid_pos
@@ -117,23 +183,23 @@ func world_to_map(world_pos: Vector2) -> Vector2i:
 func _regenerate_mountain_decor() -> void:
 	_mountain_data.clear()
 	var total_radius: int = map_radius + mountain_border_thickness
-	
+
 	for y in range(-total_radius, total_radius + 1):
 		for x in range(-total_radius, total_radius + 1):
 			var max_dist: int = maxi(abs(x), abs(y))
 			if max_dist > map_radius:
 				var seed_val: int = (x * 73856093) ^ (y * 19349663)
-				var rng = RandomNumberGenerator.new()
+				var rng := RandomNumberGenerator.new()
 				rng.seed = seed_val
-				
+
 				if max_dist == total_radius and rng.randf() < 0.28:
 					continue
-				
+
 				var h_variation: float = rng.randf_range(0.75, 1.35)
 				var peak_ox: float = rng.randf_range(-tile_width * 0.15, tile_width * 0.15)
 				var peak_oy: float = rng.randf_range(-tile_height * 0.2, tile_height * 0.2)
 				var layer_depth: float = float(max_dist - map_radius)
-				
+
 				_mountain_data[Vector2i(x, y)] = {
 					"height": mountain_height * h_variation * (1.0 + layer_depth * 0.15),
 					"peak_offset": Vector2(peak_ox, peak_oy)
@@ -141,17 +207,20 @@ func _regenerate_mountain_decor() -> void:
 
 func _draw() -> void:
 	var total_radius: int = map_radius + mountain_border_thickness
-	
+
+	# Subtle floating-island cliff base & shoreline glow where the sanctuary meets the ocean/abyss
+	_draw_island_foundation(total_radius)
+
 	# Painter's algorithm (back to front)
 	for d in range(-2 * total_radius, 2 * total_radius + 1):
 		for x in range(-total_radius, total_radius + 1):
 			var y: int = d - x
 			if abs(y) > total_radius:
 				continue
-			
-			var cell: Vector2i = Vector2i(x, y)
+
+			var cell := Vector2i(x, y)
 			var max_dist: int = maxi(abs(x), abs(y))
-			
+
 			if max_dist <= map_radius:
 				_draw_grass_tile(cell)
 			elif _mountain_data.has(cell):
@@ -160,13 +229,48 @@ func _draw() -> void:
 	if has_hover:
 		_draw_hover_overlay(hovered_tile)
 
+func _draw_island_foundation(total_radius: int) -> void:
+	var r: float = float(total_radius) + 0.55
+	var top_pt := Vector2(0.0, -2.0 * r * (tile_height * 0.5))
+	var right_pt := Vector2(2.0 * r * (tile_width * 0.5), 0.0)
+	var bottom_pt := Vector2(0.0, 2.0 * r * (tile_height * 0.5))
+	var left_pt := Vector2(-2.0 * r * (tile_width * 0.5), 0.0)
+
+	# Magical shoreline aura around the floating island
+	var glow_scale: float = 1.045
+	var glow_pts := PackedVector2Array([
+		top_pt * glow_scale + Vector2(0.0, 24.0),
+		right_pt * glow_scale + Vector2(0.0, 24.0),
+		bottom_pt * glow_scale + Vector2(0.0, 62.0),
+		left_pt * glow_scale + Vector2(0.0, 24.0)
+	])
+	draw_colored_polygon(glow_pts, shoreline_glow_color)
+
+	# Rocky cliff underside so the island looks suspended in the sky/ocean
+	var cliff_depth: float = 58.0
+	var left_cliff := PackedVector2Array([
+		left_pt,
+		bottom_pt,
+		bottom_pt + Vector2(0.0, cliff_depth),
+		left_pt + Vector2(36.0, cliff_depth * 0.65)
+	])
+	draw_colored_polygon(left_cliff, island_cliff_color)
+
+	var right_cliff := PackedVector2Array([
+		bottom_pt,
+		right_pt,
+		right_pt + Vector2(-36.0, cliff_depth * 0.65),
+		bottom_pt + Vector2(0.0, cliff_depth)
+	])
+	draw_colored_polygon(right_cliff, island_cliff_shadow_color)
+
 func _draw_grass_tile(cell: Vector2i) -> void:
 	var center: Vector2 = map_to_world(cell)
 	var pts: PackedVector2Array = _get_diamond_points(center)
-	
+
 	var col: Color = grass_color if ((cell.x + cell.y) % 2 == 0) else grass_alt_color
 	draw_colored_polygon(pts, col)
-	
+
 	if grass_border_color.a > 0.0:
 		var outline_pts: PackedVector2Array = pts.duplicate()
 		outline_pts.append(pts[0])
@@ -178,36 +282,36 @@ func _draw_mountain_tile(cell: Vector2i, data: Dictionary) -> void:
 	var right: Vector2 = base_pts[1]
 	var bottom: Vector2 = base_pts[2]
 	var left: Vector2 = base_pts[3]
-	
+
 	var peak_h: float = data["height"]
 	var peak_offset: Vector2 = data["peak_offset"]
 	var peak: Vector2 = center + Vector2(0.0, -peak_h) + peak_offset
-	
+
 	draw_colored_polygon(base_pts, mountain_base_color)
-	
-	var left_face: PackedVector2Array = PackedVector2Array([peak, left, bottom])
+
+	var left_face := PackedVector2Array([peak, left, bottom])
 	draw_colored_polygon(left_face, mountain_left_face_color)
-	
-	var right_face: PackedVector2Array = PackedVector2Array([peak, bottom, right])
+
+	var right_face := PackedVector2Array([peak, bottom, right])
 	draw_colored_polygon(right_face, mountain_right_face_color)
-	
+
 	draw_line(peak, bottom, mountain_peak_color.lerp(Color.BLACK, 0.4), 1.2)
 	draw_line(peak, left, mountain_base_color.darkened(0.2), 1.0)
 	draw_line(peak, right, mountain_base_color.darkened(0.3), 1.0)
-	
+
 	var tip_bottom: Vector2 = peak.lerp(bottom, 0.22)
 	var tip_left: Vector2 = peak.lerp(left, 0.22)
 	var tip_right: Vector2 = peak.lerp(right, 0.22)
-	var peak_pts: PackedVector2Array = PackedVector2Array([peak, tip_left, tip_bottom, tip_right])
+	var peak_pts := PackedVector2Array([peak, tip_left, tip_bottom, tip_right])
 	draw_colored_polygon(peak_pts, mountain_peak_color)
 
 func _draw_hover_overlay(cell: Vector2i) -> void:
 	var center: Vector2 = map_to_world(cell)
 	var pts: PackedVector2Array = _get_diamond_points(center)
-	
+
 	if hover_fill_color.a > 0.0:
 		draw_colored_polygon(pts, hover_fill_color)
-	
+
 	var outline_pts: PackedVector2Array = pts.duplicate()
 	outline_pts.append(pts[0])
 	draw_polyline(outline_pts, hover_outline_color, hover_outline_width, true)

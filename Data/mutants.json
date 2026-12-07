@@ -1,0 +1,1004 @@
+{
+  "mutants": [
+    {
+      "id": "mutant_001",
+      "name": "Obsidian Dreadnought",
+      "family": "Pyroclast",
+      "hp": 266,
+      "attack": 47,
+      "defense": 18,
+      "speed": 33,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_002",
+      "name": "Bioluminescent Oracle",
+      "family": "Tideborn",
+      "hp": 181,
+      "attack": 27,
+      "defense": 10,
+      "speed": 86,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_003",
+      "name": "Canopy Colossus",
+      "family": "Sylvan",
+      "hp": 361,
+      "attack": 61,
+      "defense": 22,
+      "speed": 44,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_004",
+      "name": "Empyrean Phoenix",
+      "family": "Aetherian",
+      "hp": 302,
+      "attack": 44,
+      "defense": 6,
+      "speed": 100,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_005",
+      "name": "Duskblade Whisper",
+      "family": "Umbral",
+      "hp": 211,
+      "attack": 50,
+      "defense": 6,
+      "speed": 75,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_006",
+      "name": "Irongear Construct",
+      "family": "Mechatron",
+      "hp": 441,
+      "attack": 66,
+      "defense": 40,
+      "speed": 57,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_007",
+      "name": "Spectrum Arcanist",
+      "family": "Prismatic",
+      "hp": 295,
+      "attack": 63,
+      "defense": 20,
+      "speed": 63,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_008",
+      "name": "Obsidian Brute",
+      "family": "Pyroclast",
+      "hp": 403,
+      "attack": 55,
+      "defense": 33,
+      "speed": 30,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_009",
+      "name": "Pelagic Oracle",
+      "family": "Tideborn",
+      "hp": 327,
+      "attack": 29,
+      "defense": 28,
+      "speed": 54,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_010",
+      "name": "Evergreen Colossus",
+      "family": "Sylvan",
+      "hp": 438,
+      "attack": 26,
+      "defense": 36,
+      "speed": 20,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_011",
+      "name": "Radiant Archon",
+      "family": "Aetherian",
+      "hp": 196,
+      "attack": 53,
+      "defense": 9,
+      "speed": 100,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_012",
+      "name": "Abysswalker Prowler",
+      "family": "Umbral",
+      "hp": 103,
+      "attack": 66,
+      "defense": 20,
+      "speed": 87,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_013",
+      "name": "Arcweld Centurion",
+      "family": "Mechatron",
+      "hp": 261,
+      "attack": 33,
+      "defense": 36,
+      "speed": 62,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_014",
+      "name": "Gemcore Aegis",
+      "family": "Prismatic",
+      "hp": 257,
+      "attack": 74,
+      "defense": 32,
+      "speed": 79,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_015",
+      "name": "Obsidian Colossus",
+      "family": "Pyroclast",
+      "hp": 322,
+      "attack": 69,
+      "defense": 24,
+      "speed": 36,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_016",
+      "name": "Leviathan Valkyrie",
+      "family": "Tideborn",
+      "hp": 319,
+      "attack": 35,
+      "defense": 10,
+      "speed": 51,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_017",
+      "name": "Canopy Goliath",
+      "family": "Sylvan",
+      "hp": 429,
+      "attack": 55,
+      "defense": 25,
+      "speed": 46,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_018",
+      "name": "Sunforged Phoenix",
+      "family": "Aetherian",
+      "hp": 315,
+      "attack": 51,
+      "defense": 8,
+      "speed": 67,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_019",
+      "name": "Hollow Viper",
+      "family": "Umbral",
+      "hp": 179,
+      "attack": 46,
+      "defense": 12,
+      "speed": 80,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_020",
+      "name": "Steelclad Dreadnought",
+      "family": "Mechatron",
+      "hp": 252,
+      "attack": 67,
+      "defense": 32,
+      "speed": 25,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_021",
+      "name": "Quartzborn Sovereign",
+      "family": "Prismatic",
+      "hp": 249,
+      "attack": 71,
+      "defense": 34,
+      "speed": 49,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_022",
+      "name": "Sulfuric Ravager",
+      "family": "Pyroclast",
+      "hp": 461,
+      "attack": 73,
+      "defense": 31,
+      "speed": 21,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_023",
+      "name": "Brineborn Siren",
+      "family": "Tideborn",
+      "hp": 324,
+      "attack": 67,
+      "defense": 13,
+      "speed": 57,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_024",
+      "name": "Wildgrowth Protector",
+      "family": "Sylvan",
+      "hp": 293,
+      "attack": 61,
+      "defense": 30,
+      "speed": 18,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_025",
+      "name": "Starlit Valkyrie",
+      "family": "Aetherian",
+      "hp": 194,
+      "attack": 65,
+      "defense": 14,
+      "speed": 91,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_026",
+      "name": "Twilight Executioner",
+      "family": "Umbral",
+      "hp": 271,
+      "attack": 78,
+      "defense": 11,
+      "speed": 63,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_027",
+      "name": "Boiler Enforcer",
+      "family": "Mechatron",
+      "hp": 408,
+      "attack": 51,
+      "defense": 33,
+      "speed": 64,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_028",
+      "name": "Spectrum Prismancer",
+      "family": "Prismatic",
+      "hp": 297,
+      "attack": 56,
+      "defense": 26,
+      "speed": 75,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_029",
+      "name": "Emberheart Colossus",
+      "family": "Pyroclast",
+      "hp": 426,
+      "attack": 40,
+      "defense": 24,
+      "speed": 23,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_030",
+      "name": "Abyssal Reaver",
+      "family": "Tideborn",
+      "hp": 190,
+      "attack": 41,
+      "defense": 17,
+      "speed": 82,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_031",
+      "name": "Ironoak Protector",
+      "family": "Sylvan",
+      "hp": 345,
+      "attack": 50,
+      "defense": 30,
+      "speed": 41,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_032",
+      "name": "Divinity Wingblade",
+      "family": "Aetherian",
+      "hp": 242,
+      "attack": 75,
+      "defense": 11,
+      "speed": 82,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_033",
+      "name": "Riftborn Assassin",
+      "family": "Umbral",
+      "hp": 220,
+      "attack": 57,
+      "defense": 0,
+      "speed": 67,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_034",
+      "name": "Turbine Mech",
+      "family": "Mechatron",
+      "hp": 272,
+      "attack": 65,
+      "defense": 24,
+      "speed": 19,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_035",
+      "name": "Starshard Avatar",
+      "family": "Prismatic",
+      "hp": 259,
+      "attack": 55,
+      "defense": 19,
+      "speed": 60,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_036",
+      "name": "Pyroclastic Overlord",
+      "family": "Pyroclast",
+      "hp": 285,
+      "attack": 44,
+      "defense": 30,
+      "speed": 33,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_037",
+      "name": "Abyssal Serpent",
+      "family": "Tideborn",
+      "hp": 335,
+      "attack": 48,
+      "defense": 16,
+      "speed": 64,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_038",
+      "name": "Rootwoven Behemoth",
+      "family": "Sylvan",
+      "hp": 456,
+      "attack": 36,
+      "defense": 28,
+      "speed": 14,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_039",
+      "name": "Astral Templar",
+      "family": "Aetherian",
+      "hp": 334,
+      "attack": 33,
+      "defense": 7,
+      "speed": 62,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_040",
+      "name": "Phantom Harbinger",
+      "family": "Umbral",
+      "hp": 181,
+      "attack": 48,
+      "defense": 2,
+      "speed": 90,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_041",
+      "name": "Overclocked Centurion",
+      "family": "Mechatron",
+      "hp": 432,
+      "attack": 54,
+      "defense": 22,
+      "speed": 42,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_042",
+      "name": "Iridescent Lancer",
+      "family": "Prismatic",
+      "hp": 234,
+      "attack": 66,
+      "defense": 22,
+      "speed": 82,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_043",
+      "name": "Ignited Overlord",
+      "family": "Pyroclast",
+      "hp": 395,
+      "attack": 67,
+      "defense": 23,
+      "speed": 43,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_044",
+      "name": "Coral Trident",
+      "family": "Tideborn",
+      "hp": 188,
+      "attack": 48,
+      "defense": 17,
+      "speed": 52,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_045",
+      "name": "Thornbark Elder",
+      "family": "Sylvan",
+      "hp": 492,
+      "attack": 61,
+      "defense": 22,
+      "speed": 29,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_046",
+      "name": "Celestial Templar",
+      "family": "Aetherian",
+      "hp": 304,
+      "attack": 50,
+      "defense": 21,
+      "speed": 95,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_047",
+      "name": "Nightfall Cutthroat",
+      "family": "Umbral",
+      "hp": 162,
+      "attack": 67,
+      "defense": 1,
+      "speed": 96,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_048",
+      "name": "Voltaic Centurion",
+      "family": "Mechatron",
+      "hp": 223,
+      "attack": 28,
+      "defense": 37,
+      "speed": 30,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_049",
+      "name": "Sapphire Shardweaver",
+      "family": "Prismatic",
+      "hp": 211,
+      "attack": 47,
+      "defense": 22,
+      "speed": 66,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_050",
+      "name": "Infernal Mauler",
+      "family": "Pyroclast",
+      "hp": 356,
+      "attack": 72,
+      "defense": 30,
+      "speed": 39,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_051",
+      "name": "Siren's Oracle",
+      "family": "Tideborn",
+      "hp": 326,
+      "attack": 60,
+      "defense": 19,
+      "speed": 92,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_052",
+      "name": "Elderwood Ancientspawn",
+      "family": "Sylvan",
+      "hp": 389,
+      "attack": 33,
+      "defense": 26,
+      "speed": 12,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_053",
+      "name": "Zephyr Ascendant",
+      "family": "Aetherian",
+      "hp": 248,
+      "attack": 51,
+      "defense": 19,
+      "speed": 80,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_054",
+      "name": "Nightfall Whisper",
+      "family": "Umbral",
+      "hp": 110,
+      "attack": 66,
+      "defense": 2,
+      "speed": 68,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_055",
+      "name": "Irongear Automaton",
+      "family": "Mechatron",
+      "hp": 230,
+      "attack": 38,
+      "defense": 40,
+      "speed": 59,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_056",
+      "name": "Spectrum Avatar",
+      "family": "Prismatic",
+      "hp": 210,
+      "attack": 67,
+      "defense": 35,
+      "speed": 54,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_057",
+      "name": "Volcanic Behemoth",
+      "family": "Pyroclast",
+      "hp": 263,
+      "attack": 65,
+      "defense": 33,
+      "speed": 12,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_058",
+      "name": "Nautical Harpooner",
+      "family": "Tideborn",
+      "hp": 300,
+      "attack": 40,
+      "defense": 12,
+      "speed": 68,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_059",
+      "name": "Canopy Watcher",
+      "family": "Sylvan",
+      "hp": 308,
+      "attack": 27,
+      "defense": 25,
+      "speed": 23,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_060",
+      "name": "Celestial Archon",
+      "family": "Aetherian",
+      "hp": 267,
+      "attack": 32,
+      "defense": 13,
+      "speed": 71,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_061",
+      "name": "Spectral Cutthroat",
+      "family": "Umbral",
+      "hp": 109,
+      "attack": 78,
+      "defense": 6,
+      "speed": 87,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_062",
+      "name": "Arcweld Automaton",
+      "family": "Mechatron",
+      "hp": 382,
+      "attack": 51,
+      "defense": 34,
+      "speed": 64,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_063",
+      "name": "Amethyst Lancer",
+      "family": "Prismatic",
+      "hp": 336,
+      "attack": 70,
+      "defense": 37,
+      "speed": 71,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_064",
+      "name": "Infernal Brute",
+      "family": "Pyroclast",
+      "hp": 476,
+      "attack": 71,
+      "defense": 33,
+      "speed": 39,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_065",
+      "name": "Coral Oracle",
+      "family": "Tideborn",
+      "hp": 333,
+      "attack": 64,
+      "defense": 10,
+      "speed": 60,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_066",
+      "name": "Sporebloom Elder",
+      "family": "Sylvan",
+      "hp": 490,
+      "attack": 43,
+      "defense": 37,
+      "speed": 23,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_067",
+      "name": "Solar Valkyrie",
+      "family": "Aetherian",
+      "hp": 305,
+      "attack": 32,
+      "defense": 21,
+      "speed": 67,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_068",
+      "name": "Blighted Whisper",
+      "family": "Umbral",
+      "hp": 135,
+      "attack": 67,
+      "defense": 3,
+      "speed": 98,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_069",
+      "name": "Boiler Warmachine",
+      "family": "Mechatron",
+      "hp": 323,
+      "attack": 30,
+      "defense": 36,
+      "speed": 57,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_070",
+      "name": "Tourmaline Mirage",
+      "family": "Prismatic",
+      "hp": 132,
+      "attack": 56,
+      "defense": 34,
+      "speed": 67,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_071",
+      "name": "Caldera Brute",
+      "family": "Pyroclast",
+      "hp": 278,
+      "attack": 71,
+      "defense": 34,
+      "speed": 52,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_072",
+      "name": "Leviathan Oracle",
+      "family": "Tideborn",
+      "hp": 236,
+      "attack": 48,
+      "defense": 22,
+      "speed": 82,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_073",
+      "name": "Canopy Behemoth",
+      "family": "Sylvan",
+      "hp": 496,
+      "attack": 55,
+      "defense": 37,
+      "speed": 31,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_074",
+      "name": "Halcyon Templar",
+      "family": "Aetherian",
+      "hp": 275,
+      "attack": 42,
+      "defense": 11,
+      "speed": 76,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_075",
+      "name": "Twilight Nightblade",
+      "family": "Umbral",
+      "hp": 175,
+      "attack": 64,
+      "defense": 6,
+      "speed": 67,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_076",
+      "name": "Steamforged Sentinel",
+      "family": "Mechatron",
+      "hp": 281,
+      "attack": 49,
+      "defense": 29,
+      "speed": 32,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_077",
+      "name": "Refractive Prismancer",
+      "family": "Prismatic",
+      "hp": 173,
+      "attack": 56,
+      "defense": 14,
+      "speed": 88,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_078",
+      "name": "Emberheart Mauler",
+      "family": "Pyroclast",
+      "hp": 315,
+      "attack": 70,
+      "defense": 21,
+      "speed": 43,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_079",
+      "name": "Tempest Lancer",
+      "family": "Tideborn",
+      "hp": 259,
+      "attack": 53,
+      "defense": 25,
+      "speed": 58,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_080",
+      "name": "Verdant Sentinel",
+      "family": "Sylvan",
+      "hp": 325,
+      "attack": 44,
+      "defense": 27,
+      "speed": 18,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_081",
+      "name": "Astral Phoenix",
+      "family": "Aetherian",
+      "hp": 232,
+      "attack": 39,
+      "defense": 23,
+      "speed": 83,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_082",
+      "name": "Nether Cutthroat",
+      "family": "Umbral",
+      "hp": 248,
+      "attack": 54,
+      "defense": 16,
+      "speed": 82,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_083",
+      "name": "Aethertech Colossus",
+      "family": "Mechatron",
+      "hp": 462,
+      "attack": 33,
+      "defense": 37,
+      "speed": 42,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_084",
+      "name": "Starshard Lancer",
+      "family": "Prismatic",
+      "hp": 199,
+      "attack": 36,
+      "defense": 34,
+      "speed": 43,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_085",
+      "name": "Pyroclastic Brute",
+      "family": "Pyroclast",
+      "hp": 439,
+      "attack": 44,
+      "defense": 27,
+      "speed": 24,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_086",
+      "name": "Glacial Siren",
+      "family": "Tideborn",
+      "hp": 170,
+      "attack": 49,
+      "defense": 22,
+      "speed": 54,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_087",
+      "name": "Sporebloom Behemoth",
+      "family": "Sylvan",
+      "hp": 341,
+      "attack": 55,
+      "defense": 34,
+      "speed": 26,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_088",
+      "name": "Seraphic Phoenix",
+      "family": "Aetherian",
+      "hp": 205,
+      "attack": 31,
+      "defense": 24,
+      "speed": 61,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_089",
+      "name": "Blighted Nightblade",
+      "family": "Umbral",
+      "hp": 146,
+      "attack": 51,
+      "defense": 5,
+      "speed": 86,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_090",
+      "name": "Boiler Goliath",
+      "family": "Mechatron",
+      "hp": 240,
+      "attack": 58,
+      "defense": 40,
+      "speed": 25,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_091",
+      "name": "Opaline Prismancer",
+      "family": "Prismatic",
+      "hp": 231,
+      "attack": 34,
+      "defense": 12,
+      "speed": 59,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_092",
+      "name": "Caldera Vanguard",
+      "family": "Pyroclast",
+      "hp": 444,
+      "attack": 62,
+      "defense": 36,
+      "speed": 23,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_093",
+      "name": "Siren's Siren",
+      "family": "Tideborn",
+      "hp": 295,
+      "attack": 49,
+      "defense": 21,
+      "speed": 67,
+      "element": "Aqua"
+    },
+    {
+      "id": "mutant_094",
+      "name": "Briarheart Protector",
+      "family": "Sylvan",
+      "hp": 312,
+      "attack": 20,
+      "defense": 24,
+      "speed": 47,
+      "element": "Terra"
+    },
+    {
+      "id": "mutant_095",
+      "name": "Radiant Wingblade",
+      "family": "Aetherian",
+      "hp": 324,
+      "attack": 66,
+      "defense": 15,
+      "speed": 99,
+      "element": "Aether"
+    },
+    {
+      "id": "mutant_096",
+      "name": "Phantom Executioner",
+      "family": "Umbral",
+      "hp": 290,
+      "attack": 80,
+      "defense": 19,
+      "speed": 88,
+      "element": "Umbra"
+    },
+    {
+      "id": "mutant_097",
+      "name": "Overclocked Dreadnought",
+      "family": "Mechatron",
+      "hp": 269,
+      "attack": 42,
+      "defense": 36,
+      "speed": 50,
+      "element": "Mecha"
+    },
+    {
+      "id": "mutant_098",
+      "name": "Tourmaline Sovereign",
+      "family": "Prismatic",
+      "hp": 260,
+      "attack": 62,
+      "defense": 25,
+      "speed": 92,
+      "element": "Prism"
+    },
+    {
+      "id": "mutant_099",
+      "name": "Ashen Dreadnought",
+      "family": "Pyroclast",
+      "hp": 328,
+      "attack": 63,
+      "defense": 32,
+      "speed": 31,
+      "element": "Pyro"
+    },
+    {
+      "id": "mutant_100",
+      "name": "Brineborn Tidecaller",
+      "family": "Tideborn",
+      "hp": 271,
+      "attack": 42,
+      "defense": 24,
+      "speed": 63,
+      "element": "Aqua"
+    }
+  ]
+}
