@@ -5,6 +5,9 @@
 [ext_resource type="Script" uid="uid://c344a82pln1st" path="res://CombatSpriteAnimator.gd" id="3_vqmxj"]
 [ext_resource type="Script" uid="uid://cdt2uh3akkyfo" path="res://Scripts/Managers/CombatVisualController.gd" id="4_m6gpj"]
 [ext_resource type="Script" uid="uid://c5vxit1ufmw4y" path="res://TurnManager.gd" id="5_tm9k1"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/Stadium_Frame_1.png" id="6_stf1"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/ArenaFloor.png" id="7_flr1"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/Referee.png" id="8_ref1"]
 
 [node name="CombatScene" type="Node" unique_id=199260502]
 script = ExtResource("1_s1qhn")
@@ -19,23 +22,47 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+texture = ExtResource("6_stf1")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="BackgroundAnimationPlayer" type="AnimationPlayer" parent="BackgroundCanvas" unique_id=199260499]
-
 [node name="CombatCamera" type="Camera2D" parent="." unique_id=199260504]
-anchor_mode = 0
+position = Vector2(576, 324)
 enabled = true
+
+[node name="ArenaFloor" type="Sprite2D" parent="." unique_id=199260506]
+z_index = -5
+z_as_relative = false
+position = Vector2(576, 420)
+texture = ExtResource("7_flr1")
+
+[node name="RefereeSprite" type="Sprite2D" parent="." unique_id=199260507]
+z_index = -3
+z_as_relative = false
+position = Vector2(576, 205)
+scale = Vector2(0.11, 0.11)
+texture = ExtResource("8_ref1")
+
+[node name="StadiumLightLeft" type="PointLight2D" parent="." unique_id=199260508]
+position = Vector2(180, 95)
+color = Color(0.42, 0.88, 1, 1)
+energy = 0.85
+
+[node name="StadiumLightRight" type="PointLight2D" parent="." unique_id=199260509]
+position = Vector2(972, 95)
+color = Color(0.88, 0.45, 1, 1)
+energy = 0.85
 
 [node name="TurnManager" type="Node" parent="." unique_id=199260503]
 script = ExtResource("5_tm9k1")
 
 [node name="PlayerTeamSprites" type="Node2D" parent="." unique_id=199260510]
 z_index = 0
+z_as_relative = false
+y_sort_enabled = true
 
 [node name="PlayerSprite1" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907542]
-position = Vector2(455, 295)
+position = Vector2(455, 335)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 hframes = 8
@@ -43,7 +70,7 @@ vframes = 4
 script = ExtResource("3_vqmxj")
 
 [node name="PlayerSprite2" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907543]
-position = Vector2(365, 375)
+position = Vector2(360, 385)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 hframes = 8
@@ -51,7 +78,7 @@ vframes = 4
 script = ExtResource("3_vqmxj")
 
 [node name="PlayerSprite3" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907544]
-position = Vector2(280, 455)
+position = Vector2(270, 435)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 hframes = 8
@@ -60,9 +87,11 @@ script = ExtResource("3_vqmxj")
 
 [node name="EnemyTeamSprites" type="Node2D" parent="." unique_id=199260511]
 z_index = 0
+z_as_relative = false
+y_sort_enabled = true
 
 [node name="EnemySprite1" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973096]
-position = Vector2(695, 295)
+position = Vector2(695, 335)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 flip_h = true
@@ -71,7 +100,7 @@ vframes = 4
 script = ExtResource("3_vqmxj")
 
 [node name="EnemySprite2" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973097]
-position = Vector2(785, 375)
+position = Vector2(790, 385)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 flip_h = true
@@ -80,7 +109,7 @@ vframes = 4
 script = ExtResource("3_vqmxj")
 
 [node name="EnemySprite3" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973098]
-position = Vector2(870, 455)
+position = Vector2(880, 435)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("2_g4kj8")
 flip_h = true
@@ -88,11 +117,42 @@ hframes = 8
 vframes = 4
 script = ExtResource("3_vqmxj")
 
+[node name="TurnIndicatorArrow" type="Sprite2D" parent="." unique_id=199260512]
+visible = false
+z_index = 6
+z_as_relative = false
+
 [node name="ForegroundEnvironment" type="Node2D" parent="." unique_id=199260515]
 z_index = 10
+z_as_relative = false
+
+[node name="ArenaParticles" type="GPUParticles2D" parent="." unique_id=199260516]
+z_index = 12
+z_as_relative = false
+position = Vector2(576, -12)
 
 [node name="VFXCanvas" type="CanvasLayer" parent="." unique_id=199260520]
 layer = 15
+
+[node name="UltimateDimmer" type="ColorRect" parent="VFXCanvas" unique_id=199260522]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0, 0.08, 0)
+
+[node name="SpecialAttackLabel" type="Label" parent="VFXCanvas" unique_id=199260523]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 128.0
+offset_bottom = 210.0
+grow_horizontal = 2
+text = "SPECIAL ATTACK!"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="HitFlashOverlay" type="ColorRect" parent="VFXCanvas" unique_id=199260521]
 anchors_preset = 15

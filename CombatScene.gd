@@ -3,26 +3,37 @@ extends Node
 const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
 const GAME_DATA_PATH: String = "res://Data/game_data.json"
 const WARRIOR_SHEET_PATH: String = "res://warrior_sheet.png"
-const FOREGROUND_DIR_PATH: String = "res://Assets/Environment/Foreground"
+const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
+
+const STADIUM_FRAME_COUNT: int = 8
+const STADIUM_FLIPBOOK_FPS: float = 10.0
+const ARENA_FLOOR_PATH: String = "res://Assets/Environment/ArenaFloor.png"
+const REFEREE_PATH: String = "res://Assets/Environment/Referee.png"
+const FG_PILLAR_PATH: String = "res://Assets/Environment/Foreground/BrokenStonePillar.png"
+const FG_FENCE_PATH: String = "res://Assets/Environment/Foreground/NeonSciFiFence.png"
+
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 const VICTORY_SCREEN_SCENE_PATH: String = "res://Scenes/UI/VictoryScreen.tscn"
 const DEFEAT_SCREEN_SCENE_PATH: String = "res://Scenes/UI/DefeatScreen.tscn"
 const UIManagerScript = preload("res://UIManager.gd")
 
 # Strict Z-Index / Canvas Layer Hierarchy:
-# 1. Background (Bottom): BackgroundCanvas (layer = -10) -> AnimatedBackground
-# 2. Fighters (Middle):   PlayerTeamSprites & EnemyTeamSprites (z_index = 0)
-# 3. Foreground (Top):    ForegroundEnvironment (z_index = 10)
-# 4. VFX Flash:           VFXCanvas (layer = 15) -> HitFlashOverlay
-# 5. Combat UI (Topmost): CombatUI (layer = 20)
+# 1. Stadium Flipbook (Bottom): BackgroundCanvas (layer = -10) -> AnimatedBackground (8 frames @ 10 FPS)
+# 2. Arena Stage & Referee:     ArenaFloor (z_index = -5), RefereeSprite (z_index = -3), PointLight2D x2
+# 3. Fighters & Turn Arrow:     PlayerTeamSprites & EnemyTeamSprites (z_index = 0), TurnIndicatorArrow (z_index = 6)
+# 4. Foreground & Particles:    ForegroundEnvironment (z_index = 10), ArenaParticles (z_index = 12)
+# 5. Cinematic & VFX Flash:     VFXCanvas (layer = 15) -> UltimateDimmer, SpecialAttackLabel, HitFlashOverlay
+# 6. Combat UI (Topmost):       CombatUI (layer = 20)
 
-@export_group("Environment & Foreground")
-@export var foreground_textures: Array[Texture2D] = []
-@export var background_pulse_speed: float = 1.4
-@export var background_pan_amount: Vector2 = Vector2(18.0, 8.0)
-@export var background_zoom_pulse: float = 0.035
+@export_group("Stadium Flipbook & Lighting")
+@export var stadium_frames: Array[Texture2D] = []
+@export var flipbook_fps: float = STADIUM_FLIPBOOK_FPS
+@export var background_pulse_speed: float = 1.15
+@export var background_pan_amount: Vector2 = Vector2(10.0, 4.0)
+@export var background_zoom_pulse: float = 0.018
 
-@export_group("Combat Camera & VFX")
+@export_group("Combat Camera, Hit-Stop & VFX")
+@export var hit_stop_duration: float = 0.05
 @export var light_shake_intensity: float = 5.5
 @export var light_shake_duration: float = 0.16
 @export var legendary_shake_intensity: float = 15.0
@@ -30,19 +41,41 @@ const UIManagerScript = preload("res://UIManager.gd")
 
 var turn_manager: TurnManager
 var visual_controller: CombatVisualController
+var _black_key_material: ShaderMaterial
 
+# Task 1: 8-Frame Flipbook Stadium Background
 var animated_background: TextureRect
-var background_anim_player: AnimationPlayer
-var foreground_environment: Node2D
-var combat_camera: Camera2D
-var hit_flash_overlay: ColorRect
-
+var _flipbook_timer: float = 0.0
+var _flipbook_index: int = 0
 var _bg_anim_time: float = 0.0
+
+# Task 2: Arena Floor, Referee & Dynamic PointLight2D Stadium Lights
+var arena_floor_sprite: Sprite2D
+var referee_sprite: Sprite2D
+var stadium_light_left: PointLight2D
+var stadium_light_right: PointLight2D
+var _referee_tween: Tween
+var _lights_tween_left: Tween
+var _lights_tween_right: Tween
+
+# Task 3: Foreground Props & GPUParticles2D
+var foreground_environment: Node2D
+var arena_particles: GPUParticles2D
+
+# Task 4: Camera, Hit-Stop, Turn Indicator Arrow & Cinematic Ultimate
+var combat_camera: Camera2D
+var turn_indicator_arrow: Sprite2D
+var _arrow_bob_tween: Tween
+var hit_flash_overlay: ColorRect
+var ultimate_dimmer: ColorRect
+var special_attack_banner: Label
+
 var _hp_pulse_time: float = 0.0
 var _shake_time_left: float = 0.0
 var _shake_duration_total: float = 0.0
 var _shake_intensity_current: float = 0.0
 var _flash_tween: Tween
+var _hit_stop_active: bool = false
 
 var mutants_pool: Array = []
 var game_data: Dictionary = {}
@@ -72,7 +105,6 @@ var speed_button: Button
 var auto_button: Button
 var retreat_button: Button
 
-# End-of-Battle Modal Overlay
 var end_modal: PanelContainer
 var end_title_label: Label
 var end_summary_label: Label
@@ -103,8 +135,14 @@ func configure_3v3_arena(
 			if ed is Dictionary:
 				_initial_enemy_dicts.append((ed as Dictionary).duplicate(true))
 
+func _exit_tree() -> void:
+	# Always restore Engine.time_scale to 1.0 when leaving CombatScene
+	Engine.time_scale = 1.0
+
 func _ready() -> void:
+	Engine.time_scale = 1.0
 	_ensure_data_loaded()
+	_init_black_key_shader()
 
 	var rng := RandomNumberGenerator.new()
 	if not is_replay_battle or encounter_seed == 0:
@@ -114,11 +152,16 @@ func _ready() -> void:
 		rng.seed = encounter_seed
 	seed(encounter_seed)
 
-	# 1. Initialize Layered Scene Architecture (Background -> Camera -> Fighters -> Foreground -> VFX -> UI)
-	_setup_animated_background()
+	# 1. Task 1: 8-Frame Flipbook Stadium Background (layer = -10)
+	_setup_animated_stadium_flipbook()
+
+	# 2. Task 4 Camera & VFX overlays (layer = 15)
 	_setup_camera_and_vfx()
 
-	# 2. Draft or Restore Deterministic 3v3 Rosters
+	# 3. Task 2: Arena Floor (z_index = -5), Referee (bobbing Tween), and Dynamic PointLight2Ds
+	_setup_arena_floor_referee_and_lights()
+
+	# 4. Draft or Restore Deterministic 3v3 Rosters
 	if _initial_player_dicts.size() < 3 or _initial_enemy_dicts.size() < 3:
 		_initial_player_dicts = _pick_player_squad_mutants(3, rng)
 		_initial_enemy_dicts = _pick_league_scaled_enemies(3, rng)
@@ -135,13 +178,16 @@ func _ready() -> void:
 		e_stat.formation_slot = _slot_from_index(i)
 		e_team.append(e_stat)
 
-	# 3. Arrange Staggered 3v3 Fighters (Middle Layer: z_index = 0)
+	# 5. Arrange Staggered 3v3 Fighters (Vanguard, Center, Flank facing each other at z_index = 0)
 	_setup_team_sprites(p_team, e_team)
 
-	# 4. Spawn Randomized Foreground Props (Top World Layer: z_index = 10, below UI)
-	_spawn_foreground_objects(rng)
+	# 6. Task 4: Bouncing Turn Indicator Arrow Sprite
+	_setup_turn_indicator_arrow()
 
-	# 5. Configure TurnManager
+	# 7. Task 3: Static Left/Right Foreground Props (z_index = 10) + Top GPUParticles2D Embers/Confetti
+	_setup_static_foreground_and_particles()
+
+	# 8. Configure TurnManager
 	turn_manager = get_node_or_null("TurnManager") as TurnManager
 	if not turn_manager:
 		turn_manager = TurnManager.new()
@@ -151,7 +197,7 @@ func _ready() -> void:
 	turn_manager.player_team = p_team
 	turn_manager.enemy_team = e_team
 
-	# 6. Bind CombatVisualController
+	# 9. Bind CombatVisualController
 	visual_controller = get_node_or_null("VisualController") as CombatVisualController
 	if not visual_controller:
 		visual_controller = CombatVisualController.new()
@@ -160,10 +206,10 @@ func _ready() -> void:
 
 	visual_controller.bind_teams(turn_manager, player_animators, enemy_animators)
 
-	# 7. Build Combat UI (Topmost Layer: layer = 20)
+	# 10. Build Combat UI (Topmost Layer: layer = 20)
 	_setup_combat_ui(p_team, e_team)
 
-	# 8. Connect TurnManager signals & start battle
+	# 11. Connect TurnManager signals & start battle
 	turn_manager.round_started.connect(_on_round_started)
 	turn_manager.turn_ready.connect(_on_turn_ready)
 	turn_manager.mana_changed.connect(func(_c: CharacterStats, _m: int): _refresh_all_fighter_cards())
@@ -173,13 +219,13 @@ func _ready() -> void:
 
 	var league_info: Dictionary = GameManager.get_current_league()
 	var mode_tag: String = "[BATTLE REPLAY — Seed #%d]" % (encounter_seed % 100000) if is_replay_battle else "[%s]" % str(league_info.get("name", "Bronze League")).to_upper()
-	_append_log("=== COLOSSEUM 3v3 %s ===" % mode_tag)
+	_append_log("=== NEMSIS COLOSSEUM 3v3 %s ===" % mode_tag)
 
 	turn_manager.start_combat()
 	_refresh_all_fighter_cards()
 
 func _process(delta: float) -> void:
-	_update_animated_background(delta)
+	_update_stadium_flipbook(delta)
 	_update_camera_shake(delta)
 	_update_active_hp_bar_pulse(delta)
 
@@ -194,6 +240,467 @@ func _unhandled_input(event: InputEvent) -> void:
 			add_child(pause_menu)
 			get_tree().paused = true
 			get_viewport().set_input_as_handled()
+
+func _init_black_key_shader() -> void:
+	if ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
+		var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
+		if shd:
+			_black_key_material = ShaderMaterial.new()
+			_black_key_material.shader = shd
+
+# --- TASK 1: THE 8-FRAME ANIMATED STADIUM (10 FPS Full-Screen Flipbook) ---
+
+func _setup_animated_stadium_flipbook() -> void:
+	if stadium_frames.is_empty():
+		for i in range(1, STADIUM_FRAME_COUNT + 1):
+			var frame_path: String = "res://Assets/Environment/Stadium_Frame_%d.png" % i
+			if ResourceLoader.exists(frame_path):
+				var tex: Texture2D = load(frame_path) as Texture2D
+				if tex:
+					stadium_frames.append(tex)
+
+	var bg_canvas: CanvasLayer = get_node_or_null("BackgroundCanvas") as CanvasLayer
+	if not bg_canvas:
+		bg_canvas = CanvasLayer.new()
+		bg_canvas.name = "BackgroundCanvas"
+		add_child(bg_canvas)
+	bg_canvas.layer = -10
+
+	animated_background = bg_canvas.get_node_or_null("AnimatedBackground") as TextureRect
+	if not animated_background:
+		animated_background = TextureRect.new()
+		animated_background.name = "AnimatedBackground"
+		bg_canvas.add_child(animated_background)
+
+	animated_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	animated_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	animated_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	animated_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	if not stadium_frames.is_empty():
+		_flipbook_index = 0
+		animated_background.texture = stadium_frames[0]
+
+func _update_stadium_flipbook(delta: float) -> void:
+	if not animated_background:
+		return
+
+	# Advance 8-frame flipbook at 10 FPS (0.10s per frame)
+	if not stadium_frames.is_empty():
+		var eff_fps: float = maxf(1.0, flipbook_fps)
+		_flipbook_timer += delta * eff_fps
+		if _flipbook_timer >= 1.0:
+			var steps: int = int(floor(_flipbook_timer))
+			_flipbook_timer -= float(steps)
+			_flipbook_index = (_flipbook_index + steps) % stadium_frames.size()
+			animated_background.texture = stadium_frames[_flipbook_index]
+
+	# Subtle camera breathing on the full-screen TextureRect
+	_bg_anim_time += delta * background_pulse_speed
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	animated_background.pivot_offset = vp_size * 0.5
+	var base_overscan: float = 1.04
+	var pulse_zoom: float = base_overscan + sin(_bg_anim_time * 0.75) * background_zoom_pulse
+	animated_background.scale = Vector2(pulse_zoom, pulse_zoom)
+	animated_background.position = Vector2(
+		sin(_bg_anim_time * 0.50) * background_pan_amount.x,
+		cos(_bg_anim_time * 0.38) * background_pan_amount.y
+	)
+
+# --- TASK 2: ARENA FLOOR (z = -5), FLOATING REFEREE & DYNAMIC POINTLIGHT2D STADIUM LIGHTS ---
+
+func _setup_arena_floor_referee_and_lights() -> void:
+	var vp_rect: Rect2 = get_viewport().get_visible_rect()
+	var center_x: float = vp_rect.size.x * 0.5 if vp_rect.size.x > 0.0 else 576.0
+
+	# 1. 2D Perspective Arena Floor (z_index = -5)
+	arena_floor_sprite = get_node_or_null("ArenaFloor") as Sprite2D
+	if not arena_floor_sprite:
+		arena_floor_sprite = Sprite2D.new()
+		arena_floor_sprite.name = "ArenaFloor"
+		add_child(arena_floor_sprite)
+
+	arena_floor_sprite.z_index = -5
+	arena_floor_sprite.z_as_relative = false
+	if _black_key_material:
+		arena_floor_sprite.material = _black_key_material
+
+	if ResourceLoader.exists(ARENA_FLOOR_PATH):
+		var floor_tex: Texture2D = load(ARENA_FLOOR_PATH) as Texture2D
+		if floor_tex:
+			arena_floor_sprite.texture = floor_tex
+			var target_w: float = maxf(960.0, vp_rect.size.x * 0.88)
+			var f_scale: float = target_w / maxf(1.0, float(floor_tex.get_width()))
+			arena_floor_sprite.scale = Vector2(f_scale, f_scale * 0.92)
+			arena_floor_sprite.position = Vector2(center_x, 420.0)
+
+	# 2. Floating Fantasy Referee / Announcer with looping up-and-down bob Tween
+	referee_sprite = get_node_or_null("RefereeSprite") as Sprite2D
+	if not referee_sprite:
+		referee_sprite = Sprite2D.new()
+		referee_sprite.name = "RefereeSprite"
+		add_child(referee_sprite)
+
+	referee_sprite.z_index = -3
+	referee_sprite.z_as_relative = false
+	if _black_key_material:
+		referee_sprite.material = _black_key_material
+
+	var ref_base_y: float = 205.0
+	if ResourceLoader.exists(REFEREE_PATH):
+		var ref_tex: Texture2D = load(REFEREE_PATH) as Texture2D
+		if ref_tex:
+			referee_sprite.texture = ref_tex
+			var desired_ref_h: float = 128.0
+			var r_scale: float = desired_ref_h / maxf(1.0, float(ref_tex.get_height()))
+			referee_sprite.scale = Vector2(r_scale, r_scale)
+	referee_sprite.position = Vector2(center_x, ref_base_y)
+
+	if _referee_tween and _referee_tween.is_valid():
+		_referee_tween.kill()
+	_referee_tween = create_tween().set_loops()
+	_referee_tween.tween_property(referee_sprite, "position:y", ref_base_y - 14.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_referee_tween.tween_property(referee_sprite, "position:y", ref_base_y + 8.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	# 3. Two Dynamic PointLight2D Stadium Floodlights with Looping Energy Pulse Tweens
+	var light_tex: GradientTexture2D = _create_radial_light_texture()
+
+	stadium_light_left = get_node_or_null("StadiumLightLeft") as PointLight2D
+	if not stadium_light_left:
+		stadium_light_left = PointLight2D.new()
+		stadium_light_left.name = "StadiumLightLeft"
+		add_child(stadium_light_left)
+	stadium_light_left.texture = light_tex
+	stadium_light_left.texture_scale = 4.2
+	stadium_light_left.color = Color(0.42, 0.88, 1.0, 1.0)
+	stadium_light_left.energy = 0.65
+	stadium_light_left.position = Vector2(180.0, 95.0)
+	stadium_light_left.range_layer_min = -15
+	stadium_light_left.range_layer_max = 12
+
+	stadium_light_right = get_node_or_null("StadiumLightRight") as PointLight2D
+	if not stadium_light_right:
+		stadium_light_right = PointLight2D.new()
+		stadium_light_right.name = "StadiumLightRight"
+		add_child(stadium_light_right)
+	stadium_light_right.texture = light_tex
+	stadium_light_right.texture_scale = 4.2
+	stadium_light_right.color = Color(0.88, 0.45, 1.0, 1.0)
+	stadium_light_right.energy = 0.65
+	stadium_light_right.position = Vector2(vp_rect.size.x - 180.0 if vp_rect.size.x > 0.0 else 972.0, 95.0)
+	stadium_light_right.range_layer_min = -15
+	stadium_light_right.range_layer_max = 12
+
+	if _lights_tween_left and _lights_tween_left.is_valid():
+		_lights_tween_left.kill()
+	_lights_tween_left = create_tween().set_loops()
+	_lights_tween_left.tween_property(stadium_light_left, "energy", 1.45, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_lights_tween_left.tween_property(stadium_light_left, "energy", 0.45, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	if _lights_tween_right and _lights_tween_right.is_valid():
+		_lights_tween_right.kill()
+	_lights_tween_right = create_tween().set_loops()
+	_lights_tween_right.tween_property(stadium_light_right, "energy", 0.45, 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_lights_tween_right.tween_property(stadium_light_right, "energy", 1.50, 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _create_radial_light_texture() -> GradientTexture2D:
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0)])
+	grad.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	var gtex := GradientTexture2D.new()
+	gtex.width = 256
+	gtex.height = 256
+	gtex.fill = GradientTexture2D.FILL_RADIAL
+	gtex.fill_from = Vector2(0.5, 0.5)
+	gtex.fill_to = Vector2(0.5, 0.0)
+	gtex.gradient = grad
+	return gtex
+
+# --- TASK 3: STATIC FOREGROUND PROPS (z = 10) & ENVIRONMENT GPUPARTICLES2D ---
+
+func _setup_static_foreground_and_particles() -> void:
+	var vp_rect: Rect2 = get_viewport().get_visible_rect()
+	var vp_w: float = vp_rect.size.x if vp_rect.size.x > 0.0 else 1152.0
+	var vp_h: float = vp_rect.size.y if vp_rect.size.y > 0.0 else 648.0
+
+	foreground_environment = get_node_or_null("ForegroundEnvironment") as Node2D
+	if not foreground_environment:
+		foreground_environment = Node2D.new()
+		foreground_environment.name = "ForegroundEnvironment"
+		add_child(foreground_environment)
+
+	foreground_environment.z_index = 10
+	foreground_environment.z_as_relative = false
+
+	for child in foreground_environment.get_children():
+		child.queue_free()
+
+	# Far-Left Static Prop: Broken Stone Pillar (z_index = 10)
+	if ResourceLoader.exists(FG_PILLAR_PATH):
+		var pillar_tex: Texture2D = load(FG_PILLAR_PATH) as Texture2D
+		if pillar_tex:
+			var left_pillar := Sprite2D.new()
+			left_pillar.name = "LeftBrokenPillar"
+			left_pillar.texture = pillar_tex
+			if _black_key_material:
+				left_pillar.material = _black_key_material
+			var p_scale: float = 250.0 / maxf(1.0, float(pillar_tex.get_height()))
+			left_pillar.scale = Vector2(p_scale, p_scale)
+			left_pillar.position = Vector2(68.0, vp_h - 145.0)
+			left_pillar.modulate = Color(0.86, 0.90, 0.98, 0.95)
+			foreground_environment.add_child(left_pillar)
+
+	# Far-Right Static Prop: Neon Sci-Fi Fence (z_index = 10)
+	if ResourceLoader.exists(FG_FENCE_PATH):
+		var fence_tex: Texture2D = load(FG_FENCE_PATH) as Texture2D
+		if fence_tex:
+			var right_fence := Sprite2D.new()
+			right_fence.name = "RightNeonFence"
+			right_fence.texture = fence_tex
+			if _black_key_material:
+				right_fence.material = _black_key_material
+			var f_scale: float = 225.0 / maxf(1.0, float(fence_tex.get_width()))
+			right_fence.scale = Vector2(f_scale, f_scale)
+			right_fence.flip_h = true
+			right_fence.position = Vector2(vp_w - 92.0, vp_h - 125.0)
+			right_fence.modulate = Color(0.90, 0.90, 1.0, 0.95)
+			foreground_environment.add_child(right_fence)
+
+	# Top-of-Screen GPUParticles2D: Slow-Falling Glowing Embers & Arena Sparks
+	arena_particles = get_node_or_null("ArenaParticles") as GPUParticles2D
+	if not arena_particles:
+		arena_particles = GPUParticles2D.new()
+		arena_particles.name = "ArenaParticles"
+		add_child(arena_particles)
+
+	arena_particles.z_index = 12
+	arena_particles.z_as_relative = false
+	arena_particles.position = Vector2(vp_w * 0.5, -12.0)
+	arena_particles.amount = 44
+	arena_particles.lifetime = 6.5
+	arena_particles.preprocess = 2.0
+	arena_particles.texture = _create_ember_particle_texture()
+
+	var p_mat := ParticleProcessMaterial.new()
+	p_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	p_mat.emission_box_extents = Vector3(vp_w * 0.55, 8.0, 1.0)
+	p_mat.direction = Vector3(0.15, 1.0, 0.0)
+	p_mat.spread = 22.0
+	p_mat.initial_velocity_min = 32.0
+	p_mat.initial_velocity_max = 68.0
+	p_mat.gravity = Vector3(6.0, 14.0, 0.0)
+	p_mat.scale_min = 0.45
+	p_mat.scale_max = 1.15
+
+	var color_ramp := Gradient.new()
+	color_ramp.colors = PackedColorArray([
+		Color(0.45, 0.95, 1.0, 0.0),
+		Color(1.0, 0.78, 0.32, 0.88),
+		Color(0.95, 0.42, 1.0, 0.80),
+		Color(0.45, 0.95, 1.0, 0.0)
+	])
+	color_ramp.offsets = PackedFloat32Array([0.0, 0.22, 0.72, 1.0])
+	var ramp_tex := GradientTexture1D.new()
+	ramp_tex.gradient = color_ramp
+	p_mat.color_ramp = ramp_tex
+
+	arena_particles.process_material = p_mat
+	arena_particles.emitting = true
+
+func _create_ember_particle_texture() -> GradientTexture2D:
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)])
+	grad.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+	var tex := GradientTexture2D.new()
+	tex.width = 14
+	tex.height = 14
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.gradient = grad
+	return tex
+
+# --- TASK 4: CAMERA2D, HIT-STOP, BOUNCING TURN ARROW & CINEMATIC ULTIMATES ---
+
+func _setup_camera_and_vfx() -> void:
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	if vp_size.x <= 0.0:
+		vp_size = Vector2(1152.0, 648.0)
+
+	combat_camera = get_node_or_null("CombatCamera") as Camera2D
+	if not combat_camera:
+		combat_camera = Camera2D.new()
+		combat_camera.name = "CombatCamera"
+		add_child(combat_camera)
+
+	# Center-anchored Camera2D so zooming onto an attacker during Cinematic Ultimates focuses cleanly!
+	combat_camera.anchor_mode = Camera2D.ANCHOR_MODE_DRAG_CENTER
+	combat_camera.position = vp_size * 0.5
+	combat_camera.zoom = Vector2.ONE
+	combat_camera.offset = Vector2.ZERO
+	combat_camera.enabled = true
+	combat_camera.make_current()
+
+	var vfx_canvas: CanvasLayer = get_node_or_null("VFXCanvas") as CanvasLayer
+	if not vfx_canvas:
+		vfx_canvas = CanvasLayer.new()
+		vfx_canvas.name = "VFXCanvas"
+		add_child(vfx_canvas)
+	vfx_canvas.layer = 15
+
+	# Cinematic Ultimate Dimmer ColorRect
+	ultimate_dimmer = vfx_canvas.get_node_or_null("UltimateDimmer") as ColorRect
+	if not ultimate_dimmer:
+		ultimate_dimmer = ColorRect.new()
+		ultimate_dimmer.name = "UltimateDimmer"
+		vfx_canvas.add_child(ultimate_dimmer)
+	ultimate_dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ultimate_dimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ultimate_dimmer.color = Color(0.02, 0.0, 0.08, 0.0)
+
+	# Cinematic "SPECIAL ATTACK!" Banner Label
+	special_attack_banner = vfx_canvas.get_node_or_null("SpecialAttackLabel") as Label
+	if not special_attack_banner:
+		special_attack_banner = Label.new()
+		special_attack_banner.name = "SpecialAttackLabel"
+		vfx_canvas.add_child(special_attack_banner)
+	special_attack_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	special_attack_banner.offset_top = 128.0
+	special_attack_banner.offset_bottom = 210.0
+	special_attack_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	special_attack_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	special_attack_banner.text = "⚡ SPECIAL ATTACK! ⚡"
+	special_attack_banner.add_theme_font_size_override("font_size", 48)
+	special_attack_banner.add_theme_color_override("font_color", Color("ffd86b"))
+	special_attack_banner.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.96))
+	special_attack_banner.add_theme_constant_override("shadow_offset_x", 3)
+	special_attack_banner.add_theme_constant_override("shadow_offset_y", 4)
+	special_attack_banner.visible = false
+
+	hit_flash_overlay = vfx_canvas.get_node_or_null("HitFlashOverlay") as ColorRect
+	if not hit_flash_overlay:
+		hit_flash_overlay = ColorRect.new()
+		hit_flash_overlay.name = "HitFlashOverlay"
+		vfx_canvas.add_child(hit_flash_overlay)
+
+	hit_flash_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hit_flash_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hit_flash_overlay.color = Color(1.0, 1.0, 1.0, 0.0)
+
+func _setup_turn_indicator_arrow() -> void:
+	turn_indicator_arrow = get_node_or_null("TurnIndicatorArrow") as Sprite2D
+	if not turn_indicator_arrow:
+		turn_indicator_arrow = Sprite2D.new()
+		turn_indicator_arrow.name = "TurnIndicatorArrow"
+		add_child(turn_indicator_arrow)
+
+	turn_indicator_arrow.z_index = 6
+	turn_indicator_arrow.z_as_relative = false
+	turn_indicator_arrow.texture = _create_turn_arrow_texture()
+	turn_indicator_arrow.visible = false
+
+func _create_turn_arrow_texture() -> ImageTexture:
+	var w: int = 36
+	var h: int = 28
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var half: float = float(w - 1) * 0.5
+	for y in range(h):
+		var row_ratio: float = float(y) / float(h - 1)
+		var max_dx: float = (1.0 - row_ratio) * half
+		for x in range(w):
+			var dx: float = absf(float(x) - half)
+			if dx <= max_dx:
+				var is_border: bool = (dx >= max_dx - 2.0) or (y <= 2)
+				var col: Color = Color("fff6c4") if is_border else Color("ffd23f")
+				img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
+func _move_turn_arrow_to_actor(actor: CharacterStats, is_player_team: bool) -> void:
+	if not turn_indicator_arrow or not visual_controller or not actor:
+		return
+	var anim: CombatSpriteAnimator = visual_controller.get_animator_for(actor)
+	if not anim:
+		turn_indicator_arrow.visible = false
+		return
+
+	turn_indicator_arrow.visible = true
+	turn_indicator_arrow.modulate = Color("63f2ff") if is_player_team else Color("ff7898")
+	var base_pos: Vector2 = anim.global_position + Vector2(0.0, -92.0)
+
+	if _arrow_bob_tween and _arrow_bob_tween.is_valid():
+		_arrow_bob_tween.kill()
+
+	var move_tw: Tween = create_tween()
+	move_tw.tween_property(turn_indicator_arrow, "position", base_pos, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await move_tw.finished
+
+	if not is_instance_valid(turn_indicator_arrow) or not turn_indicator_arrow.visible:
+		return
+
+	_arrow_bob_tween = create_tween().set_loops()
+	_arrow_bob_tween.tween_property(turn_indicator_arrow, "position:y", base_pos.y - 12.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_arrow_bob_tween.tween_property(turn_indicator_arrow, "position:y", base_pos.y + 4.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _trigger_hit_stop() -> void:
+	if _hit_stop_active or hit_stop_duration <= 0.0:
+		return
+	_hit_stop_active = true
+	Engine.time_scale = 0.0
+	# ignore_time_scale = true (3rd arg) is critical so the timer still ticks while Engine.time_scale == 0.0!
+	await get_tree().create_timer(hit_stop_duration, true, false, true).timeout
+	Engine.time_scale = 1.0
+	_hit_stop_active = false
+
+func _play_cinematic_ultimate_intro(attacker: CharacterStats) -> void:
+	if not combat_camera or not visual_controller or not attacker:
+		return
+	var atk_anim: CombatSpriteAnimator = visual_controller.get_animator_for(attacker)
+	var vp_center: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	if vp_center.x <= 0.0:
+		vp_center = Vector2(576.0, 324.0)
+	var focus_pos: Vector2 = atk_anim.global_position if atk_anim else vp_center
+
+	var zoom_dur: float = 0.22 if not is_double_speed else 0.14
+	var hold_dur: float = 0.34 if not is_double_speed else 0.20
+
+	if special_attack_banner:
+		special_attack_banner.text = "⚡ SPECIAL ATTACK! — %s ⚡" % attacker.character_name.to_upper()
+		special_attack_banner.visible = true
+		special_attack_banner.modulate.a = 0.0
+		special_attack_banner.pivot_offset = special_attack_banner.size * 0.5
+		special_attack_banner.scale = Vector2(0.75, 0.75)
+
+	var in_tw: Tween = create_tween().set_parallel(true)
+	if ultimate_dimmer:
+		in_tw.tween_property(ultimate_dimmer, "color:a", 0.62, zoom_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	in_tw.tween_property(combat_camera, "position", focus_pos.lerp(vp_center, 0.35), zoom_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	in_tw.tween_property(combat_camera, "zoom", Vector2(1.36, 1.36), zoom_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if special_attack_banner:
+		in_tw.tween_property(special_attack_banner, "modulate:a", 1.0, zoom_dur * 0.8)
+		in_tw.tween_property(special_attack_banner, "scale", Vector2(1.06, 1.06), zoom_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await in_tw.finished
+
+	# Flash the "SPECIAL ATTACK!" banner briefly
+	if special_attack_banner:
+		var flash_tw: Tween = create_tween()
+		flash_tw.tween_property(special_attack_banner, "modulate", Color(1.3, 1.3, 1.3, 1.0), hold_dur * 0.5)
+		flash_tw.tween_property(special_attack_banner, "modulate", Color.WHITE, hold_dur * 0.5)
+		await flash_tw.finished
+	else:
+		await get_tree().create_timer(hold_dur).timeout
+
+	var out_tw: Tween = create_tween().set_parallel(true)
+	if ultimate_dimmer:
+		out_tw.tween_property(ultimate_dimmer, "color:a", 0.0, 0.16)
+	out_tw.tween_property(combat_camera, "position", vp_center, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	out_tw.tween_property(combat_camera, "zoom", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if special_attack_banner:
+		out_tw.tween_property(special_attack_banner, "modulate:a", 0.0, 0.14)
+	await out_tw.finished
+
+	if special_attack_banner:
+		special_attack_banner.visible = false
 
 func _update_active_hp_bar_pulse(delta: float) -> void:
 	if not turn_manager or not turn_manager.combat_active:
@@ -220,178 +727,6 @@ func _update_active_hp_bar_pulse(delta: float) -> void:
 			hp_bar.scale = Vector2.ONE
 			if hp_fill:
 				hp_fill.bg_color = base_col
-
-# --- TASK 1: FULL-SCREEN ANIMATED BACKGROUND (Bottom Layer) ---
-
-func _setup_animated_background() -> void:
-	var bg_canvas: CanvasLayer = get_node_or_null("BackgroundCanvas") as CanvasLayer
-	if not bg_canvas:
-		bg_canvas = CanvasLayer.new()
-		bg_canvas.name = "BackgroundCanvas"
-		add_child(bg_canvas)
-	bg_canvas.layer = -10 # Strictly at the bottom beneath all world sprites & UI
-
-	animated_background = bg_canvas.get_node_or_null("AnimatedBackground") as TextureRect
-	if not animated_background:
-		animated_background = TextureRect.new()
-		animated_background.name = "AnimatedBackground"
-		bg_canvas.add_child(animated_background)
-
-	# Enforce PRESET_FULL_RECT + STRETCH_KEEP_ASPECT_COVERED across any monitor resolution
-	animated_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	animated_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	animated_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	animated_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Texture slot intentionally left unassigned if empty in Inspector so user can drop in their arena image
-
-	background_anim_player = bg_canvas.get_node_or_null("BackgroundAnimationPlayer") as AnimationPlayer
-	if not background_anim_player:
-		background_anim_player = AnimationPlayer.new()
-		background_anim_player.name = "BackgroundAnimationPlayer"
-		bg_canvas.add_child(background_anim_player)
-
-	_build_stadium_pulse_animation()
-
-func _build_stadium_pulse_animation() -> void:
-	if not background_anim_player or not animated_background:
-		return
-
-	# Configure subtle ambient stadium crowd/lighting pulse via AnimationPlayer + smooth pan in _process
-	var anim := Animation.new()
-	anim.length = 6.0
-	anim.loop_mode = Animation.LOOP_LINEAR
-
-	var mod_track: int = anim.add_track(Animation.TYPE_VALUE)
-	anim.track_set_path(mod_track, NodePath("AnimatedBackground:self_modulate"))
-	anim.track_insert_key(mod_track, 0.0, Color(0.94, 0.96, 1.0, 1.0))
-	anim.track_insert_key(mod_track, 3.0, Color(1.08, 1.04, 1.10, 1.0))
-	anim.track_insert_key(mod_track, 6.0, Color(0.94, 0.96, 1.0, 1.0))
-
-	var lib := AnimationLibrary.new()
-	lib.add_animation("stadium_pulse", anim)
-	if background_anim_player.has_animation_library(""):
-		background_anim_player.remove_animation_library("")
-	background_anim_player.add_animation_library("", lib)
-	background_anim_player.play("stadium_pulse")
-
-func _update_animated_background(delta: float) -> void:
-	if not animated_background:
-		return
-
-	_bg_anim_time += delta * background_pulse_speed
-	var vp_size: Vector2 = get_viewport().get_visible_rect().size
-	animated_background.pivot_offset = vp_size * 0.5
-
-	# Overscan scale slightly so panning never reveals screen edges on any monitor aspect ratio
-	var base_overscan: float = 1.06
-	var pulse_zoom: float = base_overscan + sin(_bg_anim_time * 0.85) * background_zoom_pulse
-	animated_background.scale = Vector2(pulse_zoom, pulse_zoom)
-	animated_background.position = Vector2(
-		sin(_bg_anim_time * 0.55) * background_pan_amount.x,
-		cos(_bg_anim_time * 0.40) * background_pan_amount.y
-	)
-
-# --- TASK 2: RANDOMIZED FOREGROUND ENVIRONMENT (Top World Layer: z_index = 10) ---
-
-func _spawn_foreground_objects(rng: RandomNumberGenerator) -> void:
-	foreground_environment = get_node_or_null("ForegroundEnvironment") as Node2D
-	if not foreground_environment:
-		foreground_environment = Node2D.new()
-		foreground_environment.name = "ForegroundEnvironment"
-		add_child(foreground_environment)
-
-	# Strictly above Fighters (z_index = 0), strictly below VFXCanvas (layer 15) & CombatUI (layer 20)
-	foreground_environment.z_index = 10
-	foreground_environment.z_as_relative = false
-
-	for child in foreground_environment.get_children():
-		child.queue_free()
-
-	# Auto-discover textures dropped into res://Assets/Environment/Foreground/ if foreground_textures is empty
-	var available_textures: Array[Texture2D] = []
-	for tex in foreground_textures:
-		if tex != null:
-			available_textures.append(tex)
-
-	if available_textures.is_empty():
-		available_textures = _load_textures_from_foreground_folder()
-
-	var spawn_count: int = rng.randi_range(2, 4)
-	for i in range(spawn_count):
-		var prop := Sprite2D.new()
-		prop.name = "ForegroundProp_%d" % (i + 1)
-
-		if not available_textures.is_empty():
-			var tex_idx: int = rng.randi_range(0, available_textures.size() - 1)
-			prop.texture = available_textures[tex_idx]
-
-		# Alternate / randomize left flank (X: 50..300) and right flank (X: 900..1100) near bottom
-		# Never spawns in center X (301..899) where the 6 fighters stand!
-		var place_on_left: bool = (i % 2 == 0) if i < 2 else (rng.randf() < 0.5)
-		var pos_x: float = rng.randf_range(50.0, 300.0) if place_on_left else rng.randf_range(900.0, 1100.0)
-		var pos_y: float = rng.randf_range(520.0, 635.0)
-
-		prop.position = Vector2(pos_x, pos_y)
-		prop.flip_h = not place_on_left
-		var rand_scale: float = rng.randf_range(0.85, 1.15)
-		prop.scale = Vector2(rand_scale, rand_scale)
-		# Darken foreground silhouettes slightly for atmospheric depth
-		prop.modulate = Color(0.82, 0.86, 0.95, 0.94)
-
-		foreground_environment.add_child(prop)
-
-func _load_textures_from_foreground_folder() -> Array[Texture2D]:
-	var discovered: Array[Texture2D] = []
-	var dir := DirAccess.open(FOREGROUND_DIR_PATH)
-	if not dir:
-		return discovered
-
-	dir.list_dir_begin()
-	var file_name: String = dir.get_next()
-	while file_name != "":
-		if not dir.current_is_dir():
-			var clean_name: String = file_name.trim_suffix(".import")
-			if clean_name.ends_with(".png") or clean_name.ends_with(".jpg") or clean_name.ends_with(".webp"):
-				var full_path: String = "%s/%s" % [FOREGROUND_DIR_PATH, clean_name]
-				if ResourceLoader.exists(full_path):
-					var tex: Texture2D = load(full_path) as Texture2D
-					if tex and not discovered.has(tex):
-						discovered.append(tex)
-		file_name = dir.get_next()
-	dir.list_dir_end()
-	return discovered
-
-# --- TASK 3: COMBAT VFX JUICE (Camera2D Screen Shake + 0.1s Damage Flash Overlay) ---
-
-func _setup_camera_and_vfx() -> void:
-	combat_camera = get_node_or_null("CombatCamera") as Camera2D
-	if not combat_camera:
-		combat_camera = Camera2D.new()
-		combat_camera.name = "CombatCamera"
-		add_child(combat_camera)
-
-	combat_camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
-	combat_camera.position = Vector2.ZERO
-	combat_camera.offset = Vector2.ZERO
-	combat_camera.enabled = true
-	combat_camera.make_current()
-
-	var vfx_canvas: CanvasLayer = get_node_or_null("VFXCanvas") as CanvasLayer
-	if not vfx_canvas:
-		vfx_canvas = CanvasLayer.new()
-		vfx_canvas.name = "VFXCanvas"
-		add_child(vfx_canvas)
-	vfx_canvas.layer = 15 # Above ForegroundEnvironment (z_index 10), below CombatUI (layer 20)
-
-	hit_flash_overlay = vfx_canvas.get_node_or_null("HitFlashOverlay") as ColorRect
-	if not hit_flash_overlay:
-		hit_flash_overlay = ColorRect.new()
-		hit_flash_overlay.name = "HitFlashOverlay"
-		vfx_canvas.add_child(hit_flash_overlay)
-
-	hit_flash_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hit_flash_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hit_flash_overlay.color = Color(1.0, 1.0, 1.0, 0.0)
 
 func screen_shake(intensity: float, duration: float) -> void:
 	if duration <= 0.0 or intensity <= 0.0:
@@ -505,7 +840,7 @@ func _pick_league_scaled_enemies(count: int, rng: RandomNumberGenerator) -> Arra
 		else:
 			base_dict = {
 				"id": "fallback_%d" % i,
-				"name": "Cyber Gladiator #%d" % (i + 1),
+				"name": "Cyber Vanguard #%d" % (i + 1),
 				"family": "Mechatron",
 				"tier": 1,
 				"rarity": "Rare",
@@ -598,7 +933,7 @@ func _resolve_mutant_sprite_sheet(fighter: CharacterStats, fallback_sheet: Textu
 				return tex
 	return fallback_sheet
 
-# --- FIGHTERS FORMATION SETUP (Middle Layer: z_index = 0) ---
+# --- STAGGERED 3v3 FIGHTER FORMATIONS (Vanguard, Center, Flank on Arena Floor, z_index = 0) ---
 
 func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterStats]) -> void:
 	player_animators.clear()
@@ -613,6 +948,7 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		add_child(p_container)
 	p_container.z_index = 0
 	p_container.z_as_relative = false
+	p_container.y_sort_enabled = true
 
 	var e_container: Node2D = get_node_or_null("EnemyTeamSprites") as Node2D
 	if not e_container:
@@ -621,16 +957,18 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		add_child(e_container)
 	e_container.z_index = 0
 	e_container.z_as_relative = false
+	e_container.y_sort_enabled = true
 
+	# Staggered side-view arena stage coordinates (Vanguard forward, Center mid, Flank rear-outer)
 	var player_positions: Array[Vector2] = [
-		Vector2(455, 295), # Vanguard
-		Vector2(365, 375), # Center
-		Vector2(280, 455)  # Flank
+		Vector2(455, 335), # Vanguard (Front)
+		Vector2(360, 385), # Center (Mid)
+		Vector2(270, 435)  # Flank (Back/Outer)
 	]
 	var enemy_positions: Array[Vector2] = [
-		Vector2(695, 295), # Vanguard
-		Vector2(785, 375), # Center
-		Vector2(870, 455)  # Flank
+		Vector2(695, 335), # Vanguard (Front, facing left)
+		Vector2(790, 385), # Center (Mid, facing left)
+		Vector2(880, 435)  # Flank (Back/Outer, facing left)
 	]
 	var slot_titles: Array[String] = ["VANGUARD", "CENTER", "FLANK"]
 
@@ -643,7 +981,7 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 			p_container.add_child(p_anim)
 		var p_sheet: Texture2D = _resolve_mutant_sprite_sheet(p_team[i], fallback_sheet)
 		_configure_animator_sheet(p_anim, p_sheet, p_sheet != fallback_sheet, p_team[i].element)
-		p_anim.flip_h = false
+		p_anim.flip_h = false # Player faces right
 		var p_scale: float = _compute_fighter_scale(p_sheet, p_team[i].tier)
 		p_anim.scale = Vector2(p_scale, p_scale)
 		p_anim.position = player_positions[i]
@@ -658,7 +996,7 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 			e_container.add_child(e_anim)
 		var e_sheet: Texture2D = _resolve_mutant_sprite_sheet(e_team[i], fallback_sheet)
 		_configure_animator_sheet(e_anim, e_sheet, e_sheet != fallback_sheet, e_team[i].element)
-		e_anim.flip_h = true
+		e_anim.flip_h = true # Enemy faces left
 		var e_scale: float = _compute_fighter_scale(e_sheet, e_team[i].tier)
 		e_anim.scale = Vector2(e_scale, e_scale)
 		e_anim.position = enemy_positions[i]
@@ -676,7 +1014,6 @@ func _configure_animator_sheet(
 	anim.hframes = 8
 	anim.vframes = 4
 	if is_custom_mutant_sheet:
-		# Generated 8x4 mutant sheets use: Row 0=Idle, Row 1=Attack, Row 2=Hurt, Row 3=Death
 		anim.idle_row = 0
 		anim.attack_row = 1
 		anim.hurt_row = 2
@@ -698,7 +1035,7 @@ func _compute_fighter_scale(sheet: Texture2D, tier: int) -> float:
 	if sheet:
 		var frame_h: float = float(sheet.get_height()) / 4.0
 		if frame_h > 0.0:
-			var target_h: float = 135.0 if tier >= 2 else 118.0
+			var target_h: float = 132.0 if tier >= 2 else 116.0
 			return clampf(target_h / frame_h, 0.32, 0.95)
 	return 0.45 if tier >= 2 else 0.40
 
@@ -726,10 +1063,9 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 
 	var ui_layer := CanvasLayer.new()
 	ui_layer.name = "CombatUI"
-	ui_layer.layer = 20 # Strictly Topmost above ForegroundEnvironment (z=10) and VFXCanvas (layer=15)
+	ui_layer.layer = 20
 	add_child(ui_layer)
 
-	# Top Colosseum League & Turn Banner
 	var banner_panel := PanelContainer.new()
 	banner_panel.theme = ui_theme
 	banner_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -762,7 +1098,6 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	round_banner_label.add_theme_font_size_override("font_size", 14)
 	banner_vbox.add_child(round_banner_label)
 
-	# Left Column: Player 3 Fighter Cards
 	var left_col := VBoxContainer.new()
 	left_col.name = "PlayerTeamHUD"
 	left_col.theme = ui_theme
@@ -776,7 +1111,6 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	for fighter in p_team:
 		left_col.add_child(_create_fighter_hud_card(fighter, true))
 
-	# Right Column: Enemy 3 Fighter Cards
 	var right_col := VBoxContainer.new()
 	right_col.name = "EnemyTeamHUD"
 	right_col.theme = ui_theme
@@ -792,7 +1126,6 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	for fighter in e_team:
 		right_col.add_child(_create_fighter_hud_card(fighter, false))
 
-	# Bottom Command Deck
 	var bottom_panel := PanelContainer.new()
 	bottom_panel.theme = ui_theme
 	bottom_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -1101,22 +1434,18 @@ func _update_action_buttons() -> void:
 		special_button.disabled = true
 		special_button.text = "Special (Need 100 Mana)"
 
-# --- SPEED, AUTO-BATTLE & COMBAT EXECUTION ---
+# --- SPEED, AUTO-BATTLE, CINEMATIC ULTIMATES & COMBAT EXECUTION ---
 
 func _get_step_delay() -> float:
 	return 0.26 if is_double_speed else 0.55
 
 func _on_speed_toggle_pressed() -> void:
-	if AudioManager:
-		AudioManager.play_button_click()
 	is_double_speed = not is_double_speed
 	speed_button.text = "Speed: 2x" if is_double_speed else "Speed: 1x"
 	if visual_controller:
 		visual_controller.set_combat_speed_scale(2.0 if is_double_speed else 1.0)
 
 func _on_auto_toggle_pressed() -> void:
-	if AudioManager:
-		AudioManager.play_button_click()
 	is_auto_battle = not is_auto_battle
 	auto_button.text = "Auto: ON" if is_auto_battle else "Auto: OFF"
 	_update_action_buttons()
@@ -1141,7 +1470,19 @@ func _execute_combat_step(use_special: bool) -> void:
 		return
 	_is_animating_turn = true
 	_update_action_buttons()
-	turn_manager.execute_turn(use_special)
+
+	var actor: CharacterStats = turn_manager.get_current_actor()
+	if actor and actor.can_use_special():
+		var actor_is_player: bool = turn_manager.is_player_combatant(actor)
+		var will_special: bool = use_special or (not actor_is_player)
+		if will_special:
+			await _play_cinematic_ultimate_intro(actor)
+
+	if turn_manager and turn_manager.combat_active:
+		turn_manager.execute_turn(use_special)
+	else:
+		_is_animating_turn = false
+		_update_action_buttons()
 
 func _on_round_started(round_number: int, turn_order: Array[CharacterStats]) -> void:
 	var order_names: PackedStringArray = PackedStringArray()
@@ -1159,6 +1500,7 @@ func _on_turn_ready(active_combatant: CharacterStats, is_player_team: bool) -> v
 			active_combatant.speed,
 			active_combatant.current_mana
 		]
+	_move_turn_arrow_to_actor(active_combatant, is_player_team)
 	_refresh_all_fighter_cards()
 
 func _on_attack_performed(
@@ -1168,8 +1510,6 @@ func _on_attack_performed(
 	elemental_mult: float,
 	was_special: bool
 ) -> void:
-	# Trigger Impactful Combat VFX Juice:
-	# Heavy shake when a Legendary mutant attacks or takes damage (or on Ultimate Special); light shake on normal hits
 	var involves_legendary: bool = (
 		attacker.rarity.to_lower() == "legendary"
 		or defender.rarity.to_lower() == "legendary"
@@ -1180,6 +1520,10 @@ func _on_attack_performed(
 		screen_shake(light_shake_intensity, light_shake_duration)
 
 	_trigger_damage_flash(involves_legendary or was_special)
+	_refresh_all_fighter_cards()
+
+	# Hit-Stop (Impact Freeze): Engine.time_scale = 0.0 for 0.05s, then back to 1.0!
+	await _trigger_hit_stop()
 
 	var side_tag: String = "[Ally]" if turn_manager.is_player_combatant(attacker) else "[Enemy]"
 	var move_tag: String = "ULTIMATE SPECIAL (2.5x)" if was_special else "strikes"
@@ -1199,7 +1543,6 @@ func _on_attack_performed(
 		defender.current_health,
 		defender.max_health
 	])
-	_refresh_all_fighter_cards()
 
 	await get_tree().create_timer(_get_step_delay()).timeout
 	if visual_controller and turn_manager and turn_manager.combat_active:
@@ -1218,7 +1561,10 @@ func _on_combatant_defeated(combatant: CharacterStats, was_player_team: bool) ->
 	_refresh_all_fighter_cards()
 
 func _on_combat_ended(player_won: bool) -> void:
+	Engine.time_scale = 1.0
 	_is_animating_turn = false
+	if turn_indicator_arrow:
+		turn_indicator_arrow.visible = false
 	_update_action_buttons()
 
 	var summary_text: String = ""
@@ -1256,8 +1602,7 @@ func _on_combat_ended(player_won: bool) -> void:
 		end_modal.visible = true
 
 func _on_replay_pressed() -> void:
-	if AudioManager:
-		AudioManager.play_button_click()
+	Engine.time_scale = 1.0
 	var replay_ctx: Dictionary = {
 		"seed": encounter_seed,
 		"player_dicts": _initial_player_dicts.duplicate(true),
@@ -1268,8 +1613,7 @@ func _on_replay_pressed() -> void:
 		main_node.go_to_combat(replay_ctx)
 
 func _on_retreat_pressed() -> void:
-	if AudioManager:
-		AudioManager.play_button_click()
+	Engine.time_scale = 1.0
 	var main_node: Node = get_node_or_null("/root/Main")
 	if main_node and main_node.has_method("go_to_base"):
 		main_node.go_to_base()
