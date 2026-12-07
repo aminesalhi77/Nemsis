@@ -2,85 +2,132 @@ extends Node
 
 const GAME_DATA_PATH: String = "res://Data/game_data.json"
 const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
+const MAX_MUTANT_LEVEL: int = 50
+const BASE_GOLD_CAPACITY: int = 3500
 
-# Economy signals
+# Economy & Currency Signals
 signal gold_changed(new_amount: int)
+signal gems_changed(new_amount: int)
+signal gold_cap_changed(current_gold: int, max_gold_cap: int)
+signal builders_changed(available: int, total: int)
 signal purchase_failed(reason: String)
 
-# Building & Progression signals
+# Building & Progression Signals
 signal buildings_updated()
 signal building_upgraded(building: Building, new_level: int)
 signal town_hall_level_changed(new_level: int)
 signal style_score_changed(new_score: int, bonus_multiplier: float)
 
-# Quest & Inventory signals
+# Quest, Arena & Inventory Signals
 signal quest_updated(quest: Dictionary)
 signal quest_completed(quest: Dictionary, reward_gold: int)
 signal mutants_inventory_changed()
+signal arena_league_changed(wins: int, league: Dictionary)
+signal daily_login_available(streak_day: int, reward_gold: int, reward_gems: int)
 
 @export_group("Economy")
 @export var starting_gold: int = 2000
+@export var starting_gems: int = 50
 @export var tick_interval: float = 5.0
 
 var current_gold: int = 2000
+var premium_gems: int = 50
+var max_gold_capacity: int = BASE_GOLD_CAPACITY
+
+# Builders System
+var builders_total: int = 1
 var placed_buildings: Array[Building] = []
 
-# Style Score & Generation Multiplier (+5% per 10 Style Score points)
+# Style Score & Generation Multiplier (+5% per 10 Style Score + +1% per Achievement)
 var style_score: int = 0
 var gold_generation_multiplier: float = 1.0
 
-# Player Mutant Roster: stores mutant IDs (e.g. "mutant_001" or spliced "hybrid_001")
-var owned_mutants: Array[String] = []
-var mutant_catalog: Dictionary = {} # mutant_id -> Dictionary
+# Arena Leagues
+var arena_wins: int = 0
+
+# Player Mutant Roster: Array of Mutant Instance Dictionaries so each mutant tracks its own level/xp/rarity!
+var owned_mutants: Array = []
+var mutant_catalog: Dictionary = {} # template_id -> Dictionary
 var game_data: Dictionary = {}
 var _hybrid_counter: int = 0
+var _mutant_instance_counter: int = 0
 
-# Active Quest State
-var current_quest: Dictionary = {
-	"id": "upgrade_th",
-	"desc": "Upgrade Town Hall to Lv2",
-	"progress": 1,
-	"target": 2,
-	"reward": 1000,
-	"completed": false
+# Snapshots persisted across scene transitions & user://savegame.json
+var saved_buildings_snapshot: Array = []
+var saved_obstacles_snapshot: Array = []
+var has_restored_world_once: bool = false
+
+# Daily Login State
+var daily_login_state: Dictionary = {
+	"last_claim_date": "",
+	"streak": 0
 }
+var pending_daily_reward: Dictionary = {}
 
+# Quest Chain: 1. Place Gold Mine -> 2. Collect 500 Gold -> 3. Upgrade Town Hall -> 4. Splice/Merge Hybrid -> 5. Win 3 Arena Battles
 var _quest_chain: Array[Dictionary] = [
+	{
+		"id": "place_gold_mine",
+		"desc": "Place a Gold Mine",
+		"progress": 0,
+		"target": 1,
+		"reward": 500,
+		"gem_reward": 5,
+		"completed": false
+	},
+	{
+		"id": "collect_500_gold",
+		"desc": "Collect 500 Gold from Buildings",
+		"progress": 0,
+		"target": 500,
+		"reward": 750,
+		"gem_reward": 5,
+		"completed": false
+	},
 	{
 		"id": "upgrade_th",
 		"desc": "Upgrade Town Hall to Lv2",
 		"progress": 1,
 		"target": 2,
 		"reward": 1000,
+		"gem_reward": 10,
 		"completed": false
 	},
 	{
 		"id": "splice_tier2",
-		"desc": "Splice a Tier 2 Hybrid Mutant",
+		"desc": "Splice or Merge a Tier 2 Mutant",
 		"progress": 0,
 		"target": 1,
-		"reward": 1000,
+		"reward": 1200,
+		"gem_reward": 10,
 		"completed": false
 	},
 	{
-		"id": "upgrade_any_3",
-		"desc": "Upgrade Buildings 3 Times",
+		"id": "win_3_battles",
+		"desc": "Win 3 Colosseum Battles",
 		"progress": 0,
 		"target": 3,
-		"reward": 1000,
+		"reward": 1500,
+		"gem_reward": 15,
 		"completed": false
 	}
 ]
 var _quest_index: int = 0
+var current_quest: Dictionary = {}
 var _timer: Timer
 
 func _ready() -> void:
 	randomize()
 	current_gold = starting_gold
+	premium_gems = starting_gems
+	current_quest = _quest_chain[0].duplicate(true)
+
 	_load_static_data()
 	_seed_starting_mutants(10)
+	_check_daily_login()
 
 	gold_changed.emit(current_gold)
+	gems_changed.emit(premium_gems)
 	quest_updated.emit(current_quest)
 
 	_timer = Timer.new()
@@ -118,21 +165,180 @@ func _load_static_data() -> void:
 		if entry is Dictionary and entry.has("id"):
 			mutant_catalog[str(entry["id"])] = entry
 
+func _create_mutant_instance(template_dict: Dictionary) -> Dictionary:
+	_mutant_instance_counter += 1
+	var inst: Dictionary = template_dict.duplicate(true)
+	inst["template_id"] = str(template_dict.get("template_id", template_dict.get("id", "mutant_001")))
+	inst["uid"] = "m_uid_%04d" % _mutant_instance_counter
+	inst["level"] = clampi(int(inst.get("level", 1)), 1, MAX_MUTANT_LEVEL)
+	inst["xp"] = maxi(0, int(inst.get("xp", 0)))
+	inst["rarity"] = str(inst.get("rarity", "Common"))
+	inst["tier"] = maxi(1, int(inst.get("tier", 1)))
+	return inst
+
 func _seed_starting_mutants(count: int) -> void:
 	owned_mutants.clear()
-	var tier1_ids: Array[String] = []
+	var tier1_templates: Array[Dictionary] = []
 	for m_id in mutant_catalog.keys():
 		var info: Dictionary = mutant_catalog[m_id]
 		if int(info.get("tier", 1)) == 1:
-			tier1_ids.append(str(m_id))
+			tier1_templates.append(info)
 
-	tier1_ids.shuffle()
-	for i in range(mini(count, tier1_ids.size())):
-		owned_mutants.append(tier1_ids[i])
+	tier1_templates.shuffle()
+	# Seed 7 distinct random mutants + 3 identical copies of the first one so Merge (3 identical -> T2) is immediately testable!
+	if not tier1_templates.is_empty():
+		var triple_template: Dictionary = tier1_templates[0]
+		for _c in range(3):
+			owned_mutants.append(_create_mutant_instance(triple_template))
+
+	var idx: int = 1
+	while owned_mutants.size() < count and idx < tier1_templates.size():
+		owned_mutants.append(_create_mutant_instance(tier1_templates[idx]))
+		idx += 1
 
 	mutants_inventory_changed.emit()
 
-# --- BUILDING REGISTRATION & ACTIVE STORAGE ECONOMY ---
+# --- SAVE / LOAD INTEGRATION ---
+
+func apply_loaded_save_data(data: Dictionary) -> void:
+	current_gold = int(data.get("current_gold", starting_gold))
+	premium_gems = int(data.get("premium_gems", starting_gems))
+	arena_wins = int(data.get("arena_wins", 0))
+	builders_total = maxi(1, int(data.get("builders_total", 1)))
+	_hybrid_counter = int(data.get("hybrid_counter", 0))
+	_mutant_instance_counter = int(data.get("instance_counter", _mutant_instance_counter))
+
+	if data.has("owned_mutants") and data["owned_mutants"] is Array and not (data["owned_mutants"] as Array).is_empty():
+		owned_mutants.clear()
+		for item in data["owned_mutants"]:
+			if item is Dictionary:
+				owned_mutants.append(item)
+			elif item is String:
+				var tpl: Dictionary = mutant_catalog.get(item, {})
+				if not tpl.is_empty():
+					owned_mutants.append(_create_mutant_instance(tpl))
+
+	if data.has("buildings_placed") and data["buildings_placed"] is Array:
+		saved_buildings_snapshot = (data["buildings_placed"] as Array).duplicate(true)
+	if data.has("obstacles_placed") and data["obstacles_placed"] is Array:
+		saved_obstacles_snapshot = (data["obstacles_placed"] as Array).duplicate(true)
+	has_restored_world_once = not saved_buildings_snapshot.is_empty() or not saved_obstacles_snapshot.is_empty()
+
+	_quest_index = clampi(int(data.get("quest_index", 0)), 0, _quest_chain.size() - 1)
+	if data.has("current_quest") and data["current_quest"] is Dictionary and not (data["current_quest"] as Dictionary).is_empty():
+		current_quest = (data["current_quest"] as Dictionary).duplicate(true)
+
+	if data.has("daily_login") and data["daily_login"] is Dictionary:
+		daily_login_state = (data["daily_login"] as Dictionary).duplicate(true)
+	_check_daily_login()
+
+	recalculate_gold_multiplier()
+	gold_changed.emit(current_gold)
+	gems_changed.emit(premium_gems)
+	builders_changed.emit(get_builders_available(), builders_total)
+	mutants_inventory_changed.emit()
+	quest_updated.emit(current_quest)
+	arena_league_changed.emit(arena_wins, get_current_league())
+
+func sync_placed_buildings_snapshot() -> void:
+	# Only overwrite snapshot when placed_buildings has active live WorldMap instances
+	if placed_buildings.is_empty():
+		return
+	var b_snap: Array = []
+	var world_map_ref: Node = null
+	for b in placed_buildings:
+		if is_instance_valid(b) and not b.is_ghost:
+			b_snap.append(b.serialize_building())
+			if not world_map_ref and b.get_parent() and b.get_parent().get_parent():
+				world_map_ref = b.get_parent().get_parent().get_parent()
+
+	if not b_snap.is_empty() or has_restored_world_once:
+		saved_buildings_snapshot = b_snap
+		has_restored_world_once = true
+
+	if world_map_ref and world_map_ref.has_node("BuildingManager"):
+		var bm: Node = world_map_ref.get_node("BuildingManager")
+		if bm and bm.has_method("serialize_obstacles"):
+			saved_obstacles_snapshot = bm.serialize_obstacles()
+
+# --- DAILY LOGIN SYSTEM ---
+
+func _check_daily_login() -> void:
+	var today_str: String = Time.get_date_string_from_system()
+	var last_date: String = str(daily_login_state.get("last_claim_date", ""))
+	if last_date == today_str:
+		pending_daily_reward.clear()
+		return
+
+	var next_streak: int = int(daily_login_state.get("streak", 0)) + 1
+	var reward_gold: int = 350 + (next_streak * 150)
+	var reward_gems: int = 5 + mini(25, next_streak * 3)
+	pending_daily_reward = {
+		"streak": next_streak,
+		"gold": reward_gold,
+		"gems": reward_gems,
+		"date": today_str
+	}
+	daily_login_available.emit(next_streak, reward_gold, reward_gems)
+
+func claim_daily_login() -> Dictionary:
+	if pending_daily_reward.is_empty():
+		return {}
+	var claimed: Dictionary = pending_daily_reward.duplicate()
+	daily_login_state["last_claim_date"] = str(claimed["date"])
+	daily_login_state["streak"] = int(claimed["streak"])
+	pending_daily_reward.clear()
+
+	# Daily login ignores vault cap Overflow so the player never loses login rewards
+	current_gold += int(claimed["gold"])
+	gold_changed.emit(current_gold)
+	gold_cap_changed.emit(current_gold, max_gold_capacity)
+	add_gems(int(claimed["gems"]))
+
+	if SaveManager:
+		SaveManager.save_game()
+	return claimed
+
+# --- BUILDERS, VAULT CAPACITY & BUILDING REGISTRATION ---
+
+func get_builders_busy() -> int:
+	var busy: int = 0
+	for b in placed_buildings:
+		if is_instance_valid(b) and not b.is_ghost and b.is_upgrading:
+			busy += 1
+	return busy
+
+func get_builders_available() -> int:
+	return maxi(0, builders_total - get_builders_busy())
+
+func get_next_builder_gem_cost() -> int:
+	return 25 * builders_total
+
+func buy_builder_hut() -> bool:
+	var cost: int = get_next_builder_gem_cost()
+	if not spend_gems(cost):
+		return false
+	builders_total += 1
+	builders_changed.emit(get_builders_available(), builders_total)
+	if AudioManager:
+		AudioManager.play_building_place()
+	if SaveManager:
+		SaveManager.save_game()
+	return true
+
+func notify_builder_state_changed() -> void:
+	builders_changed.emit(get_builders_available(), builders_total)
+
+func recalculate_vault_capacity() -> void:
+	var cap: int = BASE_GOLD_CAPACITY
+	for b in placed_buildings:
+		if is_instance_valid(b) and not b.is_ghost:
+			cap += b.get_vault_capacity_bonus()
+	max_gold_capacity = cap
+	gold_cap_changed.emit(current_gold, max_gold_capacity)
+
+func is_gold_vault_full() -> bool:
+	return current_gold >= max_gold_capacity
 
 func register_building(building: Building) -> void:
 	if not building:
@@ -141,40 +347,65 @@ func register_building(building: Building) -> void:
 		placed_buildings.append(building)
 		if not building.upgraded.is_connected(_on_building_upgraded):
 			building.upgraded.connect(_on_building_upgraded)
+		if not building.gold_collected.is_connected(_on_building_gold_collected):
+			building.gold_collected.connect(_on_building_gold_collected)
+		recalculate_vault_capacity()
 		_refresh_town_hall_and_quests()
+		notify_builder_state_changed()
 		buildings_updated.emit()
 
 func unregister_building(building: Building) -> void:
 	if not building:
 		return
 	placed_buildings.erase(building)
+	recalculate_vault_capacity()
 	_refresh_town_hall_and_quests()
+	notify_builder_state_changed()
 	buildings_updated.emit()
 
+func notify_building_placed(building: Building) -> void:
+	recalculate_vault_capacity()
+	var active_count: int = 0
+	for b in placed_buildings:
+		if is_instance_valid(b) and not b.is_ghost:
+			active_count += 1
+	if AchievementManager:
+		AchievementManager.record_stat_set("buildings_count", active_count)
+
+	if building and building.building_name.to_lower().replace(" ", "") == "goldmine":
+		_advance_quest_if_matching("place_gold_mine", 1)
+	if building and building.building_name.to_lower().replace(" ", "") == "builderhut":
+		builders_total += 1
+		builders_changed.emit(get_builders_available(), builders_total)
+
+	_refresh_town_hall_and_quests()
+	buildings_updated.emit()
+	if SaveManager:
+		SaveManager.save_game()
+
 func _on_tick() -> void:
-	# Active Collection Loop: Buildings accumulate gold inside their local storage up to max_storage
-	# instead of passively crediting the player's global balance!
 	for building in placed_buildings:
 		if is_instance_valid(building) and not building.is_ghost:
 			building.accumulate_tick_income(gold_generation_multiplier)
 
 func set_style_score(new_score: int) -> void:
 	style_score = maxi(0, new_score)
-	# Every 10 Style Score points grants +5% passive gold generation multiplier
+	recalculate_gold_multiplier()
+
+func recalculate_gold_multiplier() -> void:
 	@warning_ignore("integer_division")
-	var bonus_tiers: int = style_score / 10
-	gold_generation_multiplier = 1.0 + (float(bonus_tiers) * 0.05)
+	var style_tiers: int = style_score / 10
+	var style_bonus: float = float(style_tiers) * 0.05
+	var ach_bonus: float = AchievementManager.get_permanent_gold_bonus_ratio() if AchievementManager else 0.0
+	gold_generation_multiplier = 1.0 + style_bonus + ach_bonus
 	style_score_changed.emit(style_score, gold_generation_multiplier)
 
 func get_town_hall_level() -> int:
 	var highest: int = 0
 	for building in placed_buildings:
 		if is_instance_valid(building) and not building.is_ghost:
-			var b_key: String = building.building_name.to_lower().replace(" ", "")
-			if b_key == "townhall":
+			if building.building_name.to_lower().replace(" ", "") == "townhall":
 				highest = maxi(highest, building.current_level)
-	# Default to 1 if no Town Hall has been placed yet so UI displays "Requires Town Hall Level 2" cleanly,
-	# or return actual highest level when placed.
 	return highest if highest > 0 else 1
 
 func has_placed_town_hall() -> bool:
@@ -184,7 +415,7 @@ func has_placed_town_hall() -> bool:
 				return true
 	return false
 
-# --- GOLD TRANSACTIONS ---
+# --- CURRENCY TRANSACTIONS ---
 
 func spend_gold(amount: int) -> bool:
 	if amount <= 0:
@@ -192,48 +423,128 @@ func spend_gold(amount: int) -> bool:
 	if current_gold >= amount:
 		current_gold -= amount
 		gold_changed.emit(current_gold)
+		gold_cap_changed.emit(current_gold, max_gold_capacity)
 		return true
 	else:
+		if AudioManager:
+			AudioManager.play_sfx("error")
 		purchase_failed.emit("Not enough Gold! Need %d Gold." % amount)
 		return false
 
-func add_gold(amount: int) -> void:
+func add_gold(amount: int, enforce_vault_cap: bool = false) -> int:
+	if amount <= 0:
+		return 0
+	var added: int = amount
+	if enforce_vault_cap:
+		var space: int = maxi(0, max_gold_capacity - current_gold)
+		if space <= 0:
+			if AudioManager:
+				AudioManager.play_sfx("error")
+			purchase_failed.emit("Gold Vault is FULL (%d / %d)! Build or upgrade a Gold Vault." % [current_gold, max_gold_capacity])
+			return 0
+		added = mini(amount, space)
+
+	current_gold += added
+	gold_changed.emit(current_gold)
+	gold_cap_changed.emit(current_gold, max_gold_capacity)
+	return added
+
+func spend_gems(amount: int) -> bool:
+	if amount <= 0:
+		return true
+	if premium_gems >= amount:
+		premium_gems -= amount
+		gems_changed.emit(premium_gems)
+		return true
+	else:
+		if AudioManager:
+			AudioManager.play_sfx("error")
+		purchase_failed.emit("Not enough Gems! Need %d Gems." % amount)
+		return false
+
+func add_gems(amount: int) -> void:
 	if amount <= 0:
 		return
-	current_gold += amount
-	gold_changed.emit(current_gold)
+	premium_gems += amount
+	gems_changed.emit(premium_gems)
 
-# --- QUEST SYSTEM ---
+# --- ARENA LEAGUES ---
+
+func get_current_league() -> Dictionary:
+	var leagues: Array = game_data.get("arena_leagues", [
+		{"id": "bronze", "name": "Bronze League", "min_wins": 0, "gold_reward": 500, "gem_reward": 2, "enemy_level_range": [1, 3]},
+		{"id": "silver", "name": "Silver League", "min_wins": 5, "gold_reward": 850, "gem_reward": 5, "enemy_level_range": [4, 8]},
+		{"id": "gold", "name": "Gold League", "min_wins": 12, "gold_reward": 1400, "gem_reward": 10, "enemy_level_range": [9, 15]},
+		{"id": "legendary", "name": "Legendary League", "min_wins": 25, "gold_reward": 2500, "gem_reward": 20, "enemy_level_range": [16, 25]}
+	])
+	var best: Dictionary = leagues[0]
+	for lg in leagues:
+		if lg is Dictionary and arena_wins >= int(lg.get("min_wins", 0)):
+			best = lg
+	return best
+
+func record_arena_victory() -> Dictionary:
+	arena_wins += 1
+	var league: Dictionary = get_current_league()
+	var g_reward: int = int(league.get("gold_reward", 500))
+	var gem_reward: int = int(league.get("gem_reward", 2))
+
+	add_gold(g_reward, false)
+	add_gems(gem_reward)
+
+	if AchievementManager:
+		AchievementManager.record_stat_set("arena_wins", arena_wins)
+	_advance_quest_if_matching("win_3_battles", 1)
+
+	arena_league_changed.emit(arena_wins, league)
+	if SaveManager:
+		SaveManager.save_game()
+	return {"gold": g_reward, "gems": gem_reward, "league_name": str(league.get("name", "Bronze League"))}
+
+# --- QUEST CHAIN SYSTEM ---
+
+func _on_building_gold_collected(amount: int) -> void:
+	if AchievementManager:
+		AchievementManager.record_stat_add("total_gold_collected", amount)
+	_advance_quest_if_matching("collect_500_gold", amount)
 
 func _on_building_upgraded(building: Building, new_level: int) -> void:
+	recalculate_vault_capacity()
+	notify_builder_state_changed()
 	building_upgraded.emit(building, new_level)
 	if building and building.building_name.to_lower().replace(" ", "") == "townhall":
 		town_hall_level_changed.emit(get_town_hall_level())
-
-	if not bool(current_quest.get("completed", false)):
-		var q_id: String = str(current_quest.get("id", ""))
-		if q_id == "upgrade_th" and building and building.building_name.to_lower().replace(" ", "") == "townhall":
+		if str(current_quest.get("id", "")) == "upgrade_th" and not bool(current_quest.get("completed", false)):
 			current_quest["progress"] = maxi(int(current_quest.get("progress", 0)), new_level)
-			_evaluate_quest_completion()
-		elif q_id == "upgrade_any_3":
-			current_quest["progress"] = int(current_quest.get("progress", 0)) + 1
 			_evaluate_quest_completion()
 
 	buildings_updated.emit()
+	if SaveManager:
+		SaveManager.save_game()
 
 func _refresh_town_hall_and_quests() -> void:
 	var th_lv: int = get_town_hall_level()
 	town_hall_level_changed.emit(th_lv)
 
-	if not bool(current_quest.get("completed", false)) and str(current_quest.get("id", "")) == "upgrade_th":
-		var real_lv: int = th_lv if has_placed_town_hall() else 0
-		if real_lv != int(current_quest.get("progress", 0)):
-			current_quest["progress"] = real_lv
-			_evaluate_quest_completion()
+	var q_id: String = str(current_quest.get("id", ""))
+	if not bool(current_quest.get("completed", false)):
+		if q_id == "upgrade_th":
+			var real_lv: int = th_lv if has_placed_town_hall() else 1
+			if real_lv >= 2:
+				current_quest["progress"] = real_lv
+				_evaluate_quest_completion()
+		elif q_id == "place_gold_mine":
+			for b in placed_buildings:
+				if is_instance_valid(b) and not b.is_ghost and b.building_name.to_lower().replace(" ", "") == "goldmine":
+					current_quest["progress"] = 1
+					_evaluate_quest_completion()
+					break
 
-func _notify_mutant_spliced() -> void:
-	if not bool(current_quest.get("completed", false)) and str(current_quest.get("id", "")) == "splice_tier2":
-		current_quest["progress"] = int(current_quest.get("progress", 0)) + 1
+func _advance_quest_if_matching(quest_id: String, delta: int) -> void:
+	if bool(current_quest.get("completed", false)):
+		return
+	if str(current_quest.get("id", "")) == quest_id:
+		current_quest["progress"] = int(current_quest.get("progress", 0)) + delta
 		_evaluate_quest_completion()
 
 func _evaluate_quest_completion() -> void:
@@ -243,43 +554,198 @@ func _evaluate_quest_completion() -> void:
 
 	if prog >= targ and not bool(current_quest.get("completed", false)):
 		current_quest["completed"] = true
-		var reward: int = int(current_quest.get("reward", 1000))
-		add_gold(reward)
-		quest_completed.emit(current_quest.duplicate(), reward)
+		var reward_gold: int = int(current_quest.get("reward", 500))
+		var reward_gems: int = int(current_quest.get("gem_reward", 5))
+		add_gold(reward_gold, false)
+		add_gems(reward_gems)
+		quest_completed.emit(current_quest.duplicate(), reward_gold)
 
-		# Advance to next quest in chain if available
 		if _quest_index + 1 < _quest_chain.size():
 			_quest_index += 1
-			current_quest = _quest_chain[_quest_index].duplicate()
+			current_quest = _quest_chain[_quest_index].duplicate(true)
+			_refresh_town_hall_and_quests()
 			quest_updated.emit(current_quest)
 
-# --- MUTANT INVENTORY & DNA SPLICER LOGIC ---
+# --- MUTANT LEVELING, FEEDING, MERGING (3->1) & SPLICING ---
 
-func get_mutant_data(mutant_id: String) -> Dictionary:
-	return mutant_catalog.get(mutant_id, {})
+func get_level_up_gold_cost(current_lvl: int) -> int:
+	return 100 + (current_lvl * 45)
+
+func level_up_mutant_with_gold(inv_index: int) -> bool:
+	if inv_index < 0 or inv_index >= owned_mutants.size():
+		return false
+	var m: Dictionary = owned_mutants[inv_index]
+	var cur_lvl: int = int(m.get("level", 1))
+	if cur_lvl >= MAX_MUTANT_LEVEL:
+		purchase_failed.emit("%s is already at Max Level (%d)!" % [str(m.get("name", "Mutant")), MAX_MUTANT_LEVEL])
+		return false
+
+	var cost: int = get_level_up_gold_cost(cur_lvl)
+	if not spend_gold(cost):
+		return false
+
+	_apply_mutant_level_gains(m, 1)
+	mutants_inventory_changed.emit()
+	if AudioManager:
+		AudioManager.play_sfx("gold_collect")
+	if SaveManager:
+		SaveManager.save_game()
+	return true
+
+func feed_mutant(target_inv_index: int, fodder_inv_index: int) -> int:
+	if target_inv_index == fodder_inv_index:
+		purchase_failed.emit("Cannot feed a mutant to itself!")
+		return 0
+	if owned_mutants.size() <= 3:
+		purchase_failed.emit("Keep at least 3 mutants for your Arena Team!")
+		return 0
+	if target_inv_index < 0 or target_inv_index >= owned_mutants.size() or fodder_inv_index < 0 or fodder_inv_index >= owned_mutants.size():
+		return 0
+
+	var target: Dictionary = owned_mutants[target_inv_index]
+	var cur_lvl: int = int(target.get("level", 1))
+	if cur_lvl >= MAX_MUTANT_LEVEL:
+		purchase_failed.emit("%s is already Max Level!" % str(target.get("name", "Mutant")))
+		return 0
+
+	var fodder: Dictionary = owned_mutants[fodder_inv_index]
+	var fodder_tier: int = int(fodder.get("tier", 1))
+	var fodder_lvl: int = int(fodder.get("level", 1))
+	var xp_gain: int = (300 * fodder_tier) + (fodder_lvl * 80) # Massive XP boost (3+ levels on low levels!)
+
+	var total_xp: int = int(target.get("xp", 0)) + xp_gain
+	var levels_gained: int = 0
+	while cur_lvl + levels_gained < MAX_MUTANT_LEVEL:
+		var xp_needed: int = 100 * (cur_lvl + levels_gained)
+		if total_xp >= xp_needed:
+			total_xp -= xp_needed
+			levels_gained += 1
+		else:
+			break
+
+	target["xp"] = total_xp
+	if levels_gained > 0:
+		_apply_mutant_level_gains(target, levels_gained)
+
+	owned_mutants.remove_at(fodder_inv_index)
+	mutants_inventory_changed.emit()
+	if AudioManager:
+		AudioManager.play_combat_attack(true)
+	if SaveManager:
+		SaveManager.save_game()
+	return levels_gained
+
+func _apply_mutant_level_gains(m: Dictionary, levels: int) -> void:
+	var new_lvl: int = mini(MAX_MUTANT_LEVEL, int(m.get("level", 1)) + levels)
+	var actual_delta: int = new_lvl - int(m.get("level", 1))
+	if actual_delta <= 0:
+		return
+	m["level"] = new_lvl
+	m["hp"] = int(m.get("hp", 200)) + (16 * actual_delta)
+	m["attack"] = int(m.get("attack", 30)) + (4 * actual_delta)
+	m["defense"] = int(m.get("defense", 10)) + (1 * actual_delta)
+	m["speed"] = int(m.get("speed", 50)) + (2 * actual_delta)
+
+	if AchievementManager:
+		AchievementManager.record_stat_set("highest_mutant_level", new_lvl)
+
+func find_mergeable_triplets() -> Dictionary:
+	# Returns template_id -> Array[int] of inventory indices for Tier 1 mutants with count >= 3
+	var groups: Dictionary = {}
+	for i in range(owned_mutants.size()):
+		var m: Dictionary = owned_mutants[i]
+		if int(m.get("tier", 1)) != 1:
+			continue
+		var key: String = str(m.get("name", ""))
+		if not groups.has(key):
+			groups[key] = []
+		(groups[key] as Array).append(i)
+
+	var valid: Dictionary = {}
+	for key in groups.keys():
+		if (groups[key] as Array).size() >= 3:
+			valid[key] = groups[key]
+	return valid
+
+func sacrifice_merge_three_identical(mutant_name_key: String) -> Dictionary:
+	var triplets: Dictionary = find_mergeable_triplets()
+	if not triplets.has(mutant_name_key):
+		purchase_failed.emit("Need 3 identical Tier 1 '%s' mutants to merge!" % mutant_name_key)
+		return {}
+
+	var indices: Array = triplets[mutant_name_key]
+	var to_remove: Array[int] = [int(indices[0]), int(indices[1]), int(indices[2])]
+	to_remove.sort()
+	to_remove.reverse()
+
+	var sample_parent: Dictionary = owned_mutants[to_remove[0]].duplicate(true)
+	for idx in to_remove:
+		owned_mutants.remove_at(idx)
+
+	# Generate 1 random Tier 2 hybrid from game_data splicing_rules
+	var rules: Dictionary = game_data.get("splicing_rules", {})
+	var hybrids_map: Dictionary = rules.get("hybrids", {})
+	var recipe_keys: Array = hybrids_map.keys()
+	var chosen_recipe: Dictionary = {
+		"name": "Ascended Chimera",
+		"family": "Hybrid",
+		"element": str(sample_parent.get("element", "Pyro")),
+		"bonus_mult": 1.42
+	}
+	if not recipe_keys.is_empty():
+		var r_key: String = str(recipe_keys[randi() % recipe_keys.size()])
+		chosen_recipe = hybrids_map[r_key]
+
+	var rarities: Array[String] = ["Rare", "Epic", "Legendary"]
+	var rolled_rarity: String = rarities[randi() % rarities.size()]
+
+	_hybrid_counter += 1
+	var merged: Dictionary = _create_mutant_instance({
+		"id": "merged_t2_%03d" % _hybrid_counter,
+		"name": str(chosen_recipe.get("name", "Ascended Chimera")),
+		"family": str(chosen_recipe.get("family", "Hybrid")),
+		"tier": 2,
+		"rarity": rolled_rarity,
+		"level": maxi(1, int(sample_parent.get("level", 1))),
+		"xp": 0,
+		"hp": clampi(int(round(float(sample_parent.get("hp", 260)) * 1.42)), 220, 850),
+		"attack": clampi(int(round(float(sample_parent.get("attack", 45)) * 1.42)), 30, 130),
+		"defense": clampi(int(round(float(sample_parent.get("defense", 18)) * 1.38)), 10, 65),
+		"speed": clampi(int(round(float(sample_parent.get("speed", 55)) * 1.18)), 18, 130),
+		"element": str(chosen_recipe.get("element", "Pyro")),
+		"trait": str(sample_parent.get("trait", "Stoic"))
+	})
+	owned_mutants.append(merged)
+
+	if AchievementManager:
+		AchievementManager.record_stat_add("hybrids_created", 1)
+	_advance_quest_if_matching("splice_tier2", 1)
+	mutants_inventory_changed.emit()
+	if AudioManager:
+		AudioManager.play_sfx("victory")
+	if SaveManager:
+		SaveManager.save_game()
+	return merged
 
 func get_owned_mutants_by_tier(tier: int = 1) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for idx in range(owned_mutants.size()):
-		var m_id: String = owned_mutants[idx]
-		var data: Dictionary = get_mutant_data(m_id)
-		if not data.is_empty() and int(data.get("tier", 1)) == tier:
-			var entry: Dictionary = data.duplicate()
+		var m: Dictionary = owned_mutants[idx]
+		if int(m.get("tier", 1)) == tier:
+			var entry: Dictionary = m.duplicate(true)
 			entry["inventory_index"] = idx
 			list.append(entry)
 	return list
 
 func get_all_owned_mutant_dicts() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
-	for m_id in owned_mutants:
-		var data: Dictionary = get_mutant_data(m_id)
-		if not data.is_empty():
-			list.append(data)
+	for i in range(owned_mutants.size()):
+		var m: Dictionary = owned_mutants[i].duplicate(true)
+		m["inventory_index"] = i
+		list.append(m)
 	return list
 
-func preview_hybrid(mutant_id_a: String, mutant_id_b: String) -> Dictionary:
-	var data_a: Dictionary = get_mutant_data(mutant_id_a)
-	var data_b: Dictionary = get_mutant_data(mutant_id_b)
+func preview_hybrid_from_dicts(data_a: Dictionary, data_b: Dictionary) -> Dictionary:
 	if data_a.is_empty() or data_b.is_empty():
 		return {}
 
@@ -304,18 +770,45 @@ func preview_hybrid(mutant_id_a: String, mutant_id_b: String) -> Dictionary:
 	var avg_def: float = (float(data_a.get("defense", 15)) + float(data_b.get("defense", 15))) * 0.5
 	var avg_spd: float = (float(data_a.get("speed", 50)) + float(data_b.get("speed", 50))) * 0.5
 
+	# Inherit higher rarity or upgrade Common+Common -> Rare
+	var rarity_rank: Dictionary = {"Common": 0, "Rare": 1, "Epic": 2, "Legendary": 3}
+	var rank_names: Array[String] = ["Common", "Rare", "Epic", "Legendary"]
+	var r_idx: int = maxi(int(rarity_rank.get(str(data_a.get("rarity", "Common")), 0)), int(rarity_rank.get(str(data_b.get("rarity", "Common")), 0)))
+	r_idx = mini(3, maxi(1, r_idx))
+
 	return {
 		"name": str(recipe.get("name", "Tier 2 Hybrid")),
 		"family": str(recipe.get("family", "Hybrid")),
 		"tier": 2,
-		"hp": clampi(int(round(avg_hp * mult)), 140, 750),
-		"attack": clampi(int(round(avg_atk * mult)), 18, 120),
-		"defense": clampi(int(round(avg_def * mult)), 4, 60),
-		"speed": clampi(int(round(avg_spd * 1.15)), 12, 125),
+		"rarity": rank_names[r_idx],
+		"level": maxi(int(data_a.get("level", 1)), int(data_b.get("level", 1))),
+		"xp": 0,
+		"hp": clampi(int(round(avg_hp * mult)), 140, 850),
+		"attack": clampi(int(round(avg_atk * mult)), 18, 135),
+		"defense": clampi(int(round(avg_def * mult)), 4, 65),
+		"speed": clampi(int(round(avg_spd * 1.15)), 12, 135),
 		"element": str(recipe.get("element", elem_a)),
 		"trait": str(data_a.get("trait", "Stoic")),
 		"parents": [str(data_a.get("name", "")), str(data_b.get("name", ""))]
 	}
+
+func preview_hybrid(inv_or_id_a: Variant, inv_or_id_b: Variant) -> Dictionary:
+	var d_a: Dictionary = _resolve_mutant_dict(inv_or_id_a)
+	var d_b: Dictionary = _resolve_mutant_dict(inv_or_id_b)
+	return preview_hybrid_from_dicts(d_a, d_b)
+
+func _resolve_mutant_dict(ref: Variant) -> Dictionary:
+	if ref is Dictionary:
+		return ref
+	if ref is int:
+		var idx: int = int(ref)
+		if idx >= 0 and idx < owned_mutants.size():
+			return owned_mutants[idx]
+	var s: String = str(ref)
+	for m in owned_mutants:
+		if str(m.get("uid", "")) == s or str(m.get("id", "")) == s:
+			return m
+	return mutant_catalog.get(s, {})
 
 func splice_mutants(inv_index_a: int, inv_index_b: int, splice_cost: int = 1000) -> Dictionary:
 	if inv_index_a == inv_index_b:
@@ -325,27 +818,29 @@ func splice_mutants(inv_index_a: int, inv_index_b: int, splice_cost: int = 1000)
 		purchase_failed.emit("Invalid mutant selection!")
 		return {}
 
-	var id_a: String = owned_mutants[inv_index_a]
-	var id_b: String = owned_mutants[inv_index_b]
-	var preview: Dictionary = preview_hybrid(id_a, id_b)
+	var preview: Dictionary = preview_hybrid_from_dicts(owned_mutants[inv_index_a], owned_mutants[inv_index_b])
 	if preview.is_empty():
 		return {}
 
 	if not spend_gold(splice_cost):
 		return {}
 
-	# Remove higher index first so the lower index does not shift
 	var first_remove: int = maxi(inv_index_a, inv_index_b)
 	var second_remove: int = mini(inv_index_a, inv_index_b)
 	owned_mutants.remove_at(first_remove)
 	owned_mutants.remove_at(second_remove)
 
 	_hybrid_counter += 1
-	var new_id: String = "hybrid_t2_%03d" % _hybrid_counter
-	preview["id"] = new_id
-	mutant_catalog[new_id] = preview
-	owned_mutants.append(new_id)
+	preview["id"] = "hybrid_t2_%03d" % _hybrid_counter
+	var inst: Dictionary = _create_mutant_instance(preview)
+	owned_mutants.append(inst)
 
+	if AchievementManager:
+		AchievementManager.record_stat_add("hybrids_created", 1)
+	_advance_quest_if_matching("splice_tier2", 1)
 	mutants_inventory_changed.emit()
-	_notify_mutant_spliced()
-	return preview
+	if AudioManager:
+		AudioManager.play_sfx("victory")
+	if SaveManager:
+		SaveManager.save_game()
+	return inst

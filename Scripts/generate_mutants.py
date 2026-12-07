@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """
-Generates 100 unique Tier 1 mutant characters (with combat traits) across all 7 Nemsis families,
-plus Tier 2 DNA Splicing hybrid recipes & traits metadata, writing Data/mutants.json and Data/game_data.json.
+Generates 100 unique Tier 1 mutant characters across all 7 Nemsis families with:
+- Rarity (Common, Rare, Epic, Legendary)
+- Combat Traits (Stoic, Frenzied, Swift, Juggernaut, Ruthless, Vigilant)
+- Strict 7-Element RPS matrix (Pyro > Sylvan/Terra > Tideborn/Aqua > Pyro, and Aether > Umbra > Prism > Mecha > Aether, plus cross-wheel counters)
+- Tier 2 DNA Splicing hybrid recipes & Arena League tables.
 """
 import json
 import os
@@ -15,6 +18,20 @@ TRAITS = {
     "Ruthless": {"atk": 7, "def": -2, "desc": "+7 ATK, -2 DEF"},
     "Vigilant": {"def": 3, "spd": 5, "desc": "+3 DEF, +5 SPD"},
 }
+
+RARITIES = {
+    "Common": {"stat_mult": 1.00, "aura_color": "#B0BEC5"},
+    "Rare": {"stat_mult": 1.15, "aura_color": "#29B6F6"},
+    "Epic": {"stat_mult": 1.32, "aura_color": "#AB47BC"},
+    "Legendary": {"stat_mult": 1.55, "aura_color": "#FFD54F"},
+}
+
+ARENA_LEAGUES = [
+    {"id": "bronze", "name": "Bronze League", "min_wins": 0, "gold_reward": 500, "gem_reward": 2, "enemy_level_range": [1, 3]},
+    {"id": "silver", "name": "Silver League", "min_wins": 5, "gold_reward": 850, "gem_reward": 5, "enemy_level_range": [4, 8]},
+    {"id": "gold", "name": "Gold League", "min_wins": 12, "gold_reward": 1400, "gem_reward": 10, "enemy_level_range": [9, 15]},
+    {"id": "legendary", "name": "Legendary League", "min_wins": 25, "gold_reward": 2500, "gem_reward": 20, "enemy_level_range": [16, 25]},
+]
 
 FAMILIES = [
     {
@@ -145,7 +162,6 @@ FAMILIES = [
     },
 ]
 
-# Deterministic Tier 2 DNA Splicing Rules for Element Pairs (sorted alphabetically by element key)
 HYBRID_RECIPES = {
     "Pyro+Pyro": {"name": "Magmacore Overlord", "family": "Pyroclast", "element": "Pyro", "bonus_mult": 1.35},
     "Aqua+Aqua": {"name": "Maelstrom Empress", "family": "Tideborn", "element": "Aqua", "bonus_mult": 1.35},
@@ -188,6 +204,17 @@ def title_clean(word: str) -> str:
     return word[0].upper() + word[1:]
 
 
+def pick_weighted_rarity(rng: random.Random) -> str:
+    roll = rng.random()
+    if roll < 0.50:
+        return "Common"
+    if roll < 0.80:
+        return "Rare"
+    if roll < 0.94:
+        return "Epic"
+    return "Legendary"
+
+
 def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
     rng = random.Random(seed)
     used_names = set()
@@ -215,12 +242,16 @@ def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
         defense = max(0, min(40, rng.randint(*fam_cfg["def_range"])))
         speed = max(10, min(100, rng.randint(*fam_cfg["spd_range"])))
         trait = rng.choice(trait_keys)
+        rarity = pick_weighted_rarity(rng)
 
         mutants.append({
             "id": f"mutant_{idx + 1:03d}",
             "name": candidate,
             "family": family,
             "tier": 1,
+            "rarity": rarity,
+            "level": 1,
+            "xp": 0,
             "hp": hp,
             "attack": attack,
             "defense": defense,
@@ -241,21 +272,24 @@ def main() -> None:
     mutants = generate_mutants(100)
 
     with open(mutants_path, "w", encoding="utf-8") as f:
-        json.dump({"traits": TRAITS, "mutants": mutants}, f, indent=2)
+        json.dump({"traits": TRAITS, "rarities": RARITIES, "mutants": mutants}, f, indent=2)
 
     with open(game_data_path, "r", encoding="utf-8") as f:
         game_data = json.load(f)
 
+    # Strict 7-element RPS matrix (each element beats strong_against for 1.5x and deals 0.5x to weak_against)
     game_data["elements"] = {
-        "Pyro": {"color": "#FF5522", "counter_element": "Terra"},
-        "Aqua": {"color": "#1E90FF", "counter_element": "Pyro"},
-        "Terra": {"color": "#55B848", "counter_element": "Aqua"},
-        "Aether": {"color": "#FFD86B", "counter_element": "Umbra"},
-        "Umbra": {"color": "#9B4DFF", "counter_element": "Prism"},
-        "Mecha": {"color": "#5CC8D7", "counter_element": "Aether"},
-        "Prism": {"color": "#FF66C4", "counter_element": "Mecha"},
+        "Pyro": {"color": "#FF5522", "strong_against": ["Terra", "Mecha"], "weak_against": ["Aqua", "Umbra"]},
+        "Aqua": {"color": "#1E90FF", "strong_against": ["Pyro", "Prism"], "weak_against": ["Terra", "Aether"]},
+        "Terra": {"color": "#55B848", "strong_against": ["Aqua", "Aether"], "weak_against": ["Pyro", "Mecha"]},
+        "Aether": {"color": "#FFD86B", "strong_against": ["Umbra", "Aqua"], "weak_against": ["Terra", "Prism"]},
+        "Umbra": {"color": "#9B4DFF", "strong_against": ["Prism", "Pyro"], "weak_against": ["Aether", "Mecha"]},
+        "Mecha": {"color": "#5CC8D7", "strong_against": ["Terra", "Umbra"], "weak_against": ["Pyro", "Prism"]},
+        "Prism": {"color": "#FF66C4", "strong_against": ["Mecha", "Aether"], "weak_against": ["Umbra", "Aqua"]},
     }
     game_data["traits"] = TRAITS
+    game_data["rarities"] = RARITIES
+    game_data["arena_leagues"] = ARENA_LEAGUES
     game_data["splicing_rules"] = {
         "cost": 1000,
         "required_town_hall_level": 2,
@@ -266,7 +300,7 @@ def main() -> None:
     with open(game_data_path, "w", encoding="utf-8") as f:
         json.dump(game_data, f, indent=2)
 
-    print(f"Generated {len(mutants)} Tier 1 mutants with traits & splicing rules in {mutants_path} and {game_data_path}.")
+    print(f"Generated {len(mutants)} mutants with rarities, levels, traits, and 7-element RPS matrix.")
 
 
 if __name__ == "__main__":

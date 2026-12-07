@@ -63,17 +63,24 @@ func get_mutants_pool() -> Array:
 	return mutants_pool
 
 func go_to_base() -> void:
+	if SaveManager:
+		SaveManager.save_game()
 	if current_scene:
 		current_scene.queue_free()
 
 	current_scene = base_scene.instantiate()
 	add_child(current_scene)
 
-func go_to_combat() -> void:
+func go_to_combat(replay_context: Dictionary = {}) -> void:
+	# Snapshot live Sanctuary buildings & timers BEFORE freeing WorldMap!
+	GameManager.sync_placed_buildings_snapshot()
+	if SaveManager:
+		SaveManager.save_game()
+
 	if current_scene:
 		current_scene.queue_free()
 
 	current_scene = combat_scene.instantiate()
 	if current_scene.has_method("configure_3v3_arena"):
-		current_scene.configure_3v3_arena(get_mutants_pool(), get_game_data())
+		current_scene.configure_3v3_arena(get_mutants_pool(), get_game_data(), replay_context)
 	add_child(current_scene)

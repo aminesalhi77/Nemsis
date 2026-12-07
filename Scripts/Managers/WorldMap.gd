@@ -86,7 +86,13 @@ func _connect_style_score_signals() -> void:
 		bm.grid_entities_changed.connect(recalculate_style_score)
 
 func _initialize_sanctuary_entities() -> void:
-	_spawn_initial_obstacles()
+	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
+	if GameManager.has_restored_world_once:
+		if bm:
+			bm.restore_saved_world(GameManager.saved_buildings_snapshot, GameManager.saved_obstacles_snapshot)
+	else:
+		_spawn_initial_obstacles()
+		GameManager.sync_placed_buildings_snapshot()
 	recalculate_style_score()
 
 func _spawn_initial_obstacles() -> void:
@@ -121,19 +127,21 @@ func _spawn_initial_obstacles() -> void:
 			spawned += 1
 
 func recalculate_style_score() -> int:
-	# Style Score rewards building variety across the Sanctuary:
-	# +10 Style Score per unique building type placed (+2 bonus per extra level above Lv1)
+	# Style Score rewards building variety + Cosmetic Decorations (Statues/Fountains):
 	var unique_types: Dictionary = {}
-	var level_bonus: int = 0
+	var deco_and_level_bonus: int = 0
 
 	for b in GameManager.placed_buildings:
 		if is_instance_valid(b) and not b.is_ghost:
 			var type_key: String = b.building_name.to_lower().replace(" ", "")
-			unique_types[type_key] = true
+			if b.is_decoration:
+				deco_and_level_bonus += maxi(15, b.style_bonus)
+			else:
+				unique_types[type_key] = true
 			if b.current_level > 1:
-				level_bonus += (b.current_level - 1) * 2
+				deco_and_level_bonus += (b.current_level - 1) * 3
 
-	style_score = (unique_types.size() * 10) + level_bonus
+	style_score = (unique_types.size() * 10) + deco_and_level_bonus
 	GameManager.set_style_score(style_score)
 	return style_score
 

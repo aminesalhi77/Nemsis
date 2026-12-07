@@ -3,7 +3,8 @@ extends Node
 
 signal round_started(round_number: int, turn_order: Array[CharacterStats])
 signal turn_ready(active_combatant: CharacterStats, is_player_team: bool)
-signal attack_performed(attacker: CharacterStats, defender: CharacterStats, damage: int)
+signal attack_performed(attacker: CharacterStats, defender: CharacterStats, damage: int, elemental_mult: float, was_special: bool)
+signal mana_changed(combatant: CharacterStats, new_mana: int)
 signal combatant_defeated(combatant: CharacterStats, was_player_team: bool)
 signal combat_ended(player_won: bool)
 
@@ -31,21 +32,20 @@ func start_combat() -> void:
 	if player_team.is_empty() or enemy_team.is_empty():
 		return
 
-	_assign_formations_and_apply_traits(player_team)
-	_assign_formations_and_apply_traits(enemy_team)
+	_assign_formations_and_apply_modifiers(player_team)
+	_assign_formations_and_apply_modifiers(enemy_team)
 
 	combat_active = true
 	current_round = 0
 	turn_queue.clear()
 	_start_new_round()
 
-func _assign_formations_and_apply_traits(team: Array[CharacterStats]) -> void:
+func _assign_formations_and_apply_modifiers(team: Array[CharacterStats]) -> void:
 	for idx in range(team.size()):
 		var fighter: CharacterStats = team[idx]
 		if not fighter:
 			continue
 
-		# Assign formation slot by index: 0 = Vanguard (front), 1 = Center, 2+ = Flank (back)
 		if idx == 0:
 			fighter.formation_slot = CharacterStats.FormationSlot.VANGUARD
 		elif idx == 1:
@@ -53,6 +53,7 @@ func _assign_formations_and_apply_traits(team: Array[CharacterStats]) -> void:
 		else:
 			fighter.formation_slot = CharacterStats.FormationSlot.FLANK
 
+		fighter.apply_rarity_scaling_once()
 		_apply_trait_modifier(fighter)
 
 func _apply_trait_modifier(fighter: CharacterStats) -> void:
@@ -91,6 +92,7 @@ func _start_new_round() -> void:
 		if fighter and fighter.is_alive():
 			turn_queue.append(fighter)
 
+	# Strictly turn-by-turn sorted by Speed stat descending!
 	turn_queue.sort_custom(func(a: CharacterStats, b: CharacterStats) -> bool:
 		if a.speed == b.speed:
 			return is_player_combatant(a) and not is_player_combatant(b)
@@ -112,7 +114,7 @@ func _announce_next_ready_turn() -> void:
 	var next_actor: CharacterStats = turn_queue[0]
 	turn_ready.emit(next_actor, is_player_combatant(next_actor))
 
-func execute_turn() -> void:
+func execute_turn(use_special: bool = false) -> void:
 	if not combat_active:
 		return
 
@@ -138,7 +140,12 @@ func execute_turn() -> void:
 		_check_combat_end()
 		return
 
-	perform_attack(actor, target)
+	# Enemy AI automatically fires Special when at 100 Mana; Player chooses via UI (or Auto-Battle)
+	var will_special: bool = false
+	if actor.can_use_special():
+		will_special = use_special or (not actor_is_player)
+
+	perform_attack(actor, target, will_special)
 
 	if not target.is_alive():
 		turn_queue.erase(target)
@@ -198,46 +205,57 @@ func _check_combat_end() -> bool:
 
 	return false
 
-func perform_attack(attacker: CharacterStats, defender: CharacterStats) -> void:
+func perform_attack(attacker: CharacterStats, defender: CharacterStats, is_special: bool = false) -> void:
 	var raw_damage: float = float(attacker.attack) - float(defender.defense) * 0.55
 	var elemental_multiplier: float = get_elemental_multiplier(attacker.element, defender.element)
+	var special_mult: float = 2.5 if is_special else 1.0
 
-	# Formation Modifiers:
-	# Flank (back) deals +10% damage; Vanguard (front) takes -10% damage
 	var attacker_formation_mult: float = 1.10 if attacker.formation_slot == CharacterStats.FormationSlot.FLANK else 1.0
 	var defender_formation_mult: float = 0.90 if defender.formation_slot == CharacterStats.FormationSlot.VANGUARD else 1.0
 
-	var combined_mult: float = elemental_multiplier * attacker_formation_mult * defender_formation_mult
+	var combined_mult: float = elemental_multiplier * attacker_formation_mult * defender_formation_mult * special_mult
 	var final_damage: int = maxi(4, int(round(maxf(4.0, raw_damage) * combined_mult)))
 
+	if is_special:
+		attacker.consume_all_mana()
+	else:
+		attacker.gain_mana(CharacterStats.MANA_PER_BASIC_ATTACK)
+	mana_changed.emit(attacker, attacker.current_mana)
+
 	defender.take_damage(final_damage)
-	attack_performed.emit(attacker, defender, final_damage)
+	if AudioManager:
+		AudioManager.play_combat_attack(is_special)
+	attack_performed.emit(attacker, defender, final_damage, elemental_multiplier, is_special)
 
 func get_elemental_multiplier(attacker_element: CharacterStats.Element, defender_element: CharacterStats.Element) -> float:
+	# Strict 7-Element Rock-Paper-Scissors Ring:
+	# Pyro(FIRE) -> Terra(EARTH) -> Aqua(WATER) -> Mecha -> Aether -> Umbra -> Prism -> Pyro
+	# Strong = 1.5x damage | Weak (reverse direction) = 0.5x damage
 	if attacker_element == CharacterStats.Element.NEUTRAL or defender_element == CharacterStats.Element.NEUTRAL:
 		return 1.0
 
-	if attacker_element == CharacterStats.Element.FIRE and defender_element == CharacterStats.Element.EARTH:
-		return 1.5
-	if attacker_element == CharacterStats.Element.EARTH and defender_element == CharacterStats.Element.WATER:
-		return 1.5
-	if attacker_element == CharacterStats.Element.WATER and defender_element == CharacterStats.Element.FIRE:
-		return 1.5
+	var strong_map: Dictionary = {
+		CharacterStats.Element.FIRE: CharacterStats.Element.EARTH,   # Pyro 1.5x vs Sylvan/Terra
+		CharacterStats.Element.EARTH: CharacterStats.Element.WATER,  # Terra 1.5x vs Tideborn/Aqua
+		CharacterStats.Element.WATER: CharacterStats.Element.MECHA,  # Aqua 1.5x vs Mecha
+		CharacterStats.Element.MECHA: CharacterStats.Element.AETHER, # Mecha 1.5x vs Aether
+		CharacterStats.Element.AETHER: CharacterStats.Element.UMBRA, # Aether 1.5x vs Umbra
+		CharacterStats.Element.UMBRA: CharacterStats.Element.PRISM,  # Umbra 1.5x vs Prism
+		CharacterStats.Element.PRISM: CharacterStats.Element.FIRE    # Prism 1.5x vs Pyro
+	}
 
-	if attacker_element == CharacterStats.Element.EARTH and defender_element == CharacterStats.Element.FIRE:
-		return 0.75
-	if attacker_element == CharacterStats.Element.WATER and defender_element == CharacterStats.Element.EARTH:
-		return 0.75
-	if attacker_element == CharacterStats.Element.FIRE and defender_element == CharacterStats.Element.WATER:
-		return 0.75
+	var weak_map: Dictionary = {
+		CharacterStats.Element.FIRE: CharacterStats.Element.WATER,   # Pyro 0.5x vs Tideborn/Aqua
+		CharacterStats.Element.EARTH: CharacterStats.Element.FIRE,   # Terra 0.5x vs Pyro
+		CharacterStats.Element.WATER: CharacterStats.Element.EARTH,  # Aqua 0.5x vs Terra
+		CharacterStats.Element.MECHA: CharacterStats.Element.WATER,  # Mecha 0.5x vs Aqua
+		CharacterStats.Element.AETHER: CharacterStats.Element.MECHA, # Aether 0.5x vs Mecha
+		CharacterStats.Element.UMBRA: CharacterStats.Element.AETHER, # Umbra 0.5x vs Aether
+		CharacterStats.Element.PRISM: CharacterStats.Element.UMBRA   # Prism 0.5x vs Umbra
+	}
 
-	if attacker_element == CharacterStats.Element.AETHER and defender_element == CharacterStats.Element.UMBRA:
-		return 1.35
-	if attacker_element == CharacterStats.Element.UMBRA and defender_element == CharacterStats.Element.PRISM:
-		return 1.35
-	if attacker_element == CharacterStats.Element.PRISM and defender_element == CharacterStats.Element.MECHA:
-		return 1.35
-	if attacker_element == CharacterStats.Element.MECHA and defender_element == CharacterStats.Element.AETHER:
-		return 1.35
-
+	if strong_map.get(attacker_element, -1) == defender_element:
+		return 1.5
+	if weak_map.get(attacker_element, -1) == defender_element:
+		return 0.5
 	return 1.0
