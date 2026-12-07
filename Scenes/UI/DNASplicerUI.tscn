@@ -1,0 +1,121 @@
+[gd_scene format=3 uid="uid://dna_splicer_ui"]
+
+[ext_resource type="Script" uid="uid://dnasplicerui01" path="res://Scenes/UI/DNASplicerUI.gd" id="1_splicer"]
+
+[node name="DNASplicerUI" type="CanvasLayer" unique_id=95001]
+layer = 12
+script = ExtResource("1_splicer")
+
+[node name="ModalBackdrop" type="ColorRect" parent="." unique_id=95002]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.12, 0.68)
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=95003]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -250.0
+offset_right = 380.0
+offset_bottom = 250.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer" unique_id=95004]
+custom_minimum_size = Vector2(720, 460)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderBar" type="HBoxContainer" parent="PanelContainer/VBoxContainer" unique_id=95005]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="PanelContainer/VBoxContainer/HeaderBar" unique_id=95006]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.78, 1.0, 1.0)
+theme_override_font_sizes/font_size = 24
+text = "DNA Splicing Chamber (Tier 1 -> Tier 2)"
+
+[node name="CloseButton" type="Button" parent="PanelContainer/VBoxContainer/HeaderBar" unique_id=95007]
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+text = "X"
+
+[node name="SlotsRow" type="HBoxContainer" parent="PanelContainer/VBoxContainer" unique_id=95008]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="SlotACol" type="VBoxContainer" parent="PanelContainer/VBoxContainer/SlotsRow" unique_id=95009]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SlotATitle" type="Label" parent="PanelContainer/VBoxContainer/SlotsRow/SlotACol" unique_id=95010]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.85, 0.42, 1.0)
+text = "Parent Slot A (Tier 1)"
+
+[node name="SlotAOption" type="OptionButton" parent="PanelContainer/VBoxContainer/SlotsRow/SlotACol" unique_id=95011]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+
+[node name="SlotAStats" type="Label" parent="PanelContainer/VBoxContainer/SlotsRow/SlotACol" unique_id=95012]
+layout_mode = 2
+text = "HP -- | ATK -- | DEF -- | SPD --"
+
+[node name="SlotBCol" type="VBoxContainer" parent="PanelContainer/VBoxContainer/SlotsRow" unique_id=95013]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SlotBTitle" type="Label" parent="PanelContainer/VBoxContainer/SlotsRow/SlotBCol" unique_id=95014]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.85, 0.42, 1.0)
+text = "Parent Slot B (Tier 1)"
+
+[node name="SlotBOption" type="OptionButton" parent="PanelContainer/VBoxContainer/SlotsRow/SlotBCol" unique_id=95015]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+
+[node name="SlotBStats" type="Label" parent="PanelContainer/VBoxContainer/SlotsRow/SlotBCol" unique_id=95016]
+layout_mode = 2
+text = "HP -- | ATK -- | DEF -- | SPD --"
+
+[node name="PreviewPanel" type="PanelContainer" parent="PanelContainer/VBoxContainer" unique_id=95017]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PreviewLabel" type="Label" parent="PanelContainer/VBoxContainer/PreviewPanel" unique_id=95018]
+layout_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+text = "Select two Tier 1 mutants to preview your Tier 2 Hybrid."
+
+[node name="ResultLabel" type="Label" parent="PanelContainer/VBoxContainer" unique_id=95019]
+layout_mode = 2
+horizontal_alignment = 1
+text = ""
+
+[node name="ActionRow" type="HBoxContainer" parent="PanelContainer/VBoxContainer" unique_id=95020]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="SpliceButton" type="Button" parent="PanelContainer/VBoxContainer/ActionRow" unique_id=95021]
+custom_minimum_size = Vector2(260, 52)
+layout_mode = 2
+text = "Splice (1000 Gold)"
+
+[node name="ManageBuildingButton" type="Button" parent="PanelContainer/VBoxContainer/ActionRow" unique_id=95022]
+custom_minimum_size = Vector2(200, 52)
+layout_mode = 2
+text = "Collect / Upgrade Lab"

@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://builderhut_bldg1"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_bldg"]
+[ext_resource type="Texture2D" uid="uid://dkklop5sunnrl" path="res://Assets/Buildings/blacksmith.png" id="2_tex"]
+
+[node name="BuilderHut" type="Node2D" unique_id=881010201]
+script = ExtResource("1_bldg")
+building_name = "BuilderHut"
+grid_size = Vector2i(2, 1)
+base_income_per_tick = 0
+max_storage = 0
+style_bonus = 10
+max_level = 1
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=881010202]
+modulate = Color(0.75, 0.92, 1.0, 1.0)
+scale = Vector2(0.16, 0.16)
+texture = ExtResource("2_tex")
+offset = Vector2(0, -76.8)

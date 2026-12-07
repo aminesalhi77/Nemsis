@@ -1,160 +1,320 @@
 extends Node2D
 class_name BuildingManager
 
-@export var world_map: WorldMap
-@export var valid_ghost_color: Color = Color(0.4, 1.0, 0.4, 0.65)
-@export var invalid_ghost_color: Color = Color(1.0, 0.25, 0.25, 0.65)
+signal grid_entities_changed()
 
-var buildings_container: Node2D
-var placed_buildings: Dictionary = {} # Maps Vector2i -> Building
-var ghost_building: Building = null
-var moving_building: Building = null
-var moving_original_coord: Vector2i = Vector2i(-9999, -9999)
-var current_snapped_cell: Vector2i = Vector2i(-9999, -9999)
-var is_current_placement_valid: bool = false
+@export var world_map: WorldMap
+@export var buildings_container: Node2D
+
+var placed_buildings: Dictionary = {} # Vector2i -> Node2D (Building or Obstacle)
+
+var current_ghost: Building = null
+var is_placing: bool = false
+var is_moving: bool = false
+var moving_building_origin: Vector2i = Vector2i.ZERO
+var moving_original_rotation: int = 0
+var moving_original_size: Vector2i = Vector2i.ONE
+var last_hovered_grid: Vector2i = Vector2i(-9999, -9999)
 
 func _ready() -> void:
-	if not world_map: world_map = get_parent() as WorldMap
-	
-	buildings_container = Node2D.new()
-	buildings_container.name = "PlacedBuildings"
-	buildings_container.y_sort_enabled = true
-	add_child(buildings_container)
+	if not world_map:
+		world_map = get_parent() as WorldMap
+	if not buildings_container:
+		buildings_container = Node2D.new()
+		buildings_container.name = "BuildingsContainer"
+		buildings_container.y_sort_enabled = true
+		world_map.add_child.call_deferred(buildings_container)
+
+func _process(_delta: float) -> void:
+	if (is_placing or is_moving) and current_ghost and world_map:
+		var mouse_pos: Vector2 = world_map.get_local_mouse_position()
+		var grid_pos: Vector2i = world_map.world_to_map(mouse_pos)
+		if grid_pos != last_hovered_grid:
+			last_hovered_grid = grid_pos
+			_update_ghost_position(grid_pos)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		_update_ghost_position()
-	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			_handle_left_click()
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			_handle_right_click_cancel()
+	if is_placing or is_moving:
+		# Press 'R' to rotate buildings 90 degrees before placing them!
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
+			if current_ghost:
+				current_ghost.rotate_90()
+				if AudioManager:
+					AudioManager.play_button_click()
+				_update_ghost_position(last_hovered_grid)
+				get_viewport().set_input_as_handled()
+				return
 
-func start_placement(scene: PackedScene) -> void:
-	_cancel_active_ghost()
-	if not scene: return
-		
-	var instance = scene.instantiate()
-	if instance is Building:
-		ghost_building = instance
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				_try_place_building()
+				get_viewport().set_input_as_handled()
+			elif event.button_index == MOUSE_BUTTON_RIGHT:
+				cancel_placement()
+				get_viewport().set_input_as_handled()
+		elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			cancel_placement()
+			get_viewport().set_input_as_handled()
 	else:
-		instance.queue_free()
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if world_map:
+				var mouse_pos: Vector2 = world_map.get_local_mouse_position()
+				var grid_pos: Vector2i = world_map.world_to_map(mouse_pos)
+				if placed_buildings.has(grid_pos):
+					var entity: Node = placed_buildings[grid_pos]
+					if entity is Building:
+						_on_building_clicked(entity as Building)
+					elif entity is Obstacle:
+						_on_obstacle_clicked(entity as Obstacle)
+					get_viewport().set_input_as_handled()
+				else:
+					_close_building_info_panel()
+
+func _on_building_clicked(clicked_building: Building) -> void:
+	if not clicked_building:
 		return
-		
-	add_child(ghost_building)
-	_update_ghost_position()
+	if AudioManager:
+		AudioManager.play_button_click()
 
-func pick_up_building(building: Building) -> void:
-	_cancel_active_ghost()
-	moving_building = building
-	moving_original_coord = building.grid_position
-	
-	# Remove all occupied tiles from the dictionary
-	for x in range(building.grid_size.x):
-		for y in range(building.grid_size.y):
-			var cell = building.grid_position + Vector2i(x, y)
-			placed_buildings.erase(cell)
-			
-	ghost_building = moving_building
-	ghost_building.reparent(self)
-	_update_ghost_position()
+	if clicked_building.is_dna_splicer() and clicked_building.stored_gold <= 0 and not clicked_building.is_upgrading:
+		var splicer_ui: Node = world_map.get_node_or_null("DNASplicerUI") if world_map else null
+		if splicer_ui and splicer_ui.has_method("open_splicer"):
+			_close_building_info_panel()
+			splicer_ui.open_splicer(clicked_building)
+			return
 
-func _update_ghost_position() -> void:
-	if not ghost_building: return
-		
-	var mouse_world: Vector2 = get_global_mouse_position()
-	var mouse_cell: Vector2i = world_to_map(mouse_world)
-	
-	# Calculate the offset so the building centers on the mouse
-	var half_size = Vector2i(int((ghost_building.grid_size.x - 1) / 2.0), int((ghost_building.grid_size.y - 1) / 2.0))
-	current_snapped_cell = mouse_cell - half_size
-	
-	var center_offset = Vector2((ghost_building.grid_size.x - 1) * 0.5, (ghost_building.grid_size.y - 1) * 0.5)
-	var snapped_world_pos: Vector2 = map_to_world(current_snapped_cell + Vector2i(center_offset))
-	
-	ghost_building.position = snapped_world_pos
-	is_current_placement_valid = _check_tile_validity(current_snapped_cell, ghost_building.grid_size)
-	ghost_building.modulate = valid_ghost_color if is_current_placement_valid else invalid_ghost_color
-	ghost_building.z_index = 200
+	var panel: BuildingInfoPanel = _get_building_info_panel()
+	if panel:
+		panel.open_panel(clicked_building)
 
-func _handle_left_click() -> void:
-	if ghost_building:
-		# Force an update right before checking validity so the first click always works!
-		_update_ghost_position() 
-		
-		if is_current_placement_valid:
-			_commit_placement()
+func _on_obstacle_clicked(clicked_obstacle: Obstacle) -> void:
+	if not clicked_obstacle:
 		return
-		
-	var clicked_cell: Vector2i = world_to_map(get_global_mouse_position())
-	if placed_buildings.has(clicked_cell):
-		var building = placed_buildings[clicked_cell]
-		pick_up_building(building)
+	if AudioManager:
+		AudioManager.play_button_click()
+	var panel: BuildingInfoPanel = _get_building_info_panel()
+	if panel:
+		panel.open_obstacle_panel(clicked_obstacle)
 
-func _commit_placement() -> void:
-	var target_cell: Vector2i = current_snapped_cell
-	var center_offset = Vector2((ghost_building.grid_size.x - 1) * 0.5, (ghost_building.grid_size.y - 1) * 0.5)
-	var target_world: Vector2 = map_to_world(target_cell + Vector2i(center_offset))
-	
-	ghost_building.reparent(buildings_container)
-	ghost_building.set_grid_position(target_cell, target_world)
-	ghost_building.set_ghost_mode(false)
-	
-	# Register all occupied tiles
-	for x in range(ghost_building.grid_size.x):
-		for y in range(ghost_building.grid_size.y):
-			var cell = target_cell + Vector2i(x, y)
-			placed_buildings[cell] = ghost_building
-			
-	ghost_building = null
-	moving_building = null
+func _get_building_info_panel() -> BuildingInfoPanel:
+	if not world_map:
+		return null
+	var hud: Node = world_map.get_node_or_null("CanvasLayer")
+	if hud:
+		return hud.get_node_or_null("BuildingInfoPanel") as BuildingInfoPanel
+	return null
 
-func _handle_right_click_cancel() -> void:
-	if not ghost_building: return
-	if moving_building:
-		ghost_building.reparent(buildings_container)
-		
-		# Recalculate the visual center when returning to the original position
-		var center_offset = Vector2((ghost_building.grid_size.x - 1) * 0.5, (ghost_building.grid_size.y - 1) * 0.5)
-		var target_world = map_to_world(moving_original_coord + Vector2i(center_offset))
-		
-		ghost_building.set_grid_position(moving_original_coord, target_world)
-		ghost_building.set_ghost_mode(false)
-		
-		for x in range(ghost_building.grid_size.x):
-			for y in range(ghost_building.grid_size.y):
-				placed_buildings[moving_original_coord + Vector2i(x,y)] = moving_building
-		ghost_building = null
-		moving_building = null
-	else:
-		_cancel_active_ghost()
+func _close_building_info_panel() -> void:
+	var panel: BuildingInfoPanel = _get_building_info_panel()
+	if panel and panel.visible:
+		panel.close_panel()
 
-func _cancel_active_ghost() -> void:
-	if ghost_building and ghost_building != moving_building:
-		ghost_building.queue_free()
-	ghost_building = null
-	moving_building = null
+func register_obstacle(obstacle: Obstacle, cell: Vector2i) -> bool:
+	if not obstacle or not world_map or not buildings_container:
+		return false
+	if abs(cell.x) > world_map.map_radius or abs(cell.y) > world_map.map_radius:
+		return false
+	if placed_buildings.has(cell):
+		return false
 
-func _check_tile_validity(cell: Vector2i, size: Vector2i) -> bool:
-	if not world_map: return false
-	
-	# Check every tile the building wants to occupy
-	for x in range(size.x):
-		for y in range(size.y):
-			var check_cell = cell + Vector2i(x, y)
-			
-			# 1. Check map bounds
-			if abs(check_cell.x) > world_map.map_radius or abs(check_cell.y) > world_map.map_radius:
-				return false
-				
-			# 2. Check if occupied
-			if placed_buildings.has(check_cell):
-				return false
-				
+	var world_pos: Vector2 = world_map.map_to_world(cell)
+	obstacle.setup(obstacle.obstacle_type, cell, world_pos)
+	buildings_container.add_child(obstacle)
+	placed_buildings[cell] = obstacle
+	if not obstacle.cleared.is_connected(_on_obstacle_cleared):
+		obstacle.cleared.connect(_on_obstacle_cleared)
+	grid_entities_changed.emit()
 	return true
 
-func map_to_world(grid: Vector2i) -> Vector2:
-	return world_map.map_to_world(grid)
+func _on_obstacle_cleared(_obs: Obstacle, cell: Vector2i) -> void:
+	if placed_buildings.get(cell, null) == _obs:
+		placed_buildings.erase(cell)
+	grid_entities_changed.emit()
+	if SaveManager:
+		SaveManager.save_game()
 
-func world_to_map(world_pos: Vector2) -> Vector2i:
-	return world_map.world_to_map(world_pos)
+func serialize_obstacles() -> Array:
+	var result: Array = []
+	var seen: Dictionary = {}
+	for cell in placed_buildings.keys():
+		var ent: Node = placed_buildings[cell]
+		if ent is Obstacle and is_instance_valid(ent) and not seen.has(ent):
+			seen[ent] = true
+			var obs: Obstacle = ent as Obstacle
+			result.append({
+				"x": obs.grid_position.x,
+				"y": obs.grid_position.y,
+				"type": int(obs.obstacle_type),
+				"cost": obs.clear_cost
+			})
+	return result
+
+func restore_saved_world(saved_buildings: Array, saved_obstacles: Array) -> void:
+	for b_dict in saved_buildings:
+		if not (b_dict is Dictionary):
+			continue
+		var s_path: String = str(b_dict.get("scene_path", ""))
+		if s_path == "" or not ResourceLoader.exists(s_path):
+			s_path = "res://Scenes/Buildings/%s.tscn" % str(b_dict.get("building_name", "GoldMine"))
+		if not ResourceLoader.exists(s_path):
+			continue
+
+		var packed: PackedScene = load(s_path) as PackedScene
+		if not packed:
+			continue
+		var inst: Building = packed.instantiate() as Building
+		if not inst:
+			continue
+		inst.scene_path_override = s_path
+		buildings_container.add_child(inst)
+		inst.apply_saved_state(b_dict)
+
+		var g_pos := Vector2i(int(b_dict.get("grid_x", 0)), int(b_dict.get("grid_y", 0)))
+		var world_pos: Vector2 = _calculate_footprint_center(g_pos, inst.grid_size)
+		inst.set_grid_position(g_pos, world_pos)
+		inst.set_ghost_mode(false)
+		_occupy_footprint(g_pos, inst.grid_size, inst)
+
+	for o_dict in saved_obstacles:
+		if not (o_dict is Dictionary):
+			continue
+		var cell := Vector2i(int(o_dict.get("x", 0)), int(o_dict.get("y", 0)))
+		var obs := Obstacle.new()
+		obs.name = "Obstacle_%d_%d" % [cell.x, cell.y]
+		obs.obstacle_type = int(o_dict.get("type", 0)) as Obstacle.ObstacleType
+		obs.clear_cost = int(o_dict.get("cost", 50))
+		register_obstacle(obs, cell)
+
+	GameManager.recalculate_vault_capacity()
+	GameManager.notify_builder_state_changed()
+	grid_entities_changed.emit()
+
+func start_placement(building_scene: PackedScene, cost_paid: int = 0) -> void:
+	cancel_placement()
+	_close_building_info_panel()
+	if not building_scene:
+		return
+
+	current_ghost = building_scene.instantiate() as Building
+	if not current_ghost:
+		push_error("Provided PackedScene does not inherit from Building!")
+		return
+
+	current_ghost.scene_path_override = building_scene.resource_path
+	current_ghost.set_meta("placement_cost_paid", cost_paid)
+	buildings_container.add_child(current_ghost)
+	is_placing = true
+	is_moving = false
+
+	var mouse_pos: Vector2 = world_map.get_local_mouse_position()
+	var grid_pos: Vector2i = world_map.world_to_map(mouse_pos)
+	last_hovered_grid = grid_pos
+	_update_ghost_position(grid_pos)
+
+func pick_up_building(building_to_move: Building) -> void:
+	if not building_to_move or is_placing or is_moving:
+		return
+
+	cancel_placement()
+	_close_building_info_panel()
+
+	current_ghost = building_to_move
+	moving_building_origin = building_to_move.grid_position
+	moving_original_rotation = building_to_move.rotation_steps
+	moving_original_size = building_to_move.grid_size
+
+	_clear_footprint(moving_building_origin, building_to_move.grid_size, building_to_move)
+
+	is_moving = true
+	is_placing = false
+
+	var mouse_pos: Vector2 = world_map.get_local_mouse_position()
+	var grid_pos: Vector2i = world_map.world_to_map(mouse_pos)
+	last_hovered_grid = grid_pos
+	_update_ghost_position(grid_pos)
+
+func cancel_placement() -> void:
+	if is_moving and current_ghost:
+		current_ghost.rotation_steps = moving_original_rotation
+		current_ghost.grid_size = moving_original_size
+		current_ghost._apply_rotation_visuals()
+		var world_pos: Vector2 = _calculate_footprint_center(moving_building_origin, current_ghost.grid_size)
+		current_ghost.set_grid_position(moving_building_origin, world_pos)
+		current_ghost.set_ghost_mode(false)
+		_occupy_footprint(moving_building_origin, current_ghost.grid_size, current_ghost)
+	elif current_ghost:
+		var refund: int = int(current_ghost.get_meta("placement_cost_paid", 0))
+		if refund > 0:
+			GameManager.add_gold(refund, false)
+		current_ghost.queue_free()
+
+	current_ghost = null
+	is_placing = false
+	is_moving = false
+	last_hovered_grid = Vector2i(-9999, -9999)
+
+func _update_ghost_position(grid_pos: Vector2i) -> void:
+	if not current_ghost or not world_map:
+		return
+
+	var is_valid: bool = can_place_building(grid_pos, current_ghost.grid_size)
+	var world_pos: Vector2 = _calculate_footprint_center(grid_pos, current_ghost.grid_size)
+
+	current_ghost.set_grid_position(grid_pos, world_pos)
+	current_ghost.set_ghost_mode(true, is_valid)
+
+func _try_place_building() -> void:
+	if not current_ghost:
+		return
+
+	var target_grid: Vector2i = current_ghost.grid_position
+	var b_size: Vector2i = current_ghost.grid_size
+
+	if can_place_building(target_grid, b_size):
+		var placed_ref: Building = current_ghost
+		var was_new_placement: bool = is_placing
+		placed_ref.set_ghost_mode(false)
+		_occupy_footprint(target_grid, b_size, placed_ref)
+
+		current_ghost = null
+		is_placing = false
+		is_moving = false
+		last_hovered_grid = Vector2i(-9999, -9999)
+		if AudioManager:
+			AudioManager.play_building_place()
+		if was_new_placement:
+			GameManager.notify_building_placed(placed_ref)
+		elif SaveManager:
+			SaveManager.save_game()
+		grid_entities_changed.emit()
+
+func can_place_building(start_grid: Vector2i, size: Vector2i) -> bool:
+	if not world_map:
+		return false
+
+	var r: int = world_map.map_radius
+	for x in range(start_grid.x, start_grid.x + size.x):
+		for y in range(start_grid.y, start_grid.y + size.y):
+			var check_pos := Vector2i(x, y)
+			if abs(check_pos.x) > r or abs(check_pos.y) > r:
+				return false
+			if placed_buildings.has(check_pos):
+				return false
+	return true
+
+func _occupy_footprint(start_grid: Vector2i, size: Vector2i, building: Building) -> void:
+	for x in range(start_grid.x, start_grid.x + size.x):
+		for y in range(start_grid.y, start_grid.y + size.y):
+			placed_buildings[Vector2i(x, y)] = building
+
+func _clear_footprint(start_grid: Vector2i, size: Vector2i, building: Building) -> void:
+	for x in range(start_grid.x, start_grid.x + size.x):
+		for y in range(start_grid.y, start_grid.y + size.y):
+			var check_pos := Vector2i(x, y)
+			if placed_buildings.get(check_pos, null) == building:
+				placed_buildings.erase(check_pos)
+
+func _calculate_footprint_center(start_grid: Vector2i, size: Vector2i) -> Vector2:
+	var bottom_tile := Vector2i(start_grid.x + size.x - 1, start_grid.y + size.y - 1)
+	var bottom_world: Vector2 = world_map.map_to_world(bottom_tile)
+	return bottom_world + Vector2(0.0, world_map.tile_height * 0.5)

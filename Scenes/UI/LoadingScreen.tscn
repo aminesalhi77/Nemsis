@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://loading_screen_1"]
+
+[ext_resource type="Script" uid="uid://loadingscrn01" path="res://Scenes/UI/LoadingScreen.gd" id="1_lsgd"]
+[ext_resource type="Texture2D" path="res://Assets/UI/loading_bg.png" id="2_lsbg"]
+[ext_resource type="Theme" uid="uid://nemsis_ui_theme1" path="res://Assets/UI/FantasyTheme.tres" id="3_thm"]
+
+[node name="LoadingScreen" type="CanvasLayer" unique_id=7800401]
+process_mode = 3
+layer = 130
+script = ExtResource("1_lsgd")
+
+[node name="RootControl" type="Control" parent="." unique_id=7800402]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_thm")
+
+[node name="BlackBackdrop" type="ColorRect" parent="RootControl" unique_id=7800403]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Background" type="TextureRect" parent="RootControl" unique_id=7800404]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_lsbg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BottomCenter" type="CenterContainer" parent="RootControl" unique_id=7800405]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -95.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="StatusLabel" type="Label" parent="RootControl/BottomCenter" unique_id=7800406]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Channeling Arcane Rift..."
+horizontal_alignment = 1

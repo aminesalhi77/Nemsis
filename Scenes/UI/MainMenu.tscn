@@ -1,0 +1,142 @@
+[gd_scene format=3 uid="uid://main_menu_scene1"]
+
+[ext_resource type="Script" uid="uid://mainmenu00001" path="res://Scenes/UI/MainMenu.gd" id="1_mmgd"]
+[ext_resource type="Texture2D" path="res://Assets/UI/MainMenuBG.png" id="2_mmbg"]
+[ext_resource type="Theme" uid="uid://nemsis_ui_theme1" path="res://Assets/UI/FantasyTheme.tres" id="3_thm"]
+
+[node name="MainMenu" type="Control" unique_id=6600101]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_thm")
+script = ExtResource("1_mmgd")
+
+[node name="Background" type="TextureRect" parent="." unique_id=6600102]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_mmbg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Vignette" type="ColorRect" parent="." unique_id=6600103]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.03, 0.1, 0.34)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=6600104]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=6600106]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=6600107]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.42, 1)
+theme_override_font_sizes/font_size = 58
+text = "NEMSIS"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=6600108]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "Sanctuary of Genetic Gladiators"
+horizontal_alignment = 1
+
+[node name="PlayButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=6600109]
+custom_minimum_size = Vector2(280, 58)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "PLAY"
+
+[node name="SettingsButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=6600110]
+custom_minimum_size = Vector2(280, 54)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "SETTINGS"
+
+[node name="CreditsButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=6600111]
+custom_minimum_size = Vector2(280, 54)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "CREDITS"
+
+[node name="QuitButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=6600112]
+custom_minimum_size = Vector2(280, 54)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "QUIT"
+
+[node name="CreditsOverlay" type="Control" parent="." unique_id=6600113]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dimmer" type="ColorRect" parent="CreditsOverlay" unique_id=6600114]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.65)
+
+[node name="CenterContainer" type="CenterContainer" parent="CreditsOverlay" unique_id=6600115]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="CreditsOverlay/CenterContainer" unique_id=6600116]
+custom_minimum_size = Vector2(520, 310)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CreditsOverlay/CenterContainer/PanelContainer" unique_id=6600117]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="CreditsTitle" type="Label" parent="CreditsOverlay/CenterContainer/PanelContainer/VBoxContainer" unique_id=6600118]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.42, 1)
+theme_override_font_sizes/font_size = 28
+text = "NEMSIS — CREDITS"
+horizontal_alignment = 1
+
+[node name="CreditsBody" type="Label" parent="CreditsOverlay/CenterContainer/PanelContainer/VBoxContainer" unique_id=6600119]
+layout_mode = 2
+text = "Created by Amine Salhi & Contributors\n\n100 Genetic Gladiators • Isometric Sanctuary Builder\nTurn-Based 3v3 Neon Colosseum Combat\nBuilt with Godot Engine 4"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="CloseCreditsButton" type="Button" parent="CreditsOverlay/CenterContainer/PanelContainer/VBoxContainer" unique_id=6600120]
+custom_minimum_size = Vector2(210, 50)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Back"

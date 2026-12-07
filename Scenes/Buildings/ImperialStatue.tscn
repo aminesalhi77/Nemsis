@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://statue_deco_001"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_bldg"]
+[ext_resource type="Texture2D" uid="uid://b7a2xnfmmdlr8" path="res://Assets/Buildings/defense tower.png" id="2_tex"]
+
+[node name="ImperialStatue" type="Node2D" unique_id=881010301]
+script = ExtResource("1_bldg")
+building_name = "ImperialStatue"
+grid_size = Vector2i(1, 2)
+base_income_per_tick = 0
+max_storage = 0
+style_bonus = 20
+is_decoration = true
+max_level = 1
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=881010302]
+modulate = Color(0.95, 0.90, 0.65, 1.0)
+scale = Vector2(0.15, 0.15)
+texture = ExtResource("2_tex")
+offset = Vector2(0, -76.8)

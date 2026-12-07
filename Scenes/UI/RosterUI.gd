@@ -1,0 +1,483 @@
+extends CanvasLayer
+class_name RosterUI
+
+const UIManagerScript = preload("res://UIManager.gd")
+const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
+const MUTANT_DETAIL_SCENE_PATH: String = "res://Scenes/UI/MutantDetailUI.tscn"
+const FALLBACK_SHEET_PATH: String = "res://warrior_sheet.png"
+
+var backdrop: ColorRect
+var panel: PanelContainer
+var avatar_grid: GridContainer
+var inspector_avatar: TextureRect
+var detail_title: Label
+var detail_rarity_lbl: Label
+var detail_stats_lbl: Label
+var level_up_btn: Button
+var feed_option: OptionButton
+var feed_btn: Button
+var merge_option: OptionButton
+var merge_btn: Button
+var feedback_label: Label
+var codex_detail_btn: Button
+var mutant_detail_modal: MutantDetailUI
+
+var selected_inv_index: int = 0
+var _fodder_indices: Array[int] = []
+var _triplet_keys: Array[String] = []
+var _avatar_cache: Dictionary = {} # key -> AtlasTexture
+
+const RARITY_COLORS: Dictionary = {
+	"Common": Color("b8c4d8"),
+	"Rare": Color("47b2ff"),
+	"Epic": Color("c56bff"),
+	"Legendary": Color("ffae33")
+}
+
+func _ready() -> void:
+	_build_ui()
+	if ResourceLoader.exists(MUTANT_DETAIL_SCENE_PATH):
+		var md_scn: PackedScene = load(MUTANT_DETAIL_SCENE_PATH) as PackedScene
+		if md_scn:
+			mutant_detail_modal = md_scn.instantiate() as MutantDetailUI
+			add_child(mutant_detail_modal)
+	GameManager.mutants_inventory_changed.connect(_on_inventory_changed)
+	GameManager.mutant_leveled_up.connect(_on_mutant_leveled_up_vfx)
+	GameManager.gold_changed.connect(func(_g: int): _refresh_inspector())
+	hide_all()
+
+func _build_ui() -> void:
+	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
+
+	backdrop = ColorRect.new()
+	backdrop.color = Color(0.02, 0.04, 0.10, 0.68)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			close_roster()
+	)
+	add_child(backdrop)
+
+	panel = PanelContainer.new()
+	panel.theme = ui_theme
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left = -465.0
+	panel.offset_right = 465.0
+	panel.offset_top = -305.0
+	panel.offset_bottom = 305.0
+	add_child(panel)
+
+	var root_vbox := VBoxContainer.new()
+	root_vbox.add_theme_constant_override("separation", 10)
+	panel.add_child(root_vbox)
+
+	# Header
+	var header := HBoxContainer.new()
+	root_vbox.add_child(header)
+
+	var title := Label.new()
+	title.text = "Mutant Roster — Select Portrait to Level Up, Feed & Merge"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color("ffd86b"))
+	header.add_child(title)
+
+	var close_btn := Button.new()
+	close_btn.text = "X"
+	close_btn.custom_minimum_size = Vector2(40, 40)
+	close_btn.pressed.connect(close_roster)
+	header.add_child(close_btn)
+
+	# Split: Left = Scrollable Avatar Portrait Grid, Right = Selected Mutant Inspector
+	var split := HBoxContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 18)
+	root_vbox.add_child(split)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(395, 0)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_child(scroll)
+
+	avatar_grid = GridContainer.new()
+	avatar_grid.columns = 4
+	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	avatar_grid.add_theme_constant_override("h_separation", 10)
+	avatar_grid.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(avatar_grid)
+
+	var right_col := VBoxContainer.new()
+	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_col.add_theme_constant_override("separation", 8)
+	split.add_child(right_col)
+
+	# Inspector Header with Large Cropped Avatar TextureRect + Name/Rarity
+	var inspector_top := HBoxContainer.new()
+	inspector_top.add_theme_constant_override("separation", 14)
+	right_col.add_child(inspector_top)
+
+	var portrait_frame := PanelContainer.new()
+	var pf_sb := StyleBoxFlat.new()
+	pf_sb.bg_color = Color("060a14")
+	pf_sb.border_color = Color("ffd86b")
+	pf_sb.set_border_width_all(2)
+	pf_sb.set_corner_radius_all(10)
+	pf_sb.content_margin_left = 4.0
+	pf_sb.content_margin_right = 4.0
+	pf_sb.content_margin_top = 4.0
+	pf_sb.content_margin_bottom = 4.0
+	portrait_frame.add_theme_stylebox_override("panel", pf_sb)
+	inspector_top.add_child(portrait_frame)
+
+	inspector_avatar = TextureRect.new()
+	inspector_avatar.custom_minimum_size = Vector2(96, 96)
+	inspector_avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	inspector_avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	portrait_frame.add_child(inspector_avatar)
+
+	var header_info_col := VBoxContainer.new()
+	header_info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_info_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	header_info_col.add_theme_constant_override("separation", 4)
+	inspector_top.add_child(header_info_col)
+
+	detail_title = Label.new()
+	detail_title.add_theme_font_size_override("font_size", 19)
+	detail_title.add_theme_color_override("font_color", Color("ffffff"))
+	detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header_info_col.add_child(detail_title)
+
+	detail_rarity_lbl = Label.new()
+	detail_rarity_lbl.add_theme_font_size_override("font_size", 14)
+	detail_rarity_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header_info_col.add_child(detail_rarity_lbl)
+
+	detail_stats_lbl = Label.new()
+	detail_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_stats_lbl.add_theme_font_size_override("font_size", 14)
+	right_col.add_child(detail_stats_lbl)
+
+	level_up_btn = Button.new()
+	level_up_btn.custom_minimum_size = Vector2(0, 40)
+	level_up_btn.pressed.connect(_on_level_up_pressed)
+	right_col.add_child(level_up_btn)
+
+	codex_detail_btn = Button.new()
+	codex_detail_btn.text = "📖 Open Mutant Detail & Lore Codex"
+	codex_detail_btn.custom_minimum_size = Vector2(0, 38)
+	codex_detail_btn.pressed.connect(_open_selected_mutant_detail)
+	right_col.add_child(codex_detail_btn)
+
+	# Feeding Section
+	var feed_hdr := Label.new()
+	feed_hdr.text = "FEEDING: Consume Excess Mutant for Massive XP"
+	feed_hdr.add_theme_color_override("font_color", Color("8ef5a2"))
+	feed_hdr.add_theme_font_size_override("font_size", 13)
+	right_col.add_child(feed_hdr)
+
+	var feed_row := HBoxContainer.new()
+	feed_row.add_theme_constant_override("separation", 8)
+	right_col.add_child(feed_row)
+
+	feed_option = OptionButton.new()
+	feed_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	feed_row.add_child(feed_option)
+
+	feed_btn = Button.new()
+	feed_btn.text = "Feed (+XP)"
+	feed_btn.pressed.connect(_on_feed_pressed)
+	feed_row.add_child(feed_btn)
+
+	# Sacrifice / Merge Section (3 Identical Tier 1 -> 1 Random Tier 2)
+	var merge_hdr := Label.new()
+	merge_hdr.text = "SACRIFICE MERGE: 3 Identical Tier 1 -> 1 Random Tier 2"
+	merge_hdr.add_theme_color_override("font_color", Color("d59cff"))
+	merge_hdr.add_theme_font_size_override("font_size", 13)
+	right_col.add_child(merge_hdr)
+
+	var merge_row := HBoxContainer.new()
+	merge_row.add_theme_constant_override("separation", 8)
+	right_col.add_child(merge_row)
+
+	merge_option = OptionButton.new()
+	merge_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	merge_row.add_child(merge_option)
+
+	merge_btn = Button.new()
+	merge_btn.text = "Merge 3 -> T2"
+	merge_btn.pressed.connect(_on_merge_pressed)
+	merge_row.add_child(merge_btn)
+
+	feedback_label = Label.new()
+	feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	feedback_label.add_theme_color_override("font_color", Color("ffd86b"))
+	feedback_label.add_theme_font_size_override("font_size", 13)
+	right_col.add_child(feedback_label)
+
+func _get_cropped_mutant_avatar(mutant_data: Dictionary) -> AtlasTexture:
+	var m_name: String = str(mutant_data.get("name", "Mutant"))
+	var m_rarity: String = str(mutant_data.get("rarity", "Common"))
+	var cache_key: String = "%s::%s" % [m_rarity, m_name]
+	if _avatar_cache.has(cache_key):
+		return _avatar_cache[cache_key] as AtlasTexture
+
+	var file_stem: String = m_name.replace(" ", "_").replace("-", "_")
+	var sheet_tex: Texture2D = null
+	var candidate_folders: Array[String] = [m_rarity, "Legendary", "Epic", "Rare", "Common"]
+	for folder in candidate_folders:
+		var path: String = "res://Assets/Mutants/%s/%s.png" % [folder, file_stem]
+		if ResourceLoader.exists(path):
+			sheet_tex = load(path) as Texture2D
+			if sheet_tex:
+				break
+
+	if not sheet_tex and ResourceLoader.exists(FALLBACK_SHEET_PATH):
+		sheet_tex = load(FALLBACK_SHEET_PATH) as Texture2D
+
+	if not sheet_tex:
+		return null
+
+	# Crop the top-left frame (Column 0, Row 0) of the 8x4 sprite sheet using Region,
+	# zooming tightly onto the head & upper chest!
+	var frame_w: float = float(sheet_tex.get_width()) / 8.0
+	var frame_h: float = float(sheet_tex.get_height()) / 4.0
+	var crop_region := Rect2(
+		frame_w * 0.14,
+		frame_h * 0.04,
+		frame_w * 0.72,
+		frame_h * 0.62
+	)
+
+	var atlas := AtlasTexture.new()
+	atlas.atlas = sheet_tex
+	atlas.region = crop_region
+	_avatar_cache[cache_key] = atlas
+	return atlas
+
+func open_roster() -> void:
+	if AudioManager:
+		AudioManager.play_button_click()
+	feedback_label.text = ""
+	selected_inv_index = clampi(selected_inv_index, 0, maxi(0, GameManager.owned_mutants.size() - 1))
+	_rebuild_roster_list()
+	backdrop.show()
+	panel.show()
+
+func close_roster() -> void:
+	if AudioManager and panel.visible:
+		AudioManager.play_button_click()
+	hide_all()
+
+func hide_all() -> void:
+	panel.hide()
+	backdrop.hide()
+
+func _on_inventory_changed() -> void:
+	if panel.visible:
+		selected_inv_index = clampi(selected_inv_index, 0, maxi(0, GameManager.owned_mutants.size() - 1))
+		_rebuild_roster_list()
+
+func _rebuild_roster_list() -> void:
+	for child in avatar_grid.get_children():
+		child.queue_free()
+
+	var all_mutants: Array[Dictionary] = GameManager.get_all_owned_mutant_dicts()
+	for i in range(all_mutants.size()):
+		var m: Dictionary = all_mutants[i]
+		var rarity: String = str(m.get("rarity", "Common"))
+		var r_col: Color = RARITY_COLORS.get(rarity, Color.WHITE)
+		var is_selected: bool = (i == selected_inv_index)
+
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(84, 98)
+		card.tooltip_text = "%s (Lv.%d %s %s)" % [
+			str(m.get("name", "Mutant")),
+			int(m.get("level", 1)),
+			rarity,
+			str(m.get("element", "Pyro"))
+		]
+		var card_sb := StyleBoxFlat.new()
+		card_sb.bg_color = Color("162b4d") if is_selected else Color("080d1a")
+		card_sb.border_color = Color("ffd86b") if is_selected else r_col
+		card_sb.set_border_width_all(3 if is_selected else 2)
+		card_sb.set_corner_radius_all(10)
+		card_sb.content_margin_left = 4.0
+		card_sb.content_margin_right = 4.0
+		card_sb.content_margin_top = 4.0
+		card_sb.content_margin_bottom = 4.0
+		card.add_theme_stylebox_override("panel", card_sb)
+
+		var vbox := VBoxContainer.new()
+		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.add_theme_constant_override("separation", 2)
+		card.add_child(vbox)
+
+		# TextureRect Avatar cropped via AtlasTexture.region (top-left frame head/chest)
+		var avatar_rect := TextureRect.new()
+		avatar_rect.custom_minimum_size = Vector2(72, 70)
+		avatar_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		avatar_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		avatar_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		avatar_rect.texture = _get_cropped_mutant_avatar(m)
+		vbox.add_child(avatar_rect)
+
+		var badge_lbl := Label.new()
+		badge_lbl.text = "Lv.%d %s" % [int(m.get("level", 1)), ("T2" if int(m.get("tier", 1)) > 1 else "")]
+		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge_lbl.add_theme_font_size_override("font_size", 11)
+		badge_lbl.add_theme_color_override("font_color", Color("ffd86b") if is_selected else r_col.lightened(0.2))
+		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.add_child(badge_lbl)
+
+		var idx_capture: int = i
+		card.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+				if AudioManager:
+					AudioManager.play_button_click()
+				var already_selected: bool = (selected_inv_index == idx_capture)
+				selected_inv_index = idx_capture
+				_rebuild_roster_list()
+				# Task 11: Clicking a mutant in the Roster opens MutantDetailUI!
+				if already_selected or ev.double_click or mutant_detail_modal:
+					_open_selected_mutant_detail()
+		)
+		avatar_grid.add_child(card)
+
+	_refresh_inspector()
+
+func _refresh_inspector() -> void:
+	if GameManager.owned_mutants.is_empty():
+		detail_title.text = "No Mutants Owned"
+		if inspector_avatar:
+			inspector_avatar.texture = null
+		return
+
+	selected_inv_index = clampi(selected_inv_index, 0, GameManager.owned_mutants.size() - 1)
+	var m: Dictionary = GameManager.owned_mutants[selected_inv_index]
+	var rarity: String = str(m.get("rarity", "Common"))
+	var lvl: int = int(m.get("level", 1))
+	var xp: int = int(m.get("xp", 0))
+	var xp_next: int = 100 * lvl
+
+	if inspector_avatar:
+		inspector_avatar.texture = _get_cropped_mutant_avatar(m)
+
+	detail_title.text = "%s  (Lv.%d / 50)" % [str(m.get("name", "Mutant")), lvl]
+	detail_rarity_lbl.text = "%s  |  Tier %d  |  %s  |  Trait: %s" % [
+		rarity,
+		int(m.get("tier", 1)),
+		str(m.get("element", "Pyro")),
+		str(m.get("trait", "Stoic"))
+	]
+	detail_rarity_lbl.add_theme_color_override("font_color", RARITY_COLORS.get(rarity, Color.WHITE))
+
+	var r_mult: float = CharacterStats.get_rarity_stat_multiplier(rarity)
+	detail_stats_lbl.text = "Base HP: %d  |  ATK: %d  |  DEF: %d  |  SPD: %d\nRarity Combat Multiplier: %.2fx  |  XP: %d / %d" % [
+		int(m.get("hp", 200)),
+		int(m.get("attack", 30)),
+		int(m.get("defense", 10)),
+		int(m.get("speed", 50)),
+		r_mult,
+		xp,
+		xp_next
+	]
+
+	if lvl >= GameManager.MAX_MUTANT_LEVEL:
+		level_up_btn.text = "MAX LEVEL (50)"
+		level_up_btn.disabled = true
+	else:
+		var cost: int = GameManager.get_level_up_gold_cost(lvl)
+		level_up_btn.text = "Level Up to Lv.%d (%d Gold -> +16 HP, +4 ATK, +2 SPD)" % [lvl + 1, cost]
+		level_up_btn.disabled = GameManager.current_gold < cost
+
+	# Populate Feed dropdown
+	feed_option.clear()
+	_fodder_indices.clear()
+	for i in range(GameManager.owned_mutants.size()):
+		if i == selected_inv_index:
+			continue
+		var fm: Dictionary = GameManager.owned_mutants[i]
+		feed_option.add_item("%s [Lv.%d %s]" % [
+			str(fm.get("name", "Mutant")),
+			int(fm.get("level", 1)),
+			str(fm.get("rarity", "Common"))
+		])
+		_fodder_indices.append(i)
+
+	var can_feed: bool = not _fodder_indices.is_empty() and GameManager.owned_mutants.size() > 3 and lvl < GameManager.MAX_MUTANT_LEVEL
+	feed_option.disabled = not can_feed
+	feed_btn.disabled = not can_feed
+	if GameManager.owned_mutants.size() <= 3:
+		feed_option.clear()
+		feed_option.add_item("Keep min 3 mutants for Arena Squad")
+
+	# Populate Sacrifice Merge dropdown
+	merge_option.clear()
+	_triplet_keys.clear()
+	var triplets: Dictionary = GameManager.find_mergeable_triplets()
+	for k in triplets.keys():
+		var cnt: int = (triplets[k] as Array).size()
+		merge_option.add_item("3x %s (Owned: %d)" % [str(k), cnt])
+		_triplet_keys.append(str(k))
+
+	if _triplet_keys.is_empty():
+		merge_option.add_item("No 3x identical Tier 1 mutants ready")
+		merge_option.disabled = true
+		merge_btn.disabled = true
+	else:
+		merge_option.disabled = false
+		merge_btn.disabled = false
+
+func _on_level_up_pressed() -> void:
+	if GameManager.level_up_mutant_with_gold(selected_inv_index):
+		var m: Dictionary = GameManager.owned_mutants[selected_inv_index]
+		feedback_label.text = "Leveled up %s to Level %d!" % [str(m.get("name", "")), int(m.get("level", 1))]
+
+func _on_mutant_leveled_up_vfx(_uid: String, _new_level: int) -> void:
+	if panel and panel.visible and inspector_avatar:
+		var vfx_pos: Vector2 = inspector_avatar.global_position + inspector_avatar.size * 0.5
+		LevelUpVFXScript.spawn_ui_burst(panel, vfx_pos)
+
+func _open_selected_mutant_detail() -> void:
+	if GameManager.owned_mutants.is_empty() or not mutant_detail_modal:
+		return
+	var idx: int = clampi(selected_inv_index, 0, GameManager.owned_mutants.size() - 1)
+	mutant_detail_modal.show_mutant_detail(GameManager.owned_mutants[idx])
+
+func _on_feed_pressed() -> void:
+	var sel: int = feed_option.selected
+	if sel < 0 or sel >= _fodder_indices.size():
+		return
+	var fodder_idx: int = _fodder_indices[sel]
+	var fodder_name: String = str(GameManager.owned_mutants[fodder_idx].get("name", "Mutant"))
+	var target_uid: String = str(GameManager.owned_mutants[selected_inv_index].get("uid", ""))
+	var gained: int = GameManager.feed_mutant(selected_inv_index, fodder_idx)
+
+	for i in range(GameManager.owned_mutants.size()):
+		if str(GameManager.owned_mutants[i].get("uid", "")) == target_uid:
+			selected_inv_index = i
+			break
+
+	feedback_label.text = "Fed %s! Gained +%d Level(s)!" % [fodder_name, gained]
+	_rebuild_roster_list()
+
+func _on_merge_pressed() -> void:
+	var sel: int = merge_option.selected
+	if sel < 0 or sel >= _triplet_keys.size():
+		return
+	var key: String = _triplet_keys[sel]
+	var created: Dictionary = GameManager.sacrifice_merge_three_identical(key)
+	if not created.is_empty():
+		selected_inv_index = GameManager.owned_mutants.size() - 1
+		feedback_label.text = "MERGED 3x %s -> Tier 2 [%s] %s!" % [
+			key,
+			str(created.get("rarity", "Rare")),
+			str(created.get("name", "Hybrid"))
+		]
+		_rebuild_roster_list()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if panel and panel.visible and event.is_action_pressed("ui_cancel"):
+		close_roster()
+		get_viewport().set_input_as_handled()

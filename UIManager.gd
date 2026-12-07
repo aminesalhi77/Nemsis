@@ -1,63 +1,176 @@
 extends CanvasLayer
 
+const FANTASY_THEME_PATH: String = "res://Assets/UI/FantasyTheme.tres"
+const SETTINGS_SCENE_PATH: String = "res://Scenes/UI/SettingsMenu.tscn"
+const LEADERBOARD_SCENE_PATH: String = "res://Scenes/UI/LeaderboardUI.tscn"
+const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
+const TUTORIAL_ARROW_PATH: String = "res://Assets/UI/tutorial_arrow.png"
+const MAILBOX_TEX_PATH: String = "res://Assets/UI/mailbox.png"
+const MAILBOX_BADGE_TEX_PATH: String = "res://Assets/UI/mailbox_badge.png"
+
 @onready var building_manager: BuildingManager = get_parent().get_node_or_null("BuildingManager") as BuildingManager
 
 var game_data: Dictionary = {}
-var gold_label: Label
-var toast_label: Label
 var ui_theme: Theme
+var fantasy_theme: Theme
+
+# Unified Top HUD Bar
+var top_hud_bar: PanelContainer
+var gold_pill: PanelContainer
+var gold_label: Label
+var gems_label: Label
+var day_clock_label: Label
+var builders_label: Label
+var style_label: Label
+var league_label: Label
+var settings_gear_button: Button
+var faction_button: Button
+var mailbox_icon_rect: TextureRect
+var mailbox_popup: PanelContainer
+var mailbox_list_vbox: VBoxContainer
+var tutorial_arrow_rect: TextureRect
+var tutorial_hint_label: Label
+var _tutorial_bob_time: float = 0.0
+var attack_menu_popup: PanelContainer
+var pvp_scout_banner: PanelContainer
+var pvp_scout_label: Label
+var _current_pvp_rival_name: String = ""
+var _black_key_mat: ShaderMaterial
+
+# Quest Tracker
+var quest_title_label: Label
+var quest_progress_label: Label
+
+# Standardized Bottom Navigation Bar + Auto-Hide Support
+var bottom_nav_panel: PanelContainer
+var bottom_nav_row: HBoxContainer
+var _bottom_fade_tween: Tween
+
+# Slide-In Bottom Toast Notification
+var toast_panel: PanelContainer
+var toast_label: Label
+var _toast_tween: Tween
+
+# In-Game Clock / Day Cycle State
+var elapsed_day_seconds: float = 0.0
+const DAY_DURATION_SEC: float = 90.0
+var current_day_number: int = 1
 
 func _ready() -> void:
-	# 1. Load JSON safely
 	var file := FileAccess.open("res://Data/game_data.json", FileAccess.READ)
 	if file:
 		var json_string: String = file.get_as_text()
 		file.close()
-
 		var json := JSON.new()
-		var error: Error = json.parse(json_string)
-		if error == OK and json.data is Dictionary:
+		if json.parse(json_string) == OK and json.data is Dictionary:
 			game_data = json.data
-		else:
-			push_error("JSON Parse Error: " + json.get_error_message())
-	else:
-		push_error("Could not find game_data.json!")
 
-	# 2. Build Mobile Deep-Blue & Gold Theme
 	ui_theme = create_mobile_theme()
+	if ResourceLoader.exists(FANTASY_THEME_PATH):
+		fantasy_theme = load(FANTASY_THEME_PATH) as Theme
+	if ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
+		var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
+		if shd:
+			_black_key_mat = ShaderMaterial.new()
+			_black_key_mat.shader = shd
 
-	# 3. Set up Top-Left Gold Pill Badge
-	_setup_gold_hud()
+	_setup_unified_top_hud()
+	_setup_quest_tracker_hud()
+	_ensure_sub_modals()
+	_setup_standardized_bottom_nav()
+	_setup_tutorial_arrow()
+	_setup_mailbox_popup()
+	_setup_attack_and_pvp_ui()
+	_setup_slide_toast()
 
-	# 4. Style Bottom Action Bar & Buttons
-	_style_bottom_bar()
-
-	# 5. Connect to Economy Autoload
-	GameManager.gold_changed.connect(_on_gold_changed)
+	# Connect Economy, Gems, Builders, Style, Achievements, League, Upgrades & Gold Collection
+	GameManager.gold_changed.connect(func(_g: int): _refresh_gold_pill())
+	GameManager.gold_cap_changed.connect(func(_g: int, _c: int): _refresh_gold_pill())
+	GameManager.gems_changed.connect(_on_gems_changed)
+	GameManager.builders_changed.connect(_on_builders_changed)
 	GameManager.purchase_failed.connect(_on_purchase_failed)
+	GameManager.style_score_changed.connect(_on_style_score_changed)
+	GameManager.quest_updated.connect(_on_quest_updated)
+	GameManager.quest_completed.connect(_on_quest_completed)
+	GameManager.arena_league_changed.connect(_on_arena_league_changed)
+	GameManager.building_upgraded.connect(_on_building_upgraded_toast)
+	GameManager.buildings_updated.connect(_refresh_tutorial_arrow_state)
+	GameManager.faction_changed.connect(_on_faction_changed)
+	GameManager.mailbox_updated.connect(_refresh_mailbox_badge)
+	GameManager.gold_collected_from_building.connect(_on_gold_collected_floating_text)
+	if AchievementManager:
+		AchievementManager.achievement_unlocked.connect(_on_achievement_unlocked)
 
-	# 6. Connect UI Buttons
-	if has_node("HBoxContainer/TownHallButton"):
-		$HBoxContainer/TownHallButton.pressed.connect(func(): _quick_spawn("TownHall"))
-	if has_node("HBoxContainer/HabitatButton"):
-		$HBoxContainer/HabitatButton.pressed.connect(func(): _quick_spawn("LavaDragonLair"))
-	if has_node("HBoxContainer/BasicButton"):
-		$HBoxContainer/BasicButton.pressed.connect(func(): _quick_spawn("GoldMine"))
+	# Initial refresh
+	_refresh_gold_pill()
+	_on_gems_changed(GameManager.premium_gems)
+	_on_builders_changed(GameManager.get_builders_available(), GameManager.builders_total)
+	_on_style_score_changed(GameManager.style_score, GameManager.gold_generation_multiplier)
+	_on_arena_league_changed(GameManager.arena_wins, GameManager.get_current_league())
+	_on_quest_updated(GameManager.current_quest)
+	_on_faction_changed(GameManager.selected_faction)
+	_refresh_mailbox_badge()
+	_refresh_tutorial_arrow_state()
+	_refresh_day_clock()
 
-	if has_node("HBoxContainer/ShopButton"):
-		$HBoxContainer/ShopButton.pressed.connect(_on_shop_pressed)
-	else:
-		push_error("Could not find ShopButton in HBoxContainer!")
+func _process(delta: float) -> void:
+	elapsed_day_seconds += delta
+	@warning_ignore("narrowing_conversion")
+	var new_day: int = 1 + int(floor(elapsed_day_seconds / DAY_DURATION_SEC))
+	if new_day != current_day_number:
+		current_day_number = new_day
+	_refresh_day_clock()
+	_animate_tutorial_arrow(delta)
 
-	if has_node("HBoxContainer/FightButton"):
-		$HBoxContainer/FightButton.pressed.connect(_on_fight_pressed)
-	else:
-		push_error("Could not find FightButton in HBoxContainer!")
+func _refresh_day_clock() -> void:
+	if not day_clock_label:
+		return
+	var cycle_frac: float = fmod(elapsed_day_seconds, DAY_DURATION_SEC) / DAY_DURATION_SEC
+	var hour_24: int = (6 + int(floor(cycle_frac * 24.0))) % 24
+	var minute_60: int = int(floor(fmod(cycle_frac * 1440.0, 60.0)))
+	var phase: String = "Dawn" if hour_24 < 10 else ("Sun" if hour_24 < 18 else ("Dusk" if hour_24 < 21 else "Night"))
+	day_clock_label.text = "Day %d • %02d:%02d (%s)" % [current_day_number, hour_24, minute_60, phase]
+
+func _ensure_sub_modals() -> void:
+	if not has_node("BuildingInfoPanel"):
+		var bip_scene: PackedScene = load("res://BuildingInfoPanel.tscn") as PackedScene
+		if bip_scene:
+			var bip: BuildingInfoPanel = bip_scene.instantiate() as BuildingInfoPanel
+			bip.building_manager = building_manager
+			add_child(bip)
+
+	var parent_map: Node = get_parent()
+	if not parent_map:
+		return
+
+	if not parent_map.has_node("DNASplicerUI"):
+		var splicer_scene: PackedScene = load("res://Scenes/UI/DNASplicerUI.tscn") as PackedScene
+		if splicer_scene:
+			parent_map.add_child.call_deferred(splicer_scene.instantiate())
+
+	if not parent_map.has_node("RosterUI"):
+		var roster_scene: PackedScene = load("res://Scenes/UI/RosterUI.tscn") as PackedScene
+		if roster_scene:
+			parent_map.add_child.call_deferred(roster_scene.instantiate())
+
+	if not parent_map.has_node("AchievementsUI"):
+		var ach_scene: PackedScene = load("res://Scenes/UI/AchievementsUI.tscn") as PackedScene
+		if ach_scene:
+			parent_map.add_child.call_deferred(ach_scene.instantiate())
+
+	if not parent_map.has_node("DailyLoginUI"):
+		var dl_scene: PackedScene = load("res://Scenes/UI/DailyLoginUI.tscn") as PackedScene
+		if dl_scene:
+			parent_map.add_child.call_deferred(dl_scene.instantiate())
+
+	if not parent_map.has_node("LeaderboardUI") and ResourceLoader.exists(LEADERBOARD_SCENE_PATH):
+		var lb_scene: PackedScene = load(LEADERBOARD_SCENE_PATH) as PackedScene
+		if lb_scene:
+			parent_map.add_child.call_deferred(lb_scene.instantiate())
 
 static func create_mobile_theme() -> Theme:
 	var theme := Theme.new()
 
-	# --- PanelContainer (Deep Royal Blue + Gold Trim) ---
 	var panel_sb := StyleBoxFlat.new()
 	panel_sb.bg_color = Color("0c1c36")
 	panel_sb.bg_color.a = 0.95
@@ -67,69 +180,98 @@ static func create_mobile_theme() -> Theme:
 	panel_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
 	panel_sb.shadow_size = 12
 	panel_sb.shadow_offset = Vector2(0, 6)
-	panel_sb.content_margin_left = 20.0
-	panel_sb.content_margin_right = 20.0
-	panel_sb.content_margin_top = 18.0
-	panel_sb.content_margin_bottom = 18.0
+	panel_sb.content_margin_left = 18.0
+	panel_sb.content_margin_right = 18.0
+	panel_sb.content_margin_top = 16.0
+	panel_sb.content_margin_bottom = 16.0
 	theme.set_stylebox("panel", "PanelContainer", panel_sb)
 
-	# --- Standard Mobile Buttons ---
-	var btn_normal := StyleBoxFlat.new()
-	btn_normal.bg_color = Color("163461")
-	btn_normal.border_color = Color("d9a838")
-	btn_normal.set_border_width_all(2)
-	btn_normal.set_corner_radius_all(12)
-	btn_normal.shadow_color = Color(0.0, 0.0, 0.0, 0.32)
-	btn_normal.shadow_size = 4
-	btn_normal.shadow_offset = Vector2(0, 3)
-	btn_normal.content_margin_left = 20.0
-	btn_normal.content_margin_right = 20.0
-	btn_normal.content_margin_top = 12.0
-	btn_normal.content_margin_bottom = 12.0
+	# Prefer custom generated stone/gold StyleBoxTexture buttons when available!
+	var normal_tex_path: String = "res://Assets/UI/ui_button_normal.png"
+	var hover_tex_path: String = "res://Assets/UI/ui_button_hover.png"
 
-	var btn_hover := btn_normal.duplicate() as StyleBoxFlat
-	btn_hover.bg_color = Color("214b8a")
-	btn_hover.border_color = Color("ffd56b")
+	var btn_normal: StyleBox
+	var btn_hover: StyleBox
+	var btn_pressed: StyleBox
+	var btn_disabled: StyleBox
 
-	var btn_pressed := btn_normal.duplicate() as StyleBoxFlat
-	btn_pressed.bg_color = Color("0d2140")
-	btn_pressed.border_color = Color("b88722")
-	btn_pressed.shadow_size = 1
-	btn_pressed.shadow_offset = Vector2(0, 1)
+	if ResourceLoader.exists(normal_tex_path) and ResourceLoader.exists(hover_tex_path):
+		var sb_n := StyleBoxTexture.new()
+		sb_n.texture = load(normal_tex_path) as Texture2D
+		sb_n.texture_margin_left = 28.0
+		sb_n.texture_margin_top = 22.0
+		sb_n.texture_margin_right = 28.0
+		sb_n.texture_margin_bottom = 22.0
+		sb_n.content_margin_left = 16.0
+		sb_n.content_margin_right = 16.0
+		sb_n.content_margin_top = 10.0
+		sb_n.content_margin_bottom = 10.0
 
-	var btn_disabled := btn_normal.duplicate() as StyleBoxFlat
-	btn_disabled.bg_color = Color("1b2433")
-	btn_disabled.border_color = Color("4f5b6e")
+		var sb_h := StyleBoxTexture.new()
+		sb_h.texture = load(hover_tex_path) as Texture2D
+		sb_h.texture_margin_left = 28.0
+		sb_h.texture_margin_top = 22.0
+		sb_h.texture_margin_right = 28.0
+		sb_h.texture_margin_bottom = 22.0
+		sb_h.content_margin_left = 16.0
+		sb_h.content_margin_right = 16.0
+		sb_h.content_margin_top = 10.0
+		sb_h.content_margin_bottom = 10.0
 
-	theme.set_stylebox("normal", "Button", btn_normal)
-	theme.set_stylebox("hover", "Button", btn_hover)
-	theme.set_stylebox("pressed", "Button", btn_pressed)
-	theme.set_stylebox("focus", "Button", btn_hover)
-	theme.set_stylebox("disabled", "Button", btn_disabled)
+		var sb_p := sb_h.duplicate() as StyleBoxTexture
+		sb_p.modulate_color = Color(0.86, 0.82, 0.74, 1.0)
 
-	theme.set_color("font_color", "Button", Color("fff6db"))
-	theme.set_color("font_hover_color", "Button", Color("ffffff"))
-	theme.set_color("font_pressed_color", "Button", Color("ffd56b"))
-	theme.set_color("font_disabled_color", "Button", Color("7d8799"))
-	theme.set_font_size("font_size", "Button", 17)
+		var sb_d := sb_n.duplicate() as StyleBoxTexture
+		sb_d.modulate_color = Color(0.46, 0.48, 0.52, 0.85)
 
-	# --- Labels ---
+		btn_normal = sb_n
+		btn_hover = sb_h
+		btn_pressed = sb_p
+		btn_disabled = sb_d
+	else:
+		var flat_n := StyleBoxFlat.new()
+		flat_n.bg_color = Color("163461")
+		flat_n.border_color = Color("d9a838")
+		flat_n.set_border_width_all(2)
+		flat_n.set_corner_radius_all(12)
+		flat_n.content_margin_left = 14.0
+		flat_n.content_margin_right = 14.0
+		flat_n.content_margin_top = 9.0
+		flat_n.content_margin_bottom = 9.0
+		var flat_h := flat_n.duplicate() as StyleBoxFlat
+		flat_h.bg_color = Color("214b8a")
+		btn_normal = flat_n
+		btn_hover = flat_h
+		btn_pressed = flat_n
+		btn_disabled = flat_n
+
+	for ctrl_type in ["Button", "OptionButton"]:
+		theme.set_stylebox("normal", ctrl_type, btn_normal)
+		theme.set_stylebox("hover", ctrl_type, btn_hover)
+		theme.set_stylebox("pressed", ctrl_type, btn_pressed)
+		theme.set_stylebox("focus", ctrl_type, btn_hover)
+		theme.set_stylebox("disabled", ctrl_type, btn_disabled)
+		theme.set_color("font_color", ctrl_type, Color("fff6db"))
+		theme.set_color("font_hover_color", ctrl_type, Color("ffffff"))
+		theme.set_color("font_pressed_color", ctrl_type, Color("ffd56b"))
+		theme.set_color("font_disabled_color", ctrl_type, Color("7d8799"))
+		theme.set_font_size("font_size", ctrl_type, 15)
+
 	theme.set_color("font_color", "Label", Color("f7f2e4"))
-	theme.set_color("font_shadow_color", "Label", Color(0.0, 0.0, 0.0, 0.55))
+	theme.set_color("font_shadow_color", "Label", Color(0.0, 0.0, 0.0, 0.65))
 	theme.set_constant("shadow_offset_x", "Label", 1)
 	theme.set_constant("shadow_offset_y", "Label", 2)
-	theme.set_font_size("font_size", "Label", 16)
+	theme.set_font_size("font_size", "Label", 15)
 
-	# --- TabContainer & TabBar (Clear Economy / Military / Core Tabs) ---
 	var tab_panel := StyleBoxFlat.new()
 	tab_panel.bg_color = Color("091529")
 	tab_panel.border_color = Color("3b649c")
 	tab_panel.set_border_width_all(2)
 	tab_panel.set_corner_radius_all(12)
-	tab_panel.content_margin_left = 18.0
-	tab_panel.content_margin_right = 18.0
-	tab_panel.content_margin_top = 18.0
-	tab_panel.content_margin_bottom = 18.0
+	tab_panel.content_margin_left = 16.0
+	tab_panel.content_margin_right = 16.0
+	tab_panel.content_margin_top = 16.0
+	tab_panel.content_margin_bottom = 16.0
 	theme.set_stylebox("panel", "TabContainer", tab_panel)
 
 	var tab_selected := StyleBoxFlat.new()
@@ -141,10 +283,10 @@ static func create_mobile_theme() -> Theme:
 	tab_selected.border_width_bottom = 0
 	tab_selected.corner_radius_top_left = 10
 	tab_selected.corner_radius_top_right = 10
-	tab_selected.content_margin_left = 24.0
-	tab_selected.content_margin_right = 24.0
-	tab_selected.content_margin_top = 10.0
-	tab_selected.content_margin_bottom = 10.0
+	tab_selected.content_margin_left = 20.0
+	tab_selected.content_margin_right = 20.0
+	tab_selected.content_margin_top = 9.0
+	tab_selected.content_margin_bottom = 9.0
 
 	var tab_unselected := StyleBoxFlat.new()
 	tab_unselected.bg_color = Color("102547")
@@ -154,10 +296,10 @@ static func create_mobile_theme() -> Theme:
 	tab_unselected.border_width_right = 1
 	tab_unselected.corner_radius_top_left = 10
 	tab_unselected.corner_radius_top_right = 10
-	tab_unselected.content_margin_left = 22.0
-	tab_unselected.content_margin_right = 22.0
-	tab_unselected.content_margin_top = 10.0
-	tab_unselected.content_margin_bottom = 10.0
+	tab_unselected.content_margin_left = 18.0
+	tab_unselected.content_margin_right = 18.0
+	tab_unselected.content_margin_top = 9.0
+	tab_unselected.content_margin_bottom = 9.0
 
 	var tab_hovered := tab_unselected.duplicate() as StyleBoxFlat
 	tab_hovered.bg_color = Color("18386b")
@@ -170,124 +312,743 @@ static func create_mobile_theme() -> Theme:
 		theme.set_color("font_selected_color", ctrl_type, Color("ffd86b"))
 		theme.set_color("font_unselected_color", ctrl_type, Color("a9c1e8"))
 		theme.set_color("font_hovered_color", ctrl_type, Color("ffffff"))
-		theme.set_font_size("font_size", ctrl_type, 17)
+		theme.set_font_size("font_size", ctrl_type, 16)
 
 	return theme
 
-func _setup_gold_hud() -> void:
-	var hud_badge := PanelContainer.new()
-	hud_badge.name = "GoldBadge"
-	hud_badge.theme = ui_theme
-	hud_badge.position = Vector2(20, 20)
+func _make_pill(border_col: Color, font_col: Color) -> Array:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("0a172b")
+	sb.bg_color.a = 0.92
+	sb.border_color = border_col
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(16)
+	sb.content_margin_left = 11.0
+	sb.content_margin_right = 11.0
+	sb.content_margin_top = 5.0
+	sb.content_margin_bottom = 5.0
 
-	var badge_sb := StyleBoxFlat.new()
-	badge_sb.bg_color = Color("0c1e3b")
-	badge_sb.bg_color.a = 0.92
-	badge_sb.border_color = Color("f2c14e")
-	badge_sb.set_border_width_all(2)
-	badge_sb.set_corner_radius_all(22)
-	badge_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.4)
-	badge_sb.shadow_size = 6
-	badge_sb.content_margin_left = 18.0
-	badge_sb.content_margin_right = 20.0
-	badge_sb.content_margin_top = 10.0
-	badge_sb.content_margin_bottom = 10.0
-	hud_badge.add_theme_stylebox_override("panel", badge_sb)
+	var badge := PanelContainer.new()
+	badge.add_theme_stylebox_override("panel", sb)
+	var lbl := Label.new()
+	lbl.add_theme_color_override("font_color", font_col)
+	lbl.add_theme_font_size_override("font_size", 13)
+	badge.add_child(lbl)
+	return [badge, lbl]
 
-	gold_label = Label.new()
-	gold_label.name = "GoldLabel"
-	gold_label.text = "Gold: %d" % GameManager.current_gold
-	gold_label.add_theme_color_override("font_color", Color("ffd86b"))
-	gold_label.add_theme_font_size_override("font_size", 20)
-	hud_badge.add_child(gold_label)
-	add_child(hud_badge)
+# --- UNIFIED TOP HUD BAR (Responsive PRESET_TOP_WIDE for 16:9 & 18:9 Mobile) ---
 
-	# Floating notification label for purchase errors
+func _setup_unified_top_hud() -> void:
+	top_hud_bar = PanelContainer.new()
+	top_hud_bar.name = "TopHUDBar"
+	top_hud_bar.theme = ui_theme
+	top_hud_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_hud_bar.offset_left = 10.0
+	top_hud_bar.offset_right = -10.0
+	top_hud_bar.offset_top = 8.0
+	top_hud_bar.offset_bottom = 56.0
+
+	var bar_sb := StyleBoxFlat.new()
+	bar_sb.bg_color = Color(0.04, 0.09, 0.18, 0.88)
+	bar_sb.border_color = Color("d9a838")
+	bar_sb.set_border_width_all(2)
+	bar_sb.set_corner_radius_all(14)
+	bar_sb.content_margin_left = 12.0
+	bar_sb.content_margin_right = 12.0
+	bar_sb.content_margin_top = 5.0
+	bar_sb.content_margin_bottom = 5.0
+	top_hud_bar.add_theme_stylebox_override("panel", bar_sb)
+	add_child(top_hud_bar)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	top_hud_bar.add_child(row)
+
+	var gold_pair: Array = _make_pill(Color("f2c14e"), Color("ffd86b"))
+	gold_pill = gold_pair[0]
+	gold_label = gold_pair[1]
+	row.add_child(gold_pill)
+
+	var gem_pair: Array = _make_pill(Color("5ce1e6"), Color("9ef7ff"))
+	gems_label = gem_pair[1]
+	row.add_child(gem_pair[0])
+
+	var clock_pair: Array = _make_pill(Color("ffd257"), Color("fff2c4"))
+	day_clock_label = clock_pair[1]
+	row.add_child(clock_pair[0])
+
+	var bld_pair: Array = _make_pill(Color("7dff9b"), Color("b8ffca"))
+	builders_label = bld_pair[1]
+	row.add_child(bld_pair[0])
+
+	var style_pair: Array = _make_pill(Color("c58aff"), Color("ebd1ff"))
+	style_label = style_pair[1]
+	row.add_child(style_pair[0])
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+
+	var lg_pair: Array = _make_pill(Color("ff9e57"), Color("ffd1a8"))
+	league_label = lg_pair[1]
+	row.add_child(lg_pair[0])
+
+	# Task 4: Interactive Faction Selector Button on Top HUD
+	faction_button = Button.new()
+	faction_button.name = "FactionButton"
+	faction_button.text = "Faction: Pyro"
+	faction_button.tooltip_text = "Click to switch Sanctuary Faction & Town Hall Banner Tint"
+	faction_button.custom_minimum_size = Vector2(114, 36)
+	faction_button.pressed.connect(func(): GameManager.cycle_selected_faction())
+	row.add_child(faction_button)
+
+	# Task 14: Arena Leaderboard Button
+	var lb_btn := Button.new()
+	lb_btn.name = "TopLeaderboardButton"
+	lb_btn.text = "Ranks"
+	lb_btn.tooltip_text = "Open Colosseum Arena Leaderboard"
+	lb_btn.custom_minimum_size = Vector2(76, 36)
+	lb_btn.pressed.connect(_on_leaderboard_pressed)
+	row.add_child(lb_btn)
+
+	# Task 15: Notification Mailbox Icon Button with Red Badge Support
+	var mail_btn := Button.new()
+	mail_btn.name = "TopMailboxButton"
+	mail_btn.text = ""
+	mail_btn.tooltip_text = "Sanctuary Mailbox & Unclaimed Rewards"
+	mail_btn.custom_minimum_size = Vector2(44, 38)
+	mail_btn.pressed.connect(_on_mailbox_pressed)
+	row.add_child(mail_btn)
+
+	mailbox_icon_rect = TextureRect.new()
+	mailbox_icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mailbox_icon_rect.offset_left = 4.0
+	mailbox_icon_rect.offset_right = -4.0
+	mailbox_icon_rect.offset_top = 2.0
+	mailbox_icon_rect.offset_bottom = -2.0
+	mailbox_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mailbox_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mailbox_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _black_key_mat:
+		mailbox_icon_rect.material = _black_key_mat
+	mail_btn.add_child(mailbox_icon_rect)
+
+	var ach_btn := Button.new()
+	ach_btn.name = "TopAchievementsButton"
+	ach_btn.text = "Trophies"
+	ach_btn.tooltip_text = "Open Sanctuary Trophies & Achievements"
+	ach_btn.custom_minimum_size = Vector2(98, 36)
+	ach_btn.pressed.connect(_on_achievements_pressed)
+	row.add_child(ach_btn)
+
+	settings_gear_button = Button.new()
+	settings_gear_button.name = "SettingsGearButton"
+	settings_gear_button.text = "⚙ Settings"
+	settings_gear_button.tooltip_text = "Open Audio & Game Settings"
+	settings_gear_button.custom_minimum_size = Vector2(108, 36)
+	settings_gear_button.pressed.connect(_on_settings_gear_pressed)
+	row.add_child(settings_gear_button)
+
+func _setup_quest_tracker_hud() -> void:
+	var quest_card := PanelContainer.new()
+	quest_card.name = "QuestTrackerCard"
+	quest_card.theme = ui_theme
+	quest_card.anchor_left = 1.0
+	quest_card.anchor_right = 1.0
+	quest_card.anchor_top = 0.0
+	quest_card.anchor_bottom = 0.0
+	quest_card.offset_left = -325.0
+	quest_card.offset_right = -12.0
+	quest_card.offset_top = 64.0
+	quest_card.offset_bottom = 138.0
+
+	var q_sb := StyleBoxFlat.new()
+	q_sb.bg_color = Color("0c1e3b")
+	q_sb.bg_color.a = 0.92
+	q_sb.border_color = Color("ffd257")
+	q_sb.set_border_width_all(2)
+	q_sb.set_corner_radius_all(12)
+	q_sb.content_margin_left = 12.0
+	q_sb.content_margin_right = 12.0
+	q_sb.content_margin_top = 6.0
+	q_sb.content_margin_bottom = 6.0
+	quest_card.add_theme_stylebox_override("panel", q_sb)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 2)
+	quest_card.add_child(vbox)
+
+	quest_title_label = Label.new()
+	quest_title_label.text = "QUEST CHAIN"
+	quest_title_label.add_theme_color_override("font_color", Color("ffd86b"))
+	quest_title_label.add_theme_font_size_override("font_size", 12)
+	vbox.add_child(quest_title_label)
+
+	quest_progress_label = Label.new()
+	quest_progress_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quest_progress_label.add_theme_font_size_override("font_size", 12)
+	vbox.add_child(quest_progress_label)
+
+	add_child(quest_card)
+
+# --- STANDARDIZED BOTTOM NAVIGATION BAR ("Shop", "Army/Roster", "Attack/Battle", "Base") ---
+
+func _setup_standardized_bottom_nav() -> void:
+	# Hide legacy HBoxContainer buttons so the standardized Bottom Nav Bar cleanly replaces them
+	var legacy_hbox: HBoxContainer = get_node_or_null("HBoxContainer") as HBoxContainer
+	if legacy_hbox:
+		legacy_hbox.visible = false
+
+	bottom_nav_panel = PanelContainer.new()
+	bottom_nav_panel.name = "BottomNavBar"
+	bottom_nav_panel.theme = fantasy_theme if fantasy_theme else ui_theme
+	bottom_nav_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_nav_panel.offset_left = 140.0
+	bottom_nav_panel.offset_right = -140.0
+	bottom_nav_panel.offset_top = -78.0
+	bottom_nav_panel.offset_bottom = -10.0
+
+	var nav_sb := StyleBoxFlat.new()
+	nav_sb.bg_color = Color(0.05, 0.09, 0.17, 0.90)
+	nav_sb.border_color = Color("d9a838")
+	nav_sb.set_border_width_all(2)
+	nav_sb.set_corner_radius_all(16)
+	nav_sb.content_margin_left = 14.0
+	nav_sb.content_margin_right = 14.0
+	nav_sb.content_margin_top = 7.0
+	nav_sb.content_margin_bottom = 7.0
+	bottom_nav_panel.add_theme_stylebox_override("panel", nav_sb)
+	add_child(bottom_nav_panel)
+
+	bottom_nav_row = HBoxContainer.new()
+	bottom_nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	bottom_nav_row.add_theme_constant_override("separation", 14)
+	bottom_nav_panel.add_child(bottom_nav_row)
+
+	var shop_tab := Button.new()
+	shop_tab.name = "NavShopButton"
+	shop_tab.text = "Shop"
+	shop_tab.tooltip_text = "Construct Economy, Military, Habitat & Lab Buildings"
+	shop_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop_tab.custom_minimum_size = Vector2(150, 48)
+	shop_tab.pressed.connect(_on_shop_pressed)
+	bottom_nav_row.add_child(shop_tab)
+
+	var roster_tab := Button.new()
+	roster_tab.name = "NavRosterButton"
+	roster_tab.text = "Army/Roster"
+	roster_tab.tooltip_text = "Inspect, Level Up, Feed & Merge Your Mutants"
+	roster_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	roster_tab.custom_minimum_size = Vector2(150, 48)
+	roster_tab.pressed.connect(_on_roster_pressed)
+	bottom_nav_row.add_child(roster_tab)
+
+	var battle_tab := Button.new()
+	battle_tab.name = "NavBattleButton"
+	battle_tab.text = "Attack/Battle"
+	battle_tab.tooltip_text = "Choose Arena Colosseum, Simulated PvP Base Raid, or Leaderboard"
+	battle_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	battle_tab.custom_minimum_size = Vector2(165, 48)
+	battle_tab.pressed.connect(_on_attack_menu_pressed)
+	bottom_nav_row.add_child(battle_tab)
+
+	var inv_tab := Button.new()
+	inv_tab.name = "NavInventoryButton"
+	inv_tab.text = "Inventory"
+	inv_tab.tooltip_text = "Open Sanctuary Consumables & Potions"
+	inv_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inv_tab.custom_minimum_size = Vector2(125, 48)
+	inv_tab.pressed.connect(_on_inventory_nav_pressed)
+	bottom_nav_row.add_child(inv_tab)
+
+	var base_tab := Button.new()
+	base_tab.name = "NavBaseButton"
+	base_tab.text = "Base"
+	base_tab.tooltip_text = "Recenter Camera on Your Sanctuary Citadel"
+	base_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	base_tab.custom_minimum_size = Vector2(140, 48)
+	base_tab.pressed.connect(_on_base_tab_pressed)
+	bottom_nav_row.add_child(base_tab)
+
+# --- AUTO-HIDE HUD ON MAP PANNING (20% while dragging, 100% when stopped) ---
+
+func set_map_panning_active(panning: bool) -> void:
+	if not bottom_nav_panel:
+		return
+	var target_alpha: float = 0.20 if panning else 1.0
+	if _bottom_fade_tween and _bottom_fade_tween.is_valid():
+		_bottom_fade_tween.kill()
+	_bottom_fade_tween = create_tween()
+	_bottom_fade_tween.tween_property(bottom_nav_panel, "modulate:a", target_alpha, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+# --- FLOATING RESOURCE TEXT ("+50" next to Top HUD Gold Counter) ---
+
+func _on_gold_collected_floating_text(amount: int) -> void:
+	if amount <= 0 or not gold_pill:
+		return
+
+	var float_lbl := Label.new()
+	float_lbl.text = "+%d" % amount
+	float_lbl.add_theme_font_size_override("font_size", 18)
+	float_lbl.add_theme_color_override("font_color", Color("6bff95"))
+	float_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	float_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	float_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	add_child(float_lbl)
+
+	var start_pos: Vector2 = gold_pill.get_global_rect().position + Vector2(gold_pill.size.x * 0.45, gold_pill.size.y + 4.0)
+	float_lbl.position = start_pos
+
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(float_lbl, "position:y", start_pos.y - 34.0, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(float_lbl, "modulate:a", 0.0, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(float_lbl.queue_free)
+
+# --- SLIDE-IN BOTTOM TOAST NOTIFICATION SYSTEM ---
+
+func _setup_slide_toast() -> void:
+	toast_panel = PanelContainer.new()
+	toast_panel.name = "ToastBanner"
+	toast_panel.theme = fantasy_theme if fantasy_theme else ui_theme
+	toast_panel.anchor_left = 0.5
+	toast_panel.anchor_right = 0.5
+	toast_panel.anchor_top = 1.0
+	toast_panel.anchor_bottom = 1.0
+	toast_panel.offset_left = -220.0
+	toast_panel.offset_right = 220.0
+	toast_panel.offset_top = 12.0
+	toast_panel.offset_bottom = 62.0
+	toast_panel.visible = false
+	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(toast_panel)
+
 	toast_label = Label.new()
-	toast_label.name = "ToastLabel"
-	toast_label.theme = ui_theme
-	toast_label.position = Vector2(24, 82)
-	toast_label.add_theme_color_override("font_color", Color("ff7b7b"))
-	toast_label.add_theme_font_size_override("font_size", 16)
-	toast_label.visible = false
-	add_child(toast_label)
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast_label.add_theme_font_size_override("font_size", 15)
+	toast_panel.add_child(toast_label)
 
-func _style_bottom_bar() -> void:
-	var hbox: HBoxContainer = get_node_or_null("HBoxContainer") as HBoxContainer
-	if not hbox:
+func show_toast(msg: String, col: Color = Color("ffd86b")) -> void:
+	_show_toast(msg, col)
+
+func _show_toast(msg: String, col: Color) -> void:
+	if not toast_panel or not toast_label:
 		return
 
-	hbox.theme = ui_theme
-	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	hbox.add_theme_constant_override("separation", 14)
-	hbox.offset_top = -76.0
-	hbox.offset_bottom = -16.0
-	hbox.offset_left = 20.0
-	hbox.offset_right = -20.0
+	toast_label.text = msg
+	toast_label.add_theme_color_override("font_color", col)
+	toast_panel.visible = true
+	toast_panel.modulate.a = 1.0
+	toast_panel.offset_top = 12.0
+	toast_panel.offset_bottom = 62.0
 
-	# Highlight the Fight CTA button in warm crimson/gold so combat stands out
-	var fight_btn: Button = hbox.get_node_or_null("FightButton") as Button
-	if fight_btn:
-		fight_btn.text = "Enter Battle"
-		var fight_sb := StyleBoxFlat.new()
-		fight_sb.bg_color = Color("7a1c24")
-		fight_sb.border_color = Color("ffd257")
-		fight_sb.set_border_width_all(2)
-		fight_sb.set_corner_radius_all(12)
-		fight_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.38)
-		fight_sb.shadow_size = 5
-		fight_sb.content_margin_left = 24.0
-		fight_sb.content_margin_right = 24.0
-		fight_sb.content_margin_top = 12.0
-		fight_sb.content_margin_bottom = 12.0
+	if _toast_tween and _toast_tween.is_valid():
+		_toast_tween.kill()
 
-		var fight_hover := fight_sb.duplicate() as StyleBoxFlat
-		fight_hover.bg_color = Color("9c2530")
+	_toast_tween = create_tween()
+	_toast_tween.tween_property(toast_panel, "offset_top", -138.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_toast_tween.parallel().tween_property(toast_panel, "offset_bottom", -88.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_toast_tween.tween_interval(2.0)
+	_toast_tween.tween_property(toast_panel, "offset_top", 12.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_toast_tween.parallel().tween_property(toast_panel, "offset_bottom", 62.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_toast_tween.parallel().tween_property(toast_panel, "modulate:a", 0.0, 0.22)
+	_toast_tween.tween_callback(func():
+		if is_instance_valid(toast_panel):
+			toast_panel.visible = false
+	)
 
-		fight_btn.add_theme_stylebox_override("normal", fight_sb)
-		fight_btn.add_theme_stylebox_override("hover", fight_hover)
-		fight_btn.add_theme_stylebox_override("focus", fight_hover)
+# --- UI SIGNAL HANDLERS ---
 
-	var shop_btn: Button = hbox.get_node_or_null("ShopButton") as Button
-	if shop_btn:
-		shop_btn.text = "Empire Shop"
-
-func _quick_spawn(building_scene_name: String) -> void:
-	if not building_manager:
-		building_manager = get_parent().get_node_or_null("BuildingManager") as BuildingManager
-	if not building_manager:
-		return
-	var path: String = "res://Scenes/Buildings/" + building_scene_name + ".tscn"
-	var scene: PackedScene = load(path) as PackedScene
-	if scene:
-		building_manager.start_placement(scene)
-
-# --- UI SIGNAL FUNCTIONS ---
-
-func _on_gold_changed(new_amount: int) -> void:
+func _refresh_gold_pill() -> void:
 	if gold_label:
-		gold_label.text = "Gold: %d" % new_amount
+		gold_label.text = "Gold: %d / %d" % [GameManager.current_gold, GameManager.max_gold_capacity]
+
+func _on_gems_changed(new_gems: int) -> void:
+	if gems_label:
+		gems_label.text = "Gems: %d" % new_gems
+
+func _on_builders_changed(avail: int, total: int) -> void:
+	if builders_label:
+		builders_label.text = "Builders: %d/%d" % [avail, total]
+
+func _on_style_score_changed(score: int, mult: float) -> void:
+	if style_label:
+		var pct: int = int(round((mult - 1.0) * 100.0))
+		style_label.text = "Style: %d (+%d%%)" % [score, pct]
+
+func _on_arena_league_changed(wins: int, league: Dictionary) -> void:
+	if league_label:
+		league_label.text = "%s (%dW)" % [str(league.get("name", "Bronze")), wins]
+
+func _on_quest_updated(quest: Dictionary) -> void:
+	if not quest_progress_label or not quest_title_label:
+		return
+	if bool(quest.get("completed", false)):
+		quest_title_label.text = "QUEST CHAIN COMPLETE!"
+		quest_progress_label.text = "%s (Done!)" % str(quest.get("desc", ""))
+	else:
+		var reward: int = int(quest.get("reward", 500))
+		var gems: int = int(quest.get("gem_reward", 5))
+		quest_title_label.text = "QUEST #%d  |  +%dG +%d Gems" % [GameManager._quest_index + 1, reward, gems]
+		quest_progress_label.text = "%s  [%d / %d]" % [
+			str(quest.get("desc", "Complete Objective")),
+			int(quest.get("progress", 0)),
+			int(quest.get("target", 1))
+		]
+
+func _on_quest_completed(quest: Dictionary, reward_gold: int) -> void:
+	_show_toast("Quest Complete: %s (+%d Gold!)" % [str(quest.get("desc", "")), reward_gold], Color("6bff95"))
+
+func _on_building_upgraded_toast(b: Building, new_lv: int) -> void:
+	var b_name: String = b.building_name if b else "Building"
+	_show_toast("Building Upgraded! %s -> Lv.%d" % [b_name, new_lv], Color("6bff95"))
+
+func _on_achievement_unlocked(ach: Dictionary) -> void:
+	_show_toast("Achievement Unlocked: %s (+1%% Gold Buff!)" % str(ach.get("title", "")), Color("63f2ff"))
 
 func _on_purchase_failed(reason: String) -> void:
-	push_warning("Purchase failed: %s" % reason)
-	if toast_label:
-		toast_label.text = reason
-		toast_label.visible = true
-		get_tree().create_timer(2.5).timeout.connect(func():
-			if is_instance_valid(toast_label):
-				toast_label.visible = false
-		)
+	push_warning("Action blocked: %s" % reason)
+	_show_toast(reason, Color("ff8585"))
+
+func _on_settings_gear_pressed() -> void:
+	var scene: PackedScene = load(SETTINGS_SCENE_PATH) as PackedScene
+	if scene:
+		add_child(scene.instantiate())
 
 func _on_shop_pressed() -> void:
 	var shop_ui: Node = get_parent().get_node_or_null("ShopUI")
 	if shop_ui and shop_ui.has_method("open_shop"):
 		shop_ui.open_shop()
-	else:
-		push_error("Could not find ShopUI node!")
+
+func _on_roster_pressed() -> void:
+	var r_ui: Node = get_parent().get_node_or_null("RosterUI")
+	if r_ui and r_ui.has_method("open_roster"):
+		r_ui.open_roster()
+
+func _on_achievements_pressed() -> void:
+	var a_ui: Node = get_parent().get_node_or_null("AchievementsUI")
+	if a_ui and a_ui.has_method("open_panel"):
+		a_ui.open_panel()
+
+func _on_base_tab_pressed() -> void:
+	var parent_map: Node = get_parent()
+	if not parent_map:
+		return
+	var shop_ui: Node = parent_map.get_node_or_null("ShopUI")
+	if shop_ui and shop_ui.has_method("close_shop"):
+		shop_ui.close_shop()
+	var roster_ui: Node = parent_map.get_node_or_null("RosterUI")
+	if roster_ui and roster_ui.has_method("close_roster"):
+		roster_ui.close_roster()
+	var cam: Camera2D = parent_map.get_node_or_null("Camera2D") as Camera2D
+	if cam:
+		var tw: Tween = create_tween()
+		tw.tween_property(cam, "position", Vector2.ZERO, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_show_toast("Centered on Sanctuary Base", Color("9ef7ff"))
 
 func _on_fight_pressed() -> void:
+	if attack_menu_popup:
+		attack_menu_popup.visible = false
+	_exit_pvp_scouting()
 	var main_node: Node = get_node_or_null("/root/Main")
 	if main_node and main_node.has_method("go_to_combat"):
 		main_node.go_to_combat()
+
+# --- TASK 4: FACTION SELECTOR HUD HANDLER ---
+func _on_faction_changed(new_faction: String) -> void:
+	if faction_button:
+		faction_button.text = "Faction: %s" % new_faction
+		faction_button.modulate = GameManager.get_faction_color(new_faction)
+
+# --- TASK 12: DYNAMIC BOUNCING TUTORIAL ARROW ---
+func _setup_tutorial_arrow() -> void:
+	tutorial_arrow_rect = TextureRect.new()
+	tutorial_arrow_rect.name = "TutorialArrow"
+	tutorial_arrow_rect.custom_minimum_size = Vector2(68, 92)
+	tutorial_arrow_rect.size = Vector2(68, 92)
+	tutorial_arrow_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tutorial_arrow_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tutorial_arrow_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _black_key_mat:
+		tutorial_arrow_rect.material = _black_key_mat
+	if ResourceLoader.exists(TUTORIAL_ARROW_PATH):
+		tutorial_arrow_rect.texture = load(TUTORIAL_ARROW_PATH) as Texture2D
+	tutorial_arrow_rect.visible = false
+	add_child(tutorial_arrow_rect)
+
+	tutorial_hint_label = Label.new()
+	tutorial_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tutorial_hint_label.add_theme_font_size_override("font_size", 13)
+	tutorial_hint_label.add_theme_color_override("font_color", Color("ffd86b"))
+	tutorial_hint_label.position = Vector2(-65, -24)
+	tutorial_hint_label.custom_minimum_size = Vector2(198, 22)
+	tutorial_arrow_rect.add_child(tutorial_hint_label)
+
+func _refresh_tutorial_arrow_state() -> void:
+	if not tutorial_arrow_rect:
+		return
+	var th_count: int = GameManager.get_building_count_by_type("TownHall")
+	var gm_count: int = GameManager.get_building_count_by_type("GoldMine")
+	if th_count == 0:
+		tutorial_arrow_rect.visible = true
+		tutorial_arrow_rect.set_meta("target_mode", "grid")
+		if tutorial_hint_label:
+			tutorial_hint_label.text = "Place a Town Hall on the Grid!"
+	elif gm_count == 0:
+		tutorial_arrow_rect.visible = true
+		tutorial_arrow_rect.set_meta("target_mode", "shop")
+		if tutorial_hint_label:
+			tutorial_hint_label.text = "Build a Gold Mine in Shop!"
 	else:
-		push_error("Could not find /root/Main node to switch scenes!")
+		tutorial_arrow_rect.visible = false
+
+func _animate_tutorial_arrow(delta: float) -> void:
+	if not tutorial_arrow_rect or not tutorial_arrow_rect.visible:
+		return
+	_tutorial_bob_time += delta * 5.2
+	var bob_y: float = sin(_tutorial_bob_time) * 10.0
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	if vp_size.x <= 0.0:
+		vp_size = Vector2(1152.0, 648.0)
+
+	var mode: String = str(tutorial_arrow_rect.get_meta("target_mode", "shop"))
+	if mode == "grid":
+		# 0 Town Halls -> Point straight to the center buildable grid!
+		tutorial_arrow_rect.position = Vector2(vp_size.x * 0.5 - 34.0, vp_size.y * 0.42 - 92.0 + bob_y)
+	else:
+		# 0 Gold Mines -> Point directly at the Shop button!
+		var shop_btn: Button = bottom_nav_row.get_node_or_null("NavShopButton") as Button if bottom_nav_row else null
+		if shop_btn:
+			var r: Rect2 = shop_btn.get_global_rect()
+			tutorial_arrow_rect.position = Vector2(r.position.x + r.size.x * 0.5 - 34.0, r.position.y - 96.0 + bob_y)
+		else:
+			tutorial_arrow_rect.position = Vector2(220.0, vp_size.y - 175.0 + bob_y)
+
+# --- TASK 15: NOTIFICATION MAILBOX & REWARDS POPUP ---
+func _setup_mailbox_popup() -> void:
+	mailbox_popup = PanelContainer.new()
+	mailbox_popup.name = "MailboxPopup"
+	mailbox_popup.theme = fantasy_theme if fantasy_theme else ui_theme
+	mailbox_popup.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	mailbox_popup.offset_left = -280.0
+	mailbox_popup.offset_right = 280.0
+	mailbox_popup.offset_top = -180.0
+	mailbox_popup.offset_bottom = 180.0
+	mailbox_popup.visible = false
+	add_child(mailbox_popup)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	mailbox_popup.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = "📬 SANCTUARY MAILBOX & REWARDS"
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_font_size_override("font_size", 20)
+	hdr.add_theme_color_override("font_color", Color("ffd86b"))
+	vb.add_child(hdr)
+
+	mailbox_list_vbox = VBoxContainer.new()
+	mailbox_list_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mailbox_list_vbox.add_theme_constant_override("separation", 6)
+	vb.add_child(mailbox_list_vbox)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 14)
+	vb.add_child(btn_row)
+
+	var claim_btn := Button.new()
+	claim_btn.text = "Claim All Mail Rewards"
+	claim_btn.custom_minimum_size = Vector2(200, 44)
+	claim_btn.pressed.connect(func():
+		var res: Dictionary = GameManager.claim_all_mailbox_rewards()
+		if int(res.get("claimed_count", 0)) > 0:
+			_show_toast("Claimed +%d Gold & +%d Gems from Mail!" % [int(res.get("gold", 0)), int(res.get("gems", 0))], Color("6bff95"))
+		_rebuild_mailbox_list()
+		_refresh_mailbox_badge()
+	)
+	btn_row.add_child(claim_btn)
+
+	var close_btn := Button.new()
+	close_btn.text = "Close"
+	close_btn.custom_minimum_size = Vector2(120, 44)
+	close_btn.pressed.connect(func(): mailbox_popup.visible = false)
+	btn_row.add_child(close_btn)
+
+func _refresh_mailbox_badge() -> void:
+	if not mailbox_icon_rect:
+		return
+	var has_alert: bool = GameManager.has_unclaimed_mail_or_rewards()
+	var tex_path: String = MAILBOX_BADGE_TEX_PATH if has_alert else MAILBOX_TEX_PATH
+	if ResourceLoader.exists(tex_path):
+		mailbox_icon_rect.texture = load(tex_path) as Texture2D
+
+func _on_mailbox_pressed() -> void:
+	if not mailbox_popup:
+		return
+	_rebuild_mailbox_list()
+	mailbox_popup.visible = not mailbox_popup.visible
+
+func _rebuild_mailbox_list() -> void:
+	if not mailbox_list_vbox:
+		return
+	for child in mailbox_list_vbox.get_children():
+		child.queue_free()
+
+	for msg in GameManager.mailbox_messages:
+		var lbl := Label.new()
+		var claimed: bool = bool(msg.get("claimed", false))
+		var status_tag: String = "[CLAIMED]" if claimed else "[NEW: +%dG +%d💎]" % [int(msg.get("gold", 0)), int(msg.get("gems", 0))]
+		lbl.text = "%s %s — %s" % [status_tag, str(msg.get("title", "Mail")), str(msg.get("body", ""))]
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.add_theme_font_size_override("font_size", 13)
+		lbl.add_theme_color_override("font_color", Color("8d9cb5") if claimed else Color("fff4c4"))
+		mailbox_list_vbox.add_child(lbl)
+
+# --- TASK 14, 16, 17: LEADERBOARD, INVENTORY & SIMULATED PVP BASE SCOUTING ---
+func _on_leaderboard_pressed() -> void:
+	var lb: LeaderboardUI = get_parent().get_node_or_null("LeaderboardUI") as LeaderboardUI
+	if lb:
+		lb.show_leaderboard()
+
+func _on_inventory_nav_pressed() -> void:
+	var shop_ui: Node = get_parent().get_node_or_null("ShopUI")
+	if shop_ui and shop_ui.has_method("open_inventory_tab"):
+		shop_ui.open_inventory_tab()
+
+func _setup_attack_and_pvp_ui() -> void:
+	attack_menu_popup = PanelContainer.new()
+	attack_menu_popup.name = "AttackModeModal"
+	attack_menu_popup.theme = fantasy_theme if fantasy_theme else ui_theme
+	attack_menu_popup.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	attack_menu_popup.offset_left = -230.0
+	attack_menu_popup.offset_right = 230.0
+	attack_menu_popup.offset_top = -155.0
+	attack_menu_popup.offset_bottom = 155.0
+	attack_menu_popup.visible = false
+	add_child(attack_menu_popup)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 10)
+	attack_menu_popup.add_child(vb)
+
+	var title := Label.new()
+	title.text = "⚔ SELECT BATTLE MODE ⚔"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color("ffd86b"))
+	vb.add_child(title)
+
+	var arena_btn := Button.new()
+	arena_btn.text = "🏟 Colosseum 3v3 Arena"
+	arena_btn.custom_minimum_size = Vector2(320, 48)
+	arena_btn.pressed.connect(_on_fight_pressed)
+	vb.add_child(arena_btn)
+
+	var pvp_btn := Button.new()
+	pvp_btn.text = "🏰 PvP Mode (Scout Enemy Base)"
+	pvp_btn.custom_minimum_size = Vector2(320, 48)
+	pvp_btn.pressed.connect(_start_simulated_pvp_scout)
+	vb.add_child(pvp_btn)
+
+	var cancel_btn := Button.new()
+	cancel_btn.text = "Cancel"
+	cancel_btn.custom_minimum_size = Vector2(180, 40)
+	cancel_btn.pressed.connect(func(): attack_menu_popup.visible = false)
+	vb.add_child(cancel_btn)
+
+	# Scout Base Banner UI (Task 17)
+	pvp_scout_banner = PanelContainer.new()
+	pvp_scout_banner.name = "ScoutBaseUI"
+	pvp_scout_banner.theme = fantasy_theme if fantasy_theme else ui_theme
+	pvp_scout_banner.anchor_left = 0.5
+	pvp_scout_banner.anchor_right = 0.5
+	pvp_scout_banner.anchor_top = 0.0
+	pvp_scout_banner.anchor_bottom = 0.0
+	pvp_scout_banner.offset_left = -310.0
+	pvp_scout_banner.offset_right = 310.0
+	pvp_scout_banner.offset_top = 66.0
+	pvp_scout_banner.offset_bottom = 172.0
+	pvp_scout_banner.visible = false
+	add_child(pvp_scout_banner)
+
+	var svb := VBoxContainer.new()
+	svb.alignment = BoxContainer.ALIGNMENT_CENTER
+	svb.add_theme_constant_override("separation", 8)
+	pvp_scout_banner.add_child(svb)
+
+	pvp_scout_label = Label.new()
+	pvp_scout_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pvp_scout_label.add_theme_font_size_override("font_size", 16)
+	pvp_scout_label.add_theme_color_override("font_color", Color("ff9e9e"))
+	svb.add_child(pvp_scout_label)
+
+	var shb := HBoxContainer.new()
+	shb.alignment = BoxContainer.ALIGNMENT_CENTER
+	shb.add_theme_constant_override("separation", 12)
+	svb.add_child(shb)
+
+	var raid_btn := Button.new()
+	raid_btn.text = "⚔ Attack Base!"
+	raid_btn.custom_minimum_size = Vector2(165, 42)
+	raid_btn.pressed.connect(_on_fight_pressed)
+	shb.add_child(raid_btn)
+
+	var next_btn := Button.new()
+	next_btn.text = "🔍 Next Target (25G)"
+	next_btn.custom_minimum_size = Vector2(180, 42)
+	next_btn.pressed.connect(func():
+		if GameManager.spend_gold(25):
+			_start_simulated_pvp_scout()
+	)
+	shb.add_child(next_btn)
+
+	var home_btn := Button.new()
+	home_btn.text = "🏠 Return Home"
+	home_btn.custom_minimum_size = Vector2(155, 42)
+	home_btn.pressed.connect(_exit_pvp_scouting)
+	shb.add_child(home_btn)
+
+func _on_attack_menu_pressed() -> void:
+	if attack_menu_popup:
+		attack_menu_popup.visible = not attack_menu_popup.visible
+
+func _start_simulated_pvp_scout() -> void:
+	if attack_menu_popup:
+		attack_menu_popup.visible = false
+
+	var wmap: WorldMap = get_parent() as WorldMap
+	if not wmap:
+		return
+
+	var rivals: Array[String] = ["DarkLord99", "PyroQueen", "AetherBlade_X", "TideBreaker07", "VoidEmperor"]
+	_current_pvp_rival_name = rivals[randi() % rivals.size()]
+
+	var pool_scenes: Array[String] = ["TownHall", "GoldMine", "DefenseTower", "MilitaryBarracks", "LavaDragonLair", "Aviary"]
+	var coords: Array[Vector2i] = [Vector2i(0, 0), Vector2i(-3, 2), Vector2i(3, -2), Vector2i(2, 3)]
+	var count: int = randi_range(3, 4)
+	var fake_buildings: Array[Dictionary] = []
+	for i in range(count):
+		var sc: String = "TownHall" if i == 0 else pool_scenes[1 + (randi() % (pool_scenes.size() - 1))]
+		fake_buildings.append({
+			"scene": sc,
+			"cell": coords[i],
+			"level": randi_range(1, 3)
+		})
+
+	wmap.enter_pvp_scout_mode(_current_pvp_rival_name, fake_buildings)
+	if pvp_scout_label:
+		pvp_scout_label.text = "🔍 SCOUT BASE: %s's Citadel  •  Loot Pool: %d Gold" % [_current_pvp_rival_name, randi_range(280, 650)]
+	if pvp_scout_banner:
+		pvp_scout_banner.visible = true
+
+func _exit_pvp_scouting() -> void:
+	if pvp_scout_banner:
+		pvp_scout_banner.visible = false
+	var wmap: WorldMap = get_parent() as WorldMap
+	if wmap:
+		wmap.exit_pvp_scout_mode(true)

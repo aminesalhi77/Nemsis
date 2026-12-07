@@ -12,15 +12,67 @@ enum Element {
 	PRISM
 }
 
+enum FormationSlot {
+	VANGUARD, # Front: -10% damage taken
+	CENTER,   # Middle: balanced
+	FLANK     # Back: +10% damage dealt
+}
+
+const MAX_MANA: int = 100
+const MANA_PER_BASIC_ATTACK: int = 25
+
 @export var mutant_id: String = ""
 @export var character_name: String = "Character"
 @export var family: String = "Pyroclast"
+@export var tier: int = 1
+@export var mutant_level: int = 1
+@export var rarity: String = "Common" # Common, Rare, Epic, Legendary
 @export var max_health: int = 100
 @export var current_health: int = 100
+@export var current_mana: int = 0
 @export var attack: int = 20
 @export var defense: int = 5
 @export var speed: int = 50
 @export var element: Element = Element.NEUTRAL
+@export var character_trait: String = "Stoic"
+@export var formation_slot: FormationSlot = FormationSlot.CENTER
+
+var trait_name: String:
+	get:
+		return character_trait
+	set(value):
+		character_trait = value
+
+var trait_applied: bool = false
+var rarity_applied: bool = false
+var is_boss: bool = false
+
+# Task 7: Combat Status Effects (Turns Remaining)
+var burn_turns: int = 0   # 5 dmg / turn
+var freeze_turns: int = 0 # skip next turn
+var poison_turns: int = 0 # 3 dmg / turn
+
+static func get_rarity_stat_multiplier(r_name: String) -> float:
+	match r_name.to_lower():
+		"legendary":
+			return 1.30
+		"epic":
+			return 1.18
+		"rare":
+			return 1.08
+		_:
+			return 1.00
+
+static func get_rarity_aura_color(r_name: String) -> Color:
+	match r_name.to_lower():
+		"legendary":
+			return Color("ffae2b")
+		"epic":
+			return Color("c654ff")
+		"rare":
+			return Color("38b6ff")
+		_:
+			return Color(1.0, 1.0, 1.0, 0.0) # Common has no special rarity glow
 
 func _init(
 	p_name: String = "Character",
@@ -30,21 +82,74 @@ func _init(
 	p_speed: int = 50,
 	p_element: Element = Element.NEUTRAL,
 	p_id: String = "",
-	p_family: String = ""
+	p_family: String = "",
+	p_trait: String = "Stoic",
+	p_tier: int = 1,
+	p_level: int = 1,
+	p_rarity: String = "Common"
 ) -> void:
 	mutant_id = p_id
 	character_name = p_name
 	family = p_family
+	tier = p_tier
+	mutant_level = clampi(p_level, 1, 50)
+	rarity = p_rarity
 	max_health = p_max_hp
 	current_health = p_max_hp
+	current_mana = 0
 	attack = p_atk
 	defense = p_def
 	speed = p_speed
 	element = p_element
+	character_trait = p_trait
+
+func apply_rarity_scaling_once() -> void:
+	if rarity_applied:
+		return
+	var mult: float = get_rarity_stat_multiplier(rarity)
+	if mult > 1.0:
+		max_health = int(round(float(max_health) * mult))
+		current_health = max_health
+		attack = int(round(float(attack) * mult))
+		defense = int(round(float(defense) * mult))
+		speed = int(round(float(speed) * lerpf(1.0, mult, 0.5)))
+	rarity_applied = true
+
+func gain_mana(amount: int = MANA_PER_BASIC_ATTACK) -> void:
+	current_mana = clampi(current_mana + amount, 0, MAX_MANA)
+
+func can_use_special() -> bool:
+	return is_alive() and current_mana >= MAX_MANA
+
+func consume_all_mana() -> void:
+	current_mana = 0
+
+func get_formation_name() -> String:
+	match formation_slot:
+		FormationSlot.VANGUARD:
+			return "Vanguard (-10% Dmg)"
+		FormationSlot.FLANK:
+			return "Flank (+10% Dmg)"
+		_:
+			return "Center"
+
+func get_formation_short_tag() -> String:
+	match formation_slot:
+		FormationSlot.VANGUARD:
+			return "Vanguard"
+		FormationSlot.FLANK:
+			return "Flank"
+		_:
+			return "Center"
 
 func take_damage(amount: int) -> int:
-	current_health = max(0, current_health - amount)
+	current_health = maxi(0, current_health - amount)
 	return current_health
 
 func is_alive() -> bool:
 	return current_health > 0
+
+func clear_status_effects() -> void:
+	burn_turns = 0
+	freeze_turns = 0
+	poison_turns = 0
