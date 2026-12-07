@@ -3,6 +3,7 @@ extends Node
 const GAME_DATA_PATH: String = "res://Data/game_data.json"
 const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
 
+var main_menu_scene: PackedScene = preload("res://Scenes/UI/MainMenu.tscn")
 var base_scene: PackedScene = preload("res://Scenes/worldmap.tscn")
 var combat_scene: PackedScene = preload("res://Scenes/combat_scene.tscn")
 
@@ -13,7 +14,7 @@ var mutants_pool: Array = []
 func _ready() -> void:
 	_load_game_data()
 	_load_mutants_data()
-	go_to_base()
+	go_to_main_menu()
 
 func _load_game_data() -> void:
 	if not FileAccess.file_exists(GAME_DATA_PATH):
@@ -62,6 +63,13 @@ func get_mutants_pool() -> Array:
 		_load_mutants_data()
 	return mutants_pool
 
+func go_to_main_menu() -> void:
+	if current_scene:
+		current_scene.queue_free()
+
+	current_scene = main_menu_scene.instantiate()
+	add_child(current_scene)
+
 func go_to_base() -> void:
 	if SaveManager:
 		SaveManager.save_game()
@@ -72,7 +80,6 @@ func go_to_base() -> void:
 	add_child(current_scene)
 
 func go_to_combat(replay_context: Dictionary = {}) -> void:
-	# Snapshot live Sanctuary buildings & timers BEFORE freeing WorldMap!
 	GameManager.sync_placed_buildings_snapshot()
 	if SaveManager:
 		SaveManager.save_game()
