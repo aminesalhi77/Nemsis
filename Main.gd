@@ -34,15 +34,6 @@ func _setup_custom_gauntlet_cursor() -> void:
 	img = img.duplicate()
 	img.convert(Image.FORMAT_RGBA8)
 	img.resize(40, 40, Image.INTERPOLATE_LANCZOS)
-	for y in range(img.get_height()):
-		for x in range(img.get_width()):
-			var c: Color = img.get_pixel(x, y)
-			var max_ch: float = maxf(c.r, maxf(c.g, c.b))
-			if max_ch < 0.08:
-				img.set_pixel(x, y, Color(0, 0, 0, 0))
-			elif max_ch < 0.16:
-				var a: float = (max_ch - 0.08) / 0.08
-				img.set_pixel(x, y, Color(c.r, c.g, c.b, c.a * a))
 
 	var cursor_tex: ImageTexture = ImageTexture.create_from_image(img)
 	Input.set_custom_mouse_cursor(cursor_tex, Input.CURSOR_ARROW, Vector2(5, 3))
