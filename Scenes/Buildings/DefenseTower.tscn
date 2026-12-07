@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://blidwgxh80r5j"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_leaes"]
+[ext_resource type="Texture2D" uid="uid://b7a2xnfmmdlr8" path="res://Assets/Buildings/defense tower.png" id="2_r1f6s"]
+
+[node name="DefenseTower" type="Node2D" unique_id=1392406454]
+script = ExtResource("1_leaes")
+building_name = "DefenseTower"
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1407736406]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_r1f6s")
+offset = Vector2(0, -76.8)

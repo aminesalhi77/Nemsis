@@ -1,0 +1,5 @@
+[gd_scene format=3 uid="uid://crsn227nmih3d"]
+
+[node name="EnemySprite" type="Sprite2D" unique_id=915852754]
+position = Vector2(600, 0)
+flip_h = true

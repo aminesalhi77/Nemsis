@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://nb4di7bntt31"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_q4533"]
+[ext_resource type="Texture2D" uid="uid://dm8pp0y4ctvur" path="res://Assets/Buildings/gold mine.png" id="2_12wsg"]
+
+[node name="GoldMine" type="Node2D" unique_id=2127367153]
+script = ExtResource("1_q4533")
+building_name = "GoldMine"
+grid_size = Vector2i(2, 2)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=257385527]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_12wsg")
+offset = Vector2(0, -76.8)

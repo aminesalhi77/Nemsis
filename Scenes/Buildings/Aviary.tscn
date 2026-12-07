@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://bvqkikj5mlnwf"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_x8i6m"]
+[ext_resource type="Texture2D" uid="uid://cmdbi7570oy1l" path="res://Assets/Buildings/aviary.png" id="2_ha8k8"]
+
+[node name="Aviary" type="Node2D" unique_id=1298285154]
+script = ExtResource("1_x8i6m")
+building_name = "Aviary"
+grid_size = Vector2i(3, 3)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=409368522]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_ha8k8")
+offset = Vector2(0, -76.8)

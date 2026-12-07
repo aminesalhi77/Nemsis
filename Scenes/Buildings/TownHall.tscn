@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://v5sj820yas3q"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_6f6gf"]
+[ext_resource type="Texture2D" uid="uid://bhjqthb6fgf8t" path="res://Assets/Buildings/Town Hall.png" id="2_b11nw"]
+
+[node name="TownHall" type="Node2D" unique_id=526175091]
+script = ExtResource("1_6f6gf")
+building_name = "TownHall"
+grid_size = Vector2i(4, 4)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=420526392]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_b11nw")
+offset = Vector2(0, -119.9)

@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://c5dwxs3o35fo"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_pr0i5"]
+[ext_resource type="Texture2D" uid="uid://b40puou2g2pet" path="res://Assets/Buildings/Coral Reef Temple Lagoon.png" id="2_8jonv"]
+
+[node name="CoralReefTemple" type="Node2D" unique_id=614697723]
+script = ExtResource("1_pr0i5")
+building_name = "CoralReefTemple"
+grid_size = Vector2i(3, 3)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=98099801]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_8jonv")
+offset = Vector2(0, -102.4)

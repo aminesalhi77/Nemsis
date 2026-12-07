@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://bc21ydhrohrnb"]
+
+[ext_resource type="Script" uid="uid://cj0fakfpc38r2" path="res://CombatScene.gd" id="1_s1qhn"]
+[ext_resource type="Texture2D" uid="uid://hn70kuqll67j" path="res://warrior_sheet.png" id="2_g4kj8"]
+[ext_resource type="Script" uid="uid://c344a82pln1st" path="res://CombatSpriteAnimator.gd" id="3_vqmxj"]
+[ext_resource type="Script" uid="uid://cdt2uh3akkyfo" path="res://Scripts/Managers/CombatVisualController.gd" id="4_m6gpj"]
+
+[node name="CombatScene" type="Node" unique_id=199260502]
+script = ExtResource("1_s1qhn")
+
+[node name="PlayerSprite" type="Sprite2D" parent="." unique_id=1903907542]
+position = Vector2(300, 400)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_g4kj8")
+hframes = 8
+vframes = 4
+script = ExtResource("3_vqmxj")
+
+[node name="EnemySprite" type="Sprite2D" parent="." unique_id=1646973096]
+position = Vector2(900, 400)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_g4kj8")
+flip_h = true
+hframes = 8
+vframes = 4
+script = ExtResource("3_vqmxj")
+
+[node name="VisualController" type="Node" parent="." unique_id=874683297 node_paths=PackedStringArray("player_animator", "enemy_animator")]
+script = ExtResource("4_m6gpj")
+player_animator = NodePath("../PlayerSprite")
+enemy_animator = NodePath("../EnemySprite")

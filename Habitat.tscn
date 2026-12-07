@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://c7f8wf8epyp7k"]
+
+[ext_resource type="Texture2D" uid="uid://y61gpxqkckal" path="res://icon.svg" id="1_ex8cx"]
+
+[sub_resource type="GDScript" id="GDScript_8el8q"]
+script/source = "extends Node2D
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	pass # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
+"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r66ha"]
+
+[node name="Building" type="Node2D" unique_id=829456331]
+script = SubResource("GDScript_8el8q")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=272172396]
+modulate = Color(0, 0, 1, 1)
+texture = ExtResource("1_ex8cx")
+offset = Vector2(0, -32)
+
+[node name="Area2D" type="Area2D" parent="." unique_id=1318537924]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=357789547]
+shape = SubResource("RectangleShape2D_r66ha")

@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://dotk3cuh3mnua"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_21ebv"]
+[ext_resource type="Texture2D" uid="uid://cqaj5hkukr62m" path="res://Assets/Buildings/mana well.png" id="2_iyt3v"]
+
+[node name="ManaWell" type="Node2D" unique_id=2093357175]
+script = ExtResource("1_21ebv")
+building_name = "ManaWell"
+grid_size = Vector2i(2, 2)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=477603132]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_iyt3v")
+offset = Vector2(0, -76.8)

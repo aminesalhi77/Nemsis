@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://e0eguu78j78i"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_gle1d"]
+[ext_resource type="Texture2D" uid="uid://kl14f7kbtjyf" path="res://Assets/Buildings/Lava Dragon Lair.png" id="2_161lk"]
+
+[node name="LavaDragonLair" type="Node2D" unique_id=1889809534]
+script = ExtResource("1_gle1d")
+building_name = "LavaDragonLair"
+grid_size = Vector2i(3, 3)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=992012136]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_161lk")
+offset = Vector2(0, -102.4)

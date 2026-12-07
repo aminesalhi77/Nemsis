@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://2w8srwqwaeqd"]
+
+[ext_resource type="Texture2D" uid="uid://wbjd0mi5uwfs" path="res://warrior_sheet.png" id="1_as2do"]
+[ext_resource type="Script" uid="uid://c344a82pln1st" path="res://CombatSpriteAnimator.gd" id="2_6imed"]
+
+[node name="PlayerSprite" type="Sprite2D" unique_id=245204383]
+texture = ExtResource("1_as2do")
+hframes = 8
+vframes = 4
+script = ExtResource("2_6imed")

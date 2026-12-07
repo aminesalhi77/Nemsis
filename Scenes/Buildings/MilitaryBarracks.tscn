@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://va5pwefha0so"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_2y21w"]
+[ext_resource type="Texture2D" uid="uid://c2wp0g4sm1dkq" path="res://Assets/Buildings/military barrack.png" id="2_sbdnh"]
+
+[node name="MilitaryBarracks" type="Node2D" unique_id=270252728]
+script = ExtResource("1_2y21w")
+building_name = "MilitaryBarracks"
+grid_size = Vector2i(2, 2)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=786233931]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_sbdnh")
+offset = Vector2(0, -76.8)

@@ -1,0 +1,51 @@
+{
+  "elements": {
+	"Pyro": {
+	  "color": "#FF5500",
+	  "counter_element": "Aqua"
+	},
+	"Aqua": {
+	  "color": "#0088FF",
+	  "counter_element": "Terra"
+	},
+	"Terra": {
+	  "color": "#88AA44",
+	  "counter_element": "Pyro"
+	}
+  },
+  "races": {
+	"Aetherians": {
+	  "base_hp": 100,
+	  "base_attack": 10,
+	  "element": "Aqua"
+	},
+	"Magma Golems": {
+	  "base_hp": 200,
+	  "base_attack": 25,
+	  "element": "Pyro"
+	}
+  },
+  "buildings": {
+	"town_hall": {
+	  "id": "town_hall",
+	  "name": "Town Hall",
+	  "cost": 0,
+	  "income": 10,
+	  "grid_size": [1, 1]
+	},
+	"pyro_habitat": {
+	  "id": "pyro_habitat",
+	  "name": "Pyro Habitat",
+	  "cost": 250,
+	  "income": 15,
+	  "grid_size": [2, 2]
+	},
+	"aqua_habitat": {
+	  "id": "aqua_habitat",
+	  "name": "Aqua Habitat",
+	  "cost": 250,
+	  "income": 15,
+	  "grid_size": [2, 2]
+	}
+  }
+}

@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://ch53y3hi3gqo8"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_4qakb"]
+[ext_resource type="Texture2D" uid="uid://dkklop5sunnrl" path="res://Assets/Buildings/blacksmith.png" id="2_51nku"]
+
+[node name="Blacksmith" type="Node2D" unique_id=98715889]
+script = ExtResource("1_4qakb")
+building_name = "Blacksmith"
+grid_size = Vector2i(2, 2)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=742213844]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_51nku")
+offset = Vector2(0, -76.8)
