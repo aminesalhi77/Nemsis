@@ -8,9 +8,10 @@ const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdsha
 const STADIUM_FRAME_COUNT: int = 8
 const STADIUM_FLIPBOOK_FPS: float = 10.0
 const ARENA_FLOOR_PATH: String = "res://Assets/Environment/ArenaFloor.png"
-const REFEREE_PATH: String = "res://Assets/Environment/Referee.png"
+const REFEREE_SHEET_PATH: String = "res://Assets/Environment/RefereeSheet.png"
 const FG_PILLAR_PATH: String = "res://Assets/Environment/Foreground/BrokenStonePillar.png"
 const FG_FENCE_PATH: String = "res://Assets/Environment/Foreground/NeonSciFiFence.png"
+const RefereeAnimatorScript = preload("res://Scripts/Managers/RefereeAnimator.gd")
 
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 const VICTORY_SCREEN_SCENE_PATH: String = "res://Scenes/UI/VictoryScreen.tscn"
@@ -19,7 +20,7 @@ const UIManagerScript = preload("res://UIManager.gd")
 
 # Strict Z-Index / Canvas Layer Hierarchy:
 # 1. Stadium Flipbook (Bottom): BackgroundCanvas (layer = -10) -> AnimatedBackground (8 frames @ 10 FPS)
-# 2. Arena Stage & Referee:     ArenaFloor (z_index = -5), RefereeSprite (z_index = -3), PointLight2D x2
+# 2. Arena Stage & Referee:     ArenaFloor (z_index = -5), RefereeSprite (8x4 RefereeSheet.png, z_index = -4), PointLight2D x2
 # 3. Fighters & Turn Arrow:     PlayerTeamSprites & EnemyTeamSprites (z_index = 0), TurnIndicatorArrow (z_index = 6)
 # 4. Foreground & Particles:    ForegroundEnvironment (z_index = 10), ArenaParticles (z_index = 12)
 # 5. Cinematic & VFX Flash:     VFXCanvas (layer = 15) -> UltimateDimmer, SpecialAttackLabel, HitFlashOverlay
@@ -49,9 +50,9 @@ var _flipbook_timer: float = 0.0
 var _flipbook_index: int = 0
 var _bg_anim_time: float = 0.0
 
-# Task 2: Arena Floor, Referee & Dynamic PointLight2D Stadium Lights
+# Task 2: Arena Floor, Animated 8x4 Referee & Dynamic PointLight2D Stadium Lights
 var arena_floor_sprite: Sprite2D
-var referee_sprite: Sprite2D
+var referee_sprite: RefereeAnimator
 var stadium_light_left: PointLight2D
 var stadium_light_right: PointLight2D
 var _referee_tween: Tween
@@ -334,25 +335,34 @@ func _setup_arena_floor_referee_and_lights() -> void:
 			arena_floor_sprite.scale = Vector2(f_scale, f_scale * 0.92)
 			arena_floor_sprite.position = Vector2(center_x, 420.0)
 
-	# 2. Floating Fantasy Referee / Announcer with looping up-and-down bob Tween
-	referee_sprite = get_node_or_null("RefereeSprite") as Sprite2D
+	# 2. Animated 8x4 Fantasy Referee / Announcer (RefereeSheet.png, hframes=8, vframes=4, z_index = -4)
+	var existing_ref: Node = get_node_or_null("RefereeSprite")
+	if existing_ref and not (existing_ref is RefereeAnimator):
+		existing_ref.free()
+		existing_ref = null
+
+	referee_sprite = existing_ref as RefereeAnimator
 	if not referee_sprite:
-		referee_sprite = Sprite2D.new()
+		referee_sprite = RefereeAnimatorScript.new()
 		referee_sprite.name = "RefereeSprite"
 		add_child(referee_sprite)
 
-	referee_sprite.z_index = -3
+	referee_sprite.z_index = -4
 	referee_sprite.z_as_relative = false
+	referee_sprite.hframes = 8
+	referee_sprite.vframes = 4
 	if _black_key_material:
 		referee_sprite.material = _black_key_material
 
 	var ref_base_y: float = 205.0
-	if ResourceLoader.exists(REFEREE_PATH):
-		var ref_tex: Texture2D = load(REFEREE_PATH) as Texture2D
-		if ref_tex:
-			referee_sprite.texture = ref_tex
-			var desired_ref_h: float = 128.0
-			var r_scale: float = desired_ref_h / maxf(1.0, float(ref_tex.get_height()))
+	if ResourceLoader.exists(REFEREE_SHEET_PATH):
+		var ref_sheet: Texture2D = load(REFEREE_SHEET_PATH) as Texture2D
+		if ref_sheet:
+			referee_sprite.sprite_sheet = ref_sheet
+			referee_sprite.texture = ref_sheet
+			var frame_h: float = maxf(1.0, float(ref_sheet.get_height()) / 4.0)
+			var desired_ref_h: float = 132.0
+			var r_scale: float = desired_ref_h / frame_h
 			referee_sprite.scale = Vector2(r_scale, r_scale)
 	referee_sprite.position = Vector2(center_x, ref_base_y)
 
@@ -1444,6 +1454,8 @@ func _on_speed_toggle_pressed() -> void:
 	speed_button.text = "Speed: 2x" if is_double_speed else "Speed: 1x"
 	if visual_controller:
 		visual_controller.set_combat_speed_scale(2.0 if is_double_speed else 1.0)
+	if referee_sprite:
+		referee_sprite.fps = 14.0 if is_double_speed else 8.0
 
 func _on_auto_toggle_pressed() -> void:
 	is_auto_battle = not is_auto_battle
@@ -1476,6 +1488,8 @@ func _execute_combat_step(use_special: bool) -> void:
 		var actor_is_player: bool = turn_manager.is_player_combatant(actor)
 		var will_special: bool = use_special or (not actor_is_player)
 		if will_special:
+			if referee_sprite:
+				referee_sprite.set_referee_state(RefereeAnimator.RefereeState.SHOUTING)
 			await _play_cinematic_ultimate_intro(actor)
 
 	if turn_manager and turn_manager.combat_active:
@@ -1565,6 +1579,8 @@ func _on_combat_ended(player_won: bool) -> void:
 	_is_animating_turn = false
 	if turn_indicator_arrow:
 		turn_indicator_arrow.visible = false
+	if referee_sprite:
+		referee_sprite.set_referee_state(RefereeAnimator.RefereeState.CHEERING if player_won else RefereeAnimator.RefereeState.WAVING)
 	_update_action_buttons()
 
 	var summary_text: String = ""
