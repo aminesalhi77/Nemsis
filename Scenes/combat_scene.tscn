@@ -5,28 +5,34 @@
 [ext_resource type="Script" uid="uid://c344a82pln1st" path="res://CombatSpriteAnimator.gd" id="3_vqmxj"]
 [ext_resource type="Script" uid="uid://cdt2uh3akkyfo" path="res://Scripts/Managers/CombatVisualController.gd" id="4_m6gpj"]
 [ext_resource type="Script" uid="uid://c5vxit1ufmw4y" path="res://TurnManager.gd" id="5_tm9k1"]
-[ext_resource type="Script" uid="uid://colosseumbg001" path="res://Scripts/Managers/ColosseumBackground.gd" id="6_colbg"]
 
 [node name="CombatScene" type="Node" unique_id=199260502]
 script = ExtResource("1_s1qhn")
 
-[node name="ArenaBackground" type="CanvasLayer" parent="." unique_id=199260501]
-layer = -50
+[node name="BackgroundCanvas" type="CanvasLayer" parent="." unique_id=199260501]
+layer = -10
 
-[node name="ColosseumBackdrop" type="Control" parent="ArenaBackground" unique_id=199260500]
-layout_mode = 3
+[node name="AnimatedBackground" type="TextureRect" parent="BackgroundCanvas" unique_id=199260500]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("6_colbg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BackgroundAnimationPlayer" type="AnimationPlayer" parent="BackgroundCanvas" unique_id=199260499]
+
+[node name="CombatCamera" type="Camera2D" parent="." unique_id=199260504]
+anchor_mode = 0
+enabled = true
 
 [node name="TurnManager" type="Node" parent="." unique_id=199260503]
 script = ExtResource("5_tm9k1")
 
 [node name="PlayerTeamSprites" type="Node2D" parent="." unique_id=199260510]
+z_index = 0
 
 [node name="PlayerSprite1" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907542]
 position = Vector2(455, 295)
@@ -53,6 +59,7 @@ vframes = 4
 script = ExtResource("3_vqmxj")
 
 [node name="EnemyTeamSprites" type="Node2D" parent="." unique_id=199260511]
+z_index = 0
 
 [node name="EnemySprite1" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973096]
 position = Vector2(695, 295)
@@ -80,6 +87,21 @@ flip_h = true
 hframes = 8
 vframes = 4
 script = ExtResource("3_vqmxj")
+
+[node name="ForegroundEnvironment" type="Node2D" parent="." unique_id=199260515]
+z_index = 10
+
+[node name="VFXCanvas" type="CanvasLayer" parent="." unique_id=199260520]
+layer = 15
+
+[node name="HitFlashOverlay" type="ColorRect" parent="VFXCanvas" unique_id=199260521]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
 
 [node name="VisualController" type="Node" parent="." unique_id=874683297 node_paths=PackedStringArray("turn_manager")]
 script = ExtResource("4_m6gpj")

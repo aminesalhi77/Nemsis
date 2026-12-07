@@ -3,11 +3,42 @@ extends Node
 const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
 const GAME_DATA_PATH: String = "res://Data/game_data.json"
 const WARRIOR_SHEET_PATH: String = "res://warrior_sheet.png"
+const FOREGROUND_DIR_PATH: String = "res://Assets/Environment/Foreground"
 const UIManagerScript = preload("res://UIManager.gd")
-const ColosseumBackgroundScript = preload("res://Scripts/Managers/ColosseumBackground.gd")
+
+# Strict Z-Index / Canvas Layer Hierarchy:
+# 1. Background (Bottom): BackgroundCanvas (layer = -10) -> AnimatedBackground
+# 2. Fighters (Middle):   PlayerTeamSprites & EnemyTeamSprites (z_index = 0)
+# 3. Foreground (Top):    ForegroundEnvironment (z_index = 10)
+# 4. VFX Flash:           VFXCanvas (layer = 15) -> HitFlashOverlay
+# 5. Combat UI (Topmost): CombatUI (layer = 20)
+
+@export_group("Environment & Foreground")
+@export var foreground_textures: Array[Texture2D] = []
+@export var background_pulse_speed: float = 1.4
+@export var background_pan_amount: Vector2 = Vector2(18.0, 8.0)
+@export var background_zoom_pulse: float = 0.035
+
+@export_group("Combat Camera & VFX")
+@export var light_shake_intensity: float = 5.5
+@export var light_shake_duration: float = 0.16
+@export var legendary_shake_intensity: float = 15.0
+@export var legendary_shake_duration: float = 0.34
 
 var turn_manager: TurnManager
 var visual_controller: CombatVisualController
+
+var animated_background: TextureRect
+var background_anim_player: AnimationPlayer
+var foreground_environment: Node2D
+var combat_camera: Camera2D
+var hit_flash_overlay: ColorRect
+
+var _bg_anim_time: float = 0.0
+var _shake_time_left: float = 0.0
+var _shake_duration_total: float = 0.0
+var _shake_intensity_current: float = 0.0
+var _flash_tween: Tween
 
 var mutants_pool: Array = []
 var game_data: Dictionary = {}
@@ -37,7 +68,7 @@ var speed_button: Button
 var auto_button: Button
 var retreat_button: Button
 
-# End-of-Battle Modal Overlay (with Battle Replay!)
+# End-of-Battle Modal Overlay
 var end_modal: PanelContainer
 var end_title_label: Label
 var end_summary_label: Label
@@ -79,7 +110,11 @@ func _ready() -> void:
 		rng.seed = encounter_seed
 	seed(encounter_seed)
 
-	# 1. Draft or Restore Deterministic 3v3 Rosters
+	# 1. Initialize Layered Scene Architecture (Background -> Camera -> Fighters -> Foreground -> VFX -> UI)
+	_setup_animated_background()
+	_setup_camera_and_vfx()
+
+	# 2. Draft or Restore Deterministic 3v3 Rosters
 	if _initial_player_dicts.size() < 3 or _initial_enemy_dicts.size() < 3:
 		_initial_player_dicts = _pick_player_squad_mutants(3, rng)
 		_initial_enemy_dicts = _pick_league_scaled_enemies(3, rng)
@@ -96,10 +131,13 @@ func _ready() -> void:
 		e_stat.formation_slot = _slot_from_index(i)
 		e_team.append(e_stat)
 
-	# 2. Arrange Staggered 3v3 Colosseum Formations (Left facing Right vs Right facing Left)
+	# 3. Arrange Staggered 3v3 Fighters (Middle Layer: z_index = 0)
 	_setup_team_sprites(p_team, e_team)
 
-	# 3. Configure TurnManager
+	# 4. Spawn Randomized Foreground Props (Top World Layer: z_index = 10, below UI)
+	_spawn_foreground_objects(rng)
+
+	# 5. Configure TurnManager
 	turn_manager = get_node_or_null("TurnManager") as TurnManager
 	if not turn_manager:
 		turn_manager = TurnManager.new()
@@ -109,7 +147,7 @@ func _ready() -> void:
 	turn_manager.player_team = p_team
 	turn_manager.enemy_team = e_team
 
-	# 4. Bind CombatVisualController (Rarity Auras, Turn Ring, Floating Damage)
+	# 6. Bind CombatVisualController
 	visual_controller = get_node_or_null("VisualController") as CombatVisualController
 	if not visual_controller:
 		visual_controller = CombatVisualController.new()
@@ -117,13 +155,11 @@ func _ready() -> void:
 		add_child(visual_controller)
 
 	visual_controller.bind_teams(turn_manager, player_animators, enemy_animators)
-	_tint_team_sprites(p_team, player_animators)
-	_tint_team_sprites(e_team, enemy_animators)
 
-	# 5. Build Colosseum HUD (HP + Mana Bars, Special 2.5x, 2x Speed, Auto, Replay Modal)
+	# 7. Build Combat UI (Topmost Layer: layer = 20)
 	_setup_combat_ui(p_team, e_team)
 
-	# 6. Connect TurnManager signals & start strictly Speed-ordered combat
+	# 8. Connect TurnManager signals & start battle
 	turn_manager.round_started.connect(_on_round_started)
 	turn_manager.turn_ready.connect(_on_turn_ready)
 	turn_manager.mana_changed.connect(func(_c: CharacterStats, _m: int): _refresh_all_fighter_cards())
@@ -133,10 +169,224 @@ func _ready() -> void:
 
 	var league_info: Dictionary = GameManager.get_current_league()
 	var mode_tag: String = "[BATTLE REPLAY — Seed #%d]" % (encounter_seed % 100000) if is_replay_battle else "[%s]" % str(league_info.get("name", "Bronze League")).to_upper()
-	_append_log("=== NEON COLOSSEUM 3v3 %s ===" % mode_tag)
+	_append_log("=== COLOSSEUM 3v3 %s ===" % mode_tag)
 
 	turn_manager.start_combat()
 	_refresh_all_fighter_cards()
+
+func _process(delta: float) -> void:
+	_update_animated_background(delta)
+	_update_camera_shake(delta)
+
+# --- TASK 1: FULL-SCREEN ANIMATED BACKGROUND (Bottom Layer) ---
+
+func _setup_animated_background() -> void:
+	var bg_canvas: CanvasLayer = get_node_or_null("BackgroundCanvas") as CanvasLayer
+	if not bg_canvas:
+		bg_canvas = CanvasLayer.new()
+		bg_canvas.name = "BackgroundCanvas"
+		add_child(bg_canvas)
+	bg_canvas.layer = -10 # Strictly at the bottom beneath all world sprites & UI
+
+	animated_background = bg_canvas.get_node_or_null("AnimatedBackground") as TextureRect
+	if not animated_background:
+		animated_background = TextureRect.new()
+		animated_background.name = "AnimatedBackground"
+		bg_canvas.add_child(animated_background)
+
+	# Enforce PRESET_FULL_RECT + STRETCH_KEEP_ASPECT_COVERED across any monitor resolution
+	animated_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	animated_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	animated_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	animated_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Texture slot intentionally left unassigned if empty in Inspector so user can drop in their arena image
+
+	background_anim_player = bg_canvas.get_node_or_null("BackgroundAnimationPlayer") as AnimationPlayer
+	if not background_anim_player:
+		background_anim_player = AnimationPlayer.new()
+		background_anim_player.name = "BackgroundAnimationPlayer"
+		bg_canvas.add_child(background_anim_player)
+
+	_build_stadium_pulse_animation()
+
+func _build_stadium_pulse_animation() -> void:
+	if not background_anim_player or not animated_background:
+		return
+
+	# Configure subtle ambient stadium crowd/lighting pulse via AnimationPlayer + smooth pan in _process
+	var anim := Animation.new()
+	anim.length = 6.0
+	anim.loop_mode = Animation.LOOP_LINEAR
+
+	var mod_track: int = anim.add_track(Animation.TYPE_VALUE)
+	anim.track_set_path(mod_track, NodePath("AnimatedBackground:self_modulate"))
+	anim.track_insert_key(mod_track, 0.0, Color(0.94, 0.96, 1.0, 1.0))
+	anim.track_insert_key(mod_track, 3.0, Color(1.08, 1.04, 1.10, 1.0))
+	anim.track_insert_key(mod_track, 6.0, Color(0.94, 0.96, 1.0, 1.0))
+
+	var lib := AnimationLibrary.new()
+	lib.add_animation("stadium_pulse", anim)
+	if background_anim_player.has_animation_library(""):
+		background_anim_player.remove_animation_library("")
+	background_anim_player.add_animation_library("", lib)
+	background_anim_player.play("stadium_pulse")
+
+func _update_animated_background(delta: float) -> void:
+	if not animated_background:
+		return
+
+	_bg_anim_time += delta * background_pulse_speed
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	animated_background.pivot_offset = vp_size * 0.5
+
+	# Overscan scale slightly so panning never reveals screen edges on any monitor aspect ratio
+	var base_overscan: float = 1.06
+	var pulse_zoom: float = base_overscan + sin(_bg_anim_time * 0.85) * background_zoom_pulse
+	animated_background.scale = Vector2(pulse_zoom, pulse_zoom)
+	animated_background.position = Vector2(
+		sin(_bg_anim_time * 0.55) * background_pan_amount.x,
+		cos(_bg_anim_time * 0.40) * background_pan_amount.y
+	)
+
+# --- TASK 2: RANDOMIZED FOREGROUND ENVIRONMENT (Top World Layer: z_index = 10) ---
+
+func _spawn_foreground_objects(rng: RandomNumberGenerator) -> void:
+	foreground_environment = get_node_or_null("ForegroundEnvironment") as Node2D
+	if not foreground_environment:
+		foreground_environment = Node2D.new()
+		foreground_environment.name = "ForegroundEnvironment"
+		add_child(foreground_environment)
+
+	# Strictly above Fighters (z_index = 0), strictly below VFXCanvas (layer 15) & CombatUI (layer 20)
+	foreground_environment.z_index = 10
+	foreground_environment.z_as_relative = false
+
+	for child in foreground_environment.get_children():
+		child.queue_free()
+
+	# Auto-discover textures dropped into res://Assets/Environment/Foreground/ if foreground_textures is empty
+	var available_textures: Array[Texture2D] = []
+	for tex in foreground_textures:
+		if tex != null:
+			available_textures.append(tex)
+
+	if available_textures.is_empty():
+		available_textures = _load_textures_from_foreground_folder()
+
+	var spawn_count: int = rng.randi_range(2, 4)
+	for i in range(spawn_count):
+		var prop := Sprite2D.new()
+		prop.name = "ForegroundProp_%d" % (i + 1)
+
+		if not available_textures.is_empty():
+			var tex_idx: int = rng.randi_range(0, available_textures.size() - 1)
+			prop.texture = available_textures[tex_idx]
+
+		# Alternate / randomize left flank (X: 50..300) and right flank (X: 900..1100) near bottom
+		# Never spawns in center X (301..899) where the 6 fighters stand!
+		var place_on_left: bool = (i % 2 == 0) if i < 2 else (rng.randf() < 0.5)
+		var pos_x: float = rng.randf_range(50.0, 300.0) if place_on_left else rng.randf_range(900.0, 1100.0)
+		var pos_y: float = rng.randf_range(520.0, 635.0)
+
+		prop.position = Vector2(pos_x, pos_y)
+		prop.flip_h = not place_on_left
+		var rand_scale: float = rng.randf_range(0.85, 1.15)
+		prop.scale = Vector2(rand_scale, rand_scale)
+		# Darken foreground silhouettes slightly for atmospheric depth
+		prop.modulate = Color(0.82, 0.86, 0.95, 0.94)
+
+		foreground_environment.add_child(prop)
+
+func _load_textures_from_foreground_folder() -> Array[Texture2D]:
+	var discovered: Array[Texture2D] = []
+	var dir := DirAccess.open(FOREGROUND_DIR_PATH)
+	if not dir:
+		return discovered
+
+	dir.list_dir_begin()
+	var file_name: String = dir.get_next()
+	while file_name != "":
+		if not dir.current_is_dir():
+			var clean_name: String = file_name.trim_suffix(".import")
+			if clean_name.ends_with(".png") or clean_name.ends_with(".jpg") or clean_name.ends_with(".webp"):
+				var full_path: String = "%s/%s" % [FOREGROUND_DIR_PATH, clean_name]
+				if ResourceLoader.exists(full_path):
+					var tex: Texture2D = load(full_path) as Texture2D
+					if tex and not discovered.has(tex):
+						discovered.append(tex)
+		file_name = dir.get_next()
+	dir.list_dir_end()
+	return discovered
+
+# --- TASK 3: COMBAT VFX JUICE (Camera2D Screen Shake + 0.1s Damage Flash Overlay) ---
+
+func _setup_camera_and_vfx() -> void:
+	combat_camera = get_node_or_null("CombatCamera") as Camera2D
+	if not combat_camera:
+		combat_camera = Camera2D.new()
+		combat_camera.name = "CombatCamera"
+		add_child(combat_camera)
+
+	combat_camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	combat_camera.position = Vector2.ZERO
+	combat_camera.offset = Vector2.ZERO
+	combat_camera.enabled = true
+	combat_camera.make_current()
+
+	var vfx_canvas: CanvasLayer = get_node_or_null("VFXCanvas") as CanvasLayer
+	if not vfx_canvas:
+		vfx_canvas = CanvasLayer.new()
+		vfx_canvas.name = "VFXCanvas"
+		add_child(vfx_canvas)
+	vfx_canvas.layer = 15 # Above ForegroundEnvironment (z_index 10), below CombatUI (layer 20)
+
+	hit_flash_overlay = vfx_canvas.get_node_or_null("HitFlashOverlay") as ColorRect
+	if not hit_flash_overlay:
+		hit_flash_overlay = ColorRect.new()
+		hit_flash_overlay.name = "HitFlashOverlay"
+		vfx_canvas.add_child(hit_flash_overlay)
+
+	hit_flash_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hit_flash_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hit_flash_overlay.color = Color(1.0, 1.0, 1.0, 0.0)
+
+func screen_shake(intensity: float, duration: float) -> void:
+	if duration <= 0.0 or intensity <= 0.0:
+		return
+	_shake_intensity_current = maxf(_shake_intensity_current, intensity)
+	_shake_duration_total = maxf(0.01, duration)
+	_shake_time_left = maxf(_shake_time_left, duration)
+
+func _update_camera_shake(delta: float) -> void:
+	if not combat_camera:
+		return
+
+	if _shake_time_left > 0.0:
+		_shake_time_left = maxf(0.0, _shake_time_left - delta)
+		var decay: float = _shake_time_left / _shake_duration_total
+		var cur_mag: float = _shake_intensity_current * decay
+		combat_camera.offset = Vector2(
+			randf_range(-cur_mag, cur_mag),
+			randf_range(-cur_mag, cur_mag)
+		)
+		if _shake_time_left <= 0.0:
+			_shake_intensity_current = 0.0
+			combat_camera.offset = Vector2.ZERO
+	elif combat_camera.offset != Vector2.ZERO:
+		combat_camera.offset = Vector2.ZERO
+
+func _trigger_damage_flash(is_heavy: bool = false) -> void:
+	if not hit_flash_overlay:
+		return
+	if _flash_tween and _flash_tween.is_valid():
+		_flash_tween.kill()
+
+	var peak_alpha: float = 0.52 if is_heavy else 0.30
+	hit_flash_overlay.color = Color(1.0, 1.0, 1.0, peak_alpha)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(hit_flash_overlay, "color:a", 0.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+# --- DATA LOADING, MUTANT SPRITE SHEET RESOLUTION & LEAGUE SCALING ---
 
 func _slot_from_index(idx: int) -> CharacterStats.FormationSlot:
 	if idx == 0:
@@ -144,8 +394,6 @@ func _slot_from_index(idx: int) -> CharacterStats.FormationSlot:
 	elif idx == 1:
 		return CharacterStats.FormationSlot.CENTER
 	return CharacterStats.FormationSlot.FLANK
-
-# --- DATA LOADING & LEAGUE ENEMY SCALING ---
 
 func _ensure_data_loaded() -> void:
 	if game_data.is_empty():
@@ -186,7 +434,6 @@ func _pick_player_squad_mutants(count: int, rng: RandomNumberGenerator) -> Array
 	if owned_dicts.size() < count:
 		return _pick_league_scaled_enemies(count, rng)
 
-	# Prioritize highest Tier + highest Level mutants for the player's main arena squad
 	owned_dicts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a.get("tier", 1)) != int(b.get("tier", 1)):
 			return int(a.get("tier", 1)) > int(b.get("tier", 1))
@@ -297,28 +544,41 @@ func _get_element_color(elem: CharacterStats.Element) -> Color:
 		CharacterStats.Element.PRISM: return Color("ff66c4")
 		_: return Color.WHITE
 
-# --- STAGGERED COLOSSEUM FORMATION SETUP ---
+func _resolve_mutant_sprite_sheet(fighter: CharacterStats, fallback_sheet: Texture2D) -> Texture2D:
+	var file_stem: String = fighter.character_name.replace(" ", "_").replace("-", "_")
+	var candidate_folders: Array[String] = [fighter.rarity, "Legendary", "Epic", "Rare", "Common"]
+	for folder in candidate_folders:
+		var path: String = "res://Assets/Mutants/%s/%s.png" % [folder, file_stem]
+		if ResourceLoader.exists(path):
+			var tex: Texture2D = load(path) as Texture2D
+			if tex:
+				return tex
+	return fallback_sheet
+
+# --- FIGHTERS FORMATION SETUP (Middle Layer: z_index = 0) ---
 
 func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterStats]) -> void:
 	player_animators.clear()
 	enemy_animators.clear()
 
-	var sheet: Texture2D = load(WARRIOR_SHEET_PATH) as Texture2D
+	var fallback_sheet: Texture2D = load(WARRIOR_SHEET_PATH) as Texture2D
 
 	var p_container: Node2D = get_node_or_null("PlayerTeamSprites") as Node2D
 	if not p_container:
 		p_container = Node2D.new()
 		p_container.name = "PlayerTeamSprites"
 		add_child(p_container)
+	p_container.z_index = 0
+	p_container.z_as_relative = false
 
 	var e_container: Node2D = get_node_or_null("EnemyTeamSprites") as Node2D
 	if not e_container:
 		e_container = Node2D.new()
 		e_container.name = "EnemyTeamSprites"
 		add_child(e_container)
+	e_container.z_index = 0
+	e_container.z_as_relative = false
 
-	# Player's 3 mutants on Left facing Right (flip_h = false);
-	# Enemy's 3 mutants on Right facing Left (flip_h = true) in staggered tactical formation!
 	var player_positions: Array[Vector2] = [
 		Vector2(455, 295), # Vanguard
 		Vector2(365, 375), # Center
@@ -337,10 +597,11 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		if not p_anim:
 			p_anim = CombatSpriteAnimator.new()
 			p_anim.name = p_node_name
-			p_anim.texture_sheet = sheet
 			p_container.add_child(p_anim)
+		var p_sheet: Texture2D = _resolve_mutant_sprite_sheet(p_team[i], fallback_sheet)
+		_configure_animator_sheet(p_anim, p_sheet, p_sheet != fallback_sheet, p_team[i].element)
 		p_anim.flip_h = false
-		var p_scale: float = 0.45 if p_team[i].tier >= 2 else 0.40
+		var p_scale: float = _compute_fighter_scale(p_sheet, p_team[i].tier)
 		p_anim.scale = Vector2(p_scale, p_scale)
 		p_anim.position = player_positions[i]
 		_attach_formation_pedestal_label(p_anim, "%s | Lv.%d" % [slot_titles[i], p_team[i].mutant_level], Color("7fd4ff"))
@@ -351,14 +612,52 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		if not e_anim:
 			e_anim = CombatSpriteAnimator.new()
 			e_anim.name = e_node_name
-			e_anim.texture_sheet = sheet
 			e_container.add_child(e_anim)
+		var e_sheet: Texture2D = _resolve_mutant_sprite_sheet(e_team[i], fallback_sheet)
+		_configure_animator_sheet(e_anim, e_sheet, e_sheet != fallback_sheet, e_team[i].element)
 		e_anim.flip_h = true
-		var e_scale: float = 0.45 if e_team[i].tier >= 2 else 0.40
+		var e_scale: float = _compute_fighter_scale(e_sheet, e_team[i].tier)
 		e_anim.scale = Vector2(e_scale, e_scale)
 		e_anim.position = enemy_positions[i]
 		_attach_formation_pedestal_label(e_anim, "%s | Lv.%d" % [slot_titles[i], e_team[i].mutant_level], Color("ff9eb5"))
 		enemy_animators.append(e_anim)
+
+func _configure_animator_sheet(
+	anim: CombatSpriteAnimator,
+	sheet: Texture2D,
+	is_custom_mutant_sheet: bool,
+	elem: CharacterStats.Element
+) -> void:
+	anim.texture_sheet = sheet
+	anim.texture = sheet
+	anim.hframes = 8
+	anim.vframes = 4
+	if is_custom_mutant_sheet:
+		# Generated 8x4 mutant sheets use: Row 0=Idle, Row 1=Attack, Row 2=Hurt, Row 3=Death
+		anim.idle_row = 0
+		anim.attack_row = 1
+		anim.hurt_row = 2
+		anim.defeat_row = 3
+		anim.frame_counts_per_row = [8, 8, 8, 8]
+		anim.modulate = Color.WHITE
+	else:
+		anim.idle_row = 0
+		anim.attack_row = 2
+		anim.hurt_row = 3
+		anim.defeat_row = 3
+		anim.frame_counts_per_row = [6, 8, 8, 8]
+		var elem_col: Color = _get_element_color(elem)
+		anim.modulate = Color.WHITE.lerp(elem_col, 0.32)
+	anim.self_modulate = Color.WHITE
+	anim.play_animation("idle")
+
+func _compute_fighter_scale(sheet: Texture2D, tier: int) -> float:
+	if sheet:
+		var frame_h: float = float(sheet.get_height()) / 4.0
+		if frame_h > 0.0:
+			var target_h: float = 135.0 if tier >= 2 else 118.0
+			return clampf(target_h / frame_h, 0.32, 0.95)
+	return 0.45 if tier >= 2 else 0.40
 
 func _attach_formation_pedestal_label(sprite_node: Node2D, slot_text: String, col: Color) -> void:
 	var existing: Label = sprite_node.get_node_or_null("FormationTag") as Label
@@ -368,7 +667,7 @@ func _attach_formation_pedestal_label(sprite_node: Node2D, slot_text: String, co
 		existing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		existing.position = Vector2(-150, 95)
 		existing.custom_minimum_size = Vector2(300, 26)
-		existing.add_theme_font_size_override("font_size", 22)
+		existing.add_theme_font_size_override("font_size", 20)
 		existing.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 		existing.add_theme_constant_override("shadow_offset_x", 1)
 		existing.add_theme_constant_override("shadow_offset_y", 2)
@@ -376,29 +675,15 @@ func _attach_formation_pedestal_label(sprite_node: Node2D, slot_text: String, co
 	existing.text = slot_text
 	existing.add_theme_color_override("font_color", col)
 
-func _tint_team_sprites(team: Array[CharacterStats], animators: Array[CombatSpriteAnimator]) -> void:
-	for i in range(mini(team.size(), animators.size())):
-		var elem_col: Color = _get_element_color(team[i].element)
-		animators[i].modulate = Color.WHITE.lerp(elem_col, 0.32)
-		animators[i].self_modulate = Color.WHITE
-
-# --- COLOSSEUM 3v3 UI, MANA BARS, SPEED/AUTO & REPLAY MODAL ---
+# --- TOPMOST COMBAT UI (CanvasLayer layer = 20) ---
 
 func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStats]) -> void:
 	hud_cards.clear()
 	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
 
-	# Ensure Neon Colosseum Background exists even if instantiated via script
-	if not has_node("ArenaBackground"):
-		var bg_layer := CanvasLayer.new()
-		bg_layer.name = "ArenaBackground"
-		bg_layer.layer = -50
-		add_child(bg_layer)
-		var col_bg := ColosseumBackgroundScript.new()
-		bg_layer.add_child(col_bg)
-
 	var ui_layer := CanvasLayer.new()
 	ui_layer.name = "CombatUI"
+	ui_layer.layer = 20 # Strictly Topmost above ForegroundEnvironment (z=10) and VFXCanvas (layer=15)
 	add_child(ui_layer)
 
 	# Top Colosseum League & Turn Banner
@@ -434,7 +719,7 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	round_banner_label.add_theme_font_size_override("font_size", 14)
 	banner_vbox.add_child(round_banner_label)
 
-	# Left Column: Player 3 Fighter Cards (HP + Mana)
+	# Left Column: Player 3 Fighter Cards
 	var left_col := VBoxContainer.new()
 	left_col.name = "PlayerTeamHUD"
 	left_col.theme = ui_theme
@@ -448,7 +733,7 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	for fighter in p_team:
 		left_col.add_child(_create_fighter_hud_card(fighter, true))
 
-	# Right Column: Enemy 3 Fighter Cards (HP + Mana)
+	# Right Column: Enemy 3 Fighter Cards
 	var right_col := VBoxContainer.new()
 	right_col.name = "EnemyTeamHUD"
 	right_col.theme = ui_theme
@@ -464,7 +749,7 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	for fighter in e_team:
 		right_col.add_child(_create_fighter_hud_card(fighter, false))
 
-	# Bottom Command Deck: Combat Log + Attack / Special (2.5x) / 2x Speed / Auto / Retreat
+	# Bottom Command Deck
 	var bottom_panel := PanelContainer.new()
 	bottom_panel.theme = ui_theme
 	bottom_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -496,7 +781,6 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	controls_col.custom_minimum_size = Vector2(360, 0)
 	bottom_hbox.add_child(controls_col)
 
-	# Row 1: Basic Attack + Special Ultimate (2.5x)
 	var strike_row := HBoxContainer.new()
 	strike_row.add_theme_constant_override("separation", 8)
 	controls_col.add_child(strike_row)
@@ -517,7 +801,6 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	_style_special_button(special_button)
 	strike_row.add_child(special_button)
 
-	# Row 2: 2x Speed + Auto-Battle + Retreat
 	var util_row := HBoxContainer.new()
 	util_row.add_theme_constant_override("separation", 8)
 	controls_col.add_child(util_row)
@@ -540,7 +823,6 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	retreat_button.pressed.connect(_on_retreat_pressed)
 	util_row.add_child(retreat_button)
 
-	# Combat End Overlay Modal (Victory/Defeat + Battle Replay + Return to Base)
 	_build_end_modal(ui_layer, ui_theme)
 
 func _style_special_button(btn: Button) -> void:
@@ -640,7 +922,6 @@ func _create_fighter_hud_card(fighter: CharacterStats, is_player: bool) -> Panel
 	stats_lbl.clip_text = true
 	vbox.add_child(stats_lbl)
 
-	# HP Bar
 	var hp_bar := ProgressBar.new()
 	hp_bar.min_value = 0.0
 	hp_bar.max_value = float(fighter.max_health)
@@ -667,7 +948,6 @@ func _create_fighter_hud_card(fighter: CharacterStats, is_player: bool) -> Panel
 	hp_text.add_theme_font_size_override("font_size", 10)
 	hp_bar.add_child(hp_text)
 
-	# Mana Bar (0 -> 100)
 	var mana_bar := ProgressBar.new()
 	mana_bar.min_value = 0.0
 	mana_bar.max_value = float(CharacterStats.MAX_MANA)
@@ -844,6 +1124,19 @@ func _on_attack_performed(
 	elemental_mult: float,
 	was_special: bool
 ) -> void:
+	# Trigger Impactful Combat VFX Juice:
+	# Heavy shake when a Legendary mutant attacks or takes damage (or on Ultimate Special); light shake on normal hits
+	var involves_legendary: bool = (
+		attacker.rarity.to_lower() == "legendary"
+		or defender.rarity.to_lower() == "legendary"
+	)
+	if involves_legendary or was_special:
+		screen_shake(legendary_shake_intensity, legendary_shake_duration)
+	else:
+		screen_shake(light_shake_intensity, light_shake_duration)
+
+	_trigger_damage_flash(involves_legendary or was_special)
+
 	var side_tag: String = "[Ally]" if turn_manager.is_player_combatant(attacker) else "[Enemy]"
 	var move_tag: String = "ULTIMATE SPECIAL (2.5x)" if was_special else "strikes"
 	var elem_note: String = ""

@@ -30,7 +30,7 @@ func _ensure_fx_layer() -> void:
 		return
 	_fx_layer = Node2D.new()
 	_fx_layer.name = "FloatingDamageLayer"
-	_fx_layer.z_index = 250
+	_fx_layer.z_index = 25
 	if get_parent():
 		get_parent().add_child.call_deferred(_fx_layer)
 	else:
