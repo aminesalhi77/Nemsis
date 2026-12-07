@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://goldvault_bldg01"]
+
+[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_bldg"]
+[ext_resource type="Texture2D" uid="uid://dc17ecka62sdq" path="res://Assets/Buildings/marketplace.png" id="2_tex"]
+
+[node name="GoldVault" type="Node2D" unique_id=881010101]
+script = ExtResource("1_bldg")
+building_name = "GoldVault"
+grid_size = Vector2i(2, 2)
+base_income_per_tick = 0
+max_storage = 0
+vault_capacity_bonus = 4000
+style_bonus = 12
+upgrade_cost = 600
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=881010102]
+modulate = Color(1.0, 0.88, 0.38, 1.0)
+scale = Vector2(0.21, 0.21)
+texture = ExtResource("2_tex")
+offset = Vector2(0, -76.8)

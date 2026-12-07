@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://roster_ui_scene1"]
+
+[ext_resource type="Script" uid="uid://rosterui00001" path="res://Scenes/UI/RosterUI.gd" id="1_rost"]
+
+[node name="RosterUI" type="CanvasLayer" unique_id=7700101]
+layer = 14
+script = ExtResource("1_rost")

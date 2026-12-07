@@ -18,7 +18,10 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+AudioManager="*uid://audiomanager01"
+AchievementManager="*uid://achievemgr0001"
 GameManager="*uid://bj5a83bjgrlmc"
+SaveManager="*uid://savemanager001"
 
 [display]
 

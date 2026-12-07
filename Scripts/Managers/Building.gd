@@ -2,6 +2,7 @@ extends Node2D
 class_name Building
 
 signal upgraded(building: Building, new_level: int)
+signal upgrade_started(building: Building, duration_sec: float)
 signal storage_changed(stored_gold: int, max_storage: int)
 signal gold_collected(amount: int)
 
@@ -9,12 +10,15 @@ signal gold_collected(amount: int)
 @export var grid_size: Vector2i = Vector2i(1, 1) # E.g., 4x4 for Town Hall
 @export var building_data: Dictionary = {}
 
-@export_group("Economy & Storage")
-@export var base_income_per_tick: int = -1 # Auto-resolved by building_name if < 0
+@export_group("Economy, Vault & Style")
+@export var base_income_per_tick: int = -1
 @export var stored_gold: int = 0
 @export var max_storage: int = 200
+@export var vault_capacity_bonus: int = 0
+@export var style_bonus: int = 0
+@export var is_decoration: bool = false
 
-@export_group("Upgrade Settings")
+@export_group("Upgrade & Timer Settings")
 @export var current_level: int = 1
 @export var max_level: int = 3
 @export var upgrade_cost: int = 500
@@ -23,77 +27,135 @@ signal gold_collected(amount: int)
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D") as Sprite2D
 
 var grid_position: Vector2i = Vector2i.ZERO
+var rotation_steps: int = 0 # 0, 1, 2, 3 (90-degree increments via 'R')
 var is_ghost: bool = false
-var _storage_badge: Label = null
+var is_upgrading: bool = false
+var upgrade_time_remaining: float = 0.0
+var scene_path_override: String = ""
 
-const DEFAULT_INCOMES: Dictionary = {
-	"townhall": {"income": 35, "storage": 500},
-	"goldmine": {"income": 25, "storage": 300},
-	"marketplace": {"income": 20, "storage": 260},
-	"manawell": {"income": 20, "storage": 250},
-	"lavadragonlair": {"income": 18, "storage": 240},
-	"coralreeftemple": {"income": 18, "storage": 240},
-	"lushforest": {"income": 18, "storage": 240},
-	"aviary": {"income": 18, "storage": 240},
-	"dnasplicer": {"income": 12, "storage": 200},
-	"militarybarracks": {"income": 8, "storage": 150},
-	"blacksmith": {"income": 10, "storage": 160},
-	"defensetower": {"income": 5, "storage": 120}
+var _storage_badge: Label = null
+var _timer_badge: Label = null
+
+const DEFAULT_STATS: Dictionary = {
+	"townhall": {"income": 35, "storage": 500, "vault": 1500, "style": 10},
+	"goldmine": {"income": 25, "storage": 300, "vault": 0, "style": 10},
+	"goldvault": {"income": 0, "storage": 0, "vault": 4000, "style": 12},
+	"marketplace": {"income": 20, "storage": 260, "vault": 500, "style": 10},
+	"manawell": {"income": 20, "storage": 250, "vault": 0, "style": 10},
+	"lavadragonlair": {"income": 18, "storage": 240, "vault": 0, "style": 12},
+	"coralreeftemple": {"income": 18, "storage": 240, "vault": 0, "style": 12},
+	"lushforest": {"income": 18, "storage": 240, "vault": 0, "style": 12},
+	"aviary": {"income": 18, "storage": 240, "vault": 0, "style": 12},
+	"dnasplicer": {"income": 12, "storage": 200, "vault": 0, "style": 15},
+	"militarybarracks": {"income": 8, "storage": 150, "vault": 0, "style": 10},
+	"blacksmith": {"income": 10, "storage": 160, "vault": 0, "style": 10},
+	"defensetower": {"income": 5, "storage": 120, "vault": 0, "style": 10},
+	"imperialstatue": {"income": 0, "storage": 0, "vault": 0, "style": 20},
+	"crystalfont": {"income": 0, "storage": 0, "vault": 0, "style": 30}
 }
 
 func _ready() -> void:
+	if scene_file_path != "":
+		scene_path_override = scene_file_path
 	_initialize_economy_defaults()
-	_setup_storage_badge()
+	_setup_overhead_badges()
 	_apply_level_visuals()
 	GameManager.register_building(self)
 
 func _exit_tree() -> void:
 	GameManager.unregister_building(self)
 
+func _process(delta: float) -> void:
+	if is_upgrading and not is_ghost:
+		upgrade_time_remaining -= delta
+		if upgrade_time_remaining <= 0.0:
+			_complete_upgrade()
+		else:
+			_update_overhead_badges()
+
 func _initialize_economy_defaults() -> void:
 	var key: String = building_name.to_lower().replace(" ", "")
+	var cfg: Dictionary = DEFAULT_STATS.get(key, {"income": 10, "storage": 200, "vault": 0, "style": 10})
+
 	if not building_data.has("income"):
 		if base_income_per_tick >= 0:
 			building_data["income"] = base_income_per_tick
-		elif DEFAULT_INCOMES.has(key):
-			building_data["income"] = int(DEFAULT_INCOMES[key]["income"])
-			if max_storage == 200:
-				max_storage = int(DEFAULT_INCOMES[key]["storage"])
 		else:
-			building_data["income"] = 10
+			building_data["income"] = int(cfg["income"])
 
-func _setup_storage_badge() -> void:
+	if max_storage == 200 and int(cfg["storage"]) != 200:
+		max_storage = int(cfg["storage"])
+	if vault_capacity_bonus == 0 and int(cfg["vault"]) > 0:
+		vault_capacity_bonus = int(cfg["vault"])
+	if style_bonus == 0:
+		style_bonus = int(cfg["style"])
+
+func _setup_overhead_badges() -> void:
 	_storage_badge = get_node_or_null("StorageBadge") as Label
 	if not _storage_badge:
 		_storage_badge = Label.new()
 		_storage_badge.name = "StorageBadge"
 		_storage_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_storage_badge.position = Vector2(-55, -130)
-		_storage_badge.custom_minimum_size = Vector2(110, 24)
+		_storage_badge.position = Vector2(-65, -132)
+		_storage_badge.custom_minimum_size = Vector2(130, 22)
 		_storage_badge.add_theme_color_override("font_color", Color("ffd86b"))
-		_storage_badge.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+		_storage_badge.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.88))
 		_storage_badge.add_theme_constant_override("shadow_offset_x", 1)
 		_storage_badge.add_theme_constant_override("shadow_offset_y", 2)
 		_storage_badge.add_theme_font_size_override("font_size", 13)
-		_storage_badge.z_index = 25
+		_storage_badge.z_index = 26
 		add_child(_storage_badge)
-	_update_storage_badge()
 
-func _update_storage_badge() -> void:
-	if not _storage_badge:
-		return
-	if is_ghost or stored_gold <= 0:
-		_storage_badge.visible = false
-	else:
-		_storage_badge.visible = true
-		var full_tag: String = " (FULL!)" if stored_gold >= max_storage else ""
-		_storage_badge.text = "+%dG%s" % [stored_gold, full_tag]
+	_timer_badge = get_node_or_null("TimerBadge") as Label
+	if not _timer_badge:
+		_timer_badge = Label.new()
+		_timer_badge.name = "TimerBadge"
+		_timer_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_timer_badge.position = Vector2(-75, -154)
+		_timer_badge.custom_minimum_size = Vector2(150, 22)
+		_timer_badge.add_theme_color_override("font_color", Color("63f2ff"))
+		_timer_badge.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.92))
+		_timer_badge.add_theme_constant_override("shadow_offset_x", 1)
+		_timer_badge.add_theme_constant_override("shadow_offset_y", 2)
+		_timer_badge.add_theme_font_size_override("font_size", 13)
+		_timer_badge.z_index = 27
+		add_child(_timer_badge)
+
+	_update_overhead_badges()
+
+func _update_overhead_badges() -> void:
+	if _storage_badge:
+		if is_ghost or stored_gold <= 0 or max_storage <= 0:
+			_storage_badge.visible = false
+		else:
+			_storage_badge.visible = true
+			var full_tag: String = " (FULL!)" if stored_gold >= max_storage else ""
+			_storage_badge.text = "+%dG%s" % [stored_gold, full_tag]
+
+	if _timer_badge:
+		if is_ghost or not is_upgrading:
+			_timer_badge.visible = false
+		else:
+			_timer_badge.visible = true
+			_timer_badge.text = "Upgrading: %s" % format_seconds(upgrade_time_remaining)
+
+static func format_seconds(sec: float) -> String:
+	var total: int = maxi(0, int(ceil(sec)))
+	@warning_ignore("integer_division")
+	var mins: int = total / 60
+	var rem: int = total % 60
+	return "%02d:%02d" % [mins, rem]
+
+func get_vault_capacity_bonus() -> int:
+	if vault_capacity_bonus <= 0:
+		return 0
+	return vault_capacity_bonus * current_level
 
 func get_income_per_tick() -> int:
 	return int(building_data.get("income", 0))
 
 func accumulate_tick_income(style_multiplier: float = 1.0) -> void:
-	if is_ghost:
+	if is_ghost or max_storage <= 0:
 		return
 	var base_inc: int = get_income_per_tick()
 	if base_inc <= 0 or stored_gold >= max_storage:
@@ -101,24 +163,34 @@ func accumulate_tick_income(style_multiplier: float = 1.0) -> void:
 
 	var generated: int = maxi(1, int(round(float(base_inc) * style_multiplier)))
 	stored_gold = mini(max_storage, stored_gold + generated)
-	_update_storage_badge()
+	_update_overhead_badges()
 	storage_changed.emit(stored_gold, max_storage)
 
 func collect_stored_gold() -> int:
 	if stored_gold <= 0:
 		return 0
 
-	var collected: int = stored_gold
-	stored_gold = 0
-	GameManager.add_gold(collected)
-	_update_storage_badge()
+	# Enforce Storage Vault capacity! If vault is full, collecting from Mines does nothing.
+	if GameManager.is_gold_vault_full():
+		GameManager.purchase_failed.emit("Gold Vault is FULL (%d / %d)! Build or upgrade a Gold Vault." % [
+			GameManager.current_gold, GameManager.max_gold_capacity
+		])
+		return 0
+
+	var added: int = GameManager.add_gold(stored_gold, true)
+	if added <= 0:
+		return 0
+
+	stored_gold = maxi(0, stored_gold - added)
+	_update_overhead_badges()
 	storage_changed.emit(stored_gold, max_storage)
-	gold_collected.emit(collected)
-	_play_collect_pop_effect(collected)
-	return collected
+	gold_collected.emit(added)
+	if AudioManager:
+		AudioManager.play_sfx("gold_collect")
+	_play_collect_pop_effect(added)
+	return added
 
 func _play_collect_pop_effect(amount: int) -> void:
-	# Quick visual scale pop + floating "+Gold" label
 	if sprite:
 		var base_scale: Vector2 = sprite.scale
 		var tw: Tween = create_tween()
@@ -143,6 +215,20 @@ func _play_collect_pop_effect(amount: int) -> void:
 func is_dna_splicer() -> bool:
 	return building_name.to_lower().replace(" ", "") == "dnasplicer"
 
+# --- ROTATION ('R' KEY) ---
+
+func rotate_90() -> void:
+	rotation_steps = (rotation_steps + 1) % 4
+	grid_size = Vector2i(grid_size.y, grid_size.x)
+	_apply_rotation_visuals()
+
+func _apply_rotation_visuals() -> void:
+	if not sprite:
+		sprite = get_node_or_null("Sprite2D") as Sprite2D
+	if sprite:
+		# Mirror isometric sprite cleanly on odd 90-degree rotations
+		sprite.flip_h = (rotation_steps % 2 == 1)
+
 func set_grid_position(grid_pos: Vector2i, world_pos: Vector2) -> void:
 	grid_position = grid_pos
 	position = world_pos
@@ -155,10 +241,59 @@ func set_ghost_mode(ghost_active: bool, is_valid: bool = true) -> void:
 	else:
 		modulate = Color.WHITE
 		z_index = grid_position.x + grid_position.y + grid_size.x + grid_size.y
-	_update_storage_badge()
+	_update_overhead_badges()
+
+# --- TIMED UPGRADES & GEM RUSH ---
 
 func is_max_level() -> bool:
 	return current_level >= max_level
+
+func get_upgrade_duration_seconds() -> float:
+	# Lv1 -> Lv2 = 60s (1 min); Lv2 -> Lv3 = 300s (5 mins)
+	if current_level == 1:
+		return 60.0
+	return 300.0
+
+func get_rush_gem_cost() -> int:
+	if not is_upgrading or upgrade_time_remaining <= 0.0:
+		return 0
+	return maxi(1, int(ceil(upgrade_time_remaining / 30.0)))
+
+func start_timed_upgrade() -> bool:
+	if current_level >= max_level or is_upgrading or is_decoration:
+		return false
+
+	if GameManager.get_builders_available() <= 0:
+		GameManager.purchase_failed.emit("All Builders are busy! Wait or buy another Builder Hut.")
+		return false
+
+	if not GameManager.spend_gold(upgrade_cost):
+		return false
+
+	is_upgrading = true
+	upgrade_time_remaining = get_upgrade_duration_seconds()
+	_update_overhead_badges()
+	GameManager.notify_builder_state_changed()
+	upgrade_started.emit(self, upgrade_time_remaining)
+	if AudioManager:
+		AudioManager.play_building_place()
+	if SaveManager:
+		SaveManager.save_game()
+	return true
+
+func rush_upgrade_with_gems() -> bool:
+	if not is_upgrading:
+		return false
+	var gem_cost: int = get_rush_gem_cost()
+	if not GameManager.spend_gems(gem_cost):
+		return false
+	_complete_upgrade()
+	return true
+
+func _complete_upgrade() -> void:
+	is_upgrading = false
+	upgrade_time_remaining = 0.0
+	upgrade_building()
 
 func upgrade_building() -> bool:
 	if current_level >= max_level:
@@ -166,15 +301,15 @@ func upgrade_building() -> bool:
 
 	current_level += 1
 
-	# Double income and increase storage cap per level
 	var current_income: int = get_income_per_tick()
 	if current_income > 0:
 		building_data["income"] = current_income * 2
-	max_storage = int(round(float(max_storage) * 1.75))
+	if max_storage > 0:
+		max_storage = int(round(float(max_storage) * 1.75))
 	upgrade_cost = int(round(float(upgrade_cost) * 1.6))
 
 	_apply_level_visuals()
-	_update_storage_badge()
+	_update_overhead_badges()
 	storage_changed.emit(stored_gold, max_storage)
 	upgraded.emit(self, current_level)
 	return true
@@ -189,7 +324,7 @@ func _apply_level_visuals() -> void:
 	if tex_index >= 0 and tex_index < level_textures.size() and level_textures[tex_index] != null:
 		sprite.texture = level_textures[tex_index]
 
-	# Always normalize Sprite2D offset so the bottom tip touches (0, 0) consistently
+	_apply_rotation_visuals()
 	_recalculate_sprite_offset()
 
 func _recalculate_sprite_offset() -> void:
@@ -200,3 +335,39 @@ func _recalculate_sprite_offset() -> void:
 		sprite.offset.y = -sprite.texture.get_height() * 0.5
 	else:
 		sprite.offset.y = -sprite.texture.get_height()
+
+# --- SAVE / RESTORE SERIALIZATION ---
+
+func serialize_building() -> Dictionary:
+	return {
+		"scene_path": scene_path_override if scene_path_override != "" else ("res://Scenes/Buildings/%s.tscn" % building_name),
+		"building_name": building_name,
+		"grid_x": grid_position.x,
+		"grid_y": grid_position.y,
+		"size_x": grid_size.x,
+		"size_y": grid_size.y,
+		"rotation_steps": rotation_steps,
+		"current_level": current_level,
+		"stored_gold": stored_gold,
+		"max_storage": max_storage,
+		"income": get_income_per_tick(),
+		"upgrade_cost": upgrade_cost,
+		"is_upgrading": is_upgrading,
+		"upgrade_time_remaining": upgrade_time_remaining
+	}
+
+func apply_saved_state(state: Dictionary) -> void:
+	rotation_steps = int(state.get("rotation_steps", 0))
+	grid_size = Vector2i(int(state.get("size_x", grid_size.x)), int(state.get("size_y", grid_size.y)))
+	current_level = clampi(int(state.get("current_level", 1)), 1, max_level)
+	stored_gold = maxi(0, int(state.get("stored_gold", 0)))
+	max_storage = maxi(0, int(state.get("max_storage", max_storage)))
+	building_data["income"] = int(state.get("income", get_income_per_tick()))
+	upgrade_cost = maxi(0, int(state.get("upgrade_cost", upgrade_cost)))
+	is_upgrading = bool(state.get("is_upgrading", false))
+	upgrade_time_remaining = maxf(0.0, float(state.get("upgrade_time_remaining", 0.0)))
+	if is_upgrading and upgrade_time_remaining <= 0.0:
+		_complete_upgrade()
+	else:
+		_apply_level_visuals()
+		_update_overhead_badges()

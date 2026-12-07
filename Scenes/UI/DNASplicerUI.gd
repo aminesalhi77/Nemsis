@@ -120,7 +120,7 @@ func _update_preview() -> void:
 		splice_button.text = "Select 2 Distinct Mutants"
 		return
 
-	var hybrid: Dictionary = GameManager.preview_hybrid(str(m_a.get("id", "")), str(m_b.get("id", "")))
+	var hybrid: Dictionary = GameManager.preview_hybrid_from_dicts(m_a, m_b)
 	if hybrid.is_empty():
 		preview_label.text = "Incompatible DNA strands."
 		splice_button.disabled = true

@@ -12,12 +12,14 @@ var backdrop: ColorRect
 var close_button: Button
 var title_label: Label
 var dna_splicer_button: Button
+var builder_hut_button: Button
 
 var _gated_buttons: Array[Button] = []
 
 const BUILDING_COSTS: Dictionary = {
 	"TownHall": 0,
 	"GoldMine": 150,
+	"GoldVault": 300,
 	"Marketplace": 250,
 	"ManaWell": 250,
 	"Aviary": 300,
@@ -25,7 +27,10 @@ const BUILDING_COSTS: Dictionary = {
 	"MilitaryBarracks": 350,
 	"DefenseTower": 250,
 	"Blacksmith": 300,
-	"DNASplicer": 600
+	"DNASplicer": 600,
+	"BuilderHut": 450,
+	"ImperialStatue": 220,
+	"CrystalFont": 380
 }
 
 func _ready() -> void:
@@ -63,7 +68,7 @@ func _setup_backdrop() -> void:
 	)
 
 func _setup_header_and_close_button() -> void:
-	vbox.add_theme_constant_override("separation", 14)
+	vbox.add_theme_constant_override("separation", 12)
 
 	var header: HBoxContainer = vbox.get_node_or_null("HeaderBar") as HBoxContainer
 	if not header:
@@ -79,9 +84,9 @@ func _setup_header_and_close_button() -> void:
 		title_label.name = "TitleLabel"
 		header.add_child(title_label)
 
-	title_label.text = "Empire Shop"
+	title_label.text = "Empire Shop  (Tip: Press 'R' while placing to rotate 90°)"
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.add_theme_font_size_override("font_size", 26)
+	title_label.add_theme_font_size_override("font_size", 21)
 	title_label.add_theme_color_override("font_color", Color("ffd86b"))
 
 	close_button = header.get_node_or_null("CloseButton") as Button
@@ -129,10 +134,21 @@ func _setup_header_and_close_button() -> void:
 
 func _ensure_extra_shop_buttons() -> void:
 	var economy: GridContainer = tab_container.get_node_or_null("Economy") as GridContainer
-	if economy and not economy.has_node("ManaWellButton"):
-		var mana_btn := Button.new()
-		mana_btn.name = "ManaWellButton"
-		economy.add_child(mana_btn)
+	if economy:
+		if not economy.has_node("ManaWellButton"):
+			var mana_btn := Button.new()
+			mana_btn.name = "ManaWellButton"
+			economy.add_child(mana_btn)
+		if not economy.has_node("GoldVaultButton"):
+			var vault_btn := Button.new()
+			vault_btn.name = "GoldVaultButton"
+			economy.add_child(vault_btn)
+		if not economy.has_node("BuilderHutButton"):
+			builder_hut_button = Button.new()
+			builder_hut_button.name = "BuilderHutButton"
+			economy.add_child(builder_hut_button)
+		else:
+			builder_hut_button = economy.get_node("BuilderHutButton") as Button
 
 	var military: GridContainer = tab_container.get_node_or_null("Military") as GridContainer
 	if military and not military.has_node("BlacksmithButton"):
@@ -154,27 +170,54 @@ func _ensure_extra_shop_buttons() -> void:
 			lair_btn.name = "LavaLairButton"
 			core.add_child(lair_btn)
 
+	# Decorations Tab (Statues & Fountains for Style Score!)
+	var decor: GridContainer = tab_container.get_node_or_null("Decorations") as GridContainer
+	if not decor:
+		decor = GridContainer.new()
+		decor.name = "Decorations"
+		decor.columns = 2
+		tab_container.add_child(decor)
+
+	if not decor.has_node("StatueButton"):
+		var s_btn := Button.new()
+		s_btn.name = "StatueButton"
+		decor.add_child(s_btn)
+	if not decor.has_node("FountainButton"):
+		var f_btn := Button.new()
+		f_btn.name = "FountainButton"
+		decor.add_child(f_btn)
+	if not decor.has_node("GemBuilderButton"):
+		var gb_btn := Button.new()
+		gb_btn.name = "GemBuilderButton"
+		decor.add_child(gb_btn)
+
 func _style_tabs_and_cards() -> void:
 	tab_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tab_container.tabs_visible = true
 
 	var tab_names: Dictionary = {
-		"Economy": "Economy",
+		"Economy": "Economy & Vaults",
 		"Military": "Military",
-		"Core": "Core & Labs"
+		"Core": "Core & Labs",
+		"Decorations": "Decor & Builders"
 	}
 
 	var button_labels: Dictionary = {
 		"GoldMineButton": "Gold Mine (150G)\n2x2 Resource",
+		"GoldVaultButton": "Gold Vault (300G)\n2x2 +4,000 Gold Cap",
 		"MarketplaceButton": "Marketplace (250G)\n2x2 Trade Hub",
 		"ManaWellButton": "Mana Well (250G)\n2x2 Arcane Font",
+		"BuilderHutButton": "Builder Hut (450G)\n2x1 +1 Max Builder",
 		"BarracksButton": "Military Barracks (350G)\n2x2 Garrison",
 		"DefenseTowerButton": "Defense Tower (250G)\n1x1 Bastion",
 		"BlacksmithButton": "Blacksmith (300G)\n2x2 War Forge",
 		"TownHallButton": "Town Hall (Free)\n4x4 Citadel Core",
 		"AviaryButton": "Aetherian Aviary (300G)\n3x3 Habitat",
 		"LavaLairButton": "Lava Dragon Lair (300G)\n3x3 Pyro Habitat",
-		"DNASplicerButton": "DNA Splicer (600G)\n3x3 Fusion Chamber"
+		"DNASplicerButton": "DNA Splicer (600G)\n3x3 Fusion Chamber",
+		"StatueButton": "Imperial Statue (220G)\n1x2 +20 Style Score",
+		"FountainButton": "Crystal Fountain (380G)\n2x2 +30 Style Score",
+		"GemBuilderButton": "Hire Instant Builder\nCosts %d Gems (+1 Builder)" % GameManager.get_next_builder_gem_cost()
 	}
 
 	for i in range(tab_container.get_tab_count()):
@@ -186,14 +229,14 @@ func _style_tabs_and_cards() -> void:
 			tab_container.set_tab_title(i, tab_names[grid.name])
 
 		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 18)
-		grid.add_theme_constant_override("v_separation", 18)
+		grid.add_theme_constant_override("h_separation", 16)
+		grid.add_theme_constant_override("v_separation", 14)
 
 		for child in grid.get_children():
 			if child is Button:
 				var btn: Button = child as Button
 				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				btn.custom_minimum_size = Vector2(260, 88)
+				btn.custom_minimum_size = Vector2(250, 82)
 				if button_labels.has(btn.name):
 					btn.set_meta("base_label", button_labels[btn.name])
 					btn.text = button_labels[btn.name]
@@ -201,27 +244,37 @@ func _style_tabs_and_cards() -> void:
 func _connect_shop_buttons() -> void:
 	_gated_buttons.clear()
 
-	# ECONOMY TAB
 	var economy: GridContainer = tab_container.get_node_or_null("Economy") as GridContainer
 	if economy:
 		_bind_spawn_btn(economy, "GoldMineButton", "GoldMine")
+		_bind_spawn_btn(economy, "GoldVaultButton", "GoldVault")
 		_bind_spawn_btn(economy, "MarketplaceButton", "Marketplace")
 		_bind_spawn_btn(economy, "ManaWellButton", "ManaWell")
+		_bind_spawn_btn(economy, "BuilderHutButton", "BuilderHut")
 
-	# MILITARY TAB (All gated behind Town Hall Level 2+)
 	var military: GridContainer = tab_container.get_node_or_null("Military") as GridContainer
 	if military:
 		_bind_spawn_btn(military, "BarracksButton", "MilitaryBarracks", true)
 		_bind_spawn_btn(military, "DefenseTowerButton", "DefenseTower", true)
 		_bind_spawn_btn(military, "BlacksmithButton", "Blacksmith", true)
 
-	# CORE TAB (DNASplicer gated behind Town Hall Level 2+)
 	var core: GridContainer = tab_container.get_node_or_null("Core") as GridContainer
 	if core:
 		_bind_spawn_btn(core, "TownHallButton", "TownHall")
 		_bind_spawn_btn(core, "AviaryButton", "Aviary")
 		_bind_spawn_btn(core, "LavaLairButton", "LavaDragonLair")
 		_bind_spawn_btn(core, "DNASplicerButton", "DNASplicer", true)
+
+	var decor: GridContainer = tab_container.get_node_or_null("Decorations") as GridContainer
+	if decor:
+		_bind_spawn_btn(decor, "StatueButton", "ImperialStatue")
+		_bind_spawn_btn(decor, "FountainButton", "CrystalFont")
+		var gb_btn: Button = decor.get_node_or_null("GemBuilderButton") as Button
+		if gb_btn:
+			gb_btn.pressed.connect(func():
+				if GameManager.buy_builder_hut():
+					gb_btn.text = "Hire Instant Builder\nCosts %d Gems (+1 Builder)" % GameManager.get_next_builder_gem_cost()
+			)
 
 func _bind_spawn_btn(parent: Node, btn_name: String, scene_name: String, requires_th_lv2: bool = false) -> void:
 	var btn: Button = parent.get_node_or_null(btn_name) as Button
@@ -250,13 +303,23 @@ func _refresh_town_hall_gating() -> void:
 			btn.tooltip_text = TH_LV2_TOOLTIP
 			btn.modulate = Color(0.68, 0.72, 0.78, 0.92)
 
+	var decor: GridContainer = tab_container.get_node_or_null("Decorations") as GridContainer
+	if decor:
+		var gb_btn: Button = decor.get_node_or_null("GemBuilderButton") as Button
+		if gb_btn:
+			gb_btn.text = "Hire Instant Builder\nCosts %d Gems (+1 Builder)" % GameManager.get_next_builder_gem_cost()
+
 func open_shop() -> void:
+	if AudioManager:
+		AudioManager.play_button_click()
 	_refresh_town_hall_gating()
 	if backdrop:
 		backdrop.show()
 	panel.show()
 
 func close_shop() -> void:
+	if AudioManager and panel.visible:
+		AudioManager.play_button_click()
 	panel.hide()
 	if backdrop:
 		backdrop.hide()
@@ -284,6 +347,6 @@ func _spawn(building_name: String, requires_th_lv2: bool = false) -> void:
 		if not building_manager:
 			building_manager = get_parent().get_node_or_null("BuildingManager") as BuildingManager
 		if building_manager:
-			building_manager.start_placement(scene)
+			building_manager.start_placement(scene, cost)
 	else:
 		push_error("Could not find building scene: " + path)
