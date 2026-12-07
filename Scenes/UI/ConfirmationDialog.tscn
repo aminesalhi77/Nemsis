@@ -1,0 +1,62 @@
+[gd_scene format=3 uid="uid://confirm_dialog_1"]
+
+[ext_resource type="Script" uid="uid://confirmdlg001" path="res://Scenes/UI/ConfirmationDialog.gd" id="1_cdlg"]
+[ext_resource type="Theme" uid="uid://nemsis_ui_theme1" path="res://Assets/UI/FantasyTheme.tres" id="2_thm"]
+
+[node name="ConfirmationDialog" type="CanvasLayer" unique_id=7800101]
+process_mode = 3
+layer = 120
+script = ExtResource("1_cdlg")
+
+[node name="Dimmer" type="ColorRect" parent="." unique_id=7800102]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.58)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=7800103]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_thm")
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer" unique_id=7800104]
+custom_minimum_size = Vector2(440, 230)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer" unique_id=7800105]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="HeaderLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800106]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.42, 1)
+theme_override_font_sizes/font_size = 22
+text = "ARE YOU SURE?"
+horizontal_alignment = 1
+
+[node name="MessageLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800107]
+layout_mode = 2
+text = "Confirm this action?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ButtonsRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800108]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="YesButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonsRow" unique_id=7800109]
+custom_minimum_size = Vector2(155, 50)
+layout_mode = 2
+text = "Confirm"
+
+[node name="NoButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonsRow" unique_id=7800110]
+custom_minimum_size = Vector2(155, 50)
+layout_mode = 2
+text = "Cancel"

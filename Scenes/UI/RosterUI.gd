@@ -447,6 +447,6 @@ func _on_merge_pressed() -> void:
 		_rebuild_roster_list()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel and panel.visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	if panel and panel.visible and event.is_action_pressed("ui_cancel"):
 		close_roster()
 		get_viewport().set_input_as_handled()

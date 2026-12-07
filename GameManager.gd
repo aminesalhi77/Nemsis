@@ -18,6 +18,9 @@ signal building_upgraded(building: Building, new_level: int)
 signal town_hall_level_changed(new_level: int)
 signal style_score_changed(new_score: int, bonus_multiplier: float)
 
+signal gold_collected(amount: int)
+signal gold_collected_from_building(amount: int)
+
 # Quest, Arena & Inventory Signals
 signal quest_updated(quest: Dictionary)
 signal quest_completed(quest: Dictionary, reward_gold: int)
@@ -507,6 +510,7 @@ func _on_building_gold_collected(amount: int) -> void:
 	if AchievementManager:
 		AchievementManager.record_stat_add("total_gold_collected", amount)
 	_advance_quest_if_matching("collect_500_gold", amount)
+	gold_collected_from_building.emit(amount)
 
 func _on_building_upgraded(building: Building, new_level: int) -> void:
 	recalculate_vault_capacity()

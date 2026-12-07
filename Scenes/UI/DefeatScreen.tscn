@@ -1,0 +1,62 @@
+[gd_scene format=3 uid="uid://defeat_screen_1"]
+
+[ext_resource type="Script" uid="uid://combatresult1" path="res://Scenes/UI/CombatResultScreen.gd" id="1_crs"]
+[ext_resource type="Theme" uid="uid://nemsis_ui_theme1" path="res://Assets/UI/FantasyTheme.tres" id="2_thm"]
+
+[node name="DefeatScreen" type="CanvasLayer" unique_id=7800601]
+layer = 35
+script = ExtResource("1_crs")
+is_victory = false
+
+[node name="Dimmer" type="ColorRect" parent="." unique_id=7800602]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0, 0.02, 0.65)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=7800603]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_thm")
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer" unique_id=7800604]
+custom_minimum_size = Vector2(510, 290)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer" unique_id=7800605]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800606]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42, 0.42, 1)
+theme_override_font_sizes/font_size = 38
+text = "DEFEAT"
+horizontal_alignment = 1
+
+[node name="LootLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800607]
+layout_mode = 2
+text = "Your squad was overwhelmed. Level up or merge hybrids in your Roster!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ButtonsRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800608]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ReplayButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonsRow" unique_id=7800609]
+custom_minimum_size = Vector2(195, 52)
+layout_mode = 2
+text = "Battle Replay"
+
+[node name="ReturnButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonsRow" unique_id=7800610]
+custom_minimum_size = Vector2(195, 52)
+layout_mode = 2
+text = "Return to Base"
