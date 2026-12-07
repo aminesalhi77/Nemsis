@@ -11,6 +11,11 @@ const ARENA_FLOOR_PATH: String = "res://Assets/Environment/ArenaFloor.png"
 const REFEREE_SHEET_PATH: String = "res://Assets/Environment/RefereeSheet.png"
 const FG_PILLAR_PATH: String = "res://Assets/Environment/Foreground/BrokenStonePillar.png"
 const FG_FENCE_PATH: String = "res://Assets/Environment/Foreground/NeonSciFiFence.png"
+const BOSS_SPRITE_PATH: String = "res://Assets/Mutants/boss_sprite.png"
+const ICON_BURN_PATH: String = "res://Assets/UI/icon_burn.png"
+const ICON_FREEZE_PATH: String = "res://Assets/UI/icon_freeze.png"
+const ICON_POISON_PATH: String = "res://Assets/UI/icon_poison.png"
+const VS_INTRO_SCENE_PATH: String = "res://Scenes/UI/VSIntroScreen.tscn"
 const RefereeAnimatorScript = preload("res://Scripts/Managers/RefereeAnimator.gd")
 
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
@@ -210,10 +215,12 @@ func _ready() -> void:
 	# 10. Build Combat UI (Topmost Layer: layer = 20)
 	_setup_combat_ui(p_team, e_team)
 
-	# 11. Connect TurnManager signals & start battle
+	# 11. Connect TurnManager signals & run 2-second VS Intro Screen before fight begins!
 	turn_manager.round_started.connect(_on_round_started)
 	turn_manager.turn_ready.connect(_on_turn_ready)
 	turn_manager.mana_changed.connect(func(_c: CharacterStats, _m: int): _refresh_all_fighter_cards())
+	turn_manager.status_effects_changed.connect(func(_c: CharacterStats): _refresh_all_fighter_cards())
+	turn_manager.status_effect_triggered.connect(_on_status_effect_triggered)
 	turn_manager.attack_performed.connect(_on_attack_performed)
 	turn_manager.combatant_defeated.connect(_on_combatant_defeated)
 	turn_manager.combat_ended.connect(_on_combat_ended)
@@ -222,6 +229,16 @@ func _ready() -> void:
 	var mode_tag: String = "[BATTLE REPLAY — Seed #%d]" % (encounter_seed % 100000) if is_replay_battle else "[%s]" % str(league_info.get("name", "Bronze League")).to_upper()
 	_append_log("=== NEMSIS COLOSSEUM 3v3 %s ===" % mode_tag)
 
+	_is_animating_turn = true
+	_update_action_buttons()
+	if ResourceLoader.exists(VS_INTRO_SCENE_PATH):
+		var vs_scene: PackedScene = load(VS_INTRO_SCENE_PATH) as PackedScene
+		if vs_scene:
+			var vs_intro: VSIntroScreen = vs_scene.instantiate() as VSIntroScreen
+			add_child(vs_intro)
+			await vs_intro.play_vs_intro(p_team, e_team, 2.0)
+
+	_is_animating_turn = false
 	turn_manager.start_combat()
 	_refresh_all_fighter_cards()
 
@@ -672,7 +689,7 @@ func _play_cinematic_ultimate_intro(attacker: CharacterStats) -> void:
 	var focus_pos: Vector2 = atk_anim.global_position if atk_anim else vp_center
 
 	var zoom_dur: float = 0.22 if not is_double_speed else 0.14
-	var hold_dur: float = 0.34 if not is_double_speed else 0.20
+	var hold_dur: float = 0.50 if not is_double_speed else 0.30
 
 	if special_attack_banner:
 		special_attack_banner.text = "⚡ SPECIAL ATTACK! — %s ⚡" % attacker.character_name.to_upper()
@@ -681,17 +698,17 @@ func _play_cinematic_ultimate_intro(attacker: CharacterStats) -> void:
 		special_attack_banner.pivot_offset = special_attack_banner.size * 0.5
 		special_attack_banner.scale = Vector2(0.75, 0.75)
 
+	# Task 10: Tween Camera2D.zoom to Vector2(1.5, 1.5) targeting the attacker, pause 0.5s, then tween back to Vector2(1.0, 1.0)
 	var in_tw: Tween = create_tween().set_parallel(true)
 	if ultimate_dimmer:
 		in_tw.tween_property(ultimate_dimmer, "color:a", 0.62, zoom_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	in_tw.tween_property(combat_camera, "position", focus_pos.lerp(vp_center, 0.35), zoom_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	in_tw.tween_property(combat_camera, "zoom", Vector2(1.36, 1.36), zoom_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	in_tw.tween_property(combat_camera, "position", focus_pos, zoom_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	in_tw.tween_property(combat_camera, "zoom", Vector2(1.5, 1.5), zoom_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if special_attack_banner:
 		in_tw.tween_property(special_attack_banner, "modulate:a", 1.0, zoom_dur * 0.8)
 		in_tw.tween_property(special_attack_banner, "scale", Vector2(1.06, 1.06), zoom_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await in_tw.finished
 
-	# Flash the "SPECIAL ATTACK!" banner briefly
 	if special_attack_banner:
 		var flash_tw: Tween = create_tween()
 		flash_tw.tween_property(special_attack_banner, "modulate", Color(1.3, 1.3, 1.3, 1.0), hold_dur * 0.5)
@@ -704,7 +721,7 @@ func _play_cinematic_ultimate_intro(attacker: CharacterStats) -> void:
 	if ultimate_dimmer:
 		out_tw.tween_property(ultimate_dimmer, "color:a", 0.0, 0.16)
 	out_tw.tween_property(combat_camera, "position", vp_center, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	out_tw.tween_property(combat_camera, "zoom", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	out_tw.tween_property(combat_camera, "zoom", Vector2(1.0, 1.0), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if special_attack_banner:
 		out_tw.tween_property(special_attack_banner, "modulate:a", 0.0, 0.14)
 	await out_tw.finished
@@ -869,6 +886,15 @@ func _pick_league_scaled_enemies(count: int, rng: RandomNumberGenerator) -> Arra
 		base_dict["attack"] = int(base_dict.get("attack", 34)) + (3 * extra_lvls)
 		base_dict["defense"] = int(base_dict.get("defense", 12)) + (1 * extra_lvls)
 		base_dict["speed"] = int(base_dict.get("speed", 45)) + (1 * extra_lvls)
+
+		# Task 8: 10% chance per enemy to spawn as a massive Colosseum Boss (3x HP & 3x ATK + boss_sprite.png!)
+		if rng.randf() < 0.10:
+			base_dict["is_boss"] = true
+			base_dict["name"] = "[BOSS] Abyssal Overlord"
+			base_dict["rarity"] = "Legendary"
+			base_dict["hp"] = int(base_dict["hp"]) * 3
+			base_dict["attack"] = int(base_dict["attack"]) * 3
+
 		result.append(base_dict)
 
 	return result
@@ -887,9 +913,11 @@ func _build_stats_from_mutant_dict(data: Dictionary) -> CharacterStats:
 	var m_trait: String = str(data.get("trait", "Stoic"))
 	var elem_enum: CharacterStats.Element = _parse_element(str(data.get("element", "Neutral")))
 
-	return CharacterStats.new(
+	var st := CharacterStats.new(
 		m_name, hp, atk, def_val, spd, elem_enum, m_id, m_family, m_trait, m_tier, m_level, m_rarity
 	)
+	st.is_boss = bool(data.get("is_boss", false))
+	return st
 
 func _parse_element(elem_name: String) -> CharacterStats.Element:
 	match elem_name.to_lower():
@@ -933,6 +961,10 @@ func _get_element_color(elem: CharacterStats.Element) -> Color:
 		_: return Color.WHITE
 
 func _resolve_mutant_sprite_sheet(fighter: CharacterStats, fallback_sheet: Texture2D) -> Texture2D:
+	if fighter.is_boss and ResourceLoader.exists(BOSS_SPRITE_PATH):
+		var boss_tex: Texture2D = load(BOSS_SPRITE_PATH) as Texture2D
+		if boss_tex:
+			return boss_tex
 	var file_stem: String = fighter.character_name.replace(" ", "_").replace("-", "_")
 	var candidate_folders: Array[String] = [fighter.rarity, "Legendary", "Epic", "Rare", "Common"]
 	for folder in candidate_folders:
@@ -1005,25 +1037,38 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 			e_anim.name = e_node_name
 			e_container.add_child(e_anim)
 		var e_sheet: Texture2D = _resolve_mutant_sprite_sheet(e_team[i], fallback_sheet)
-		_configure_animator_sheet(e_anim, e_sheet, e_sheet != fallback_sheet, e_team[i].element)
+		_configure_animator_sheet(e_anim, e_sheet, e_sheet != fallback_sheet, e_team[i].element, e_team[i].is_boss)
 		e_anim.flip_h = true # Enemy faces left
 		var e_scale: float = _compute_fighter_scale(e_sheet, e_team[i].tier)
+		if e_team[i].is_boss:
+			e_scale *= 1.38
+			if _black_key_material:
+				e_anim.material = _black_key_material
 		e_anim.scale = Vector2(e_scale, e_scale)
 		e_anim.position = enemy_positions[i]
-		_attach_formation_pedestal_label(e_anim, "%s | Lv.%d" % [slot_titles[i], e_team[i].mutant_level], Color("ff9eb5"))
+		var e_tag: String = "BOSS | Lv.%d" % e_team[i].mutant_level if e_team[i].is_boss else "%s | Lv.%d" % [slot_titles[i], e_team[i].mutant_level]
+		_attach_formation_pedestal_label(e_anim, e_tag, Color("ff5c74") if e_team[i].is_boss else Color("ff9eb5"))
 		enemy_animators.append(e_anim)
 
 func _configure_animator_sheet(
 	anim: CombatSpriteAnimator,
 	sheet: Texture2D,
 	is_custom_mutant_sheet: bool,
-	elem: CharacterStats.Element
+	elem: CharacterStats.Element,
+	is_boss_sheet: bool = false
 ) -> void:
 	anim.texture_sheet = sheet
 	anim.texture = sheet
-	anim.hframes = 8
+	anim.hframes = 7 if is_boss_sheet else 8
 	anim.vframes = 4
-	if is_custom_mutant_sheet:
+	if is_boss_sheet:
+		anim.idle_row = 0
+		anim.attack_row = 1
+		anim.hurt_row = 2
+		anim.defeat_row = 3
+		anim.frame_counts_per_row = [7, 7, 7, 7]
+		anim.modulate = Color.WHITE
+	elif is_custom_mutant_sheet:
 		anim.idle_row = 0
 		anim.attack_row = 1
 		anim.hurt_row = 2
@@ -1334,6 +1379,20 @@ func _create_fighter_hud_card(fighter: CharacterStats, is_player: bool) -> Panel
 	hp_text.add_theme_font_size_override("font_size", 10)
 	hp_bar.add_child(hp_text)
 
+	# Task 7: Status Effect Icons Row directly under the Health Bar
+	var status_row := HBoxContainer.new()
+	status_row.name = "StatusIconsRow"
+	status_row.add_theme_constant_override("separation", 6)
+	status_row.custom_minimum_size = Vector2(0, 18)
+	vbox.add_child(status_row)
+
+	var burn_badge: HBoxContainer = _create_status_badge(ICON_BURN_PATH, Color("ff7b47"))
+	var freeze_badge: HBoxContainer = _create_status_badge(ICON_FREEZE_PATH, Color("7fe8ff"))
+	var poison_badge: HBoxContainer = _create_status_badge(ICON_POISON_PATH, Color("7dff88"))
+	status_row.add_child(burn_badge)
+	status_row.add_child(freeze_badge)
+	status_row.add_child(poison_badge)
+
 	var mana_bar := ProgressBar.new()
 	mana_bar.min_value = 0.0
 	mana_bar.max_value = float(CharacterStats.MAX_MANA)
@@ -1369,9 +1428,43 @@ func _create_fighter_hud_card(fighter: CharacterStats, is_player: bool) -> Panel
 		"hp_fill": hp_fill,
 		"hp_text": hp_text,
 		"mana_bar": mana_bar,
-		"mana_text": mana_text
+		"mana_text": mana_text,
+		"burn_badge": burn_badge,
+		"freeze_badge": freeze_badge,
+		"poison_badge": poison_badge
 	}
 	return card
+
+func _create_status_badge(icon_path: String, tint_col: Color) -> HBoxContainer:
+	var hb := HBoxContainer.new()
+	hb.visible = false
+	hb.add_theme_constant_override("separation", 2)
+
+	var icon_rect := TextureRect.new()
+	icon_rect.custom_minimum_size = Vector2(16, 16)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if _black_key_material:
+		icon_rect.material = _black_key_material
+	if ResourceLoader.exists(icon_path):
+		icon_rect.texture = load(icon_path) as Texture2D
+	hb.add_child(icon_rect)
+
+	var turns_lbl := Label.new()
+	turns_lbl.name = "TurnsLabel"
+	turns_lbl.add_theme_font_size_override("font_size", 10)
+	turns_lbl.add_theme_color_override("font_color", tint_col)
+	hb.add_child(turns_lbl)
+	return hb
+
+func _update_status_badge(badge: HBoxContainer, turns: int, short_name: String) -> void:
+	if not badge:
+		return
+	badge.visible = turns > 0
+	if turns > 0:
+		var lbl: Label = badge.get_node_or_null("TurnsLabel") as Label
+		if lbl:
+			lbl.text = "%s(%d)" % [short_name, turns]
 
 func _refresh_all_fighter_cards() -> void:
 	var active_actor: CharacterStats = turn_manager.get_current_actor() if turn_manager else null
@@ -1401,6 +1494,10 @@ func _refresh_all_fighter_cards() -> void:
 
 		mana_bar.value = float(c.current_mana)
 		mana_txt.text = "SPECIAL READY!" if c.can_use_special() else "Mana: %d/100" % c.current_mana
+
+		_update_status_badge(ui.get("burn_badge") as HBoxContainer, c.burn_turns, "BRN")
+		_update_status_badge(ui.get("freeze_badge") as HBoxContainer, c.freeze_turns, "FRZ")
+		_update_status_badge(ui.get("poison_badge") as HBoxContainer, c.poison_turns, "PSN")
 
 		if not c.is_alive():
 			panel.modulate = Color(0.50, 0.50, 0.56, 0.70)
@@ -1568,6 +1665,24 @@ func _on_attack_performed(
 	if is_auto_battle and turn_manager and turn_manager.combat_active:
 		await get_tree().create_timer(0.12 if is_double_speed else 0.22).timeout
 		_trigger_auto_step()
+
+func _on_status_effect_triggered(combatant: CharacterStats, status_name: String, damage: int, skipped_turn: bool) -> void:
+	if skipped_turn:
+		_append_log("  [FREEZE] %s is frozen solid and skips their turn!" % combatant.character_name)
+		_is_animating_turn = false
+		_update_action_buttons()
+		if is_auto_battle and turn_manager and turn_manager.combat_active:
+			get_tree().create_timer(0.18).timeout.connect(_trigger_auto_step)
+	else:
+		_append_log("  [%s] %s suffers %d %s damage! (%d/%d HP)" % [
+			status_name.to_upper(),
+			combatant.character_name,
+			damage,
+			status_name,
+			combatant.current_health,
+			combatant.max_health
+		])
+	_refresh_all_fighter_cards()
 
 func _on_combatant_defeated(combatant: CharacterStats, was_player_team: bool) -> void:
 	var fallen_side: String = "Ally" if was_player_team else "Enemy"

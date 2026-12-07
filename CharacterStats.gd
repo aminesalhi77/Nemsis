@@ -45,6 +45,12 @@ var trait_name: String:
 
 var trait_applied: bool = false
 var rarity_applied: bool = false
+var is_boss: bool = false
+
+# Task 7: Combat Status Effects (Turns Remaining)
+var burn_turns: int = 0   # 5 dmg / turn
+var freeze_turns: int = 0 # skip next turn
+var poison_turns: int = 0 # 3 dmg / turn
 
 static func get_rarity_stat_multiplier(r_name: String) -> float:
 	match r_name.to_lower():
@@ -142,3 +148,8 @@ func take_damage(amount: int) -> int:
 
 func is_alive() -> bool:
 	return current_health > 0
+
+func clear_status_effects() -> void:
+	burn_turns = 0
+	freeze_turns = 0
+	poison_turns = 0

@@ -3,6 +3,7 @@ class_name WorldMap
 
 const FLOATING_ISLAND_TEX_PATH: String = "res://Assets/Environment/FloatingIsland.png"
 const MOUNTAIN_TILE_TEX_PATH: String = "res://Assets/Environment/MountainTile.png"
+const WATERFALL_TEX_PATH: String = "res://Assets/Environment/Waterfall.png"
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
@@ -75,6 +76,8 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
 var island_base_image: Sprite2D
 var mountain_container: Node2D
+var waterfall_container: Node2D
+var pvp_scout_container: Node2D
 var _black_key_material: ShaderMaterial
 
 var hovered_tile: Vector2i = Vector2i(-9999, -9999)
@@ -89,6 +92,7 @@ func _ready() -> void:
 	_setup_environment_materials_and_nodes()
 	_update_island_base_sprite()
 	_regenerate_mountain_decor()
+	_setup_edge_waterfalls()
 	_setup_camera()
 	_setup_background()
 	_connect_style_score_signals()
@@ -392,6 +396,118 @@ func _rebuild_mountain_sprites() -> void:
 		m_sprite.position = world_center + Vector2(0.0, -tile_height * 0.42)
 		m_sprite.z_index = cell.x + cell.y
 		mountain_container.add_child(m_sprite)
+
+# --- TASK 5: 4 ANIMATED MAP EDGE WATERFALLS (AnimatedSprite2D Loop) ---
+func _setup_edge_waterfalls() -> void:
+	if not waterfall_container:
+		waterfall_container = get_node_or_null("WaterfallContainer") as Node2D
+		if not waterfall_container:
+			waterfall_container = Node2D.new()
+			waterfall_container.name = "WaterfallContainer"
+			add_child(waterfall_container)
+
+	for child in waterfall_container.get_children():
+		child.queue_free()
+
+	if not ResourceLoader.exists(WATERFALL_TEX_PATH):
+		return
+
+	var sheet: Texture2D = load(WATERFALL_TEX_PATH) as Texture2D
+	if not sheet:
+		return
+
+	var frames := SpriteFrames.new()
+	frames.add_animation("cascade")
+	frames.set_animation_loop("cascade", true)
+	frames.set_animation_speed("cascade", 7.5)
+
+	var frame_w: float = float(sheet.get_width()) / 4.0
+	var frame_h: float = float(sheet.get_height())
+	for col in range(4):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = sheet
+		atlas.region = Rect2(col * frame_w, 0.0, frame_w, frame_h)
+		frames.add_frame("cascade", atlas)
+
+	var r_edge: int = map_radius + mountain_border_thickness
+	# Place 4 waterfalls along the lower-left and lower-right visible cliff rims tumbling into the abyss!
+	var rim_placements: Array[Dictionary] = [
+		{"cell": Vector2i(r_edge, 2), "flip": false, "offset": Vector2(22.0, 95.0)},
+		{"cell": Vector2i(2, r_edge), "flip": true, "offset": Vector2(-22.0, 95.0)},
+		{"cell": Vector2i(r_edge, -4), "flip": false, "offset": Vector2(26.0, 88.0)},
+		{"cell": Vector2i(-4, r_edge), "flip": true, "offset": Vector2(-26.0, 88.0)}
+	]
+
+	var desired_h: float = 225.0
+	var wf_scale: float = desired_h / maxf(1.0, frame_h)
+
+	for i in range(rim_placements.size()):
+		var cfg: Dictionary = rim_placements[i]
+		var wf := AnimatedSprite2D.new()
+		wf.name = "EdgeWaterfall_%d" % (i + 1)
+		wf.sprite_frames = frames
+		wf.animation = "cascade"
+		wf.flip_h = bool(cfg["flip"])
+		wf.scale = Vector2(wf_scale, wf_scale)
+		wf.position = map_to_world(cfg["cell"]) + (cfg["offset"] as Vector2)
+		wf.z_index = -45 # Below buildable plateau buildings, cascading off the floating island cliff
+		wf.z_as_relative = false
+		if _black_key_material:
+			wf.material = _black_key_material
+		waterfall_container.add_child(wf)
+		wf.play("cascade")
+		wf.frame = i % 4
+
+# --- TASK 17: SIMULATED PVP BASE SCOUTING MODE ---
+func enter_pvp_scout_mode(rival_name: String, rival_buildings: Array[Dictionary]) -> void:
+	exit_pvp_scout_mode(false)
+
+	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
+	if bm:
+		bm.visible = false
+	if mountain_container:
+		mountain_container.modulate = Color(1.0, 0.86, 0.88, 1.0)
+
+	pvp_scout_container = Node2D.new()
+	pvp_scout_container.name = "PvPScoutContainer"
+	pvp_scout_container.y_sort_enabled = true
+	add_child(pvp_scout_container)
+
+	for b_info in rival_buildings:
+		var scene_name: String = str(b_info.get("scene", "GoldMine"))
+		var cell: Vector2i = b_info.get("cell", Vector2i.ZERO)
+		var scene_path: String = "res://Scenes/Buildings/%s.tscn" % scene_name
+		if ResourceLoader.exists(scene_path):
+			var p_scn: PackedScene = load(scene_path) as PackedScene
+			if p_scn:
+				var inst: Node2D = p_scn.instantiate() as Node2D
+				# Prevent rival temporary buildings from registering into player's GameManager economy!
+				inst.set_script(null)
+				inst.position = map_to_world(cell)
+				inst.z_index = cell.x + cell.y + 4
+				var tag := Label.new()
+				tag.text = "[%s] %s Lv.%d" % [rival_name, scene_name, int(b_info.get("level", 2))]
+				tag.position = Vector2(-75.0, -78.0)
+				tag.add_theme_font_size_override("font_size", 12)
+				tag.add_theme_color_override("font_color", Color("ff8c8c"))
+				tag.add_theme_color_override("font_shadow_color", Color.BLACK)
+				tag.add_theme_constant_override("shadow_offset_x", 1)
+				tag.add_theme_constant_override("shadow_offset_y", 1)
+				inst.add_child(tag)
+				pvp_scout_container.add_child(inst)
+
+	if camera:
+		camera.position = Vector2.ZERO
+
+func exit_pvp_scout_mode(restore_tint: bool = true) -> void:
+	if pvp_scout_container and is_instance_valid(pvp_scout_container):
+		pvp_scout_container.queue_free()
+		pvp_scout_container = null
+	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
+	if bm:
+		bm.visible = true
+	if restore_tint and mountain_container:
+		mountain_container.modulate = Color.WHITE
 
 func _draw() -> void:
 	var total_radius: int = map_radius + mountain_border_thickness

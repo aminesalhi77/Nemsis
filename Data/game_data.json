@@ -150,7 +150,8 @@
       "defense": 18,
       "speed": 33,
       "element": "Pyro",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Common Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Obsidian Dreadnought enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_002",
@@ -165,7 +166,8 @@
       "defense": 18,
       "speed": 89,
       "element": "Aqua",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Rare Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Abyssal Trident enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_003",
@@ -180,7 +182,8 @@
       "defense": 39,
       "speed": 22,
       "element": "Terra",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Common Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Evergreen Sentinel enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_004",
@@ -195,7 +198,8 @@
       "defense": 25,
       "speed": 99,
       "element": "Aether",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Epic Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Solar Herald enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_005",
@@ -210,7 +214,8 @@
       "defense": 4,
       "speed": 79,
       "element": "Umbra",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Common Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Riftborn Cutthroat enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_006",
@@ -225,7 +230,8 @@
       "defense": 40,
       "speed": 24,
       "element": "Mecha",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Legendary Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Aethertech Artillery enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_007",
@@ -240,7 +246,8 @@
       "defense": 19,
       "speed": 61,
       "element": "Prism",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Rare Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Iridescent Prismancer enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_008",
@@ -255,7 +262,8 @@
       "defense": 35,
       "speed": 52,
       "element": "Pyro",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Emberheart Colossus enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_009",
@@ -270,7 +278,8 @@
       "defense": 23,
       "speed": 90,
       "element": "Aqua",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Rare Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Tidal Valkyrie enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_010",
@@ -285,7 +294,8 @@
       "defense": 30,
       "speed": 19,
       "element": "Terra",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Epic Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Ancient Behemoth enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_011",
@@ -300,7 +310,8 @@
       "defense": 23,
       "speed": 73,
       "element": "Aether",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Rare Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Celestial Evangel enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_012",
@@ -315,7 +326,8 @@
       "defense": 9,
       "speed": 66,
       "element": "Umbra",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Legendary Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Riftborn Executioner enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_013",
@@ -330,7 +342,8 @@
       "defense": 39,
       "speed": 42,
       "element": "Mecha",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Common Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Aethertech Colossus enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_014",
@@ -345,7 +358,8 @@
       "defense": 22,
       "speed": 93,
       "element": "Prism",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Rare Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Quartzborn Obelisk enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_015",
@@ -360,7 +374,8 @@
       "defense": 36,
       "speed": 46,
       "element": "Pyro",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Rare Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Scorched Warlord enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_016",
@@ -375,7 +390,8 @@
       "defense": 14,
       "speed": 83,
       "element": "Aqua",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Rare Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Deepsea Corsair enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_017",
@@ -390,7 +406,8 @@
       "defense": 18,
       "speed": 27,
       "element": "Terra",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Epic Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Rootwoven Sentinel enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_018",
@@ -405,7 +422,8 @@
       "defense": 26,
       "speed": 82,
       "element": "Aether",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Skyborne Templar enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_019",
@@ -420,7 +438,8 @@
       "defense": 5,
       "speed": 64,
       "element": "Umbra",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Voidstalker Prowler enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_020",
@@ -435,7 +454,8 @@
       "defense": 28,
       "speed": 48,
       "element": "Mecha",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Arcweld Enforcer enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_021",
@@ -450,7 +470,8 @@
       "defense": 34,
       "speed": 48,
       "element": "Prism",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Faceted Mirage enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_022",
@@ -465,7 +486,8 @@
       "defense": 33,
       "speed": 17,
       "element": "Pyro",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Common Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Infernal Berserker enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_023",
@@ -480,7 +502,8 @@
       "defense": 19,
       "speed": 63,
       "element": "Aqua",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Common Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Tidal Siren enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_024",
@@ -495,7 +518,8 @@
       "defense": 28,
       "speed": 12,
       "element": "Terra",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Thornbark Guardian enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_025",
@@ -510,7 +534,8 @@
       "defense": 16,
       "speed": 74,
       "element": "Aether",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Common Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Astral Skyweaver enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_026",
@@ -525,7 +550,8 @@
       "defense": 2,
       "speed": 71,
       "element": "Umbra",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Rare Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Eclipsed Harbinger enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_027",
@@ -540,7 +566,8 @@
       "defense": 23,
       "speed": 44,
       "element": "Mecha",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Rare Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Steamforged Artillery enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_028",
@@ -555,7 +582,8 @@
       "defense": 22,
       "speed": 82,
       "element": "Prism",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Epic Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Iridescent Lancer enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_029",
@@ -570,7 +598,8 @@
       "defense": 17,
       "speed": 18,
       "element": "Pyro",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Rare Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Emberheart Berserker enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_030",
@@ -585,7 +614,8 @@
       "defense": 19,
       "speed": 71,
       "element": "Aqua",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Rare Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Brineborn Harpooner enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_031",
@@ -600,7 +630,8 @@
       "defense": 31,
       "speed": 30,
       "element": "Terra",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Sporebloom Warden enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_032",
@@ -615,7 +646,8 @@
       "defense": 23,
       "speed": 87,
       "element": "Aether",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Common Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Halcyon Herald enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_033",
@@ -630,7 +662,8 @@
       "defense": 3,
       "speed": 82,
       "element": "Umbra",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Common Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Voidstalker Saboteur enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_034",
@@ -645,7 +678,8 @@
       "defense": 36,
       "speed": 45,
       "element": "Mecha",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Rare Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Clockwork Mech enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_035",
@@ -660,7 +694,8 @@
       "defense": 20,
       "speed": 53,
       "element": "Prism",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Shatterlight Gorgon enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_036",
@@ -675,7 +710,8 @@
       "defense": 27,
       "speed": 33,
       "element": "Pyro",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Cinder Overlord enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_037",
@@ -690,7 +726,8 @@
       "defense": 10,
       "speed": 54,
       "element": "Aqua",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Common Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Coral Stalker enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_038",
@@ -705,7 +742,8 @@
       "defense": 28,
       "speed": 45,
       "element": "Terra",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Thornbark Sentinel enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_039",
@@ -720,7 +758,8 @@
       "defense": 25,
       "speed": 58,
       "element": "Aether",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Epic Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Radiant Valkyrie enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_040",
@@ -735,7 +774,8 @@
       "defense": 19,
       "speed": 99,
       "element": "Umbra",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Common Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Spectral Nightblade enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_041",
@@ -750,7 +790,8 @@
       "defense": 21,
       "speed": 33,
       "element": "Mecha",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Epic Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Irongear Automaton enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_042",
@@ -765,7 +806,8 @@
       "defense": 18,
       "speed": 80,
       "element": "Prism",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Faceted Arcanist enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_043",
@@ -780,7 +822,8 @@
       "defense": 19,
       "speed": 50,
       "element": "Pyro",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Common Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Scorched Ravager enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_044",
@@ -795,7 +838,8 @@
       "defense": 17,
       "speed": 52,
       "element": "Aqua",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Epic Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Frostwave Myrmidon enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_045",
@@ -810,7 +854,8 @@
       "defense": 24,
       "speed": 33,
       "element": "Terra",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Common Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Canopy Shepherd enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_046",
@@ -825,7 +870,8 @@
       "defense": 10,
       "speed": 82,
       "element": "Aether",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Common Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Seraphic Justiciar enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_047",
@@ -840,7 +886,8 @@
       "defense": 12,
       "speed": 64,
       "element": "Umbra",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Rare Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Blighted Specter enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_048",
@@ -855,7 +902,8 @@
       "defense": 34,
       "speed": 27,
       "element": "Mecha",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Rare Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Titanium Vanguard enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_049",
@@ -870,7 +918,8 @@
       "defense": 23,
       "speed": 67,
       "element": "Prism",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Rare Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Starshard Chimera enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_050",
@@ -885,7 +934,8 @@
       "defense": 29,
       "speed": 37,
       "element": "Pyro",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Common Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Sulfuric Golem enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_051",
@@ -900,7 +950,8 @@
       "defense": 17,
       "speed": 70,
       "element": "Aqua",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Pelagic Corsair enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_052",
@@ -915,7 +966,8 @@
       "defense": 27,
       "speed": 24,
       "element": "Terra",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Common Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Verdant Shepherd enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_053",
@@ -930,7 +982,8 @@
       "defense": 15,
       "speed": 90,
       "element": "Aether",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Epic Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Dawnbringer Seraph enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_054",
@@ -945,7 +998,8 @@
       "defense": 12,
       "speed": 89,
       "element": "Umbra",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Common Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Twilight Cutthroat enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_055",
@@ -960,7 +1014,8 @@
       "defense": 29,
       "speed": 26,
       "element": "Mecha",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Epic Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Arcweld Dreadnought enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_056",
@@ -975,7 +1030,8 @@
       "defense": 27,
       "speed": 75,
       "element": "Prism",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Rare Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Amethyst Drake enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_057",
@@ -990,7 +1046,8 @@
       "defense": 16,
       "speed": 46,
       "element": "Pyro",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Epic Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Ashen Warlord enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_058",
@@ -1005,7 +1062,8 @@
       "defense": 19,
       "speed": 54,
       "element": "Aqua",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Common Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Bioluminescent Trident enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_059",
@@ -1020,7 +1078,8 @@
       "defense": 39,
       "speed": 39,
       "element": "Terra",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Rare Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Ancient Dryad enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_060",
@@ -1035,7 +1094,8 @@
       "defense": 14,
       "speed": 69,
       "element": "Aether",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Common Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Solar Paragon enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_061",
@@ -1050,7 +1110,8 @@
       "defense": 4,
       "speed": 72,
       "element": "Umbra",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Legendary Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Twilight Assassin enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_062",
@@ -1065,7 +1126,8 @@
       "defense": 23,
       "speed": 45,
       "element": "Mecha",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Common Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Irongear Centurion enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_063",
@@ -1080,7 +1142,8 @@
       "defense": 37,
       "speed": 62,
       "element": "Prism",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Legendary Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Crystalline Sovereign enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_064",
@@ -1095,7 +1158,8 @@
       "defense": 27,
       "speed": 31,
       "element": "Pyro",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Caldera Colossus enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_065",
@@ -1110,7 +1174,8 @@
       "defense": 11,
       "speed": 84,
       "element": "Aqua",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Rare Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Abyssal Harpooner enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_066",
@@ -1125,7 +1190,8 @@
       "defense": 40,
       "speed": 36,
       "element": "Terra",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Rootwoven Elder enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_067",
@@ -1140,7 +1206,8 @@
       "defense": 22,
       "speed": 58,
       "element": "Aether",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Common Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Zephyr Herald enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_068",
@@ -1155,7 +1222,8 @@
       "defense": 18,
       "speed": 81,
       "element": "Umbra",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Rare Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Blighted Saboteur enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_069",
@@ -1170,7 +1238,8 @@
       "defense": 36,
       "speed": 33,
       "element": "Mecha",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Common Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Piston Sentinel enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_070",
@@ -1185,7 +1254,8 @@
       "defense": 34,
       "speed": 73,
       "element": "Prism",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Rare Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Tourmaline Prismancer enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_071",
@@ -1200,7 +1270,8 @@
       "defense": 34,
       "speed": 49,
       "element": "Pyro",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Rare Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Sulfuric Ravager enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_072",
@@ -1215,7 +1286,8 @@
       "defense": 14,
       "speed": 88,
       "element": "Aqua",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Common Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Frostwave Lancer enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_073",
@@ -1230,7 +1302,8 @@
       "defense": 22,
       "speed": 43,
       "element": "Terra",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Sporebloom Shepherd enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_074",
@@ -1245,7 +1318,8 @@
       "defense": 21,
       "speed": 94,
       "element": "Aether",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Aureate Seraph enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_075",
@@ -1260,7 +1334,8 @@
       "defense": 12,
       "speed": 90,
       "element": "Umbra",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Epic Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Twilight Harbinger enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_076",
@@ -1275,7 +1350,8 @@
       "defense": 32,
       "speed": 47,
       "element": "Mecha",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Chrono Colossus enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_077",
@@ -1290,7 +1366,8 @@
       "defense": 28,
       "speed": 59,
       "element": "Prism",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Rubyshard Gorgon enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_078",
@@ -1305,7 +1382,8 @@
       "defense": 35,
       "speed": 21,
       "element": "Pyro",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Rare Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Scorched Behemoth enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_079",
@@ -1320,7 +1398,8 @@
       "defense": 18,
       "speed": 83,
       "element": "Aqua",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Common Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Riptide Trident enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_080",
@@ -1335,7 +1414,8 @@
       "defense": 24,
       "speed": 44,
       "element": "Terra",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Rare Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Heartwood Watcher enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_081",
@@ -1350,7 +1430,8 @@
       "defense": 15,
       "speed": 92,
       "element": "Aether",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Common Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Sunforged Herald enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_082",
@@ -1365,7 +1446,8 @@
       "defense": 12,
       "speed": 62,
       "element": "Umbra",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Nether Banshee enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_083",
@@ -1380,7 +1462,8 @@
       "defense": 37,
       "speed": 20,
       "element": "Mecha",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Steamforged Sentinel enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_084",
@@ -1395,7 +1478,8 @@
       "defense": 34,
       "speed": 88,
       "element": "Prism",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Common Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Starshard Prismancer enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_085",
@@ -1410,7 +1494,8 @@
       "defense": 19,
       "speed": 25,
       "element": "Pyro",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Legendary Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Ashen Golem enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_086",
@@ -1425,7 +1510,8 @@
       "defense": 24,
       "speed": 78,
       "element": "Aqua",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Legendary Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Nautical Reaver enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_087",
@@ -1440,7 +1526,8 @@
       "defense": 32,
       "speed": 33,
       "element": "Terra",
-      "trait": "Juggernaut"
+      "trait": "Juggernaut",
+      "lore": "A Rare Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Canopy Ancientspawn enters the Nemsis Colosseum as a prized genetic champion. Its towering mass shrugs off blows that would shatter lesser gladiators."
     },
     {
       "id": "mutant_088",
@@ -1455,7 +1542,8 @@
       "defense": 16,
       "speed": 69,
       "element": "Aether",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Common Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Astral Arbiter enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_089",
@@ -1470,7 +1558,8 @@
       "defense": 20,
       "speed": 74,
       "element": "Umbra",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Epic Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Nether Slayer enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_090",
@@ -1485,7 +1574,8 @@
       "defense": 40,
       "speed": 51,
       "element": "Mecha",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Common Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Steelclad Warmachine enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_091",
@@ -1500,7 +1590,8 @@
       "defense": 26,
       "speed": 44,
       "element": "Prism",
-      "trait": "Frenzied"
+      "trait": "Frenzied",
+      "lore": "A Common Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Tourmaline Drake enters the Nemsis Colosseum as a prized genetic champion. Driven by volatile battle-rage, every strike surges with reckless power."
     },
     {
       "id": "mutant_092",
@@ -1515,7 +1606,8 @@
       "defense": 24,
       "speed": 22,
       "element": "Pyro",
-      "trait": "Ruthless"
+      "trait": "Ruthless",
+      "lore": "A Rare Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Brimstone Warlord enters the Nemsis Colosseum as a prized genetic champion. Engineered for relentless offense, it presses every opening without mercy."
     },
     {
       "id": "mutant_093",
@@ -1530,7 +1622,8 @@
       "defense": 14,
       "speed": 84,
       "element": "Aqua",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Legendary Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Riptide Siren enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_094",
@@ -1545,7 +1638,8 @@
       "defense": 33,
       "speed": 20,
       "element": "Terra",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Grove Guardian enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_095",
@@ -1560,7 +1654,8 @@
       "defense": 11,
       "speed": 67,
       "element": "Aether",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Rare Aetherian gladiator born amid the storm-crowned spires of the Sky Citadel. Channeling pure Aether energy, Starlit Archon enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_096",
@@ -1575,7 +1670,8 @@
       "defense": 13,
       "speed": 75,
       "element": "Umbra",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Common Umbral gladiator summoned from the starless void fractures beyond the Eclipse Gate. Channeling pure Umbra energy, Phantom Cutthroat enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_097",
@@ -1590,7 +1686,8 @@
       "defense": 20,
       "speed": 43,
       "element": "Mecha",
-      "trait": "Stoic"
+      "trait": "Stoic",
+      "lore": "A Common Mechatron gladiator assembled inside the high-voltage foundries of the Cyber Foundry. Channeling pure Mecha energy, Piston Warmachine enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone."
     },
     {
       "id": "mutant_098",
@@ -1605,7 +1702,8 @@
       "defense": 34,
       "speed": 94,
       "element": "Prism",
-      "trait": "Swift"
+      "trait": "Swift",
+      "lore": "A Epic Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Faceted Prismancer enters the Nemsis Colosseum as a prized genetic champion. Moving faster than stadium floodlights can track, it strikes before foes react."
     },
     {
       "id": "mutant_099",
@@ -1620,7 +1718,8 @@
       "defense": 27,
       "speed": 19,
       "element": "Pyro",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Pyroclast gladiator forged beneath the boiling magma vents of the Volcanic Rift. Channeling pure Pyro energy, Hellfire Ravager enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     },
     {
       "id": "mutant_100",
@@ -1635,7 +1734,8 @@
       "defense": 18,
       "speed": 90,
       "element": "Aqua",
-      "trait": "Vigilant"
+      "trait": "Vigilant",
+      "lore": "A Common Tideborn gladiator awakened in the crushing bioluminescent trenches of the Abyssal Reef. Channeling pure Aqua energy, Tempest Corsair enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision."
     }
   ],
   "traits": {

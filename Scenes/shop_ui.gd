@@ -15,6 +15,10 @@ var close_button: Button
 var title_label: Label
 var dna_splicer_button: Button
 var builder_hut_button: Button
+var daily_deal_label: Label
+var daily_deal_timer_label: Label
+var daily_deal_buy_button: Button
+var inventory_list_vbox: VBoxContainer
 
 var _shop_button_entries: Array[Dictionary] = []
 
@@ -66,11 +70,22 @@ func _ready() -> void:
 	GameManager.buildings_updated.connect(_refresh_shop_states)
 	GameManager.gold_changed.connect(func(_g: int): _refresh_shop_states())
 	GameManager.gems_changed.connect(func(_gm: int): _refresh_shop_states())
+	GameManager.daily_deal_updated.connect(_refresh_shop_states)
+	GameManager.inventory_changed.connect(_refresh_inventory_tab)
 
 	_refresh_shop_states()
+	_refresh_inventory_tab()
 	panel.hide()
 	if backdrop:
 		backdrop.hide()
+
+func _process(_delta: float) -> void:
+	if panel and panel.visible and daily_deal_timer_label:
+		var rem: int = GameManager.get_daily_deal_seconds_remaining()
+		var hrs: int = rem / 3600
+		var mins: int = (rem % 3600) / 60
+		var secs: int = rem % 60
+		daily_deal_timer_label.text = "Next Daily Refresh in: %02d:%02d:%02d" % [hrs, mins, secs]
 
 func _setup_backdrop() -> void:
 	backdrop = get_node_or_null("ModalBackdrop") as ColorRect
@@ -189,6 +204,60 @@ func _ensure_extra_shop_buttons() -> void:
 		gb_btn.name = "GemBuilderButton"
 		decor.add_child(gb_btn)
 
+	# --- TASK 13: DAILY DEAL TAB (24h Discounted Gem Offer) ---
+	var deal_tab: VBoxContainer = tab_container.get_node_or_null("DailyDeal") as VBoxContainer
+	if not deal_tab:
+		deal_tab = VBoxContainer.new()
+		deal_tab.name = "DailyDeal"
+		deal_tab.alignment = BoxContainer.ALIGNMENT_CENTER
+		deal_tab.add_theme_constant_override("separation", 12)
+		tab_container.add_child(deal_tab)
+
+		var hdr := Label.new()
+		hdr.text = "⚡ 24-HOUR FLASH SANCTUARY DEAL ⚡"
+		hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hdr.add_theme_font_size_override("font_size", 22)
+		hdr.add_theme_color_override("font_color", Color("ffd86b"))
+		deal_tab.add_child(hdr)
+
+		daily_deal_timer_label = Label.new()
+		daily_deal_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		daily_deal_timer_label.add_theme_font_size_override("font_size", 14)
+		daily_deal_timer_label.add_theme_color_override("font_color", Color("63f2ff"))
+		deal_tab.add_child(daily_deal_timer_label)
+
+		daily_deal_label = Label.new()
+		daily_deal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		daily_deal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		daily_deal_label.add_theme_font_size_override("font_size", 16)
+		deal_tab.add_child(daily_deal_label)
+
+		daily_deal_buy_button = Button.new()
+		daily_deal_buy_button.custom_minimum_size = Vector2(340, 56)
+		daily_deal_buy_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		daily_deal_buy_button.pressed.connect(_on_buy_daily_deal_pressed)
+		deal_tab.add_child(daily_deal_buy_button)
+
+	# --- TASK 16: INVENTORY SYSTEM TAB ---
+	var inv_tab: VBoxContainer = tab_container.get_node_or_null("Inventory") as VBoxContainer
+	if not inv_tab:
+		inv_tab = VBoxContainer.new()
+		inv_tab.name = "Inventory"
+		inv_tab.add_theme_constant_override("separation", 10)
+		tab_container.add_child(inv_tab)
+
+		var inv_hdr := Label.new()
+		inv_hdr.text = "🎒 SANCTUARY CONSUMABLE INVENTORY"
+		inv_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		inv_hdr.add_theme_font_size_override("font_size", 19)
+		inv_hdr.add_theme_color_override("font_color", Color("ffd86b"))
+		inv_tab.add_child(inv_hdr)
+
+		inventory_list_vbox = VBoxContainer.new()
+		inventory_list_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		inventory_list_vbox.add_theme_constant_override("separation", 8)
+		inv_tab.add_child(inventory_list_vbox)
+
 func _style_tabs_and_cards() -> void:
 	tab_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tab_container.tabs_visible = true
@@ -197,8 +266,15 @@ func _style_tabs_and_cards() -> void:
 		"Economy": "Economy & Vaults",
 		"Military": "Military",
 		"Core": "Core & Labs",
-		"Decorations": "Decor & Builders"
+		"Decorations": "Decor & Builders",
+		"DailyDeal": "Daily Deal",
+		"Inventory": "Inventory"
 	}
+
+	for t_idx in range(tab_container.get_tab_count()):
+		var ctrl: Control = tab_container.get_tab_control(t_idx)
+		if ctrl and tab_names.has(ctrl.name):
+			tab_container.set_tab_title(t_idx, tab_names[ctrl.name])
 
 	var button_labels: Dictionary = {
 		"GoldMineButton": "Gold Mine (150G)\n2x2 Resource",
@@ -329,6 +405,92 @@ func _refresh_shop_states() -> void:
 			gb_btn.tooltip_text = "Cost: %d Gems | Permanently adds +1 Sanctuary Builder" % gem_cost
 			gb_btn.disabled = GameManager.premium_gems < gem_cost
 			gb_btn.modulate = Color(0.55, 0.58, 0.64, 0.88) if gb_btn.disabled else Color.WHITE
+
+	_refresh_daily_deal_ui()
+
+func _refresh_daily_deal_ui() -> void:
+	if not daily_deal_label or not daily_deal_buy_button:
+		return
+	var deal: Dictionary = GameManager.get_current_daily_deal()
+	var title: String = str(deal.get("title", "Rare Mutant Egg"))
+	var desc: String = str(deal.get("desc", "Special 24h Sanctuary Offer"))
+	var cost: int = int(deal.get("gem_cost", 12))
+	var orig: int = int(deal.get("original_gems", 30))
+	var bought: bool = bool(deal.get("purchased", false))
+
+	daily_deal_label.text = "%s\n%s\nRegular Price: %d Gems  →  TODAY ONLY: %d Gems!" % [title, desc, orig, cost]
+	if bought:
+		daily_deal_buy_button.text = "✓ CLAIMED TODAY (Come back tomorrow!)"
+		daily_deal_buy_button.disabled = true
+	elif GameManager.premium_gems < cost:
+		daily_deal_buy_button.text = "Need %d Gems (You have %d)" % [cost, GameManager.premium_gems]
+		daily_deal_buy_button.disabled = true
+	else:
+		daily_deal_buy_button.text = "💎 Buy Daily Deal (%d Gems)" % cost
+		daily_deal_buy_button.disabled = false
+
+func _on_buy_daily_deal_pressed() -> void:
+	var res: Dictionary = GameManager.purchase_daily_deal()
+	if bool(res.get("ok", false)):
+		var scene_to_spawn: String = str(res.get("spawn_scene", ""))
+		if not scene_to_spawn.is_empty() and building_manager:
+			building_manager.start_placing_building("res://Scenes/Buildings/%s.tscn" % scene_to_spawn, 0)
+			close_shop()
+			return
+	_refresh_shop_states()
+
+func _refresh_inventory_tab() -> void:
+	if not inventory_list_vbox:
+		return
+	for child in inventory_list_vbox.get_children():
+		child.queue_free()
+
+	for item_id in GameManager.INVENTORY_CATALOG.keys():
+		var meta: Dictionary = GameManager.INVENTORY_CATALOG[item_id]
+		var qty: int = int(GameManager.inventory.get(item_id, 0))
+
+		var row := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.06, 0.11, 0.22, 0.88)
+		sb.border_color = Color("3a6ea5")
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 12.0
+		sb.content_margin_right = 12.0
+		sb.content_margin_top = 8.0
+		sb.content_margin_bottom = 8.0
+		row.add_theme_stylebox_override("panel", sb)
+
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		row.add_child(hb)
+
+		var info_lbl := Label.new()
+		info_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_lbl.text = "%s  (x%d)\n%s" % [str(meta.get("name", item_id)), qty, str(meta.get("desc", ""))]
+		info_lbl.add_theme_font_size_override("font_size", 14)
+		hb.add_child(info_lbl)
+
+		var use_btn := Button.new()
+		use_btn.text = "Use Item" if qty > 0 else "Out of Stock"
+		use_btn.custom_minimum_size = Vector2(140, 44)
+		use_btn.disabled = qty <= 0
+		var captured_id: String = str(item_id)
+		use_btn.pressed.connect(func():
+			GameManager.use_inventory_item(captured_id)
+			_refresh_inventory_tab()
+		)
+		hb.add_child(use_btn)
+
+		inventory_list_vbox.add_child(row)
+
+func open_inventory_tab() -> void:
+	open_shop()
+	for i in range(tab_container.get_tab_count()):
+		var ctrl: Control = tab_container.get_tab_control(i)
+		if ctrl and ctrl.name == "Inventory":
+			tab_container.current_tab = i
+			break
 
 func open_shop() -> void:
 	_refresh_shop_states()

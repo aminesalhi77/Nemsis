@@ -5,6 +5,8 @@ signal round_started(round_number: int, turn_order: Array[CharacterStats])
 signal turn_ready(active_combatant: CharacterStats, is_player_team: bool)
 signal attack_performed(attacker: CharacterStats, defender: CharacterStats, damage: int, elemental_mult: float, was_special: bool)
 signal mana_changed(combatant: CharacterStats, new_mana: int)
+signal status_effects_changed(combatant: CharacterStats)
+signal status_effect_triggered(combatant: CharacterStats, status_name: String, damage: int, skipped_turn: bool)
 signal combatant_defeated(combatant: CharacterStats, was_player_team: bool)
 signal combat_ended(player_won: bool)
 
@@ -133,6 +135,40 @@ func execute_turn(use_special: bool = false) -> void:
 		return
 
 	var actor_is_player: bool = is_player_combatant(actor)
+
+	# --- TASK 7: PROCESS START-OF-TURN STATUS EFFECTS (Burn: 5 dmg/turn, Poison: 3 dmg/turn, Freeze: skip turn) ---
+	if actor.burn_turns > 0 and actor.is_alive():
+		actor.burn_turns = maxi(0, actor.burn_turns - 1)
+		actor.take_damage(5)
+		status_effect_triggered.emit(actor, "Burn", 5, false)
+		status_effects_changed.emit(actor)
+
+	if actor.poison_turns > 0 and actor.is_alive():
+		actor.poison_turns = maxi(0, actor.poison_turns - 1)
+		actor.take_damage(3)
+		status_effect_triggered.emit(actor, "Poison", 3, false)
+		status_effects_changed.emit(actor)
+
+	if not actor.is_alive():
+		combatant_defeated.emit(actor, actor_is_player)
+		if _check_combat_end():
+			return
+		if turn_queue.is_empty():
+			_start_new_round()
+		else:
+			_announce_next_ready_turn()
+		return
+
+	if actor.freeze_turns > 0:
+		actor.freeze_turns = maxi(0, actor.freeze_turns - 1)
+		status_effect_triggered.emit(actor, "Freeze", 0, true)
+		status_effects_changed.emit(actor)
+		if turn_queue.is_empty():
+			_start_new_round()
+		else:
+			_announce_next_ready_turn()
+		return
+
 	var opposing_team: Array[CharacterStats] = enemy_team if actor_is_player else player_team
 	var target: CharacterStats = get_first_alive(opposing_team)
 
@@ -223,9 +259,30 @@ func perform_attack(attacker: CharacterStats, defender: CharacterStats, is_speci
 	mana_changed.emit(attacker, attacker.current_mana)
 
 	defender.take_damage(final_damage)
+	if defender.is_alive():
+		_try_inflict_status_effect(attacker, defender, is_special)
+	else:
+		defender.clear_status_effects()
+		status_effects_changed.emit(defender)
 	if AudioManager:
 		AudioManager.play_combat_attack(is_special)
 	attack_performed.emit(attacker, defender, final_damage, elemental_multiplier, is_special)
+
+func _try_inflict_status_effect(attacker: CharacterStats, defender: CharacterStats, is_special: bool) -> void:
+	var proc_chance: float = 0.65 if is_special else 0.30
+	if randf() > proc_chance:
+		return
+
+	match attacker.element:
+		CharacterStats.Element.FIRE, CharacterStats.Element.PRISM:
+			defender.burn_turns = maxi(defender.burn_turns, 3 if is_special else 2)
+			status_effects_changed.emit(defender)
+		CharacterStats.Element.WATER, CharacterStats.Element.AETHER:
+			defender.freeze_turns = maxi(defender.freeze_turns, 1)
+			status_effects_changed.emit(defender)
+		CharacterStats.Element.EARTH, CharacterStats.Element.UMBRA, CharacterStats.Element.MECHA:
+			defender.poison_turns = maxi(defender.poison_turns, 3 if is_special else 2)
+			status_effects_changed.emit(defender)
 
 func get_elemental_multiplier(attacker_element: CharacterStats.Element, defender_element: CharacterStats.Element) -> float:
 	# Strict 7-Element Rock-Paper-Scissors Ring:

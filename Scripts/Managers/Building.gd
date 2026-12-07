@@ -1,6 +1,8 @@
 extends Node2D
 class_name Building
 
+const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
+
 signal upgraded(building: Building, new_level: int)
 signal upgrade_started(building: Building, duration_sec: float)
 signal storage_changed(stored_gold: int, max_storage: int)
@@ -60,7 +62,24 @@ func _ready() -> void:
 	_initialize_economy_defaults()
 	_setup_overhead_badges()
 	_apply_level_visuals()
+	refresh_faction_tint()
+	if GameManager and not GameManager.faction_changed.is_connected(_on_faction_changed):
+		GameManager.faction_changed.connect(_on_faction_changed)
 	GameManager.register_building(self)
+
+func _on_faction_changed(_new_faction: String) -> void:
+	refresh_faction_tint()
+
+func is_town_hall() -> bool:
+	return building_name.to_lower().replace(" ", "") == "townhall"
+
+func refresh_faction_tint() -> void:
+	if is_ghost:
+		return
+	if is_town_hall() and GameManager:
+		modulate = GameManager.get_faction_color(GameManager.selected_faction)
+	else:
+		modulate = Color.WHITE
 
 func _exit_tree() -> void:
 	GameManager.unregister_building(self)
@@ -239,7 +258,7 @@ func set_ghost_mode(ghost_active: bool, is_valid: bool = true) -> void:
 		modulate = Color(0.4, 1.0, 0.4, 0.65) if is_valid else Color(1.0, 0.3, 0.3, 0.65)
 		z_index = 100
 	else:
-		modulate = Color.WHITE
+		refresh_faction_tint()
 		z_index = grid_position.x + grid_position.y + grid_size.x + grid_size.y
 	_update_overhead_badges()
 
@@ -309,7 +328,10 @@ func upgrade_building() -> bool:
 	upgrade_cost = int(round(float(upgrade_cost) * 1.6))
 
 	_apply_level_visuals()
+	refresh_faction_tint()
 	_update_overhead_badges()
+	if get_parent():
+		LevelUpVFXScript.spawn_world_burst(get_parent(), position)
 	storage_changed.emit(stored_gold, max_storage)
 	upgraded.emit(self, current_level)
 	return true
