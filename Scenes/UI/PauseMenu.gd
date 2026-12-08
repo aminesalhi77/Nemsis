@@ -1,19 +1,28 @@
 extends CanvasLayer
 class_name PauseMenu
 
+const UIManagerScript = preload("res://UIManager.gd")
 const SETTINGS_SCENE_PATH: String = "res://Scenes/UI/SettingsMenu.tscn"
 const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 
-@onready var resume_button: Button = $CenterContainer/PanelContainer/VBoxContainer/ResumeButton
-@onready var settings_button: Button = $CenterContainer/PanelContainer/VBoxContainer/SettingsButton
-@onready var main_menu_button: Button = $CenterContainer/PanelContainer/VBoxContainer/MainMenuButton
+@onready var center_container: Control = get_node_or_null("CenterContainer") as Control
+@onready var resume_button: Button = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/ResumeButton") as Button
+@onready var settings_button: Button = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/SettingsButton") as Button
+@onready var main_menu_button: Button = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/MainMenuButton") as Button
 
 var _child_settings: Node = null
 
 func _ready() -> void:
+	name = "PauseMenu"
 	process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	layer = 100
 	get_tree().paused = true
+	if center_container:
+		center_container.theme = UIManagerScript.create_mobile_theme()
+		center_container.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dimmer: ColorRect = get_node_or_null("Dimmer") as ColorRect
+	if dimmer:
+		dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	if resume_button:
 		resume_button.pressed.connect(_on_resume_pressed)
@@ -32,6 +41,8 @@ func _on_resume_pressed() -> void:
 
 func _on_settings_pressed() -> void:
 	if _child_settings and is_instance_valid(_child_settings):
+		return
+	if not ResourceLoader.exists(SETTINGS_SCENE_PATH):
 		return
 	var scene: PackedScene = load(SETTINGS_SCENE_PATH) as PackedScene
 	if scene:

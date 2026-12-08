@@ -136,7 +136,7 @@ func reset_living_to_idle() -> void:
 				anim.position = Vector2.ZERO
 			if combatant is CharacterStats and (combatant as CharacterStats).is_alive():
 				anim.play_animation("idle")
-			else:
+			elif anim.current_state != "defeat":
 				anim.play_animation("defeat")
 
 func _on_turn_ready(active_combatant: CharacterStats, _is_player: bool) -> void:
@@ -192,8 +192,8 @@ func play_attack_sequence(
 
 		var start_world: Vector2 = atk_anim.global_position if (atk_anim and is_instance_valid(atk_anim)) else Vector2(400.0, 360.0)
 		var end_world: Vector2 = def_anim.global_position if (def_anim and is_instance_valid(def_anim)) else Vector2(760.0, 360.0)
-		var muzzle_offset: Vector2 = Vector2(36.0 if (not atk_anim or not atk_anim.flip_h) else -36.0, -18.0)
-		await _fire_ranged_projectile(start_world + muzzle_offset, end_world + Vector2(0.0, -14.0), attacker.element, was_special)
+		var muzzle_offset: Vector2 = Vector2(36.0 if (not atk_anim or not atk_anim.flip_h) else -36.0, -58.0)
+		await _fire_ranged_projectile(start_world + muzzle_offset, end_world + Vector2(0.0, -54.0), attacker.element, was_special)
 
 		_apply_impact_visuals(defender, def_anim, damage, elemental_mult, was_special, attacker.element, true)
 		if impact_callback.is_valid():
@@ -246,8 +246,8 @@ func _apply_impact_visuals(
 	else:
 		def_anim.play_animation("defeat")
 	if spawn_burst or was_special:
-		_spawn_impact_burst(def_anim.global_position + Vector2(0.0, -14.0), _get_projectile_color(elem), was_special)
-	_spawn_floating_damage(def_anim.global_position, damage, elemental_mult, was_special)
+		_spawn_impact_burst(def_anim.global_position + Vector2(0.0, -54.0), _get_projectile_color(elem), was_special)
+	_spawn_floating_damage(def_anim.global_position + Vector2(0.0, -40.0), damage, elemental_mult, was_special)
 
 func _get_projectile_color(elem: CharacterStats.Element) -> Color:
 	match elem:
@@ -371,8 +371,9 @@ func _spawn_floating_damage(world_pos: Vector2, damage: int, elemental_mult: flo
 func _on_combatant_defeated(combatant: CharacterStats, _was_player_team: bool) -> void:
 	var anim: CombatSpriteAnimator = get_animator_for(combatant)
 	if anim:
-		anim.play_animation("defeat")
-		anim.self_modulate = Color(0.45, 0.45, 0.5, 0.72)
+		if anim.current_state != "defeat":
+			anim.play_animation("defeat")
+		anim.self_modulate = Color(0.55, 0.55, 0.60, 0.85)
 	var aura: CombatAuraNode = _aura_map.get(combatant, null) as CombatAuraNode
 	if aura:
 		aura.is_defeated = true

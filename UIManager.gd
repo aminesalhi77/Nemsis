@@ -66,8 +66,7 @@ func _ready() -> void:
 			game_data = json.data
 
 	ui_theme = create_mobile_theme()
-	if ResourceLoader.exists(FANTASY_THEME_PATH):
-		fantasy_theme = load(FANTASY_THEME_PATH) as Theme
+	fantasy_theme = ui_theme
 	if ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
 		var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
 		if shd:
@@ -132,7 +131,7 @@ func _refresh_day_clock() -> void:
 	day_clock_label.text = "Day %d • %02d:%02d (%s)" % [current_day_number, hour_24, minute_60, phase]
 
 func _ensure_sub_modals() -> void:
-	if not has_node("BuildingInfoPanel"):
+	if not has_node("BuildingInfoPanel") and ResourceLoader.exists("res://BuildingInfoPanel.tscn"):
 		var bip_scene: PackedScene = load("res://BuildingInfoPanel.tscn") as PackedScene
 		if bip_scene:
 			var bip: BuildingInfoPanel = bip_scene.instantiate() as BuildingInfoPanel
@@ -143,22 +142,22 @@ func _ensure_sub_modals() -> void:
 	if not parent_map:
 		return
 
-	if not parent_map.has_node("DNASplicerUI"):
+	if not parent_map.has_node("DNASplicerUI") and ResourceLoader.exists("res://Scenes/UI/DNASplicerUI.tscn"):
 		var splicer_scene: PackedScene = load("res://Scenes/UI/DNASplicerUI.tscn") as PackedScene
 		if splicer_scene:
 			parent_map.add_child.call_deferred(splicer_scene.instantiate())
 
-	if not parent_map.has_node("RosterUI"):
+	if not parent_map.has_node("RosterUI") and ResourceLoader.exists("res://Scenes/UI/RosterUI.tscn"):
 		var roster_scene: PackedScene = load("res://Scenes/UI/RosterUI.tscn") as PackedScene
 		if roster_scene:
 			parent_map.add_child.call_deferred(roster_scene.instantiate())
 
-	if not parent_map.has_node("AchievementsUI"):
+	if not parent_map.has_node("AchievementsUI") and ResourceLoader.exists("res://Scenes/UI/AchievementsUI.tscn"):
 		var ach_scene: PackedScene = load("res://Scenes/UI/AchievementsUI.tscn") as PackedScene
 		if ach_scene:
 			parent_map.add_child.call_deferred(ach_scene.instantiate())
 
-	if not parent_map.has_node("DailyLoginUI"):
+	if not parent_map.has_node("DailyLoginUI") and ResourceLoader.exists("res://Scenes/UI/DailyLoginUI.tscn"):
 		var dl_scene: PackedScene = load("res://Scenes/UI/DailyLoginUI.tscn") as PackedScene
 		if dl_scene:
 			parent_map.add_child.call_deferred(dl_scene.instantiate())
@@ -696,6 +695,8 @@ func _on_purchase_failed(reason: String) -> void:
 	_show_toast(reason, Color("ff8585"))
 
 func _on_settings_gear_pressed() -> void:
+	if not ResourceLoader.exists(SETTINGS_SCENE_PATH):
+		return
 	var scene: PackedScene = load(SETTINGS_SCENE_PATH) as PackedScene
 	if scene:
 		add_child(scene.instantiate())
@@ -819,6 +820,7 @@ func _setup_mailbox_popup() -> void:
 	mailbox_popup.offset_right = 280.0
 	mailbox_popup.offset_top = -180.0
 	mailbox_popup.offset_bottom = 180.0
+	mailbox_popup.mouse_filter = Control.MOUSE_FILTER_STOP
 	mailbox_popup.visible = false
 	add_child(mailbox_popup)
 
@@ -911,6 +913,7 @@ func _setup_attack_and_pvp_ui() -> void:
 	attack_menu_popup.offset_right = 230.0
 	attack_menu_popup.offset_top = -155.0
 	attack_menu_popup.offset_bottom = 155.0
+	attack_menu_popup.mouse_filter = Control.MOUSE_FILTER_STOP
 	attack_menu_popup.visible = false
 	add_child(attack_menu_popup)
 

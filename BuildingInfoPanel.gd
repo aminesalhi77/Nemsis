@@ -6,15 +6,15 @@ const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 
 @onready var name_label: Label = get_node_or_null("VBoxContainer/HeaderRow/NameLabel") as Label
 @onready var close_button: Button = get_node_or_null("VBoxContainer/HeaderRow/CloseButton") as Button
-@onready var level_label: Label = $VBoxContainer/LevelLabel
-@onready var income_label: Label = $VBoxContainer/IncomeLabel
-@onready var storage_label: Label = $VBoxContainer/StorageLabel
-@onready var collect_button: Button = $VBoxContainer/CollectButton
-@onready var open_lab_button: Button = $VBoxContainer/OpenLabButton
-@onready var upgrade_button: Button = $VBoxContainer/UpgradeButton
+@onready var level_label: Label = get_node_or_null("VBoxContainer/LevelLabel") as Label
+@onready var income_label: Label = get_node_or_null("VBoxContainer/IncomeLabel") as Label
+@onready var storage_label: Label = get_node_or_null("VBoxContainer/StorageLabel") as Label
+@onready var collect_button: Button = get_node_or_null("VBoxContainer/CollectButton") as Button
+@onready var open_lab_button: Button = get_node_or_null("VBoxContainer/OpenLabButton") as Button
+@onready var upgrade_button: Button = get_node_or_null("VBoxContainer/UpgradeButton") as Button
 @onready var rush_button: Button = get_node_or_null("VBoxContainer/RushButton") as Button
-@onready var move_button: Button = $VBoxContainer/MoveButton
-@onready var clear_obstacle_button: Button = $VBoxContainer/ClearObstacleButton
+@onready var move_button: Button = get_node_or_null("VBoxContainer/MoveButton") as Button
+@onready var clear_obstacle_button: Button = get_node_or_null("VBoxContainer/ClearObstacleButton") as Button
 
 var building_manager: BuildingManager
 var current_building: Building = null
@@ -22,14 +22,17 @@ var current_obstacle: Obstacle = null
 
 func _ready() -> void:
 	theme = UIManagerScript.create_mobile_theme()
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	if not name_label:
 		name_label = get_node_or_null("VBoxContainer/NameLabel") as Label
-	if not rush_button:
+	var vb: VBoxContainer = get_node_or_null("VBoxContainer") as VBoxContainer
+	if not rush_button and vb:
 		rush_button = Button.new()
 		rush_button.name = "RushButton"
 		rush_button.visible = false
-		$VBoxContainer.add_child(rush_button)
-		$VBoxContainer.move_child(rush_button, upgrade_button.get_index() + 1)
+		vb.add_child(rush_button)
+		if upgrade_button:
+			vb.move_child(rush_button, upgrade_button.get_index() + 1)
 
 	if close_button:
 		close_button.pressed.connect(close_panel)
@@ -41,8 +44,10 @@ func _ready() -> void:
 	if rush_button:
 		rush_button.pressed.connect(_on_rush_button_pressed)
 		_style_accent_button(rush_button, Color("4a1f6e"), Color("682c99"), Color("5ce1e6"))
-	upgrade_button.pressed.connect(_on_upgrade_button_pressed)
-	move_button.pressed.connect(_on_move_button_pressed)
+	if upgrade_button:
+		upgrade_button.pressed.connect(_on_upgrade_button_pressed)
+	if move_button:
+		move_button.pressed.connect(_on_move_button_pressed)
 	if clear_obstacle_button:
 		clear_obstacle_button.pressed.connect(_on_clear_obstacle_pressed)
 	hide()
@@ -179,9 +184,18 @@ func _refresh_ui() -> void:
 			rush_button.visible = false
 	else:
 		upgrade_button.visible = true
-		var dur_txt: String = "1m" if current_building.current_level == 1 else "5m"
-		upgrade_button.text = "Upgrade (%dG | %s)" % [current_building.upgrade_cost, dur_txt]
-		upgrade_button.disabled = false
+		var th_capped: bool = (
+			not current_building.is_town_hall()
+			and GameManager.has_placed_town_hall()
+			and current_building.current_level >= GameManager.get_town_hall_level()
+		)
+		if th_capped:
+			upgrade_button.disabled = true
+			upgrade_button.text = "Requires Town Hall Lv.%d" % (current_building.current_level + 1)
+		else:
+			var dur_txt: String = "1m" if current_building.current_level == 1 else "5m"
+			upgrade_button.text = "Upgrade (%dG | %s)" % [current_building.upgrade_cost, dur_txt]
+			upgrade_button.disabled = false
 		if rush_button:
 			rush_button.visible = false
 

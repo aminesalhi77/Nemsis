@@ -78,6 +78,11 @@ var gold_generation_multiplier: float = 1.0
 # Arena Leagues
 var arena_wins: int = 0
 
+# Trophy / Achievement Tracking
+var total_battles_won: int:
+	get:
+		return arena_wins
+
 # Player Mutant Roster: Array of Mutant Instance Dictionaries so each mutant tracks its own level/xp/rarity!
 var owned_mutants: Array = []
 var mutant_catalog: Dictionary = {} # template_id -> Dictionary
@@ -309,7 +314,7 @@ func sync_placed_buildings_snapshot() -> void:
 		has_restored_world_once = true
 
 	if world_map_ref and world_map_ref.has_node("BuildingManager"):
-		var bm: Node = world_map_ref.get_node("BuildingManager")
+		var bm: Node = world_map_ref.get_node_or_null("BuildingManager")
 		if bm and bm.has_method("serialize_obstacles"):
 			saved_obstacles_snapshot = bm.serialize_obstacles()
 
@@ -623,6 +628,9 @@ func _evaluate_quest_completion() -> void:
 
 func get_level_up_gold_cost(current_lvl: int) -> int:
 	return 100 + (current_lvl * 45)
+
+func get_mutant_level_up_gold_cost(current_lvl: int) -> int:
+	return get_level_up_gold_cost(current_lvl)
 
 func level_up_mutant_with_gold(inv_index: int) -> bool:
 	if inv_index < 0 or inv_index >= owned_mutants.size():
@@ -947,24 +955,29 @@ func has_placed_building_type(normalized_name: String) -> bool:
 
 # --- TASK 16: INVENTORY SYSTEM ---
 
-const INVENTORY_ITEM_META: Dictionary = {
+const INVENTORY_CATALOG: Dictionary = {
 	"speed_potion": {
+		"name": "Chrono Speed Potion",
 		"title": "Chrono Speed Potion",
 		"desc": "Instantly finishes all active building upgrades on your Sanctuary!"
 	},
 	"gold_booster": {
+		"name": "Royal Gold Booster",
 		"title": "Royal Gold Booster",
 		"desc": "Instantly grants +750 Gold into your Sanctuary treasury!"
 	},
 	"xp_tome": {
+		"name": "Mutant Resonance Tome",
 		"title": "Mutant Resonance Tome",
 		"desc": "Levels up your strongest Mutant by +1 Level for free!"
 	},
 	"gem_pouch": {
+		"name": "Arcane Gem Pouch",
 		"title": "Arcane Gem Pouch",
 		"desc": "Cracks open for +8 Premium Sanctuary Gems!"
 	}
 }
+const INVENTORY_ITEM_META: Dictionary = INVENTORY_CATALOG
 
 func add_inventory_item(item_id: String, count: int = 1) -> void:
 	if count <= 0:
@@ -1070,17 +1083,109 @@ func get_daily_deal() -> Dictionary:
 	_ensure_daily_deal_fresh()
 	return daily_deal_state
 
+func get_current_daily_deal() -> Dictionary:
+	return get_daily_deal()
+
+func get_daily_deal_seconds_remaining() -> int:
+	_ensure_daily_deal_fresh()
+	var now_unix: int = int(Time.get_unix_time_from_system())
+	var expires_at: int = int(daily_deal_state.get("expires_unix", now_unix + 86400))
+	return maxi(0, expires_at - now_unix)
+
+const TOWN_HALL_LIMITS_BY_LEVEL: Dictionary = {
+	1: {
+		"townhall": 1,
+		"goldmine": 2,
+		"goldvault": 1,
+		"marketplace": 1,
+		"manawell": 1,
+		"lavadragonlair": 1,
+		"coralreeftemple": 1,
+		"lushforest": 1,
+		"aviary": 0,
+		"dnasplicer": 0,
+		"militarybarracks": 1,
+		"blacksmith": 0,
+		"defensetower": 1,
+		"builderhut": 2,
+		"imperialstatue": 2,
+		"crystalfont": 1
+	},
+	2: {
+		"townhall": 1,
+		"goldmine": 4,
+		"goldvault": 2,
+		"marketplace": 2,
+		"manawell": 2,
+		"lavadragonlair": 2,
+		"coralreeftemple": 2,
+		"lushforest": 2,
+		"aviary": 1,
+		"dnasplicer": 1,
+		"militarybarracks": 2,
+		"blacksmith": 1,
+		"defensetower": 2,
+		"builderhut": 3,
+		"imperialstatue": 4,
+		"crystalfont": 2
+	},
+	3: {
+		"townhall": 1,
+		"goldmine": 6,
+		"goldvault": 3,
+		"marketplace": 3,
+		"manawell": 3,
+		"lavadragonlair": 3,
+		"coralreeftemple": 3,
+		"lushforest": 3,
+		"aviary": 2,
+		"dnasplicer": 2,
+		"militarybarracks": 3,
+		"blacksmith": 2,
+		"defensetower": 4,
+		"builderhut": 4,
+		"imperialstatue": 6,
+		"crystalfont": 4
+	}
+}
+
+func get_max_building_count_for_th(normalized_name: String, th_level: int = -1) -> int:
+	var key: String = normalized_name.to_lower().replace(" ", "")
+	if key == "townhall":
+		return 1
+	var eff_th: int = clampi(th_level if th_level > 0 else get_town_hall_level(), 1, 3)
+	var table: Dictionary = TOWN_HALL_LIMITS_BY_LEVEL.get(eff_th, TOWN_HALL_LIMITS_BY_LEVEL[3])
+	return int(table.get(key, 4))
+
+func get_required_th_for_building(normalized_name: String) -> int:
+	var key: String = normalized_name.to_lower().replace(" ", "")
+	for lv in [1, 2, 3]:
+		var table: Dictionary = TOWN_HALL_LIMITS_BY_LEVEL[lv]
+		if int(table.get(key, 1)) > 0:
+			return lv
+	return 1
+
+func get_building_count_by_type(normalized_name: String) -> int:
+	var target: String = normalized_name.to_lower().replace(" ", "")
+	var cnt: int = 0
+	for b in placed_buildings:
+		if is_instance_valid(b) and not b.is_ghost:
+			if b.building_name.to_lower().replace(" ", "") == target:
+				cnt += 1
+	return cnt
+
 func purchase_daily_deal() -> Dictionary:
 	_ensure_daily_deal_fresh()
 	if bool(daily_deal_state.get("purchased", false)):
 		purchase_failed.emit("Today's Daily Deal was already claimed! Check back after refresh.")
-		return {}
+		return {"ok": false}
 	var cost: int = int(daily_deal_state.get("gem_cost", 10))
 	if not spend_gems(cost):
-		return {}
+		return {"ok": false}
 
 	daily_deal_state["purchased"] = true
 	var result: Dictionary = daily_deal_state.duplicate(true)
+	result["ok"] = true
 	if str(result.get("type", "")) == "mutant_egg":
 		var m_id: String = str(result.get("mutant_id", ""))
 		var tpl: Dictionary = mutant_catalog.get(m_id, {})
@@ -1090,6 +1195,7 @@ func purchase_daily_deal() -> Dictionary:
 			mutants_inventory_changed.emit()
 			result["hatched_mutant"] = hatched
 	else:
+		result["spawn_scene"] = str(result.get("scene", ""))
 		add_inventory_item("gold_booster", 1)
 
 	daily_deal_updated.emit()
@@ -1143,7 +1249,7 @@ func claim_all_mailbox_rewards() -> Dictionary:
 		mailbox_updated.emit()
 		if SaveManager:
 			SaveManager.save_game()
-	return {"count": claimed_count, "gold": total_gold, "gems": total_gems}
+	return {"count": claimed_count, "claimed_count": claimed_count, "gold": total_gold, "gems": total_gems}
 
 func get_mutant_lore(mutant_dict: Dictionary) -> String:
 	if mutant_dict.has("lore") and str(mutant_dict["lore"]).strip_edges() != "":

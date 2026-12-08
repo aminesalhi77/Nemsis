@@ -52,14 +52,17 @@ func _build_ui() -> void:
 	backdrop = ColorRect.new()
 	backdrop.color = Color(0.02, 0.04, 0.10, 0.68)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			close_roster()
+			backdrop.accept_event()
 	)
 	add_child(backdrop)
 
 	panel = PanelContainer.new()
 	panel.theme = ui_theme
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.offset_left = -465.0
 	panel.offset_right = 465.0
@@ -331,6 +334,8 @@ func _rebuild_roster_list() -> void:
 		vbox.add_child(badge_lbl)
 
 		var idx_capture: int = i
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		card.gui_input.connect(func(ev: InputEvent):
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 				if AudioManager:
@@ -338,9 +343,10 @@ func _rebuild_roster_list() -> void:
 				var already_selected: bool = (selected_inv_index == idx_capture)
 				selected_inv_index = idx_capture
 				_rebuild_roster_list()
-				# Task 11: Clicking a mutant in the Roster opens MutantDetailUI!
-				if already_selected or ev.double_click or mutant_detail_modal:
+				# First click selects mutant for Level Up / Feed / Merge; double-click or clicking already-selected opens Lore Codex!
+				if (already_selected or ev.double_click) and mutant_detail_modal:
 					_open_selected_mutant_detail()
+				card.accept_event()
 		)
 		avatar_grid.add_child(card)
 
@@ -434,7 +440,7 @@ func _on_level_up_pressed() -> void:
 		var m: Dictionary = GameManager.owned_mutants[selected_inv_index]
 		feedback_label.text = "Leveled up %s to Level %d!" % [str(m.get("name", "")), int(m.get("level", 1))]
 
-func _on_mutant_leveled_up_vfx(_uid: String, _new_level: int) -> void:
+func _on_mutant_leveled_up_vfx(_mutant_or_uid: Variant, _new_level: int) -> void:
 	if panel and panel.visible and inspector_avatar:
 		var vfx_pos: Vector2 = inspector_avatar.global_position + inspector_avatar.size * 0.5
 		LevelUpVFXScript.spawn_ui_burst(panel, vfx_pos)

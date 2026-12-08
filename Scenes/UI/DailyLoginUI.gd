@@ -15,10 +15,12 @@ func _ready() -> void:
 	backdrop = ColorRect.new()
 	backdrop.color = Color(0.02, 0.04, 0.12, 0.72)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(backdrop)
 
 	panel = PanelContainer.new()
 	panel.theme = ui_theme
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.offset_left = -240.0
 	panel.offset_right = 240.0

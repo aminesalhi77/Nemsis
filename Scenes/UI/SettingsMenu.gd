@@ -1,17 +1,27 @@
 extends CanvasLayer
 class_name SettingsMenu
 
+const UIManagerScript = preload("res://UIManager.gd")
+
 signal closed()
 
-@onready var master_slider: HSlider = $CenterContainer/PanelContainer/VBoxContainer/MasterRow/MasterSlider
-@onready var master_val_lbl: Label = $CenterContainer/PanelContainer/VBoxContainer/MasterRow/MasterValue
-@onready var sfx_slider: HSlider = $CenterContainer/PanelContainer/VBoxContainer/SFXRow/SFXSlider
-@onready var sfx_val_lbl: Label = $CenterContainer/PanelContainer/VBoxContainer/SFXRow/SFXValue
-@onready var back_button: Button = $CenterContainer/PanelContainer/VBoxContainer/BackButton
+@onready var center_container: Control = get_node_or_null("CenterContainer") as Control
+@onready var master_slider: HSlider = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/MasterRow/MasterSlider") as HSlider
+@onready var master_val_lbl: Label = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/MasterRow/MasterValue") as Label
+@onready var sfx_slider: HSlider = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/SFXRow/SFXSlider") as HSlider
+@onready var sfx_val_lbl: Label = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/SFXRow/SFXValue") as Label
+@onready var back_button: Button = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/BackButton") as Button
 
 func _ready() -> void:
+	name = "SettingsMenu"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 110
+	if center_container:
+		center_container.theme = UIManagerScript.create_mobile_theme()
+		center_container.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dimmer: ColorRect = get_node_or_null("Dimmer") as ColorRect
+	if dimmer:
+		dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var m_val: float = AudioManager.master_volume_linear if AudioManager else 0.85
 	var s_val: float = AudioManager.sfx_volume_linear if AudioManager else 0.85

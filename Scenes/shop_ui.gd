@@ -5,10 +5,10 @@ const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 const TH_LV2_TOOLTIP: String = "Requires Town Hall Level 2"
 const LARGE_GOLD_CONFIRM_THRESHOLD: int = 350
 
-@onready var panel: PanelContainer = $PanelContainer
-@onready var vbox: VBoxContainer = $PanelContainer/VBoxContainer
-@onready var tab_container: TabContainer = $PanelContainer/VBoxContainer/TabContainer
-@onready var building_manager: BuildingManager = get_parent().get_node_or_null("BuildingManager") as BuildingManager
+@onready var panel: PanelContainer = get_node_or_null("PanelContainer") as PanelContainer
+@onready var vbox: VBoxContainer = get_node_or_null("PanelContainer/VBoxContainer") as VBoxContainer
+@onready var tab_container: TabContainer = get_node_or_null("PanelContainer/VBoxContainer/TabContainer") as TabContainer
+@onready var building_manager: BuildingManager = get_parent().get_node_or_null("BuildingManager") as BuildingManager if get_parent() else null
 
 var backdrop: ColorRect
 var close_button: Button
@@ -92,15 +92,18 @@ func _setup_backdrop() -> void:
 	if not backdrop:
 		backdrop = ColorRect.new()
 		backdrop.name = "ModalBackdrop"
-		backdrop.color = Color(0.02, 0.05, 0.12, 0.62)
+		backdrop.color = Color(0.02, 0.05, 0.12, 0.68)
 		backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 		add_child(backdrop)
 		move_child(backdrop, 0)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	if panel:
+		panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	backdrop.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			close_shop()
+			backdrop.accept_event()
 	)
 
 func _setup_header_and_close_button() -> void:
@@ -162,7 +165,7 @@ func _ensure_extra_shop_buttons() -> void:
 			builder_hut_button.name = "BuilderHutButton"
 			economy.add_child(builder_hut_button)
 		else:
-			builder_hut_button = economy.get_node("BuilderHutButton") as Button
+			builder_hut_button = economy.get_node_or_null("BuilderHutButton") as Button
 
 	var military: GridContainer = tab_container.get_node_or_null("Military") as GridContainer
 	if military and not military.has_node("BlacksmithButton"):
@@ -177,7 +180,7 @@ func _ensure_extra_shop_buttons() -> void:
 			dna_splicer_button.name = "DNASplicerButton"
 			core.add_child(dna_splicer_button)
 		else:
-			dna_splicer_button = core.get_node("DNASplicerButton") as Button
+			dna_splicer_button = core.get_node_or_null("DNASplicerButton") as Button
 
 		if not core.has_node("LavaLairButton"):
 			var lair_btn := Button.new()
@@ -375,24 +378,42 @@ func _refresh_shop_states() -> void:
 			continue
 
 		var scene_name: String = str(entry["scene_name"])
-		var req_th2: bool = bool(entry["requires_th_lv2"])
+		var is_th: bool = (scene_name.to_lower() == "townhall")
+		var req_th: int = GameManager.get_required_th_for_building(scene_name)
+		if bool(entry["requires_th_lv2"]):
+			req_th = maxi(req_th, 2)
+		var built_count: int = GameManager.get_building_count_by_type(scene_name)
+		var max_allowed: int = GameManager.get_max_building_count_for_th(scene_name, th_lv)
 		var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
-		var base_txt: String = str(btn.get_meta("base_label", btn.text))
+		var raw_base_txt: String = str(btn.get_meta("base_label", btn.text))
+		var title_line: String = raw_base_txt.split("\n")[0]
+		var sub_line: String = raw_base_txt.split("\n")[1] if raw_base_txt.split("\n").size() > 1 else ""
 		var base_tip: String = str(BUILDING_TOOLTIPS.get(scene_name, "Cost: %d Gold" % cost))
 
-		if req_th2 and not th_unlocked:
+		if not is_th and not th_placed:
 			btn.disabled = true
-			btn.text = "%s\n[Locked: TH Lv.2]" % base_txt.split("\n")[0]
-			btn.tooltip_text = "%s\n(%s)" % [base_tip, TH_LV2_TOOLTIP]
+			btn.text = "%s\n[Build Town Hall First!]" % title_line
+			btn.tooltip_text = "%s\nPlace your Town Hall first to unlock Sanctuary construction!" % base_tip
+			btn.modulate = Color(0.58, 0.62, 0.68, 0.90)
+		elif req_th > th_lv or (req_th >= 2 and not th_unlocked):
+			btn.disabled = true
+			btn.text = "%s\n[Locked: TH Lv.%d]" % [title_line, req_th]
+			btn.tooltip_text = "%s\n(Requires Town Hall Level %d)" % [base_tip, req_th]
+			btn.modulate = Color(0.58, 0.62, 0.68, 0.90)
+		elif built_count >= max_allowed:
+			btn.disabled = true
+			var cap_hint: String = "Max Built (%d/%d)" % [built_count, max_allowed] if (is_th or th_lv >= 3) else "Max (%d/%d • Upgrade TH)" % [built_count, max_allowed]
+			btn.text = "%s\n[%s]" % [title_line, cap_hint]
+			btn.tooltip_text = "%s\nReached limit (%d/%d) for Town Hall Lv.%d." % [base_tip, built_count, max_allowed, th_lv]
 			btn.modulate = Color(0.58, 0.62, 0.68, 0.90)
 		elif GameManager.current_gold < cost:
 			btn.disabled = true
-			btn.text = "%s\n[Need %dG]" % [base_txt.split("\n")[0], cost]
+			btn.text = "%s (%d/%d)\n[Need %dG]" % [title_line, built_count, max_allowed, cost]
 			btn.tooltip_text = "%s\nNot enough Gold! (%d / %dG)" % [base_tip, GameManager.current_gold, cost]
 			btn.modulate = Color(0.55, 0.58, 0.64, 0.88)
 		else:
 			btn.disabled = false
-			btn.text = base_txt
+			btn.text = "%s (%d/%d)\n%s" % [title_line, built_count, max_allowed, sub_line]
 			btn.tooltip_text = base_tip
 			btn.modulate = Color.WHITE
 
@@ -433,10 +454,16 @@ func _on_buy_daily_deal_pressed() -> void:
 	var res: Dictionary = GameManager.purchase_daily_deal()
 	if bool(res.get("ok", false)):
 		var scene_to_spawn: String = str(res.get("spawn_scene", ""))
-		if not scene_to_spawn.is_empty() and building_manager:
-			building_manager.start_placing_building("res://Scenes/Buildings/%s.tscn" % scene_to_spawn, 0)
-			close_shop()
-			return
+		if not scene_to_spawn.is_empty():
+			var packed_path: String = "res://Scenes/Buildings/%s.tscn" % scene_to_spawn
+			if ResourceLoader.exists(packed_path):
+				var packed_scn: PackedScene = load(packed_path) as PackedScene
+				if not building_manager and get_parent():
+					building_manager = get_parent().get_node_or_null("BuildingManager") as BuildingManager
+				if packed_scn and building_manager:
+					close_shop()
+					building_manager.start_placement(packed_scn, 0)
+					return
 	_refresh_shop_states()
 
 func _refresh_inventory_tab() -> void:
@@ -518,23 +545,39 @@ func _request_spawn(building_name: String, requires_th_lv2: bool = false) -> voi
 		_spawn(building_name, requires_th_lv2)
 
 func _spawn(building_name: String, requires_th_lv2: bool = false) -> void:
-	if requires_th_lv2:
-		if not GameManager.has_placed_town_hall() or GameManager.get_town_hall_level() < 2:
-			GameManager.purchase_failed.emit(TH_LV2_TOOLTIP)
-			return
+	var is_th: bool = (building_name.to_lower() == "townhall")
+	var th_placed: bool = GameManager.has_placed_town_hall()
+	if not is_th and not th_placed:
+		GameManager.purchase_failed.emit("Place your Town Hall first to unlock Sanctuary construction!")
+		return
+
+	var th_lv: int = GameManager.get_town_hall_level() if th_placed else 1
+	var req_th: int = maxi(GameManager.get_required_th_for_building(building_name), 2 if requires_th_lv2 else 1)
+	if req_th > th_lv:
+		GameManager.purchase_failed.emit("Requires Town Hall Level %d!" % req_th)
+		return
+
+	var built_count: int = GameManager.get_building_count_by_type(building_name)
+	var max_allowed: int = GameManager.get_max_building_count_for_th(building_name, th_lv)
+	if built_count >= max_allowed:
+		GameManager.purchase_failed.emit("Max %s (%d/%d) built for Town Hall Lv.%d!" % [building_name, built_count, max_allowed, th_lv])
+		return
 
 	var cost: int = int(BUILDING_COSTS.get(building_name, 0))
 	if cost > 0 and not GameManager.spend_gold(cost):
 		return
 
 	var path: String = "res://Scenes/Buildings/" + building_name + ".tscn"
+	if not ResourceLoader.exists(path):
+		push_error("Could not find building scene: " + path)
+		return
 	var scene: PackedScene = load(path) as PackedScene
 
 	if scene:
 		close_shop()
-		if not building_manager:
+		if not building_manager and get_parent():
 			building_manager = get_parent().get_node_or_null("BuildingManager") as BuildingManager
 		if building_manager:
 			building_manager.start_placement(scene, cost)
 	else:
-		push_error("Could not find building scene: " + path)
+		push_error("Could not load building scene: " + path)

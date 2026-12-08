@@ -1,25 +1,37 @@
 extends CanvasLayer
 class_name NemsisConfirmDialog
 
+const UIManagerScript = preload("res://UIManager.gd")
+
 signal confirmed()
 signal cancelled()
 
-@onready var message_label: Label = $CenterContainer/PanelContainer/VBoxContainer/MessageLabel
-@onready var yes_button: Button = $CenterContainer/PanelContainer/VBoxContainer/ButtonsRow/YesButton
-@onready var no_button: Button = $CenterContainer/PanelContainer/VBoxContainer/ButtonsRow/NoButton
+@onready var center_container: Control = get_node_or_null("CenterContainer") as Control
+@onready var message_label: Label = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/MessageLabel") as Label
+@onready var yes_button: Button = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/ButtonsRow/YesButton") as Button
+@onready var no_button: Button = get_node_or_null("CenterContainer/PanelContainer/VBoxContainer/ButtonsRow/NoButton") as Button
 
 var _on_confirm_cb: Callable
 
 func _ready() -> void:
+	name = "ConfirmationDialog"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 120
+	if center_container:
+		center_container.theme = UIManagerScript.create_mobile_theme()
+		center_container.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dimmer: ColorRect = get_node_or_null("Dimmer") as ColorRect
+	if dimmer:
+		dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	if yes_button:
 		yes_button.pressed.connect(_on_yes_pressed)
 	if no_button:
 		no_button.pressed.connect(_on_no_pressed)
 
+const DIALOG_SCENE_PATH: String = "res://Scenes/UI/ConfirmationDialog.tscn"
+
 static func prompt(parent_node: Node, message: String, on_yes: Callable) -> void:
-	var scene: PackedScene = load("res://Scenes/UI/ConfirmationDialog.tscn") as PackedScene
+	var scene: PackedScene = load(DIALOG_SCENE_PATH) as PackedScene if ResourceLoader.exists(DIALOG_SCENE_PATH) else null
 	if not scene or not parent_node:
 		if on_yes.is_valid():
 			on_yes.call()

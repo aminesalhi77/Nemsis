@@ -14,14 +14,17 @@ func _ready() -> void:
 	backdrop = ColorRect.new()
 	backdrop.color = Color(0.02, 0.04, 0.12, 0.68)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			close_panel()
+			backdrop.accept_event()
 	)
 	add_child(backdrop)
 
 	panel = PanelContainer.new()
 	panel.theme = ui_theme
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.offset_left = -330.0
 	panel.offset_right = 330.0

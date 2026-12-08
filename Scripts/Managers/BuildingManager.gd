@@ -27,6 +27,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if (is_placing or is_moving) and current_ghost and world_map:
+		if world_map.is_ui_modal_open():
+			return
 		var mouse_pos: Vector2 = world_map.get_local_mouse_position()
 		var grid_pos: Vector2i = world_map.world_to_map(mouse_pos)
 		if grid_pos != last_hovered_grid:
@@ -34,6 +36,9 @@ func _process(_delta: float) -> void:
 			_update_ghost_position(grid_pos)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if world_map and world_map.is_ui_modal_open():
+		return
+
 	if is_placing or is_moving:
 		# Press 'R' to rotate buildings 90 degrees before placing them!
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
@@ -252,6 +257,8 @@ func cancel_placement() -> void:
 	is_placing = false
 	is_moving = false
 	last_hovered_grid = Vector2i(-9999, -9999)
+	if world_map:
+		world_map.clear_placement_footprint_preview()
 
 func _update_ghost_position(grid_pos: Vector2i) -> void:
 	if not current_ghost or not world_map:
@@ -262,6 +269,7 @@ func _update_ghost_position(grid_pos: Vector2i) -> void:
 
 	current_ghost.set_grid_position(grid_pos, world_pos)
 	current_ghost.set_ghost_mode(true, is_valid)
+	world_map.set_placement_footprint_preview(grid_pos, current_ghost.grid_size, is_valid)
 
 func _try_place_building() -> void:
 	if not current_ghost:
@@ -280,6 +288,8 @@ func _try_place_building() -> void:
 		is_placing = false
 		is_moving = false
 		last_hovered_grid = Vector2i(-9999, -9999)
+		if world_map:
+			world_map.clear_placement_footprint_preview()
 		if AudioManager:
 			AudioManager.play_building_place()
 		if was_new_placement:
