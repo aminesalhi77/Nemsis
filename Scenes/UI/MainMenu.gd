@@ -3,23 +3,25 @@ class_name MainMenu
 
 signal play_requested()
 
+const UIManagerScript = preload("res://UIManager.gd")
 const MAIN_MENU_BG_PATH: String = "res://Assets/UI/MainMenuBG.png"
 const SETTINGS_SCENE_PATH: String = "res://Scenes/UI/SettingsMenu.tscn"
 const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 
-@onready var background_rect: TextureRect = $Background
-@onready var title_label: Label = $CenterContainer/VBoxContainer/TitleLabel
-@onready var play_button: Button = $CenterContainer/VBoxContainer/PlayButton
-@onready var settings_button: Button = $CenterContainer/VBoxContainer/SettingsButton
-@onready var credits_button: Button = $CenterContainer/VBoxContainer/CreditsButton
-@onready var quit_button: Button = $CenterContainer/VBoxContainer/QuitButton
-@onready var credits_overlay: Control = $CreditsOverlay
-@onready var close_credits_button: Button = $CreditsOverlay/CenterContainer/PanelContainer/VBoxContainer/CloseCreditsButton
+@onready var background_rect: TextureRect = get_node_or_null("Background") as TextureRect
+@onready var title_label: Label = get_node_or_null("CenterContainer/VBoxContainer/TitleLabel") as Label
+@onready var play_button: Button = get_node_or_null("CenterContainer/VBoxContainer/PlayButton") as Button
+@onready var settings_button: Button = get_node_or_null("CenterContainer/VBoxContainer/SettingsButton") as Button
+@onready var credits_button: Button = get_node_or_null("CenterContainer/VBoxContainer/CreditsButton") as Button
+@onready var quit_button: Button = get_node_or_null("CenterContainer/VBoxContainer/QuitButton") as Button
+@onready var credits_overlay: Control = get_node_or_null("CreditsOverlay") as Control
+@onready var close_credits_button: Button = get_node_or_null("CreditsOverlay/CenterContainer/PanelContainer/VBoxContainer/CloseCreditsButton") as Button
 
 var _is_starting: bool = false
 var _pan_tween: Tween = null
 
 func _ready() -> void:
+	theme = UIManagerScript.create_mobile_theme()
 	if background_rect:
 		background_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		background_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -47,9 +49,11 @@ func _ready() -> void:
 		close_credits_button.pressed.connect(func(): credits_overlay.visible = false)
 
 func _start_slow_pan_tween() -> void:
-	if not background_rect:
+	if not background_rect or not is_inside_tree():
 		return
 	await get_tree().process_frame
+	if not is_inside_tree() or not background_rect:
+		return
 	background_rect.pivot_offset = size * 0.5
 	background_rect.scale = Vector2(1.09, 1.09)
 	background_rect.position = Vector2(-18.0, -8.0)
@@ -73,6 +77,8 @@ func _on_play_pressed() -> void:
 		main_node.go_to_base()
 
 func _on_settings_pressed() -> void:
+	if not ResourceLoader.exists(SETTINGS_SCENE_PATH):
+		return
 	var scene: PackedScene = load(SETTINGS_SCENE_PATH) as PackedScene
 	if scene:
 		add_child(scene.instantiate())

@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name MutantDetailUI
 
-const FANTASY_THEME_PATH: String = "res://Assets/UI/FantasyTheme.tres"
+const UIManagerScript = preload("res://UIManager.gd")
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 const FALLBACK_SHEET_PATH: String = "res://warrior_sheet.png"
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
@@ -33,25 +33,29 @@ func _build_ui() -> void:
 	root_control = Control.new()
 	root_control.name = "RootControl"
 	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if ResourceLoader.exists(FANTASY_THEME_PATH):
-		root_control.theme = load(FANTASY_THEME_PATH) as Theme
+	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
+	root_control.theme = UIManagerScript.create_mobile_theme()
 	add_child(root_control)
 
 	var dimmer := ColorRect.new()
 	dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dimmer.color = Color(0.02, 0.03, 0.09, 0.78)
+	dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	dimmer.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			hide_detail()
+			dimmer.accept_event()
 	)
 	root_control.add_child(dimmer)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_control.add_child(center)
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(760, 420)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
 
 	var hbox := HBoxContainer.new()

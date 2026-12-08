@@ -282,6 +282,13 @@ func start_timed_upgrade() -> bool:
 	if current_level >= max_level or is_upgrading or is_decoration:
 		return false
 
+	# Clash of Clans Progression Rule: Non-Town-Hall buildings cannot upgrade past the current Town Hall Level!
+	if not is_town_hall() and GameManager.has_placed_town_hall():
+		var th_lv: int = GameManager.get_town_hall_level()
+		if current_level >= th_lv:
+			GameManager.purchase_failed.emit("Upgrade Town Hall to Lv.%d first to unlock Lv.%d upgrades!" % [current_level + 1, current_level + 1])
+			return false
+
 	if GameManager.get_builders_available() <= 0:
 		GameManager.purchase_failed.emit("All Builders are busy! Wait or buy another Builder Hut.")
 		return false

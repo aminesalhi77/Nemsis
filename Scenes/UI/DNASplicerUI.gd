@@ -5,35 +5,44 @@ const UIManagerScript = preload("res://UIManager.gd")
 const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 const SPLICE_COST: int = 1000
 
-@onready var backdrop: ColorRect = $ModalBackdrop
-@onready var panel: PanelContainer = $PanelContainer
-@onready var close_button: Button = $PanelContainer/VBoxContainer/HeaderBar/CloseButton
-@onready var slot_a_option: OptionButton = $PanelContainer/VBoxContainer/SlotsRow/SlotACol/SlotAOption
-@onready var slot_b_option: OptionButton = $PanelContainer/VBoxContainer/SlotsRow/SlotBCol/SlotBOption
-@onready var slot_a_stats: Label = $PanelContainer/VBoxContainer/SlotsRow/SlotACol/SlotAStats
-@onready var slot_b_stats: Label = $PanelContainer/VBoxContainer/SlotsRow/SlotBCol/SlotBStats
-@onready var preview_label: Label = $PanelContainer/VBoxContainer/PreviewPanel/PreviewLabel
-@onready var splice_button: Button = $PanelContainer/VBoxContainer/ActionRow/SpliceButton
-@onready var manage_building_button: Button = $PanelContainer/VBoxContainer/ActionRow/ManageBuildingButton
-@onready var result_label: Label = $PanelContainer/VBoxContainer/ResultLabel
+@onready var backdrop: ColorRect = get_node_or_null("ModalBackdrop") as ColorRect
+@onready var panel: PanelContainer = get_node_or_null("PanelContainer") as PanelContainer
+@onready var close_button: Button = get_node_or_null("PanelContainer/VBoxContainer/HeaderBar/CloseButton") as Button
+@onready var slot_a_option: OptionButton = get_node_or_null("PanelContainer/VBoxContainer/SlotsRow/SlotACol/SlotAOption") as OptionButton
+@onready var slot_b_option: OptionButton = get_node_or_null("PanelContainer/VBoxContainer/SlotsRow/SlotBCol/SlotBOption") as OptionButton
+@onready var slot_a_stats: Label = get_node_or_null("PanelContainer/VBoxContainer/SlotsRow/SlotACol/SlotAStats") as Label
+@onready var slot_b_stats: Label = get_node_or_null("PanelContainer/VBoxContainer/SlotsRow/SlotBCol/SlotBStats") as Label
+@onready var preview_label: Label = get_node_or_null("PanelContainer/VBoxContainer/PreviewPanel/PreviewLabel") as Label
+@onready var splice_button: Button = get_node_or_null("PanelContainer/VBoxContainer/ActionRow/SpliceButton") as Button
+@onready var manage_building_button: Button = get_node_or_null("PanelContainer/VBoxContainer/ActionRow/ManageBuildingButton") as Button
+@onready var result_label: Label = get_node_or_null("PanelContainer/VBoxContainer/ResultLabel") as Label
 
 var active_splicer_building: Building = null
 var _tier1_choices: Array[Dictionary] = []
 
 func _ready() -> void:
 	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
-	panel.theme = ui_theme
+	if panel:
+		panel.theme = ui_theme
+		panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	if backdrop:
+		backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+		backdrop.gui_input.connect(func(event: InputEvent):
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				close_splicer()
+				backdrop.accept_event()
+		)
 
-	close_button.pressed.connect(close_splicer)
-	splice_button.pressed.connect(_on_splice_pressed)
-	manage_building_button.pressed.connect(_on_manage_building_pressed)
-	slot_a_option.item_selected.connect(func(_idx: int): _update_preview())
-	slot_b_option.item_selected.connect(func(_idx: int): _update_preview())
-
-	backdrop.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			close_splicer()
-	)
+	if close_button:
+		close_button.pressed.connect(close_splicer)
+	if splice_button:
+		splice_button.pressed.connect(_on_splice_pressed)
+	if manage_building_button:
+		manage_building_button.pressed.connect(_on_manage_building_pressed)
+	if slot_a_option:
+		slot_a_option.item_selected.connect(func(_idx: int): _update_preview())
+	if slot_b_option:
+		slot_b_option.item_selected.connect(func(_idx: int): _update_preview())
 
 	GameManager.mutants_inventory_changed.connect(_on_inventory_changed)
 	GameManager.gold_changed.connect(func(_g: int): _update_preview())

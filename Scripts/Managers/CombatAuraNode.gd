@@ -16,30 +16,26 @@ func _draw() -> void:
 		return
 
 	var pulse: float = 0.72 + 0.28 * sin(_t)
+	# Since CombatSpriteAnimator aligns character feet directly to FighterSlotRoot (0,0),
+	# ground rings render cleanly around (0, -4) right beneath the mutant's feet!
+	var ground_center := Vector2(0.0, -4.0)
 
 	# 1. Rarity Aura Glow (Rare = Cyan, Epic = Purple, Legendary = Gold)
 	if rarity_color.a > 0.05:
-		var fill_col := Color(rarity_color.r, rarity_color.g, rarity_color.b, 0.22 * pulse)
-		var ring_col := Color(rarity_color.r, rarity_color.g, rarity_color.b, 0.85 * pulse)
-		_draw_filled_ellipse(Vector2(0, 74), Vector2(98.0, 34.0), fill_col)
-		_draw_ellipse_outline(Vector2(0, 74), Vector2(102.0, 36.0), ring_col, 4.0)
+		var fill_col := Color(rarity_color.r, rarity_color.g, rarity_color.b, 0.20 * pulse)
+		var ring_col := Color(rarity_color.r, rarity_color.g, rarity_color.b, 0.80 * pulse)
+		_draw_filled_ellipse(ground_center, Vector2(82.0, 26.0), fill_col)
+		_draw_ellipse_outline(ground_center, Vector2(86.0, 28.0), ring_col, 3.5)
 
-	# 2. Full Mana (100/100) Ultimate Ready Cyan-Gold Aura!
+	# 2. Full Mana (100/100) Ultimate Ready Cyan Aura!
 	if is_mana_full:
 		var mana_pulse: float = 0.65 + 0.35 * cos(_t * 1.8)
-		_draw_ellipse_outline(Vector2(0, 74), Vector2(122.0, 44.0), Color(0.25, 0.98, 1.0, 0.95 * mana_pulse), 5.0)
-		_draw_filled_ellipse(Vector2(0, 0), Vector2(78.0, 105.0), Color(0.25, 0.95, 1.0, 0.16 * mana_pulse))
+		_draw_ellipse_outline(ground_center, Vector2(102.0, 34.0), Color(0.23, 0.51, 0.96, 0.95 * mana_pulse), 4.0)
+		_draw_filled_ellipse(Vector2(0.0, -90.0), Vector2(68.0, 88.0), Color(0.25, 0.85, 1.0, 0.13 * mana_pulse))
 
-	# 3. Active Turn Spotlight Ring & Overhead Chevron Indicator
+	# 3. Active Turn Ground Spotlight Ring ONLY (Turn Indicator Arrow is managed exclusively by CombatScene!)
 	if is_active_turn:
-		_draw_ellipse_outline(Vector2(0, 74), Vector2(138.0, 50.0), Color("ffd86b"), 6.0)
-		var bob: float = sin(_t * 2.0) * 10.0
-		var arrow := PackedVector2Array([
-			Vector2(0.0, -145.0 + bob),
-			Vector2(-24.0, -182.0 + bob),
-			Vector2(24.0, -182.0 + bob)
-		])
-		draw_colored_polygon(arrow, Color("ffd86b"))
+		_draw_ellipse_outline(ground_center, Vector2(116.0, 38.0), Color("FFD86B"), 5.0)
 
 func _draw_filled_ellipse(center: Vector2, radii: Vector2, col: Color) -> void:
 	var pts := PackedVector2Array()

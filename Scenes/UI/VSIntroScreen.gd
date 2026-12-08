@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name VSIntroScreen
 
-const FANTASY_THEME_PATH: String = "res://Assets/UI/FantasyTheme.tres"
+const UIManagerScript = preload("res://UIManager.gd")
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 const BOSS_SHEET_PATH: String = "res://Assets/Mutants/boss_sprite.png"
 const FALLBACK_SHEET_PATH: String = "res://warrior_sheet.png"
@@ -29,8 +29,8 @@ func _build_layout() -> void:
 	root_control = Control.new()
 	root_control.name = "RootControl"
 	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if ResourceLoader.exists(FANTASY_THEME_PATH):
-		root_control.theme = load(FANTASY_THEME_PATH) as Theme
+	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
+	root_control.theme = UIManagerScript.create_mobile_theme()
 	add_child(root_control)
 
 	var dimmer := ColorRect.new()

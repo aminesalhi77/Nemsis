@@ -11,22 +11,17 @@
 [ext_resource type="PackedScene" uid="uid://achievements_ui1" path="res://Scenes/UI/AchievementsUI.tscn" id="9_achv1"]
 [ext_resource type="PackedScene" uid="uid://daily_login_ui1" path="res://Scenes/UI/DailyLoginUI.tscn" id="10_dlog1"]
 [ext_resource type="Texture2D" path="res://Assets/Environment/FloatingIsland.png" id="11_islnd"]
-[ext_resource type="Texture2D" path="res://Assets/Environment/MountainTile.png" id="12_mtn01"]
 
 [node name="WorldMap" type="Node2D" unique_id=839876810]
 y_sort_enabled = true
 script = ExtResource("1_pt32d")
 map_radius = 13
 island_base_texture = ExtResource("11_islnd")
-mountain_tile_texture = ExtResource("12_mtn01")
 
 [node name="IslandBaseImage" type="Sprite2D" parent="." unique_id=839876811]
 z_index = -50
 z_as_relative = false
 texture = ExtResource("11_islnd")
-
-[node name="MountainContainer" type="Node2D" parent="." unique_id=839876812]
-y_sort_enabled = true
 
 [node name="WorldBackground" type="CanvasLayer" parent="." unique_id=180419201]
 layer = -100
