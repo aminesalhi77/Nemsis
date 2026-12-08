@@ -2,7 +2,6 @@ extends Node
 
 const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
 const GAME_DATA_PATH: String = "res://Data/game_data.json"
-const WARRIOR_SHEET_PATH: String = "res://warrior_sheet.png"
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 
 const STADIUM_FRAME_COUNT: int = 8
@@ -11,7 +10,7 @@ const ARENA_FLOOR_PATH: String = "res://Assets/Environment/ArenaFloor.png"
 const REFEREE_SHEET_PATH: String = "res://Assets/Environment/RefereeSheet.png"
 const FG_PILLAR_PATH: String = "res://Assets/Environment/Foreground/BrokenStonePillar.png"
 const FG_FENCE_PATH: String = "res://Assets/Environment/Foreground/NeonSciFiFence.png"
-const BOSS_SPRITE_PATH: String = "res://Assets/Mutants/boss_sprite.png"
+const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 const ICON_BURN_PATH: String = "res://Assets/UI/icon_burn.png"
 const ICON_FREEZE_PATH: String = "res://Assets/UI/icon_freeze.png"
 const ICON_POISON_PATH: String = "res://Assets/UI/icon_poison.png"
@@ -987,11 +986,13 @@ func _pick_league_scaled_enemies(count: int, rng: RandomNumberGenerator) -> Arra
 			base_dict = (mutants_pool[pick_idx] as Dictionary).duplicate(true)
 		else:
 			base_dict = {
-				"id": "fallback_%d" % i,
-				"name": "Cyber Vanguard #%d" % (i + 1),
+				"id": "mutant_006",
+				"name": "Aethertech Artillery",
+				"sheet_prefix": "AethertechArtillery",
 				"family": "Mechatron",
+				"attack_type": "Ranged",
 				"tier": 1,
-				"rarity": "Rare",
+				"rarity": "Legendary",
 				"hp": 240,
 				"attack": 38,
 				"defense": 14,
@@ -1008,10 +1009,10 @@ func _pick_league_scaled_enemies(count: int, rng: RandomNumberGenerator) -> Arra
 		base_dict["defense"] = int(base_dict.get("defense", 12)) + (1 * extra_lvls)
 		base_dict["speed"] = int(base_dict.get("speed", 45)) + (1 * extra_lvls)
 
-		# Task 8: 10% chance per enemy to spawn as a massive Colosseum Boss (3x HP & 3x ATK + boss_sprite.png!)
+		# 10% chance per enemy to spawn as a massive Colosseum Boss (3x HP & 3x ATK using its 4x2 HD Mutant Sheets!)
 		if rng.randf() < 0.10:
 			base_dict["is_boss"] = true
-			base_dict["name"] = "[BOSS] Abyssal Overlord"
+			base_dict["name"] = "[BOSS] %s" % str(base_dict.get("name", "Magma Golem"))
 			base_dict["rarity"] = "Legendary"
 			base_dict["hp"] = int(base_dict["hp"]) * 3
 			base_dict["attack"] = int(base_dict["attack"]) * 3
@@ -1021,13 +1022,14 @@ func _pick_league_scaled_enemies(count: int, rng: RandomNumberGenerator) -> Arra
 	return result
 
 func _build_stats_from_mutant_dict(data: Dictionary) -> CharacterStats:
-	var m_id: String = str(data.get("id", "mutant_000"))
-	var m_name: String = str(data.get("name", "Unknown Mutant"))
+	var m_id: String = str(data.get("id", "mutant_085"))
+	var m_name: String = str(data.get("name", "Magma Golem"))
+	var m_prefix: String = str(data.get("sheet_prefix", ""))
 	var m_family: String = str(data.get("family", "Pyroclast"))
 	var m_atk_type: String = str(data.get("attack_type", ""))
 	var m_tier: int = int(data.get("tier", 1))
 	var m_level: int = int(data.get("level", 1))
-	var m_rarity: String = str(data.get("rarity", "Common"))
+	var m_rarity: String = str(data.get("rarity", "Epic"))
 	var hp: int = int(data.get("hp", 200))
 	var atk: int = int(data.get("attack", 30))
 	var def_val: int = int(data.get("defense", 10))
@@ -1036,7 +1038,7 @@ func _build_stats_from_mutant_dict(data: Dictionary) -> CharacterStats:
 	var elem_enum: CharacterStats.Element = _parse_element(str(data.get("element", "Neutral")))
 
 	var st := CharacterStats.new(
-		m_name, hp, atk, def_val, spd, elem_enum, m_id, m_family, m_trait, m_tier, m_level, m_rarity, m_atk_type
+		m_name, hp, atk, def_val, spd, elem_enum, m_id, m_family, m_trait, m_tier, m_level, m_rarity, m_atk_type, m_prefix
 	)
 	st.is_boss = bool(data.get("is_boss", false))
 	return st
@@ -1649,6 +1651,8 @@ func _refresh_turn_order_bar() -> void:
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		portrait.flip_h = not is_ally
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if _black_key_material:
+			portrait.material = _black_key_material
 		portrait.texture = _portrait_cache.get(unit, null) as Texture2D
 		slot.add_child(portrait)
 

@@ -3,7 +3,7 @@ class_name MutantDetailUI
 
 const UIManagerScript = preload("res://UIManager.gd")
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
-const FALLBACK_SHEET_PATH: String = "res://warrior_sheet.png"
+const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 
 var root_control: Control
@@ -169,7 +169,7 @@ func show_mutant_detail(mutant_dict: Dictionary) -> void:
 			level_up_btn.text = "⬆ Level Up (%d Gold)" % cost
 			level_up_btn.disabled = GameManager.current_gold < cost or _current_mutant_uid.is_empty()
 
-	_bind_animated_portrait(m_name, m_rarity)
+	_bind_animated_portrait(mutant_dict)
 	root_control.visible = true
 
 func _on_detail_level_up_pressed() -> void:
@@ -183,36 +183,41 @@ func _on_detail_level_up_pressed() -> void:
 				show_mutant_detail(GameManager.owned_mutants[i])
 			break
 
-func _bind_animated_portrait(m_name: String, m_rarity: String) -> void:
+func _bind_animated_portrait(mutant_dict: Dictionary) -> void:
 	if not anim_sprite:
 		return
-	var sheet: Texture2D = null
-	var stem: String = m_name.replace(" ", "_").replace("-", "_")
-	for folder in [m_rarity, "Legendary", "Epic", "Rare", "Common"]:
-		var path: String = "res://Assets/Mutants/%s/%s.png" % [folder, stem]
-		if ResourceLoader.exists(path):
-			sheet = load(path) as Texture2D
-			break
-	if not sheet and ResourceLoader.exists(FALLBACK_SHEET_PATH):
-		sheet = load(FALLBACK_SHEET_PATH) as Texture2D
+	var prefix: String = CharacterStats.resolve_sheet_prefix(
+		str(mutant_dict.get("name", "")),
+		str(mutant_dict.get("id", "")),
+		str(mutant_dict.get("sheet_prefix", ""))
+	)
+	var path: String = "%s/%s_Idle.png" % [MUTANT_SHEETS_DIR, prefix]
+	var sheet: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	if not sheet and ResourceLoader.exists("%s/MagmaGolem_Idle.png" % MUTANT_SHEETS_DIR):
+		sheet = load("%s/MagmaGolem_Idle.png" % MUTANT_SHEETS_DIR) as Texture2D
 	if not sheet:
 		return
+
+	if _black_key_mat:
+		anim_sprite.material = _black_key_mat
 
 	var sf := SpriteFrames.new()
 	sf.add_animation("idle")
 	sf.set_animation_loop("idle", true)
-	sf.set_animation_speed("idle", 8.0)
+	sf.set_animation_speed("idle", 10.0)
 
-	var fw: float = float(sheet.get_width()) / 8.0
-	var fh: float = float(sheet.get_height()) / 4.0
-	for col in range(8):
-		var atlas := AtlasTexture.new()
-		atlas.atlas = sheet
-		atlas.region = Rect2(col * fw, 0.0, fw, fh)
-		sf.add_frame("idle", atlas)
+	# 4x2 HD Grid (4 columns x 2 rows = 8 frames of 512x512)
+	var fw: float = float(sheet.get_width()) / 4.0
+	var fh: float = float(sheet.get_height()) / 2.0
+	for row in range(2):
+		for col in range(4):
+			var atlas := AtlasTexture.new()
+			atlas.atlas = sheet
+			atlas.region = Rect2(float(col) * fw, float(row) * fh, fw, fh)
+			sf.add_frame("idle", atlas)
 
 	anim_sprite.sprite_frames = sf
-	var s: float = 175.0 / maxf(1.0, fh)
+	var s: float = 210.0 / maxf(1.0, fh)
 	anim_sprite.scale = Vector2(s, s)
 	anim_sprite.play("idle")
 

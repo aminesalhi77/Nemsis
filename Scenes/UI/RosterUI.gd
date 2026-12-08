@@ -4,7 +4,8 @@ class_name RosterUI
 const UIManagerScript = preload("res://UIManager.gd")
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 const MUTANT_DETAIL_SCENE_PATH: String = "res://Scenes/UI/MutantDetailUI.tscn"
-const FALLBACK_SHEET_PATH: String = "res://warrior_sheet.png"
+const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
+const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 
 var backdrop: ColorRect
 var panel: PanelContainer
@@ -21,6 +22,7 @@ var merge_btn: Button
 var feedback_label: Label
 var codex_detail_btn: Button
 var mutant_detail_modal: MutantDetailUI
+var _black_key_mat: ShaderMaterial
 
 var selected_inv_index: int = 0
 var _fodder_indices: Array[int] = []
@@ -35,6 +37,11 @@ const RARITY_COLORS: Dictionary = {
 }
 
 func _ready() -> void:
+	if ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
+		var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
+		if shd:
+			_black_key_mat = ShaderMaterial.new()
+			_black_key_mat.shader = shd
 	_build_ui()
 	if ResourceLoader.exists(MUTANT_DETAIL_SCENE_PATH):
 		var md_scn: PackedScene = load(MUTANT_DETAIL_SCENE_PATH) as PackedScene
@@ -137,6 +144,8 @@ func _build_ui() -> void:
 	inspector_avatar.custom_minimum_size = Vector2(96, 96)
 	inspector_avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	inspector_avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if _black_key_mat:
+		inspector_avatar.material = _black_key_mat
 	portrait_frame.add_child(inspector_avatar)
 
 	var header_info_col := VBoxContainer.new()
@@ -219,35 +228,29 @@ func _build_ui() -> void:
 	right_col.add_child(feedback_label)
 
 func _get_cropped_mutant_avatar(mutant_data: Dictionary) -> AtlasTexture:
-	var m_name: String = str(mutant_data.get("name", "Mutant"))
-	var m_rarity: String = str(mutant_data.get("rarity", "Common"))
-	var cache_key: String = "%s::%s" % [m_rarity, m_name]
-	if _avatar_cache.has(cache_key):
-		return _avatar_cache[cache_key] as AtlasTexture
+	var m_name: String = str(mutant_data.get("name", "Magma Golem"))
+	var m_id: String = str(mutant_data.get("id", ""))
+	var m_prefix: String = CharacterStats.resolve_sheet_prefix(
+		m_name,
+		m_id,
+		str(mutant_data.get("sheet_prefix", ""))
+	)
+	if _avatar_cache.has(m_prefix):
+		return _avatar_cache[m_prefix] as AtlasTexture
 
-	var file_stem: String = m_name.replace(" ", "_").replace("-", "_")
-	var sheet_tex: Texture2D = null
-	var candidate_folders: Array[String] = [m_rarity, "Legendary", "Epic", "Rare", "Common"]
-	for folder in candidate_folders:
-		var path: String = "res://Assets/Mutants/%s/%s.png" % [folder, file_stem]
-		if ResourceLoader.exists(path):
-			sheet_tex = load(path) as Texture2D
-			if sheet_tex:
-				break
-
-	if not sheet_tex and ResourceLoader.exists(FALLBACK_SHEET_PATH):
-		sheet_tex = load(FALLBACK_SHEET_PATH) as Texture2D
-
+	var path: String = "%s/%s_Idle.png" % [MUTANT_SHEETS_DIR, m_prefix]
+	var sheet_tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	if not sheet_tex and ResourceLoader.exists("%s/MagmaGolem_Idle.png" % MUTANT_SHEETS_DIR):
+		sheet_tex = load("%s/MagmaGolem_Idle.png" % MUTANT_SHEETS_DIR) as Texture2D
 	if not sheet_tex:
 		return null
 
-	# Crop the top-left frame (Column 0, Row 0) of the 8x4 sprite sheet using Region,
-	# zooming tightly onto the head & upper chest!
-	var frame_w: float = float(sheet_tex.get_width()) / 8.0
-	var frame_h: float = float(sheet_tex.get_height()) / 4.0
+	# Crop the top-left frame (Column 0, Row 0) of the 4x2 HD sprite sheet (512x512 cell)
+	var frame_w: float = float(sheet_tex.get_width()) / 4.0
+	var frame_h: float = float(sheet_tex.get_height()) / 2.0
 	var crop_region := Rect2(
 		frame_w * 0.14,
-		frame_h * 0.04,
+		frame_h * 0.06,
 		frame_w * 0.72,
 		frame_h * 0.62
 	)
@@ -255,7 +258,7 @@ func _get_cropped_mutant_avatar(mutant_data: Dictionary) -> AtlasTexture:
 	var atlas := AtlasTexture.new()
 	atlas.atlas = sheet_tex
 	atlas.region = crop_region
-	_avatar_cache[cache_key] = atlas
+	_avatar_cache[m_prefix] = atlas
 	return atlas
 
 func open_roster() -> void:
@@ -322,6 +325,8 @@ func _rebuild_roster_list() -> void:
 		avatar_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		avatar_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		avatar_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if _black_key_mat:
+			avatar_rect.material = _black_key_mat
 		avatar_rect.texture = _get_cropped_mutant_avatar(m)
 		vbox.add_child(avatar_rect)
 

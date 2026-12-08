@@ -1,7 +1,8 @@
 extends Node2D
 class_name WorldMap
 
-const FLOATING_ISLAND_TEX_PATH: String = "res://Assets/Environment/FloatingIsland.png"
+const FLOATING_ISLAND_TEX_PATH: String = "res://Assets/Environment/FloatingIsland_CoC.png"
+const FLOATING_ISLAND_FALLBACK_PATH: String = "res://Assets/Environment/FloatingIsland.png"
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
@@ -89,8 +90,11 @@ func _setup_environment_materials_and_nodes() -> void:
 			_black_key_material = ShaderMaterial.new()
 			_black_key_material.shader = shd
 
-	if not island_base_texture and ResourceLoader.exists(FLOATING_ISLAND_TEX_PATH):
+	# Prefer the new Clash of Clans FloatingIsland_CoC.png asset over any legacy inspector texture
+	if ResourceLoader.exists(FLOATING_ISLAND_TEX_PATH):
 		island_base_texture = load(FLOATING_ISLAND_TEX_PATH) as Texture2D
+	elif not island_base_texture and ResourceLoader.exists(FLOATING_ISLAND_FALLBACK_PATH):
+		island_base_texture = load(FLOATING_ISLAND_FALLBACK_PATH) as Texture2D
 
 	island_base_image = get_node_or_null("IslandBaseImage") as Sprite2D
 	if not island_base_image:
@@ -164,7 +168,7 @@ func _spawn_initial_obstacles() -> void:
 			break
 		var obs := Obstacle.new()
 		obs.name = "Obstacle_%d_%d" % [cell.x, cell.y]
-		obs.obstacle_type = Obstacle.ObstacleType.ROCK if (rng.randf() < 0.5) else Obstacle.ObstacleType.TREE
+		obs.obstacle_type = rng.randi_range(0, 3) as Obstacle.ObstacleType
 		obs.clear_cost = 50
 		if bm.register_obstacle(obs, cell):
 			spawned += 1

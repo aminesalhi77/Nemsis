@@ -3,8 +3,7 @@ class_name VSIntroScreen
 
 const UIManagerScript = preload("res://UIManager.gd")
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
-const BOSS_SHEET_PATH: String = "res://Assets/Mutants/boss_sprite.png"
-const FALLBACK_SHEET_PATH: String = "res://warrior_sheet.png"
+const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 
 var root_control: Control
 var player_row: HBoxContainer
@@ -137,10 +136,12 @@ func _populate_team_portraits(container: HBoxContainer, team: Array[CharacterSta
 
 		var sheet: Texture2D = _resolve_sheet(fighter)
 		if sheet:
-			var cols: float = 7.0 if fighter.is_boss else 8.0
+			# 4x2 HD Grid (4 cols x 2 rows = 512x512 cell)
+			var fw: float = float(sheet.get_width()) / 4.0
+			var fh: float = float(sheet.get_height()) / 2.0
 			var atlas := AtlasTexture.new()
 			atlas.atlas = sheet
-			atlas.region = Rect2(0.0, 0.0, float(sheet.get_width()) / cols, float(sheet.get_height()) / 4.0)
+			atlas.region = Rect2(0.0, 0.0, fw, fh)
 			tex_rect.texture = atlas
 		col.add_child(tex_rect)
 
@@ -154,13 +155,16 @@ func _populate_team_portraits(container: HBoxContainer, team: Array[CharacterSta
 		container.add_child(col)
 
 func _resolve_sheet(fighter: CharacterStats) -> Texture2D:
-	if fighter.is_boss and ResourceLoader.exists(BOSS_SHEET_PATH):
-		return load(BOSS_SHEET_PATH) as Texture2D
-	var stem: String = fighter.character_name.replace(" ", "_").replace("-", "_")
-	for folder in [fighter.rarity, "Legendary", "Epic", "Rare", "Common"]:
-		var p: String = "res://Assets/Mutants/%s/%s.png" % [folder, stem]
-		if ResourceLoader.exists(p):
-			return load(p) as Texture2D
-	if ResourceLoader.exists(FALLBACK_SHEET_PATH):
-		return load(FALLBACK_SHEET_PATH) as Texture2D
+	var prefix: String = CharacterStats.resolve_sheet_prefix(
+		fighter.character_name,
+		fighter.mutant_id,
+		fighter.sheet_prefix,
+		fighter.element
+	)
+	var p: String = "%s/%s_Idle.png" % [MUTANT_SHEETS_DIR, prefix]
+	if ResourceLoader.exists(p):
+		return load(p) as Texture2D
+	var fallback_p: String = "%s/MagmaGolem_Idle.png" % MUTANT_SHEETS_DIR
+	if ResourceLoader.exists(fallback_p):
+		return load(fallback_p) as Texture2D
 	return null
