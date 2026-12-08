@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://brxyudmwu1t"]
 
 [ext_resource type="Script" uid="uid://byj4ua77gyk" path="res://Scenes/UI/SettingsMenu.gd" id="1_smgd"]
-[ext_resource type="Theme" uid="uid://b0je4ihggj0" path="res://Assets/UI/FantasyTheme.tres" id="2_thm"]
 
 [node name="SettingsMenu" type="CanvasLayer" unique_id=7800201]
 process_mode = 3
@@ -14,7 +13,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.55)
+color = Color(0.02, 0.02, 0.06, 0.72)
 
 [node name="CenterContainer" type="CenterContainer" parent="." unique_id=7800203]
 anchors_preset = 15
@@ -22,70 +21,92 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("2_thm")
 
 [node name="PanelContainer" type="PanelContainer" parent="CenterContainer" unique_id=7800204]
-custom_minimum_size = Vector2(480, 310)
-layout_mode = 2
+custom_minimum_size = Vector2(680, 540)
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer" unique_id=7800205]
-layout_mode = 2
-theme_override_constants/separation = 20
-alignment = 1
+[node name="CloseX" type="Button" parent="CenterContainer/PanelContainer" unique_id=7800205]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -52.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 48.0
+grow_horizontal = 0
+text = "X"
 
-[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800206]
+[node name="Margin" type="MarginContainer" parent="CenterContainer/PanelContainer" unique_id=7800206]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 18
+
+[node name="Root" type="VBoxContainer" parent="CenterContainer/PanelContainer/Margin" unique_id=7800207]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="CenterContainer/PanelContainer/Margin/Root" unique_id=7800208]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.42, 1)
 theme_override_font_sizes/font_size = 26
 text = "SETTINGS"
 horizontal_alignment = 1
 
-[node name="MasterRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800207]
+[node name="Tabs" type="HBoxContainer" parent="CenterContainer/PanelContainer/Margin/Root" unique_id=7800209]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="AudioTab" type="Button" parent="CenterContainer/PanelContainer/Margin/Root/Tabs" unique_id=7800210]
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Audio"
+
+[node name="GameplayTab" type="Button" parent="CenterContainer/PanelContainer/Margin/Root/Tabs" unique_id=7800211]
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+toggle_mode = true
+text = "Gameplay"
+
+[node name="Divider" type="ColorRect" parent="CenterContainer/PanelContainer/Margin/Root" unique_id=7800212]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+color = Color(0.95, 0.78, 0.42, 0.28)
+
+[node name="Pages" type="ScrollContainer" parent="CenterContainer/PanelContainer/Margin/Root" unique_id=7800213]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="PageStack" type="VBoxContainer" parent="CenterContainer/PanelContainer/Margin/Root/Pages" unique_id=7800219]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="AudioPage" type="VBoxContainer" parent="CenterContainer/PanelContainer/Margin/Root/Pages/PageStack" unique_id=7800214]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="GameplayPage" type="VBoxContainer" parent="CenterContainer/PanelContainer/Margin/Root/Pages/PageStack" unique_id=7800215]
+visible = false
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="MasterLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/MasterRow" unique_id=7800208]
-custom_minimum_size = Vector2(140, 0)
-layout_mode = 2
-text = "Master Volume"
-
-[node name="MasterSlider" type="HSlider" parent="CenterContainer/PanelContainer/VBoxContainer/MasterRow" unique_id=7800209]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-max_value = 100.0
-value = 85.0
-
-[node name="MasterValue" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/MasterRow" unique_id=7800210]
-custom_minimum_size = Vector2(54, 0)
-layout_mode = 2
-text = "85%"
-horizontal_alignment = 2
-
-[node name="SFXRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800211]
+[node name="Footer" type="HBoxContainer" parent="CenterContainer/PanelContainer/Margin/Root" unique_id=7800216]
 layout_mode = 2
 theme_override_constants/separation = 12
+alignment = 1
 
-[node name="SFXLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/SFXRow" unique_id=7800212]
-custom_minimum_size = Vector2(140, 0)
+[node name="ResetButton" type="Button" parent="CenterContainer/PanelContainer/Margin/Root/Footer" unique_id=7800217]
+custom_minimum_size = Vector2(170, 46)
 layout_mode = 2
-text = "SFX Volume"
+text = "Reset Defaults"
 
-[node name="SFXSlider" type="HSlider" parent="CenterContainer/PanelContainer/VBoxContainer/SFXRow" unique_id=7800213]
+[node name="BackButton" type="Button" parent="CenterContainer/PanelContainer/Margin/Root/Footer" unique_id=7800218]
+custom_minimum_size = Vector2(170, 46)
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-max_value = 100.0
-value = 85.0
-
-[node name="SFXValue" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/SFXRow" unique_id=7800214]
-custom_minimum_size = Vector2(54, 0)
-layout_mode = 2
-text = "85%"
-horizontal_alignment = 2
-
-[node name="BackButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=7800215]
-custom_minimum_size = Vector2(210, 52)
-layout_mode = 2
-size_flags_horizontal = 4
 text = "Back"

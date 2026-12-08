@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://ctitlesplash1"]
+
+[ext_resource type="Script" uid="uid://titlesplash01" path="res://Scenes/UI/TitleSplash.gd" id="1_tsgd"]
+[ext_resource type="Texture2D" uid="uid://bruw7a0jrpeq5" path="res://Assets/UI/Theme/TitleSplash_Teams.png" id="2_tsart"]
+[ext_resource type="Texture2D" uid="uid://bnlgnly0q27cc" path="res://Assets/UI/Theme/NEMSIS_Logo_Clean.png" id="3_tslogo"]
+
+[node name="TitleSplash" type="Control" unique_id=8600101]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_tsgd")
+
+[node name="Art" type="TextureRect" parent="." unique_id=8600102]
+texture_filter = 2
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+texture = ExtResource("2_tsart")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Shade" type="ColorRect" parent="." unique_id=8600103]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.01, 0.06, 0.12)
+
+[node name="Logo" type="TextureRect" parent="." unique_id=8600104]
+layout_mode = 0
+offset_right = 560.0
+offset_bottom = 264.0
+mouse_filter = 2
+texture = ExtResource("3_tslogo")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Tagline" type="Label" parent="." unique_id=8600105]
+layout_mode = 0
+offset_right = 800.0
+offset_bottom = 30.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+text = "TWO TEAMS. ONE CROWN."
+horizontal_alignment = 1
+
+[node name="Prompt" type="Label" parent="." unique_id=8600106]
+layout_mode = 0
+offset_right = 800.0
+offset_bottom = 26.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+text = "tap to enter"
+horizontal_alignment = 1
+
+[node name="Flash" type="ColorRect" parent="." unique_id=8600107]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(1, 0.92, 0.78, 0)

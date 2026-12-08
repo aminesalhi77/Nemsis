@@ -285,6 +285,11 @@ func _ready() -> void:
 
 	visual_controller.manual_attack_choreography = true
 	visual_controller.bind_teams(turn_manager, player_animators, enemy_animators)
+	# Honour the Battle Speed setting from the first frame, not just after the
+	# in-combat 2x toggle is touched.
+	visual_controller.set_combat_speed_scale(_presentation_scale())
+	if referee_sprite:
+		referee_sprite.fps = 8.0 * _presentation_scale()
 
 	# 9b. Everything exists now: fit the stage + HUD to the real screen size.
 	_apply_responsive_layout()
@@ -292,6 +297,7 @@ func _ready() -> void:
 
 	# 10. Build MGG-Style Combat UI (Topmost Layer: layer = 20)
 	_setup_combat_ui(p_team, e_team)
+	_apply_auto_battle_setting()
 
 	# 11. Connect TurnManager signals & run 2-second VS Intro Screen before fight begins!
 	turn_manager.round_started.connect(_on_round_started)
@@ -967,8 +973,8 @@ func _play_cinematic_ultimate_intro(attacker: CharacterStats) -> void:
 		if _stage and is_instance_valid(_stage):
 			focus_pos = _stage.to_local(atk_anim.global_position)
 
-	var zoom_dur: float = 0.22 if not is_double_speed else 0.14
-	var hold_dur: float = 0.50 if not is_double_speed else 0.30
+	var zoom_dur: float = 0.22 / maxf(1.0, _presentation_scale())
+	var hold_dur: float = 0.50 / maxf(1.0, _presentation_scale())
 
 	if special_attack_banner:
 		special_attack_banner.text = "⚡ SPECIAL ATTACK! — %s ⚡" % attacker.character_name.to_upper()
@@ -1031,6 +1037,8 @@ func _update_active_hp_bar_pulse(delta: float) -> void:
 
 func screen_shake(intensity: float, duration: float) -> void:
 	if duration <= 0.0 or intensity <= 0.0:
+		return
+	if SettingsManager and not SettingsManager.screen_shake:
 		return
 	_shake_intensity_current = maxf(_shake_intensity_current, intensity)
 	_shake_duration_total = maxf(0.01, duration)
@@ -1983,15 +1991,33 @@ func _update_action_buttons() -> void:
 # --- SPEED, AUTO-BATTLE, AUTOMATIC ENEMY TURNS & COMBAT EXECUTION ---
 
 func _get_step_delay() -> float:
-	return 0.24 if is_double_speed else 0.48
+	return 0.48 / _presentation_scale()
+
+## One multiplier drives every presentation timing: sprite fps, step delays,
+## damage-number drift and camera moves. `is_double_speed` is the in-combat
+## toggle; the player's Battle Speed setting is the baseline underneath it.
+func _presentation_scale() -> float:
+	var base: float = SettingsManager.combat_speed if SettingsManager else 1.0
+	return base * (2.0 if is_double_speed else 1.0)
 
 func _on_speed_toggle_pressed() -> void:
 	is_double_speed = not is_double_speed
 	speed_button.text = " 2x" if is_double_speed else " 1x"
 	if visual_controller:
-		visual_controller.set_combat_speed_scale(2.0 if is_double_speed else 1.0)
+		visual_controller.set_combat_speed_scale(_presentation_scale())
 	if referee_sprite:
-		referee_sprite.fps = 14.0 if is_double_speed else 8.0
+		referee_sprite.fps = 8.0 * _presentation_scale()
+
+## The Auto-Battle setting seeds the in-combat toggle; the button still wins
+## once the player touches it, so a mid-fight change is never fought over.
+func _apply_auto_battle_setting() -> void:
+	if SettingsManager and SettingsManager.auto_battle and not is_auto_battle:
+		is_auto_battle = true
+		if auto_button:
+			auto_button.text = " Auto: ON"
+		_update_action_buttons()
+		if turn_manager and turn_manager.combat_active and not _is_animating_turn:
+			_schedule_next_automated_turn()
 
 func _on_auto_toggle_pressed() -> void:
 	is_auto_battle = not is_auto_battle
@@ -2222,7 +2248,7 @@ func _spawn_status_callout(world_pos: Vector2, text_msg: String, col: Color) -> 
 	lbl.add_theme_constant_override("shadow_offset_x", 1)
 	lbl.add_theme_constant_override("shadow_offset_y", 2)
 	visual_controller._fx_layer.add_child(lbl)
-	var dur: float = 0.75 / (2.0 if is_double_speed else 1.0)
+	var dur: float = 0.75 / _presentation_scale()
 	var tw: Tween = lbl.create_tween().set_parallel(true)
 	tw.tween_property(lbl, "position:y", lbl.position.y - 42.0, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lbl, "modulate:a", 0.0, dur).set_delay(dur * 0.25)

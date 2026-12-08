@@ -24,6 +24,7 @@ AudioManager="*uid://c6f062lpubq"
 AchievementManager="*uid://ckak72vrfsd"
 GameManager="*uid://bj5a83bjgrlmc"
 SaveManager="*uid://brkbdx0sdaf"
+SettingsManager="*uid://settingsmg0001"
 
 [display]
 

@@ -537,6 +537,8 @@ func _spawn_impact_burst(world_pos: Vector2, col: Color, is_special: bool) -> vo
 	tw.chain().tween_callback(burst.queue_free)
 
 func _spawn_floating_damage(world_pos: Vector2, damage: int, elemental_mult: float, was_special: bool) -> void:
+	if SettingsManager and not SettingsManager.show_damage_numbers:
+		return
 	_ensure_fx_layer()
 	if not _fx_layer or not is_instance_valid(_fx_layer):
 		return

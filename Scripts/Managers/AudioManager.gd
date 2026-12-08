@@ -23,6 +23,7 @@ var _pool_idx: int = 0
 
 var master_volume_linear: float = 0.85
 var sfx_volume_linear: float = 0.85
+var muted: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -81,6 +82,7 @@ func save_audio_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("audio", "master_volume", master_volume_linear)
 	cfg.set_value("audio", "sfx_volume", sfx_volume_linear)
+	cfg.set_value("audio", "muted", muted)
 	cfg.save(SETTINGS_CFG_PATH)
 
 func load_audio_settings() -> void:
@@ -88,8 +90,11 @@ func load_audio_settings() -> void:
 	if cfg.load(SETTINGS_CFG_PATH) == OK:
 		master_volume_linear = float(cfg.get_value("audio", "master_volume", 0.85))
 		sfx_volume_linear = float(cfg.get_value("audio", "sfx_volume", 0.85))
+		muted = bool(cfg.get_value("audio", "muted", false))
 	set_master_volume_linear(master_volume_linear, false)
 	set_sfx_volume_linear(sfx_volume_linear, false)
+	if muted:
+		set_muted(true)
 
 func _hook_existing_buttons(root_node: Node) -> void:
 	if not root_node:
@@ -176,13 +181,19 @@ func play_bgm() -> void:
 	if not bgm_player.playing:
 		bgm_player.play()
 
-func set_muted(muted: bool) -> void:
-	sfx_enabled = not muted
-	bgm_enabled = not muted
+func set_muted(value: bool) -> void:
+	muted = value
+	AudioServer.set_bus_mute(0, muted)
+	var sfx_idx: int = AudioServer.get_bus_index("SFX")
+	if sfx_idx >= 0:
+		AudioServer.set_bus_mute(sfx_idx, muted)
 	if muted and bgm_player:
 		bgm_player.stop()
 	elif not muted:
 		play_bgm()
+
+func is_muted() -> bool:
+	return muted
 
 func _generate_tone_wav(freq_start: float, freq_end: float, duration_sec: float, amp: float) -> AudioStreamWAV:
 	var wav := AudioStreamWAV.new()

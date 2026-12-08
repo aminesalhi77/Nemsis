@@ -8,6 +8,7 @@ var main_menu_scene: PackedScene = preload("res://Scenes/UI/MainMenu.tscn")
 var base_scene: PackedScene = preload("res://Scenes/worldmap.tscn")
 var combat_scene: PackedScene = preload("res://Scenes/combat_scene.tscn")
 var loading_screen_scene: PackedScene = preload("res://Scenes/UI/LoadingScreen.tscn")
+var title_splash_scene: PackedScene = preload("res://Scenes/UI/TitleSplash.tscn")
 
 var current_scene: Node = null
 var game_data: Dictionary = {}
@@ -19,6 +20,21 @@ func _ready() -> void:
 	_load_game_data()
 	_load_mutants_data()
 	go_to_main_menu(false)
+	_play_title_splash_once()
+
+## Opening beat: two teams squared up across the arena. The menu is already
+## built underneath, so the splash only has to fade out — the player never sees
+## a black frame between the two.
+func _play_title_splash_once() -> void:
+	if not title_splash_scene:
+		return
+	var splash: TitleSplash = title_splash_scene.instantiate() as TitleSplash
+	if splash == null:
+		return
+	# Drawn above the menu (a Control, so it sorts by z_index, not CanvasLayer).
+	splash.z_index = 90
+	add_child(splash)
+	splash.play(2.6)
 
 func _setup_custom_gauntlet_cursor() -> void:
 	if not ResourceLoader.exists(CURSOR_GAUNTLET_PATH):
