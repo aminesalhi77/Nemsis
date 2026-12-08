@@ -76,8 +76,7 @@ func _build_ui() -> void:
 	outer_vbox.add_child(rows_vbox)
 
 	var close_btn := Button.new()
-	close_btn.text = "Close Leaderboard"
-	close_btn.custom_minimum_size = Vector2(210, 46)
+	UIManagerScript.style_close_button(close_btn, Vector2(210, 46), "Close Leaderboard")
 	close_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(hide_leaderboard)
 	outer_vbox.add_child(close_btn)
@@ -122,16 +121,8 @@ func _refresh_rows() -> void:
 		var is_p: bool = bool(item["is_player"])
 
 		var row_panel := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.24, 0.19, 0.05, 0.92) if is_p else Color(0.06, 0.11, 0.22, 0.88)
-		sb.border_color = Color("ffd86b") if is_p else Color("2b4c7e")
-		sb.set_border_width_all(2 if is_p else 1)
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 14.0
-		sb.content_margin_right = 14.0
-		sb.content_margin_top = 7.0
-		sb.content_margin_bottom = 7.0
-		row_panel.add_theme_stylebox_override("panel", sb)
+		var row_tint: Color = Color(1.18, 1.12, 0.88, 1.0) if is_p else Color.WHITE
+		row_panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(14.0, 7.0, row_tint))
 
 		var hb := HBoxContainer.new()
 		row_panel.add_child(hb)

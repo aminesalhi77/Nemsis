@@ -14,6 +14,8 @@ var inspector_avatar: TextureRect
 var detail_title: Label
 var detail_rarity_lbl: Label
 var detail_stats_lbl: Label
+var inspector_hp_bar: TextureProgressBar
+var inspector_mana_bar: TextureProgressBar
 var level_up_btn: Button
 var feed_option: OptionButton
 var feed_btn: Button
@@ -69,6 +71,7 @@ func _build_ui() -> void:
 
 	panel = PanelContainer.new()
 	panel.theme = ui_theme
+	panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(18.0, 14.0))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.offset_left = -465.0
@@ -93,8 +96,8 @@ func _build_ui() -> void:
 	header.add_child(title)
 
 	var close_btn := Button.new()
-	close_btn.text = "X"
-	close_btn.custom_minimum_size = Vector2(40, 40)
+	UIManagerScript.style_close_button(close_btn, Vector2(40, 40))
+	close_btn.tooltip_text = "Close Roster"
 	close_btn.pressed.connect(close_roster)
 	header.add_child(close_btn)
 
@@ -128,16 +131,7 @@ func _build_ui() -> void:
 	right_col.add_child(inspector_top)
 
 	var portrait_frame := PanelContainer.new()
-	var pf_sb := StyleBoxFlat.new()
-	pf_sb.bg_color = Color("060a14")
-	pf_sb.border_color = Color("ffd86b")
-	pf_sb.set_border_width_all(2)
-	pf_sb.set_corner_radius_all(10)
-	pf_sb.content_margin_left = 4.0
-	pf_sb.content_margin_right = 4.0
-	pf_sb.content_margin_top = 4.0
-	pf_sb.content_margin_bottom = 4.0
-	portrait_frame.add_theme_stylebox_override("panel", pf_sb)
+	portrait_frame.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(6.0, 6.0))
 	inspector_top.add_child(portrait_frame)
 
 	inspector_avatar = TextureRect.new()
@@ -169,6 +163,50 @@ func _build_ui() -> void:
 	detail_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail_stats_lbl.add_theme_font_size_override("font_size", 14)
 	right_col.add_child(detail_stats_lbl)
+
+	var bars_row := HBoxContainer.new()
+	bars_row.add_theme_constant_override("separation", 10)
+	right_col.add_child(bars_row)
+
+	var hp_col := VBoxContainer.new()
+	hp_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hp_col.add_theme_constant_override("separation", 2)
+	bars_row.add_child(hp_col)
+
+	var hp_cap := Label.new()
+	hp_cap.text = "MAX VITALITY (HP)"
+	hp_cap.add_theme_font_size_override("font_size", 11)
+	hp_cap.add_theme_color_override("font_color", Color("7dff9b"))
+	hp_col.add_child(hp_cap)
+
+	inspector_hp_bar = UIManagerScript.create_texture_progress_bar(
+		UIManagerScript.UI_HP_BAR_BG_PATH,
+		UIManagerScript.UI_HP_BAR_FILL_PATH,
+		Vector2(0, 14),
+		600.0,
+		240.0
+	)
+	hp_col.add_child(inspector_hp_bar)
+
+	var xp_col := VBoxContainer.new()
+	xp_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	xp_col.add_theme_constant_override("separation", 2)
+	bars_row.add_child(xp_col)
+
+	var xp_cap := Label.new()
+	xp_cap.text = "XP / MANA PROGRESS"
+	xp_cap.add_theme_font_size_override("font_size", 11)
+	xp_cap.add_theme_color_override("font_color", Color("9ef7ff"))
+	xp_col.add_child(xp_cap)
+
+	inspector_mana_bar = UIManagerScript.create_texture_progress_bar(
+		UIManagerScript.UI_MANA_BAR_BG_PATH,
+		UIManagerScript.UI_MANA_BAR_FILL_PATH,
+		Vector2(0, 14),
+		100.0,
+		0.0
+	)
+	xp_col.add_child(inspector_mana_bar)
 
 	level_up_btn = Button.new()
 	level_up_btn.custom_minimum_size = Vector2(0, 40)
@@ -303,16 +341,8 @@ func _rebuild_roster_list() -> void:
 			rarity,
 			str(m.get("element", "Pyro"))
 		]
-		var card_sb := StyleBoxFlat.new()
-		card_sb.bg_color = Color("162b4d") if is_selected else Color("080d1a")
-		card_sb.border_color = Color("ffd86b") if is_selected else r_col
-		card_sb.set_border_width_all(3 if is_selected else 2)
-		card_sb.set_corner_radius_all(10)
-		card_sb.content_margin_left = 4.0
-		card_sb.content_margin_right = 4.0
-		card_sb.content_margin_top = 4.0
-		card_sb.content_margin_bottom = 4.0
-		card.add_theme_stylebox_override("panel", card_sb)
+		var card_tint: Color = Color(1.18, 1.15, 1.0, 1.0) if is_selected else Color(0.88, 0.92, 1.0, 0.96)
+		card.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(6.0, 6.0, card_tint))
 
 		var vbox := VBoxContainer.new()
 		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -384,8 +414,9 @@ func _refresh_inspector() -> void:
 	detail_rarity_lbl.add_theme_color_override("font_color", RARITY_COLORS.get(rarity, Color.WHITE))
 
 	var r_mult: float = CharacterStats.get_rarity_stat_multiplier(rarity)
+	var cur_hp: int = int(m.get("hp", 200))
 	detail_stats_lbl.text = "Base HP: %d  |  ATK: %d  |  DEF: %d  |  SPD: %d\nRarity Combat Multiplier: %.2fx  |  XP: %d / %d" % [
-		int(m.get("hp", 200)),
+		cur_hp,
 		int(m.get("attack", 30)),
 		int(m.get("defense", 10)),
 		int(m.get("speed", 50)),
@@ -393,6 +424,12 @@ func _refresh_inspector() -> void:
 		xp,
 		xp_next
 	]
+	if inspector_hp_bar:
+		inspector_hp_bar.max_value = maxf(float(cur_hp), 900.0)
+		inspector_hp_bar.value = float(cur_hp)
+	if inspector_mana_bar:
+		inspector_mana_bar.max_value = maxf(1.0, float(xp_next))
+		inspector_mana_bar.value = float(xp)
 
 	if lvl >= GameManager.MAX_MUTANT_LEVEL:
 		level_up_btn.text = "MAX LEVEL (50)"

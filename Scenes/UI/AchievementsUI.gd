@@ -47,8 +47,8 @@ func _ready() -> void:
 	hdr.add_child(title)
 
 	var close_btn := Button.new()
-	close_btn.text = "X"
-	close_btn.custom_minimum_size = Vector2(38, 38)
+	UIManagerScript.style_close_button(close_btn, Vector2(38, 38))
+	close_btn.tooltip_text = "Close Achievements"
 	close_btn.pressed.connect(close_panel)
 	hdr.add_child(close_btn)
 
@@ -108,16 +108,8 @@ func _refresh() -> void:
 		var targ: int = int(ach.get("target", 1))
 
 		var row := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("133022") if unlocked else Color("0d1c33")
-		sb.border_color = Color("6bff95") if unlocked else Color("34578a")
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 12.0
-		sb.content_margin_right = 12.0
-		sb.content_margin_top = 8.0
-		sb.content_margin_bottom = 8.0
-		row.add_theme_stylebox_override("panel", sb)
+		var row_tint: Color = Color(0.85, 1.15, 0.90, 1.0) if unlocked else Color.WHITE
+		row.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(12.0, 8.0, row_tint))
 
 		var lbl := Label.new()
 		var status_tag: String = "[UNLOCKED]" if unlocked else "[%d / %d]" % [mini(cur, targ), targ]

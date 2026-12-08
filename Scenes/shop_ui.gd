@@ -58,7 +58,15 @@ const BUILDING_TOOLTIPS: Dictionary = {
 
 func _ready() -> void:
 	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
-	panel.theme = ui_theme
+	if panel:
+		panel.theme = ui_theme
+		panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(18.0, 14.0))
+		# Responsive mobile-friendly centering so Shop scales cleanly across 16:9, 18:9 & 20:9 screens
+		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		panel.offset_left = -420.0
+		panel.offset_right = 420.0
+		panel.offset_top = -295.0
+		panel.offset_bottom = 295.0
 
 	_setup_backdrop()
 	_setup_header_and_close_button()
@@ -477,16 +485,7 @@ func _refresh_inventory_tab() -> void:
 		var qty: int = int(GameManager.inventory.get(item_id, 0))
 
 		var row := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.06, 0.11, 0.22, 0.88)
-		sb.border_color = Color("3a6ea5")
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 12.0
-		sb.content_margin_right = 12.0
-		sb.content_margin_top = 8.0
-		sb.content_margin_bottom = 8.0
-		row.add_theme_stylebox_override("panel", sb)
+		row.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(12.0, 8.0))
 
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 12)
