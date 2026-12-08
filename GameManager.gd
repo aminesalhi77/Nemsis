@@ -209,12 +209,27 @@ func _load_static_data() -> void:
 func _create_mutant_instance(template_dict: Dictionary) -> Dictionary:
 	_mutant_instance_counter += 1
 	var inst: Dictionary = template_dict.duplicate(true)
-	inst["template_id"] = str(template_dict.get("template_id", template_dict.get("id", "mutant_001")))
+	var default_id: String = str(mutant_catalog.keys()[0]) if not mutant_catalog.is_empty() else "mutant_085"
+	var tpl_id: String = str(template_dict.get("template_id", template_dict.get("id", default_id)))
+	if mutant_catalog.has(tpl_id):
+		var canonical: Dictionary = mutant_catalog[tpl_id]
+		if not inst.has("sheet_prefix") or str(inst.get("sheet_prefix", "")).is_empty():
+			inst["sheet_prefix"] = str(canonical.get("sheet_prefix", ""))
+		if not inst.has("attack_type") or str(inst.get("attack_type", "")).is_empty():
+			inst["attack_type"] = str(canonical.get("attack_type", "Melee"))
+	inst["template_id"] = tpl_id
 	inst["uid"] = "m_uid_%04d" % _mutant_instance_counter
 	inst["level"] = clampi(int(inst.get("level", 1)), 1, MAX_MUTANT_LEVEL)
 	inst["xp"] = maxi(0, int(inst.get("xp", 0)))
-	inst["rarity"] = str(inst.get("rarity", "Common"))
+	inst["rarity"] = str(inst.get("rarity", "Epic"))
 	inst["tier"] = maxi(1, int(inst.get("tier", 1)))
+	if not inst.has("sheet_prefix") or str(inst.get("sheet_prefix", "")).is_empty():
+		inst["sheet_prefix"] = CharacterStats.resolve_sheet_prefix(
+			str(inst.get("name", "")),
+			tpl_id,
+			"",
+			CharacterStats.Element.NEUTRAL
+		)
 	return inst
 
 func _seed_starting_mutants(count: int) -> void:
@@ -263,13 +278,37 @@ func apply_loaded_save_data(data: Dictionary) -> void:
 
 	if data.has("owned_mutants") and data["owned_mutants"] is Array and not (data["owned_mutants"] as Array).is_empty():
 		owned_mutants.clear()
+		var cat_keys: Array = mutant_catalog.keys()
+		var fallback_idx: int = 0
 		for item in data["owned_mutants"]:
 			if item is Dictionary:
-				owned_mutants.append(item)
+				var m_dict: Dictionary = (item as Dictionary).duplicate(true)
+				var tid: String = str(m_dict.get("template_id", m_dict.get("id", "")))
+				var is_hybrid_or_merged: bool = tid.begins_with("hybrid_") or tid.begins_with("merged_") or int(m_dict.get("tier", 1)) >= 2
+				if mutant_catalog.has(tid):
+					var canonical: Dictionary = mutant_catalog[tid]
+					m_dict["name"] = str(canonical.get("name", m_dict.get("name", "")))
+					m_dict["sheet_prefix"] = str(canonical.get("sheet_prefix", ""))
+					m_dict["attack_type"] = str(canonical.get("attack_type", m_dict.get("attack_type", "Melee")))
+					owned_mutants.append(m_dict)
+				elif is_hybrid_or_merged:
+					if not m_dict.has("sheet_prefix") or str(m_dict.get("sheet_prefix", "")).is_empty():
+						m_dict["sheet_prefix"] = str(sample_sheet_prefix_for_element(str(m_dict.get("element", "Pyro"))))
+					owned_mutants.append(m_dict)
+				elif not cat_keys.is_empty():
+					# Remap removed legacy mutant IDs cleanly onto the 10 curated HD mutants while keeping player level/xp!
+					var mapped_id: String = str(cat_keys[fallback_idx % cat_keys.size()])
+					fallback_idx += 1
+					var mapped_inst: Dictionary = _create_mutant_instance(mutant_catalog[mapped_id])
+					mapped_inst["level"] = clampi(int(m_dict.get("level", 1)), 1, MAX_MUTANT_LEVEL)
+					mapped_inst["xp"] = maxi(0, int(m_dict.get("xp", 0)))
+					owned_mutants.append(mapped_inst)
 			elif item is String:
 				var tpl: Dictionary = mutant_catalog.get(item, {})
 				if not tpl.is_empty():
 					owned_mutants.append(_create_mutant_instance(tpl))
+		if owned_mutants.is_empty():
+			_seed_starting_mutants(10)
 
 	if data.has("buildings_placed") and data["buildings_placed"] is Array:
 		saved_buildings_snapshot = (data["buildings_placed"] as Array).duplicate(true)
@@ -762,10 +801,13 @@ func sacrifice_merge_three_identical(mutant_name_key: String) -> Dictionary:
 	var rolled_rarity: String = rarities[randi() % rarities.size()]
 
 	_hybrid_counter += 1
+	var merged_elem: String = str(chosen_recipe.get("element", sample_parent.get("element", "Pyro")))
 	var merged: Dictionary = _create_mutant_instance({
 		"id": "merged_t2_%03d" % _hybrid_counter,
 		"name": str(chosen_recipe.get("name", "Ascended Chimera")),
+		"sheet_prefix": str(chosen_recipe.get("sheet_prefix", sample_parent.get("sheet_prefix", sample_sheet_prefix_for_element(merged_elem)))),
 		"family": str(chosen_recipe.get("family", "Hybrid")),
+		"attack_type": str(sample_parent.get("attack_type", "Melee")),
 		"tier": 2,
 		"rarity": rolled_rarity,
 		"level": maxi(1, int(sample_parent.get("level", 1))),
@@ -774,7 +816,7 @@ func sacrifice_merge_three_identical(mutant_name_key: String) -> Dictionary:
 		"attack": clampi(int(round(float(sample_parent.get("attack", 45)) * 1.42)), 30, 130),
 		"defense": clampi(int(round(float(sample_parent.get("defense", 18)) * 1.38)), 10, 65),
 		"speed": clampi(int(round(float(sample_parent.get("speed", 55)) * 1.18)), 18, 130),
-		"element": str(chosen_recipe.get("element", "Pyro")),
+		"element": merged_elem,
 		"trait": str(sample_parent.get("trait", "Stoic"))
 	})
 	owned_mutants.append(merged)
@@ -838,9 +880,12 @@ func preview_hybrid_from_dicts(data_a: Dictionary, data_b: Dictionary) -> Dictio
 	var r_idx: int = maxi(int(rarity_rank.get(str(data_a.get("rarity", "Common")), 0)), int(rarity_rank.get(str(data_b.get("rarity", "Common")), 0)))
 	r_idx = mini(3, maxi(1, r_idx))
 
+	var out_elem: String = str(recipe.get("element", elem_a))
 	return {
 		"name": str(recipe.get("name", "Tier 2 Hybrid")),
+		"sheet_prefix": str(recipe.get("sheet_prefix", data_a.get("sheet_prefix", sample_sheet_prefix_for_element(out_elem)))),
 		"family": str(recipe.get("family", "Hybrid")),
+		"attack_type": str(data_a.get("attack_type", "Melee")),
 		"tier": 2,
 		"rarity": rank_names[r_idx],
 		"level": maxi(int(data_a.get("level", 1)), int(data_b.get("level", 1))),
@@ -849,10 +894,20 @@ func preview_hybrid_from_dicts(data_a: Dictionary, data_b: Dictionary) -> Dictio
 		"attack": clampi(int(round(avg_atk * mult)), 18, 135),
 		"defense": clampi(int(round(avg_def * mult)), 4, 65),
 		"speed": clampi(int(round(avg_spd * 1.15)), 12, 135),
-		"element": str(recipe.get("element", elem_a)),
+		"element": out_elem,
 		"trait": str(data_a.get("trait", "Stoic")),
 		"parents": [str(data_a.get("name", "")), str(data_b.get("name", ""))]
 	}
+
+static func sample_sheet_prefix_for_element(elem_str: String) -> String:
+	match elem_str.to_lower():
+		"pyro", "fire": return "MagmaGolem"
+		"aqua", "water", "tide": return "Merfolk"
+		"terra", "earth", "sylvan": return "AncientBehemoth"
+		"umbra", "void", "shadow": return "RiftbornExecutioner"
+		"mecha", "steel", "tech": return "AethertechArtillery"
+		"prism", "crystal", "aether": return "CrystallineSovereign"
+		_: return "MagmaGolem"
 
 func preview_hybrid(inv_or_id_a: Variant, inv_or_id_b: Variant) -> Dictionary:
 	var d_a: Dictionary = _resolve_mutant_dict(inv_or_id_a)

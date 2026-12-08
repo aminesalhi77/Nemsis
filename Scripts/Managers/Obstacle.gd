@@ -3,26 +3,90 @@ class_name Obstacle
 
 signal cleared(obstacle: Obstacle, cell: Vector2i)
 
+const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
+
+const OBSTACLE_TEXTURES: Array[String] = [
+	"res://Assets/Environment/Obstacles/Obstacle_RockPile.png",
+	"res://Assets/Environment/Obstacles/Obstacle_LeafyTree.png",
+	"res://Assets/Environment/Obstacles/Obstacle_CrystalCluster.png",
+	"res://Assets/Environment/Obstacles/Obstacle_WoodenStump.png"
+]
+
 enum ObstacleType {
-	ROCK,
-	TREE
+	ROCK = 0,
+	TREE = 1,
+	CRYSTAL = 2,
+	STUMP = 3
 }
 
 @export var obstacle_type: ObstacleType = ObstacleType.ROCK
 @export var clear_cost: int = 50
+@export var has_assigned_type: bool = false
 
 var grid_position: Vector2i = Vector2i.ZERO
 var _is_clearing: bool = false
+var _sprite: Sprite2D = null
+static var _chroma_mat: ShaderMaterial = null
 
 func get_display_name() -> String:
-	return "Ancient Boulder" if obstacle_type == ObstacleType.ROCK else "Elder Grove Tree"
+	match obstacle_type:
+		ObstacleType.ROCK:
+			return "Ancient Rock Pile"
+		ObstacleType.TREE:
+			return "Lush Grove Tree"
+		ObstacleType.CRYSTAL:
+			return "Arcane Crystal Cluster"
+		ObstacleType.STUMP:
+			return "Elder Wooden Stump"
+	return "Sanctuary Obstacle"
+
+func pick_random_obstacle_type() -> void:
+	obstacle_type = randi_range(0, OBSTACLE_TEXTURES.size() - 1) as ObstacleType
+	has_assigned_type = true
 
 func setup(type: ObstacleType, cell: Vector2i, world_pos: Vector2) -> void:
-	obstacle_type = type
+	obstacle_type = clampi(int(type), 0, OBSTACLE_TEXTURES.size() - 1) as ObstacleType
+	has_assigned_type = true
 	grid_position = cell
 	position = world_pos
 	z_index = cell.x + cell.y + 1
+	_setup_obstacle_sprite()
 	queue_redraw()
+
+func _setup_obstacle_sprite() -> void:
+	if not _chroma_mat and ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
+		var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
+		if shd:
+			_chroma_mat = ShaderMaterial.new()
+			_chroma_mat.shader = shd
+
+	var tex_idx: int = clampi(int(obstacle_type), 0, OBSTACLE_TEXTURES.size() - 1)
+	var tex_path: String = OBSTACLE_TEXTURES[tex_idx]
+	if not ResourceLoader.exists(tex_path):
+		return
+
+	var tex: Texture2D = load(tex_path) as Texture2D
+	if not tex:
+		return
+
+	if not _sprite:
+		_sprite = get_node_or_null("ObstacleSprite") as Sprite2D
+		if not _sprite:
+			_sprite = Sprite2D.new()
+			_sprite.name = "ObstacleSprite"
+			add_child(_sprite)
+
+	_sprite.centered = true
+	_sprite.texture = tex
+	if _chroma_mat:
+		_sprite.material = _chroma_mat
+
+	# Scale cleanly to a crisp isometric 1x1 CoC obstacle footprint and anchor base to (0, 6)
+	var target_height: float = 78.0 if obstacle_type == ObstacleType.TREE else (68.0 if obstacle_type == ObstacleType.CRYSTAL else 56.0)
+	var tex_h: float = maxf(1.0, float(tex.get_height()))
+	var s: float = target_height / tex_h
+	_sprite.scale = Vector2(s, s)
+	_sprite.offset = Vector2(0.0, -tex_h * 0.44)
 
 func clear_obstacle() -> void:
 	if _is_clearing:
@@ -39,59 +103,13 @@ func clear_obstacle() -> void:
 	)
 
 func _draw() -> void:
-	# Shadow ellipse on isometric grass tile
-	draw_Set_shadow()
-	if obstacle_type == ObstacleType.ROCK:
-		_draw_rock()
-	else:
-		_draw_tree()
-
-func draw_Set_shadow() -> void:
+	# Subtle ground shadow ellipse beneath every obstacle
 	var pts := PackedVector2Array()
 	for i in range(16):
 		var ang: float = (TAU * float(i)) / 16.0
-		pts.append(Vector2(cos(ang) * 18.0, sin(ang) * 9.0 + 2.0))
+		pts.append(Vector2(cos(ang) * 19.0, sin(ang) * 9.5 + 3.0))
 	draw_colored_polygon(pts, Color(0.0, 0.0, 0.0, 0.28))
 
-func _draw_rock() -> void:
-	# Hand-painted style faceted boulder with glowing crystal vein
-	var base_pts := PackedVector2Array([
-		Vector2(-16, 2),
-		Vector2(-12, -16),
-		Vector2(-2, -24),
-		Vector2(11, -18),
-		Vector2(17, 1),
-		Vector2(4, 7)
-	])
-	draw_colored_polygon(base_pts, Color("5a6270"))
-
-	var highlight_pts := PackedVector2Array([
-		Vector2(-12, -16),
-		Vector2(-2, -24),
-		Vector2(4, -12),
-		Vector2(-6, -4)
-	])
-	draw_colored_polygon(highlight_pts, Color("7f8a9c"))
-
-	var vein_pts := PackedVector2Array([
-		Vector2(-3, -17),
-		Vector2(2, -10),
-		Vector2(-1, -2)
-	])
-	draw_polyline(vein_pts, Color("5ce1e6"), 2.0, true)
-
-func _draw_tree() -> void:
-	# Trunk
-	var trunk := PackedVector2Array([
-		Vector2(-4, 4),
-		Vector2(-3, -14),
-		Vector2(3, -14),
-		Vector2(5, 4)
-	])
-	draw_colored_polygon(trunk, Color("5c3c24"))
-
-	# Layered lush canopy
-	draw_circle(Vector2(0, -24), 14.0, Color("245c2a"))
-	draw_circle(Vector2(-7, -20), 10.0, Color("2e7536"))
-	draw_circle(Vector2(7, -19), 10.0, Color("286630"))
-	draw_circle(Vector2(0, -30), 10.5, Color("3c9445"))
+	# Fallback procedural geometry only if texture wasn't available
+	if not _sprite or not _sprite.texture:
+		draw_circle(Vector2(0, -18), 14.0, Color("3c9445"))

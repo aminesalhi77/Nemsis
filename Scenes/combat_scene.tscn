@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bc21ydhrohrnb"]
 
 [ext_resource type="Script" uid="uid://cj0fakfpc38r2" path="res://CombatScene.gd" id="1_s1qhn"]
-[ext_resource type="Texture2D" uid="uid://hn70kuqll67j" path="res://warrior_sheet.png" id="2_g4kj8"]
+[ext_resource type="Texture2D" path="res://Assets/Mutants/Sheets/MagmaGolem_Idle.png" id="2_g4kj8"]
 [ext_resource type="Script" uid="uid://c344a82pln1st" path="res://CombatSpriteAnimator.gd" id="3_vqmxj"]
 [ext_resource type="Script" uid="uid://cdt2uh3akkyfo" path="res://Scripts/Managers/CombatVisualController.gd" id="4_m6gpj"]
 [ext_resource type="Script" uid="uid://c5vxit1ufmw4y" path="res://TurnManager.gd" id="5_tm9k1"]
@@ -68,26 +68,26 @@ y_sort_enabled = true
 
 [node name="PlayerSprite1" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907542]
 position = Vector2(455, 335)
-scale = Vector2(0.4, 0.4)
+scale = Vector2(0.25, 0.25)
 texture = ExtResource("2_g4kj8")
-hframes = 8
-vframes = 4
+hframes = 4
+vframes = 2
 script = ExtResource("3_vqmxj")
 
 [node name="PlayerSprite2" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907543]
 position = Vector2(360, 385)
-scale = Vector2(0.4, 0.4)
+scale = Vector2(0.25, 0.25)
 texture = ExtResource("2_g4kj8")
-hframes = 8
-vframes = 4
+hframes = 4
+vframes = 2
 script = ExtResource("3_vqmxj")
 
 [node name="PlayerSprite3" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907544]
 position = Vector2(270, 435)
-scale = Vector2(0.4, 0.4)
+scale = Vector2(0.25, 0.25)
 texture = ExtResource("2_g4kj8")
-hframes = 8
-vframes = 4
+hframes = 4
+vframes = 2
 script = ExtResource("3_vqmxj")
 
 [node name="EnemyTeamSprites" type="Node2D" parent="." unique_id=199260511]
@@ -97,29 +97,29 @@ y_sort_enabled = true
 
 [node name="EnemySprite1" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973096]
 position = Vector2(695, 335)
-scale = Vector2(0.4, 0.4)
+scale = Vector2(0.25, 0.25)
 texture = ExtResource("2_g4kj8")
 flip_h = true
-hframes = 8
-vframes = 4
+hframes = 4
+vframes = 2
 script = ExtResource("3_vqmxj")
 
 [node name="EnemySprite2" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973097]
 position = Vector2(790, 385)
-scale = Vector2(0.4, 0.4)
+scale = Vector2(0.25, 0.25)
 texture = ExtResource("2_g4kj8")
 flip_h = true
-hframes = 8
-vframes = 4
+hframes = 4
+vframes = 2
 script = ExtResource("3_vqmxj")
 
 [node name="EnemySprite3" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973098]
 position = Vector2(880, 435)
-scale = Vector2(0.4, 0.4)
+scale = Vector2(0.25, 0.25)
 texture = ExtResource("2_g4kj8")
 flip_h = true
-hframes = 8
-vframes = 4
+hframes = 4
+vframes = 2
 script = ExtResource("3_vqmxj")
 
 [node name="TurnIndicatorArrow" type="Sprite2D" parent="." unique_id=199260512]

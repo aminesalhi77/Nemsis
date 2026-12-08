@@ -2,6 +2,8 @@ extends Node
 class_name CombatVisualController
 
 const CombatAuraNodeScript = preload("res://Scripts/Managers/CombatAuraNode.gd")
+const SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
+const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 
 @export var turn_manager: TurnManager
 @export var player_animators: Array[CombatSpriteAnimator] = []
@@ -16,6 +18,42 @@ var _root_map: Dictionary = {}   # CharacterStats -> Node2D (FighterSlotRoot)
 var _home_map: Dictionary = {}   # CharacterStats -> Vector2 (home local position of FighterSlotRoot)
 var _aura_map: Dictionary = {}   # CharacterStats -> CombatAuraNode
 var _fx_layer: Node2D = null
+var _chroma_key_mat: ShaderMaterial = null
+static var _sheet_set_cache: Dictionary = {} # prefix -> Dictionary {idle, attack, hurt, die}
+
+static func load_mutant_sheet_set(fighter: CharacterStats) -> Dictionary:
+	var prefix: String = "MagmaGolem"
+	if fighter:
+		prefix = CharacterStats.resolve_sheet_prefix(
+			fighter.character_name,
+			fighter.mutant_id,
+			fighter.sheet_prefix,
+			fighter.element
+		)
+	if _sheet_set_cache.has(prefix):
+		return _sheet_set_cache[prefix] as Dictionary
+
+	var idle_p: String = "%s/%s_Idle.png" % [SHEETS_DIR, prefix]
+	var atk_p: String = "%s/%s_Attack.png" % [SHEETS_DIR, prefix]
+	var hurt_p: String = "%s/%s_Hurt.png" % [SHEETS_DIR, prefix]
+	var die_p: String = "%s/%s_Die.png" % [SHEETS_DIR, prefix]
+
+	var idle_tex: Texture2D = load(idle_p) as Texture2D if ResourceLoader.exists(idle_p) else null
+	if not idle_tex and ResourceLoader.exists("%s/MagmaGolem_Idle.png" % SHEETS_DIR):
+		idle_tex = load("%s/MagmaGolem_Idle.png" % SHEETS_DIR) as Texture2D
+	var atk_tex: Texture2D = load(atk_p) as Texture2D if ResourceLoader.exists(atk_p) else idle_tex
+	var hurt_tex: Texture2D = load(hurt_p) as Texture2D if ResourceLoader.exists(hurt_p) else idle_tex
+	var die_tex: Texture2D = load(die_p) as Texture2D if ResourceLoader.exists(die_p) else idle_tex
+
+	var set_dict: Dictionary = {
+		"prefix": prefix,
+		"idle": idle_tex,
+		"attack": atk_tex,
+		"hurt": hurt_tex,
+		"die": die_tex
+	}
+	_sheet_set_cache[prefix] = set_dict
+	return set_dict
 
 # When true, CombatScene drives attack choreography explicitly via play_attack_sequence()
 var manual_attack_choreography: bool = false
@@ -45,10 +83,10 @@ func set_combat_speed_scale(mult: float) -> void:
 	speed_scale = clampf(mult, 0.5, 4.0)
 	for anim in player_animators:
 		if anim:
-			anim.animation_speed = 8.0 * speed_scale
+			anim.animation_speed = 10.0 * speed_scale
 	for anim in enemy_animators:
 		if anim:
-			anim.animation_speed = 8.0 * speed_scale
+			anim.animation_speed = 10.0 * speed_scale
 
 func bind_teams(
 	tm: TurnManager,
@@ -97,6 +135,26 @@ func _rebuild_sprite_map(tm: TurnManager) -> void:
 
 func _attach_fighter_visuals(fighter: CharacterStats, anim: CombatSpriteAnimator) -> void:
 	_sprite_map[fighter] = anim
+
+	# Dynamically load & bind the 4 dedicated 4x2 HD sheets ([Name]_Idle, _Attack, _Hurt, _Die) if not yet bound!
+	var sheets: Dictionary = load_mutant_sheet_set(fighter)
+	if sheets.get("idle") != null:
+		anim.configure_mutant_sheets(
+			sheets.get("idle") as Texture2D,
+			sheets.get("attack") as Texture2D,
+			sheets.get("hurt") as Texture2D,
+			sheets.get("die") as Texture2D
+		)
+	anim.animation_speed = 10.0 * speed_scale
+
+	if not anim.material:
+		if not _chroma_key_mat and ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
+			var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
+			if shd:
+				_chroma_key_mat = ShaderMaterial.new()
+				_chroma_key_mat.shader = shd
+		if _chroma_key_mat:
+			anim.material = _chroma_key_mat
 
 	# Resolve FighterSlotRoot Node2D wrapper if present so CombatSpriteAnimator stays at Vector2.ZERO
 	var parent_2d: Node2D = anim.get_parent() as Node2D
@@ -179,7 +237,7 @@ func play_attack_sequence(
 	var is_ranged: bool = (atk_type.to_lower() == "ranged")
 
 	if is_ranged:
-		# RANGED: FighterSlotRoot stays stationary; cast animation fires a glowing elemental projectile to target!
+		# RANGED: FighterSlotRoot stays stationary; swaps to Attack sheet (frames 0-7), fires projectile, then swaps back to Idle!
 		if atk_root:
 			atk_root.position = home_pos
 		if atk_anim:
@@ -187,7 +245,7 @@ func play_attack_sequence(
 				atk_anim.position = Vector2.ZERO
 			atk_anim.play_animation("attack")
 
-		var windup_dur: float = 0.10 / speed_scale
+		var windup_dur: float = 0.28 / speed_scale
 		await get_tree().create_timer(windup_dur).timeout
 
 		var start_world: Vector2 = atk_anim.global_position if (atk_anim and is_instance_valid(atk_anim)) else Vector2(400.0, 360.0)
@@ -198,8 +256,16 @@ func play_attack_sequence(
 		_apply_impact_visuals(defender, def_anim, damage, elemental_mult, was_special, attacker.element, true)
 		if impact_callback.is_valid():
 			await impact_callback.call()
+
+		# Ensure all 8 frames (0-7) of the Attack sheet finish playing before swapping back to Idle!
+		if atk_anim and is_instance_valid(atk_anim) and atk_anim.current_state == "attack":
+			var rem_frames: int = maxi(0, 8 - atk_anim.current_frame_in_anim)
+			if rem_frames > 0:
+				await get_tree().create_timer(float(rem_frames) / maxf(1.0, atk_anim.animation_speed)).timeout
+			if is_instance_valid(atk_anim) and attacker.is_alive():
+				atk_anim.play_animation("idle")
 	else:
-		# MELEE: FighterSlotRoot lunges 120px toward the target, strikes, deals damage, then tweens smoothly back to home!
+		# MELEE: FighterSlotRoot lunges toward target while Attack sheet plays frames 0-7, deals damage, and returns to Idle!
 		if atk_anim:
 			if atk_root and atk_root != atk_anim:
 				atk_anim.position = Vector2.ZERO
@@ -215,7 +281,7 @@ func play_attack_sequence(
 			elif atk_anim and atk_anim.flip_h:
 				lunge_vec = Vector2(-120.0, 0.0)
 
-			var in_dur: float = 0.15 / speed_scale
+			var in_dur: float = 0.30 / speed_scale
 			var in_tw: Tween = atk_root.create_tween()
 			in_tw.tween_property(atk_root, "position", home_pos + lunge_vec, in_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			await in_tw.finished
@@ -224,11 +290,19 @@ func play_attack_sequence(
 		if impact_callback.is_valid():
 			await impact_callback.call()
 
+		if atk_anim and is_instance_valid(atk_anim) and atk_anim.current_state == "attack":
+			var rem_frames: int = maxi(0, 8 - atk_anim.current_frame_in_anim)
+			if rem_frames > 0:
+				await get_tree().create_timer(float(rem_frames) / maxf(1.0, atk_anim.animation_speed)).timeout
+
 		if atk_root and is_instance_valid(atk_root):
-			var out_dur: float = 0.16 / speed_scale
+			var out_dur: float = 0.22 / speed_scale
 			var out_tw: Tween = atk_root.create_tween()
 			out_tw.tween_property(atk_root, "position", home_pos, out_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 			await out_tw.finished
+
+		if atk_anim and is_instance_valid(atk_anim) and attacker.is_alive():
+			atk_anim.play_animation("idle")
 
 func _apply_impact_visuals(
 	defender: CharacterStats,
