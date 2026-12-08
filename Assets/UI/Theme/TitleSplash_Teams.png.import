@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cov2edjh06h"
-path="res://.godot/imported/MainMenuBG.png-ad34fc515828e65421ec6a2bf019b374.ctex"
+uid="uid://bruw7a0jrpeq5"
+path="res://.godot/imported/TitleSplash_Teams.png-83a25452abbd6967eda639e511c06278.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/UI/MainMenuBG.png"
-dest_files=["res://.godot/imported/MainMenuBG.png-ad34fc515828e65421ec6a2bf019b374.ctex"]
+source_file="res://Assets/UI/Theme/TitleSplash_Teams.png"
+dest_files=["res://.godot/imported/TitleSplash_Teams.png-83a25452abbd6967eda639e511c06278.ctex"]
 
 [params]
 

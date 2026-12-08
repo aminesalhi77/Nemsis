@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://cyyov8ebncw"]
 
-[ext_resource type="Script" uid="uid://baefxmu7bus" path="res://Scenes/UI/MainMenu.gd" id="1_mmgd"]
-[ext_resource type="Texture2D" path="res://Assets/UI/MainMenuBG.png" id="2_mmbg"]
-[ext_resource type="Theme" uid="uid://b0je4ihggj0" path="res://Assets/UI/FantasyTheme.tres" id="3_thm"]
+[ext_resource type="Script" uid="uid://mainmenu00001" path="res://Scenes/UI/MainMenu.gd" id="1_mmgd"]
+[ext_resource type="Texture2D" uid="uid://esg37fx6y71o" path="res://Assets/UI/Theme/MainMenu_KeyArt.png" id="2_art"]
+[ext_resource type="Script" uid="uid://menuembers001" path="res://Scripts/UI/MenuEmbers.gd" id="3_embr"]
 
 [node name="MainMenu" type="Control" unique_id=6600101]
 layout_mode = 3
@@ -11,17 +11,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("3_thm")
 script = ExtResource("1_mmgd")
 
 [node name="Background" type="TextureRect" parent="." unique_id=6600102]
+texture_filter = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("2_mmbg")
+mouse_filter = 2
+texture = ExtResource("2_art")
 expand_mode = 1
 stretch_mode = 6
 
@@ -33,66 +34,127 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.02, 0.03, 0.1, 0.34)
+color = Color(0.02, 0.015, 0.06, 0.12)
 
-[node name="CenterContainer" type="CenterContainer" parent="." unique_id=6600104]
+[node name="LeftScrim" type="TextureRect" parent="." unique_id=6600121]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 620.0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BottomScrim" type="TextureRect" parent="." unique_id=6600126]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -420.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Embers" type="Control" parent="." unique_id=6600122]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_embr")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=6600106]
-custom_minimum_size = Vector2(360, 0)
-layout_mode = 2
-theme_override_constants/separation = 14
+[node name="Hand" type="Control" parent="." unique_id=6600104]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="Hand" unique_id=6600106]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 44.0
+offset_top = -190.0
+offset_right = 344.0
+offset_bottom = 190.0
+grow_vertical = 2
+theme_override_constants/separation = 10
 alignment = 1
 
-[node name="LogoArt" type="TextureRect" parent="CenterContainer/VBoxContainer" unique_id=6600199]
-custom_minimum_size = Vector2(420, 0)
+[node name="LogoArt" type="TextureRect" parent="Hand/Column" unique_id=6600199]
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 size_flags_horizontal = 4
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TitleLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=6600107]
+[node name="TitleLabel" type="Label" parent="Hand/Column" unique_id=6600107]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.42, 1)
 theme_override_font_sizes/font_size = 58
 text = "NEMSIS"
 horizontal_alignment = 1
 
-[node name="SubtitleLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=6600108]
+[node name="SubtitleLabel" type="Label" parent="Hand/Column" unique_id=6600108]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.66, 0.84, 1, 1)
+theme_override_font_sizes/font_size = 15
 text = "Sanctuary of Genetic Gladiators"
 horizontal_alignment = 1
 
-[node name="PlayButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=6600109]
-custom_minimum_size = Vector2(280, 58)
+[node name="Spacer" type="Control" parent="Hand/Column" unique_id=6600123]
+custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
-size_flags_horizontal = 4
+mouse_filter = 2
+
+[node name="Buttons" type="VBoxContainer" parent="Hand/Column" unique_id=6600124]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PlayButton" type="Button" parent="Hand/Column/Buttons" unique_id=6600109]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+size_flags_horizontal = 3
 text = "PLAY"
 
-[node name="SettingsButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=6600110]
-custom_minimum_size = Vector2(280, 54)
+[node name="SettingsButton" type="Button" parent="Hand/Column/Buttons" unique_id=6600110]
+custom_minimum_size = Vector2(280, 52)
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_horizontal = 3
 text = "SETTINGS"
 
-[node name="CreditsButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=6600111]
-custom_minimum_size = Vector2(280, 54)
+[node name="CreditsButton" type="Button" parent="Hand/Column/Buttons" unique_id=6600111]
+custom_minimum_size = Vector2(280, 52)
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_horizontal = 3
 text = "CREDITS"
 
-[node name="QuitButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=6600112]
-custom_minimum_size = Vector2(280, 54)
+[node name="QuitButton" type="Button" parent="Hand/Column/Buttons" unique_id=6600112]
+custom_minimum_size = Vector2(280, 52)
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_horizontal = 3
 text = "QUIT"
+
+[node name="VersionLabel" type="Label" parent="." unique_id=6600125]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -34.0
+offset_right = 300.0
+offset_bottom = -10.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "v0.9 • Colosseum Build"
 
 [node name="CreditsOverlay" type="Control" parent="." unique_id=6600113]
 visible = false
