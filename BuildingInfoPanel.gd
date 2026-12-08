@@ -19,13 +19,25 @@ const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 var building_manager: BuildingManager
 var current_building: Building = null
 var current_obstacle: Obstacle = null
+var storage_progress_bar: TextureProgressBar = null
 
 func _ready() -> void:
 	theme = UIManagerScript.create_mobile_theme()
+	add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(16.0, 14.0))
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if not name_label:
 		name_label = get_node_or_null("VBoxContainer/NameLabel") as Label
 	var vb: VBoxContainer = get_node_or_null("VBoxContainer") as VBoxContainer
+	if vb and storage_label and not storage_progress_bar:
+		storage_progress_bar = UIManagerScript.create_texture_progress_bar(
+			UIManagerScript.UI_HP_BAR_BG_PATH,
+			UIManagerScript.UI_HP_BAR_FILL_PATH,
+			Vector2(0, 12),
+			200.0,
+			0.0
+		)
+		vb.add_child(storage_progress_bar)
+		vb.move_child(storage_progress_bar, storage_label.get_index() + 1)
 	if not rush_button and vb:
 		rush_button = Button.new()
 		rush_button.name = "RushButton"
@@ -35,6 +47,8 @@ func _ready() -> void:
 			vb.move_child(rush_button, upgrade_button.get_index() + 1)
 
 	if close_button:
+		UIManagerScript.style_close_button(close_button, Vector2(36, 36))
+		close_button.tooltip_text = "Close Building Info"
 		close_button.pressed.connect(close_panel)
 	if collect_button:
 		collect_button.pressed.connect(_on_collect_button_pressed)
@@ -148,8 +162,20 @@ func _refresh_ui() -> void:
 		income_label.text = "Generates: %d Gold / tick" % eff_income
 
 	storage_label.visible = current_building.max_storage > 0
+	if storage_progress_bar:
+		storage_progress_bar.visible = current_building.max_storage > 0
 	if current_building.max_storage > 0:
 		storage_label.text = "Stored Gold: %d / %d" % [current_building.stored_gold, current_building.max_storage]
+		if storage_progress_bar:
+			var is_mana: bool = current_building.building_name.to_lower().find("mana") >= 0 or current_building.building_name.to_lower().find("crystal") >= 0
+			var fill_p: String = UIManagerScript.UI_MANA_BAR_FILL_PATH if is_mana else UIManagerScript.UI_HP_BAR_FILL_PATH
+			var bg_p: String = UIManagerScript.UI_MANA_BAR_BG_PATH if is_mana else UIManagerScript.UI_HP_BAR_BG_PATH
+			if ResourceLoader.exists(bg_p):
+				storage_progress_bar.texture_under = load(bg_p) as Texture2D
+			if ResourceLoader.exists(fill_p):
+				storage_progress_bar.texture_progress = load(fill_p) as Texture2D
+			storage_progress_bar.max_value = float(maxi(1, current_building.max_storage))
+			storage_progress_bar.value = float(current_building.stored_gold)
 
 	if collect_button:
 		collect_button.visible = current_building.stored_gold > 0
@@ -214,6 +240,8 @@ func _refresh_obstacle_ui() -> void:
 	income_label.text = "Blocks tile %s from construction." % str(current_obstacle.grid_position)
 
 	storage_label.visible = false
+	if storage_progress_bar:
+		storage_progress_bar.visible = false
 	if collect_button:
 		collect_button.visible = false
 	if open_lab_button:

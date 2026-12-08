@@ -24,7 +24,11 @@ func _ready() -> void:
 	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
 	if panel:
 		panel.theme = ui_theme
+		panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(18.0, 14.0))
 		panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var preview_pnl: PanelContainer = get_node_or_null("PanelContainer/VBoxContainer/PreviewPanel") as PanelContainer
+	if preview_pnl:
+		preview_pnl.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(12.0, 10.0))
 	if backdrop:
 		backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 		backdrop.gui_input.connect(func(event: InputEvent):
@@ -34,6 +38,8 @@ func _ready() -> void:
 		)
 
 	if close_button:
+		UIManagerScript.style_close_button(close_button, Vector2(40, 40))
+		close_button.tooltip_text = "Close DNA Splicer"
 		close_button.pressed.connect(close_splicer)
 	if splice_button:
 		splice_button.pressed.connect(_on_splice_pressed)

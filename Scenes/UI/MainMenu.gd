@@ -46,6 +46,7 @@ func _ready() -> void:
 	if quit_button:
 		quit_button.pressed.connect(_on_quit_pressed)
 	if close_credits_button:
+		UIManagerScript.style_close_button(close_credits_button, Vector2(180, 44), "Close Credits")
 		close_credits_button.pressed.connect(func(): credits_overlay.visible = false)
 
 func _start_slow_pan_tween() -> void:

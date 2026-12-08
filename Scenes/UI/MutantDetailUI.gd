@@ -10,6 +10,8 @@ var root_control: Control
 var anim_sprite: AnimatedSprite2D
 var name_label: Label
 var stats_label: Label
+var detail_hp_bar: TextureProgressBar
+var detail_mana_bar: TextureProgressBar
 var traits_label: Label
 var lore_label: Label
 var level_up_btn: Button
@@ -54,7 +56,8 @@ func _build_ui() -> void:
 	root_control.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 420)
+	panel.custom_minimum_size = Vector2(760, 440)
+	panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(20.0, 16.0))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
 
@@ -65,12 +68,7 @@ func _build_ui() -> void:
 	# Left Column: AnimatedSprite2D Portrait Box
 	var portrait_box := PanelContainer.new()
 	portrait_box.custom_minimum_size = Vector2(240, 320)
-	var p_sb := StyleBoxFlat.new()
-	p_sb.bg_color = Color(0.04, 0.08, 0.16, 0.94)
-	p_sb.border_color = Color("ffd86b")
-	p_sb.set_border_width_all(2)
-	p_sb.set_corner_radius_all(12)
-	portrait_box.add_theme_stylebox_override("panel", p_sb)
+	portrait_box.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(10.0, 10.0))
 	hbox.add_child(portrait_box)
 
 	var stage_ctrl := Control.new()
@@ -84,21 +82,76 @@ func _build_ui() -> void:
 		anim_sprite.material = _black_key_mat
 	stage_ctrl.add_child(anim_sprite)
 
-	# Right Column: VBox with Name, Stats, Traits, Lore & Close Button
+	# Right Column: VBox with Header + UI_CloseX, Stats, HP/Mana Bars, Traits, Lore & Action Buttons
 	var right_vbox := VBoxContainer.new()
 	right_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_vbox.add_theme_constant_override("separation", 10)
+	right_vbox.add_theme_constant_override("separation", 8)
 	hbox.add_child(right_vbox)
 
+	var top_hdr := HBoxContainer.new()
+	top_hdr.add_theme_constant_override("separation", 10)
+	right_vbox.add_child(top_hdr)
+
 	name_label = Label.new()
-	name_label.add_theme_font_size_override("font_size", 26)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.add_theme_font_size_override("font_size", 24)
 	name_label.add_theme_color_override("font_color", Color("ffd86b"))
-	right_vbox.add_child(name_label)
+	top_hdr.add_child(name_label)
+
+	var top_close_x := Button.new()
+	UIManagerScript.style_close_button(top_close_x, Vector2(40, 40))
+	top_close_x.tooltip_text = "Close Codex"
+	top_close_x.pressed.connect(hide_detail)
+	top_hdr.add_child(top_close_x)
 
 	stats_label = Label.new()
 	stats_label.add_theme_font_size_override("font_size", 15)
 	stats_label.add_theme_color_override("font_color", Color("9ef7ff"))
 	right_vbox.add_child(stats_label)
+
+	var gauges_row := HBoxContainer.new()
+	gauges_row.add_theme_constant_override("separation", 12)
+	right_vbox.add_child(gauges_row)
+
+	var hp_col := VBoxContainer.new()
+	hp_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hp_col.add_theme_constant_override("separation", 2)
+	gauges_row.add_child(hp_col)
+
+	var hp_lbl := Label.new()
+	hp_lbl.text = "HEALTH CAPACITY"
+	hp_lbl.add_theme_font_size_override("font_size", 11)
+	hp_lbl.add_theme_color_override("font_color", Color("7dff9b"))
+	hp_col.add_child(hp_lbl)
+
+	detail_hp_bar = UIManagerScript.create_texture_progress_bar(
+		UIManagerScript.UI_HP_BAR_BG_PATH,
+		UIManagerScript.UI_HP_BAR_FILL_PATH,
+		Vector2(0, 14),
+		800.0,
+		240.0
+	)
+	hp_col.add_child(detail_hp_bar)
+
+	var mana_col := VBoxContainer.new()
+	mana_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mana_col.add_theme_constant_override("separation", 2)
+	gauges_row.add_child(mana_col)
+
+	var mana_lbl := Label.new()
+	mana_lbl.text = "SPECIAL MANA POOL (100)"
+	mana_lbl.add_theme_font_size_override("font_size", 11)
+	mana_lbl.add_theme_color_override("font_color", Color("9ef7ff"))
+	mana_col.add_child(mana_lbl)
+
+	detail_mana_bar = UIManagerScript.create_texture_progress_bar(
+		UIManagerScript.UI_MANA_BAR_BG_PATH,
+		UIManagerScript.UI_MANA_BAR_FILL_PATH,
+		Vector2(0, 14),
+		100.0,
+		100.0
+	)
+	mana_col.add_child(detail_mana_bar)
 
 	traits_label = Label.new()
 	traits_label.add_theme_font_size_override("font_size", 15)
@@ -130,8 +183,7 @@ func _build_ui() -> void:
 	btn_row.add_child(level_up_btn)
 
 	var close_btn := Button.new()
-	close_btn.text = "Close Codex"
-	close_btn.custom_minimum_size = Vector2(180, 46)
+	UIManagerScript.style_close_button(close_btn, Vector2(180, 46), "Close Codex")
 	close_btn.pressed.connect(hide_detail)
 	btn_row.add_child(close_btn)
 
@@ -146,14 +198,21 @@ func show_mutant_detail(mutant_dict: Dictionary) -> void:
 	var m_fam: String = str(mutant_dict.get("family", "Pyroclast"))
 	var m_trait: String = str(mutant_dict.get("trait", "Stoic"))
 
+	var cur_hp: int = int(mutant_dict.get("hp", 200))
 	name_label.text = "%s  [Lv.%d • %s]" % [m_name, m_lvl, m_rarity]
 	stats_label.text = "Tier %d %s (%s Element)\nHP: %d   |   ATK: %d   |   DEF: %d   |   SPD: %d" % [
 		m_tier, m_fam, m_elem,
-		int(mutant_dict.get("hp", 200)),
+		cur_hp,
 		int(mutant_dict.get("attack", 30)),
 		int(mutant_dict.get("defense", 10)),
 		int(mutant_dict.get("speed", 50))
 	]
+	if detail_hp_bar:
+		detail_hp_bar.max_value = maxf(float(cur_hp), 900.0)
+		detail_hp_bar.value = float(cur_hp)
+	if detail_mana_bar:
+		detail_mana_bar.max_value = 100.0
+		detail_mana_bar.value = 100.0
 
 	var traits_db: Dictionary = GameManager.game_data.get("traits", {}) if GameManager else {}
 	var t_desc: String = str((traits_db.get(m_trait, {}) as Dictionary).get("desc", "Combat Specialist"))

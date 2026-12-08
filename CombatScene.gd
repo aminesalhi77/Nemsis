@@ -14,6 +14,15 @@ const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 const ICON_BURN_PATH: String = "res://Assets/UI/icon_burn.png"
 const ICON_FREEZE_PATH: String = "res://Assets/UI/icon_freeze.png"
 const ICON_POISON_PATH: String = "res://Assets/UI/icon_poison.png"
+const ICON_EXIT_PATH: String = "res://Assets/UI/Icons/Icon_Exit.png"
+const ICON_STRIKE_PATH: String = "res://Assets/UI/Icons/Icon_Strike.png"
+const ICON_SPECIAL_PATH: String = "res://Assets/UI/Icons/Icon_Special.png"
+const ICON_SPEED_PATH: String = "res://Assets/UI/Icons/Icon_Speed.png"
+const ICON_AUTO_PATH: String = "res://Assets/UI/Icons/Icon_Auto.png"
+const UI_HP_BAR_BG_PATH: String = "res://Assets/UI/UI_HP_Bar_BG.png"
+const UI_HP_BAR_FILL_PATH: String = "res://Assets/UI/UI_HP_Bar_Fill.png"
+const UI_MANA_BAR_BG_PATH: String = "res://Assets/UI/UI_Mana_Bar_BG.png"
+const UI_MANA_BAR_FILL_PATH: String = "res://Assets/UI/UI_Mana_Bar_Fill.png"
 const VS_INTRO_SCENE_PATH: String = "res://Scenes/UI/VSIntroScreen.tscn"
 const RefereeAnimatorScript = preload("res://Scripts/Managers/RefereeAnimator.gd")
 
@@ -861,19 +870,16 @@ func _update_active_hp_bar_pulse(delta: float) -> void:
 	for fighter in floating_bars.keys():
 		var c: CharacterStats = fighter as CharacterStats
 		var ui: Dictionary = floating_bars[fighter]
-		var hp_bar: ProgressBar = ui.get("hp_bar") as ProgressBar
-		var hp_fill: StyleBoxFlat = ui.get("hp_fill") as StyleBoxFlat
+		var hp_bar: TextureProgressBar = ui.get("hp_bar") as TextureProgressBar
 		if not hp_bar or not is_instance_valid(hp_bar):
 			continue
 		var is_player: bool = bool(ui.get("is_player", true))
-		var base_col: Color = Color("22C55E") if is_player else Color("EF4444")
+		var base_tint: Color = Color.WHITE if is_player else Color(1.0, 0.36, 0.36, 1.0)
 
 		if c == active_actor and c.is_alive():
-			if hp_fill:
-				hp_fill.bg_color = base_col.lerp(Color("FDE047"), 0.42 * pulse_val)
+			hp_bar.tint_progress = base_tint.lerp(Color(1.25, 1.18, 0.55, 1.0), 0.42 * pulse_val)
 		else:
-			if hp_fill:
-				hp_fill.bg_color = base_col
+			hp_bar.tint_progress = base_tint
 
 func screen_shake(intensity: float, duration: float) -> void:
 	if duration <= 0.0 or intensity <= 0.0:
@@ -1084,20 +1090,8 @@ func _get_element_color(elem: CharacterStats.Element) -> Color:
 		CharacterStats.Element.PRISM: return Color("ff66c4")
 		_: return Color.WHITE
 
-func _resolve_mutant_sprite_sheet(fighter: CharacterStats, fallback_sheet: Texture2D) -> Texture2D:
-	if fighter.is_boss and ResourceLoader.exists(BOSS_SPRITE_PATH):
-		var boss_tex: Texture2D = load(BOSS_SPRITE_PATH) as Texture2D
-		if boss_tex:
-			return boss_tex
-	var file_stem: String = fighter.character_name.replace(" ", "_").replace("-", "_")
-	var candidate_folders: Array[String] = [fighter.rarity, "Legendary", "Epic", "Rare", "Common"]
-	for folder in candidate_folders:
-		var path: String = "res://Assets/Mutants/%s/%s.png" % [folder, file_stem]
-		if ResourceLoader.exists(path):
-			var tex: Texture2D = load(path) as Texture2D
-			if tex:
-				return tex
-	return fallback_sheet
+func _resolve_mutant_sheets(fighter: CharacterStats) -> Dictionary:
+	return CombatVisualController.load_mutant_sheet_set(fighter)
 
 # --- STAGGERED 3v3 FIGHTER FORMATIONS (Vanguard, Center, Flank on Arena Floor, z_index = 0) ---
 
@@ -1107,8 +1101,6 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 	_enemy_hitboxes.clear()
 	floating_bars.clear()
 	_portrait_cache.clear()
-
-	var fallback_sheet: Texture2D = load(WARRIOR_SHEET_PATH) as Texture2D if ResourceLoader.exists(WARRIOR_SHEET_PATH) else null
 
 	var p_container: Node2D = get_node_or_null("PlayerTeamSprites") as Node2D
 	if not p_container:
@@ -1154,15 +1146,18 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		var p_anim := CombatSpriteAnimator.new()
 		p_anim.name = "PlayerSprite%d" % (i + 1)
 		p_anim.position = Vector2.ZERO
+		if _black_key_material:
+			p_anim.material = _black_key_material
 		p_slot_root.add_child(p_anim)
 
-		var p_sheet: Texture2D = _resolve_mutant_sprite_sheet(p_team[i], fallback_sheet)
+		var p_sheets: Dictionary = _resolve_mutant_sheets(p_team[i])
+		var p_idle_tex: Texture2D = p_sheets.get("idle") as Texture2D
 		p_anim.flip_h = false # Player faces right
-		_configure_animator_sheet(p_anim, p_sheet, p_sheet != fallback_sheet, p_team[i].element)
-		var p_scale: float = _compute_fighter_scale(p_sheet, p_team[i].tier)
+		_configure_animator_sheets(p_anim, p_sheets)
+		var p_scale: float = _compute_fighter_scale(p_idle_tex, p_team[i].tier)
 		p_anim.scale = Vector2(p_scale, p_scale)
 		_attach_floating_fighter_bar(p_slot_root, p_team[i], true)
-		_cache_fighter_portrait(p_team[i], p_sheet, false)
+		_cache_fighter_portrait(p_team[i], p_idle_tex)
 		player_animators.append(p_anim)
 
 		# Wrap every enemy CombatSpriteAnimator inside FighterSlotRoot Node2D + clickable Control hitbox!
@@ -1174,31 +1169,32 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		var e_anim := CombatSpriteAnimator.new()
 		e_anim.name = "EnemySprite%d" % (i + 1)
 		e_anim.position = Vector2.ZERO
+		if _black_key_material:
+			e_anim.material = _black_key_material
 		e_slot_root.add_child(e_anim)
 
-		var e_sheet: Texture2D = _resolve_mutant_sprite_sheet(e_team[i], fallback_sheet)
+		var e_sheets: Dictionary = _resolve_mutant_sheets(e_team[i])
+		var e_idle_tex: Texture2D = e_sheets.get("idle") as Texture2D
 		e_anim.flip_h = true # Enemy faces left
-		_configure_animator_sheet(e_anim, e_sheet, e_sheet != fallback_sheet, e_team[i].element, e_team[i].is_boss)
-		var e_scale: float = _compute_fighter_scale(e_sheet, e_team[i].tier)
+		_configure_animator_sheets(e_anim, e_sheets)
+		var e_scale: float = _compute_fighter_scale(e_idle_tex, e_team[i].tier)
 		if e_team[i].is_boss:
 			e_scale *= 1.38
-			if _black_key_material:
-				e_anim.material = _black_key_material
 		e_anim.scale = Vector2(e_scale, e_scale)
 		_attach_floating_fighter_bar(e_slot_root, e_team[i], false)
 		_attach_enemy_target_hitbox(e_slot_root, e_team[i])
-		_cache_fighter_portrait(e_team[i], e_sheet, e_team[i].is_boss)
+		_cache_fighter_portrait(e_team[i], e_idle_tex)
 		enemy_animators.append(e_anim)
 
-func _cache_fighter_portrait(fighter: CharacterStats, sheet: Texture2D, is_boss_sheet: bool) -> void:
-	if not fighter or not sheet:
+func _cache_fighter_portrait(fighter: CharacterStats, idle_sheet: Texture2D) -> void:
+	if not fighter or not idle_sheet:
 		return
-	var cols: float = 7.0 if is_boss_sheet else 8.0
-	var fw: float = float(sheet.get_width()) / cols
-	var fh: float = float(sheet.get_height()) / 4.0
+	# 4x2 HD Grid (hframes = 4, vframes = 2 -> 512x512 cell)
+	var fw: float = float(idle_sheet.get_width()) / 4.0
+	var fh: float = float(idle_sheet.get_height()) / 2.0
 	var atlas := AtlasTexture.new()
-	atlas.atlas = sheet
-	atlas.region = Rect2(fw * 0.12, fh * 0.04, fw * 0.76, fh * 0.66)
+	atlas.atlas = idle_sheet
+	atlas.region = Rect2(fw * 0.14, fh * 0.06, fw * 0.72, fh * 0.62)
 	_portrait_cache[fighter] = atlas
 
 func _attach_enemy_target_hitbox(slot_root: Node2D, enemy_fighter: CharacterStats) -> void:
@@ -1221,53 +1217,29 @@ func _attach_enemy_target_hitbox(slot_root: Node2D, enemy_fighter: CharacterStat
 	slot_root.add_child(hitbox)
 	_enemy_hitboxes[enemy_fighter] = hitbox
 
-func _configure_animator_sheet(
-	anim: CombatSpriteAnimator,
-	sheet: Texture2D,
-	is_custom_mutant_sheet: bool,
-	elem: CharacterStats.Element,
-	is_boss_sheet: bool = false
-) -> void:
+func _configure_animator_sheets(anim: CombatSpriteAnimator, sheets: Dictionary) -> void:
 	anim.centered = true
-	anim.texture_sheet = sheet
-	anim.texture = sheet
-	anim.h_frames = 7 if is_boss_sheet else 8
-	anim.v_frames = 4
-	anim.hframes = anim.h_frames
-	anim.vframes = anim.v_frames
-	if is_boss_sheet:
-		anim.idle_row = 0
-		anim.attack_row = 1
-		anim.hurt_row = 2
-		anim.defeat_row = 3
-		anim.frame_counts_per_row = [7, 7, 7, 7]
-		anim.modulate = Color.WHITE
-	elif is_custom_mutant_sheet:
-		anim.idle_row = 0
-		anim.attack_row = 1
-		anim.hurt_row = 2
-		anim.defeat_row = 3
-		anim.frame_counts_per_row = [8, 8, 8, 8]
-		anim.modulate = Color.WHITE
-	else:
-		anim.idle_row = 0
-		anim.attack_row = 2
-		anim.hurt_row = 3
-		anim.defeat_row = 3
-		anim.frame_counts_per_row = [6, 8, 8, 8]
-		var elem_col: Color = _get_element_color(elem)
-		anim.modulate = Color.WHITE.lerp(elem_col, 0.32)
+	anim.h_frames = 4
+	anim.v_frames = 2
+	anim.hframes = 4
+	anim.vframes = 2
+	anim.configure_mutant_sheets(
+		sheets.get("idle") as Texture2D,
+		sheets.get("attack") as Texture2D,
+		sheets.get("hurt") as Texture2D,
+		sheets.get("die") as Texture2D
+	)
+	anim.modulate = Color.WHITE
 	anim.self_modulate = Color.WHITE
-	anim.calibrate_from_first_frame()
 	anim.force_revive_for_new_match()
 
 func _compute_fighter_scale(sheet: Texture2D, tier: int) -> float:
 	if sheet:
-		var frame_h: float = float(sheet.get_height()) / 4.0
+		var frame_h: float = float(sheet.get_height()) / 2.0
 		if frame_h > 0.0:
-			var target_h: float = 132.0 if tier >= 2 else 116.0
-			return clampf(target_h / frame_h, 0.32, 0.95)
-	return 0.45 if tier >= 2 else 0.40
+			var target_h: float = 142.0 if tier >= 2 else 126.0
+			return clampf(target_h / frame_h, 0.18, 0.95)
+	return 0.28 if tier >= 2 else 0.25
 
 func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is_player: bool) -> void:
 	var holder := Node2D.new()
@@ -1278,22 +1250,14 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 	holder.position = Vector2(0.0, -(head_h + 10.0))
 	slot_root.add_child(holder)
 
-	var bar_w: float = 118.0
+	var bar_w: float = 122.0
 	var card := PanelContainer.new()
 	card.name = "FloatingBarPanel"
-	card.position = Vector2(-bar_w * 0.5, -40.0)
-	card.custom_minimum_size = Vector2(bar_w, 36.0)
+	card.position = Vector2(-bar_w * 0.5, -42.0)
+	card.custom_minimum_size = Vector2(bar_w, 40.0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var card_sb := StyleBoxFlat.new()
-	card_sb.bg_color = Color(0.0588, 0.0902, 0.1647, 0.88) # #0F172A translucent
-	card_sb.border_color = Color("3B82F6") if is_player else Color("64748B")
-	card_sb.set_border_width_all(1)
-	card_sb.set_corner_radius_all(6)
-	card_sb.content_margin_left = 5.0
-	card_sb.content_margin_right = 5.0
-	card_sb.content_margin_top = 3.0
-	card_sb.content_margin_bottom = 3.0
+	var card_sb: StyleBox = UIManagerScript.create_panel_stylebox(6.0, 4.0)
 	card.add_theme_stylebox_override("panel", card_sb)
 	holder.add_child(card)
 
@@ -1331,22 +1295,15 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 	status_row.add_child(freeze_badge)
 	status_row.add_child(poison_badge)
 
-	var hp_bar := ProgressBar.new()
-	hp_bar.min_value = 0.0
-	hp_bar.max_value = float(fighter.max_health)
-	hp_bar.value = float(fighter.current_health)
-	hp_bar.show_percentage = false
-	hp_bar.custom_minimum_size = Vector2(0.0, 9.0)
-	hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var hp_bg := StyleBoxFlat.new()
-	hp_bg.bg_color = Color("020617")
-	hp_bg.set_corner_radius_all(3)
-	var hp_fill := StyleBoxFlat.new()
-	hp_fill.bg_color = Color("22C55E") if is_player else Color("EF4444")
-	hp_fill.set_corner_radius_all(3)
-	hp_bar.add_theme_stylebox_override("background", hp_bg)
-	hp_bar.add_theme_stylebox_override("fill", hp_fill)
+	var hp_bar: TextureProgressBar = UIManagerScript.create_texture_progress_bar(
+		UI_HP_BAR_BG_PATH,
+		UI_HP_BAR_FILL_PATH,
+		Vector2(0.0, 11.0),
+		float(fighter.max_health),
+		float(fighter.current_health)
+	)
+	if not is_player:
+		hp_bar.tint_progress = Color(1.0, 0.36, 0.36, 1.0)
 	vb.add_child(hp_bar)
 
 	var hp_txt := Label.new()
@@ -1356,24 +1313,18 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 	hp_txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_txt.add_theme_font_size_override("font_size", 8)
 	hp_txt.add_theme_color_override("font_color", Color.WHITE)
+	hp_txt.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	hp_txt.add_theme_constant_override("shadow_offset_x", 1)
+	hp_txt.add_theme_constant_override("shadow_offset_y", 1)
 	hp_bar.add_child(hp_txt)
 
-	var mana_bar := ProgressBar.new()
-	mana_bar.min_value = 0.0
-	mana_bar.max_value = float(CharacterStats.MAX_MANA)
-	mana_bar.value = float(fighter.current_mana)
-	mana_bar.show_percentage = false
-	mana_bar.custom_minimum_size = Vector2(0.0, 5.0)
-	mana_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var m_bg := StyleBoxFlat.new()
-	m_bg.bg_color = Color("020617")
-	m_bg.set_corner_radius_all(2)
-	var m_fill := StyleBoxFlat.new()
-	m_fill.bg_color = Color("38BDF8")
-	m_fill.set_corner_radius_all(2)
-	mana_bar.add_theme_stylebox_override("background", m_bg)
-	mana_bar.add_theme_stylebox_override("fill", m_fill)
+	var mana_bar: TextureProgressBar = UIManagerScript.create_texture_progress_bar(
+		UI_MANA_BAR_BG_PATH,
+		UI_MANA_BAR_FILL_PATH,
+		Vector2(0.0, 6.0),
+		float(CharacterStats.MAX_MANA),
+		float(fighter.current_mana)
+	)
 	vb.add_child(mana_bar)
 
 	floating_bars[fighter] = {
@@ -1383,7 +1334,6 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 		"is_player": is_player,
 		"name_lbl": name_lbl,
 		"hp_bar": hp_bar,
-		"hp_fill": hp_fill,
 		"hp_text": hp_txt,
 		"mana_bar": mana_bar,
 		"burn_badge": burn_badge,
@@ -1401,15 +1351,23 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	ui_layer.layer = 20
 	add_child(ui_layer)
 
-	# 1. TOP LEFT: Clean Exit Door Button ("someone exit the door" icon + Exit text)
+	# 1. TOP LEFT: Clean Wooden Door Exit Button (Icon_Exit.png + Exit text, anchored top-left for mobile!)
 	exit_button = Button.new()
 	exit_button.name = "ExitDoorButton"
 	exit_button.theme = ui_theme
 	exit_button.text = " Exit"
-	exit_button.icon = _create_exit_door_icon()
+	exit_button.icon = _load_combat_hud_icon(ICON_EXIT_PATH)
+	exit_button.expand_icon = true
 	exit_button.tooltip_text = "Leave Arena & Return to Sanctuary"
-	exit_button.position = Vector2(14.0, 12.0)
-	exit_button.custom_minimum_size = Vector2(96.0, 40.0)
+	exit_button.anchor_left = 0.0
+	exit_button.anchor_right = 0.0
+	exit_button.anchor_top = 0.0
+	exit_button.anchor_bottom = 0.0
+	exit_button.offset_left = 14.0
+	exit_button.offset_top = 12.0
+	exit_button.offset_right = 118.0
+	exit_button.offset_bottom = 54.0
+	exit_button.custom_minimum_size = Vector2(104.0, 42.0)
 	exit_button.pressed.connect(_on_retreat_pressed)
 	ui_layer.add_child(exit_button)
 
@@ -1422,22 +1380,13 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	top_center_wrap.anchor_top = 0.0
 	top_center_wrap.anchor_bottom = 0.0
 	top_center_wrap.offset_top = 8.0
-	top_center_wrap.offset_bottom = 78.0
+	top_center_wrap.offset_bottom = 82.0
 	top_center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_layer.add_child(top_center_wrap)
 
 	var queue_panel := PanelContainer.new()
 	queue_panel.name = "TurnOrderPanel"
-	var qp_sb := StyleBoxFlat.new()
-	qp_sb.bg_color = Color(0.0588, 0.0902, 0.1647, 0.92) # #0F172A
-	qp_sb.border_color = Color("3B82F6")
-	qp_sb.set_border_width_all(2)
-	qp_sb.set_corner_radius_all(10)
-	qp_sb.content_margin_left = 10.0
-	qp_sb.content_margin_right = 10.0
-	qp_sb.content_margin_top = 5.0
-	qp_sb.content_margin_bottom = 5.0
-	queue_panel.add_theme_stylebox_override("panel", qp_sb)
+	queue_panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(12.0, 6.0))
 	top_center_wrap.add_child(queue_panel)
 
 	var queue_outer_hb := HBoxContainer.new()
@@ -1457,7 +1406,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	turn_order_hbox.add_theme_constant_override("separation", 6)
 	queue_outer_hb.add_child(turn_order_hbox)
 
-	# 3. BOTTOM LEFT: Compact Speed & Auto-Battle Toggle Buttons
+	# 3. BOTTOM LEFT: Responsive Speed (Icon_Speed.png) & Auto-Battle (Icon_Auto.png) Toggle Buttons
 	var util_row := HBoxContainer.new()
 	util_row.name = "BottomLeftUtils"
 	util_row.theme = ui_theme
@@ -1466,31 +1415,35 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	util_row.anchor_top = 1.0
 	util_row.anchor_bottom = 1.0
 	util_row.offset_left = 14.0
-	util_row.offset_right = 206.0
-	util_row.offset_top = -48.0
+	util_row.offset_right = 248.0
+	util_row.offset_top = -54.0
 	util_row.offset_bottom = -12.0
-	util_row.add_theme_constant_override("separation", 6)
+	util_row.add_theme_constant_override("separation", 8)
 	ui_layer.add_child(util_row)
 
 	speed_button = Button.new()
-	speed_button.text = "1x Speed"
+	speed_button.text = " 1x"
+	speed_button.icon = _load_combat_hud_icon(ICON_SPEED_PATH)
+	speed_button.expand_icon = true
 	speed_button.clip_text = true
 	speed_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	speed_button.custom_minimum_size = Vector2(88.0, 34.0)
-	speed_button.add_theme_font_size_override("font_size", 12)
+	speed_button.custom_minimum_size = Vector2(108.0, 42.0)
+	speed_button.add_theme_font_size_override("font_size", 13)
 	speed_button.pressed.connect(_on_speed_toggle_pressed)
 	util_row.add_child(speed_button)
 
 	auto_button = Button.new()
-	auto_button.text = "Auto: OFF"
+	auto_button.text = " Auto: OFF"
+	auto_button.icon = _load_combat_hud_icon(ICON_AUTO_PATH)
+	auto_button.expand_icon = true
 	auto_button.clip_text = true
 	auto_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	auto_button.custom_minimum_size = Vector2(88.0, 34.0)
-	auto_button.add_theme_font_size_override("font_size", 12)
+	auto_button.custom_minimum_size = Vector2(118.0, 42.0)
+	auto_button.add_theme_font_size_override("font_size", 13)
 	auto_button.pressed.connect(_on_auto_toggle_pressed)
 	util_row.add_child(auto_button)
 
-	# 4. BOTTOM CENTER: Large, Clean MGG Action Buttons (Strike & Special ONLY — No Enemy Turn Button!)
+	# 4. BOTTOM CENTER: Large, Clean Mobile Action Buttons (Icon_Strike.png & Icon_Special.png)
 	var action_center := CenterContainer.new()
 	action_center.name = "BottomCenterActions"
 	action_center.theme = ui_theme
@@ -1498,7 +1451,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	action_center.anchor_right = 1.0
 	action_center.anchor_top = 1.0
 	action_center.anchor_bottom = 1.0
-	action_center.offset_top = -70.0
+	action_center.offset_top = -72.0
 	action_center.offset_bottom = -10.0
 	action_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_layer.add_child(action_center)
@@ -1509,18 +1462,22 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	action_center.add_child(strike_row)
 
 	attack_button = Button.new()
-	attack_button.text = "⚔ STRIKE (+25 Mana)"
+	attack_button.text = " STRIKE (+25 Mana)"
+	attack_button.icon = _load_combat_hud_icon(ICON_STRIKE_PATH)
+	attack_button.expand_icon = true
 	attack_button.clip_text = true
-	attack_button.custom_minimum_size = Vector2(215.0, 52.0)
-	attack_button.add_theme_font_size_override("font_size", 16)
+	attack_button.custom_minimum_size = Vector2(226.0, 54.0)
+	attack_button.add_theme_font_size_override("font_size", 15)
 	attack_button.pressed.connect(_on_attack_button_pressed)
 	strike_row.add_child(attack_button)
 
 	special_button = Button.new()
-	special_button.text = "⚡ SPECIAL (100 Mana)"
+	special_button.text = " SPECIAL (100 Mana)"
+	special_button.icon = _load_combat_hud_icon(ICON_SPECIAL_PATH)
+	special_button.expand_icon = true
 	special_button.clip_text = true
-	special_button.custom_minimum_size = Vector2(215.0, 52.0)
-	special_button.add_theme_font_size_override("font_size", 16)
+	special_button.custom_minimum_size = Vector2(226.0, 54.0)
+	special_button.add_theme_font_size_override("font_size", 15)
 	special_button.disabled = true
 	special_button.pressed.connect(_on_special_button_pressed)
 	_style_special_button(special_button)
@@ -1528,49 +1485,10 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 
 	_build_end_modal(ui_layer, ui_theme)
 
-func _create_exit_door_icon() -> ImageTexture:
-	# Crisp 22x22 procedural icon depicting an open doorway with a person stepping out + exit arrow!
-	var w: int = 22
-	var h: int = 22
-	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var door_col := Color("93C5FD")
-	var fig_col := Color.WHITE
-	var arrow_col := Color("F87171")
-
-	# Door frame (left half x = 2..11, y = 2..19)
-	for x in range(2, 12):
-		img.set_pixel(x, 2, door_col)
-		img.set_pixel(x, 3, door_col)
-		img.set_pixel(x, 19, door_col)
-	for y in range(2, 20):
-		img.set_pixel(2, y, door_col)
-		img.set_pixel(3, y, door_col)
-	for y in range(2, 7):
-		img.set_pixel(11, y, door_col)
-	for y in range(16, 20):
-		img.set_pixel(11, y, door_col)
-
-	# Person silhouette stepping out the door (head + torso + stride legs)
-	for py in range(6, 9):
-		for px in range(9, 12):
-			img.set_pixel(px, py, fig_col)
-	for py in range(10, 14):
-		for px in range(8, 13):
-			img.set_pixel(px, py, fig_col)
-	for i in range(4):
-		img.set_pixel(9 - (i / 2), 14 + i, fig_col)
-		img.set_pixel(11 + (i / 2), 14 + i, fig_col)
-
-	# Rightward exit arrow (x = 14..20, y = 11)
-	for x in range(14, 20):
-		img.set_pixel(x, 10, arrow_col)
-		img.set_pixel(x, 11, arrow_col)
-	for d in range(1, 4):
-		img.set_pixel(20 - d, 10 - d, arrow_col)
-		img.set_pixel(20 - d, 11 + d, arrow_col)
-
-	return ImageTexture.create_from_image(img)
+func _load_combat_hud_icon(icon_path: String) -> Texture2D:
+	if ResourceLoader.exists(icon_path):
+		return load(icon_path) as Texture2D
+	return null
 
 func _refresh_turn_order_bar() -> void:
 	if not turn_order_hbox or not turn_manager:
@@ -1765,10 +1683,10 @@ func _refresh_all_fighter_cards() -> void:
 		var c: CharacterStats = fighter as CharacterStats
 		var ui: Dictionary = floating_bars[fighter]
 		var panel: PanelContainer = ui.get("panel") as PanelContainer
-		var sb: StyleBoxFlat = ui.get("stylebox") as StyleBoxFlat
-		var hp_bar: ProgressBar = ui.get("hp_bar") as ProgressBar
+		var sb: StyleBox = ui.get("stylebox") as StyleBox
+		var hp_bar: TextureProgressBar = ui.get("hp_bar") as TextureProgressBar
 		var hp_txt: Label = ui.get("hp_text") as Label
-		var mana_bar: ProgressBar = ui.get("mana_bar") as ProgressBar
+		var mana_bar: TextureProgressBar = ui.get("mana_bar") as TextureProgressBar
 		var is_player: bool = bool(ui.get("is_player", true))
 		if not panel or not is_instance_valid(panel):
 			continue
@@ -1788,15 +1706,14 @@ func _refresh_all_fighter_cards() -> void:
 		_update_status_badge(ui.get("freeze_badge") as HBoxContainer, c.freeze_turns, "F")
 		_update_status_badge(ui.get("poison_badge") as HBoxContainer, c.poison_turns, "P")
 
-		if c == active_actor:
-			sb.border_color = Color("FFD86B")
-			sb.set_border_width_all(2)
-		elif not is_player and _has_manual_target_click and c == current_target:
-			sb.border_color = Color("EF4444")
-			sb.set_border_width_all(2)
-		else:
-			sb.border_color = Color("3B82F6") if is_player else Color("64748B")
-			sb.set_border_width_all(1)
+		if sb is StyleBoxTexture:
+			var sbt := sb as StyleBoxTexture
+			if c == active_actor:
+				sbt.modulate_color = Color(1.22, 1.16, 0.92, 1.0)
+			elif not is_player and _has_manual_target_click and c == current_target:
+				sbt.modulate_color = Color(1.28, 0.82, 0.82, 1.0)
+			else:
+				sbt.modulate_color = Color.WHITE
 
 	_refresh_turn_order_bar()
 	_update_action_buttons()
@@ -1821,20 +1738,20 @@ func _update_action_buttons() -> void:
 	if not actor_is_player:
 		# Enemies act automatically — never show an "Enemy Turn" button!
 		attack_button.disabled = true
-		attack_button.text = "⚔ STRIKE (+25 Mana)"
+		attack_button.text = " STRIKE (+25 Mana)"
 		special_button.disabled = true
-		special_button.text = "⚡ SPECIAL (100 Mana)"
+		special_button.text = " SPECIAL (100 Mana)"
 		return
 
 	attack_button.disabled = is_auto_battle
-	attack_button.text = "⚔ STRIKE (+25 Mana)"
+	attack_button.text = " STRIKE (+25 Mana)"
 
 	if actor.can_use_special() and not is_auto_battle:
 		special_button.disabled = false
-		special_button.text = "⚡ SPECIAL (2.5x!)"
+		special_button.text = " SPECIAL (2.5x!)"
 	else:
 		special_button.disabled = true
-		special_button.text = "⚡ SPECIAL (%d/100)" % actor.current_mana
+		special_button.text = " SPECIAL (%d/100)" % actor.current_mana
 
 # --- SPEED, AUTO-BATTLE, AUTOMATIC ENEMY TURNS & COMBAT EXECUTION ---
 
@@ -1843,7 +1760,7 @@ func _get_step_delay() -> float:
 
 func _on_speed_toggle_pressed() -> void:
 	is_double_speed = not is_double_speed
-	speed_button.text = "2x Speed" if is_double_speed else "1x Speed"
+	speed_button.text = " 2x" if is_double_speed else " 1x"
 	if visual_controller:
 		visual_controller.set_combat_speed_scale(2.0 if is_double_speed else 1.0)
 	if referee_sprite:
@@ -1851,7 +1768,7 @@ func _on_speed_toggle_pressed() -> void:
 
 func _on_auto_toggle_pressed() -> void:
 	is_auto_battle = not is_auto_battle
-	auto_button.text = "Auto: ON" if is_auto_battle else "Auto: OFF"
+	auto_button.text = " Auto: ON" if is_auto_battle else " Auto: OFF"
 	_update_action_buttons()
 	if is_auto_battle and turn_manager and turn_manager.combat_active and not _is_animating_turn:
 		_schedule_next_automated_turn()

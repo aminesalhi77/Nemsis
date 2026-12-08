@@ -8,6 +8,18 @@ const TUTORIAL_ARROW_PATH: String = "res://Assets/UI/tutorial_arrow.png"
 const MAILBOX_TEX_PATH: String = "res://Assets/UI/mailbox.png"
 const MAILBOX_BADGE_TEX_PATH: String = "res://Assets/UI/mailbox_badge.png"
 
+const UI_PANEL_BG_PATH: String = "res://Assets/UI/UI_Panel_BG.png"
+const UI_CLOSE_X_PATH: String = "res://Assets/UI/UI_CloseX.png"
+const UI_HP_BAR_BG_PATH: String = "res://Assets/UI/UI_HP_Bar_BG.png"
+const UI_HP_BAR_FILL_PATH: String = "res://Assets/UI/UI_HP_Bar_Fill.png"
+const UI_MANA_BAR_BG_PATH: String = "res://Assets/UI/UI_Mana_Bar_BG.png"
+const UI_MANA_BAR_FILL_PATH: String = "res://Assets/UI/UI_Mana_Bar_Fill.png"
+const ICON_EXIT_PATH: String = "res://Assets/UI/Icons/Icon_Exit.png"
+const ICON_STRIKE_PATH: String = "res://Assets/UI/Icons/Icon_Strike.png"
+const ICON_SPECIAL_PATH: String = "res://Assets/UI/Icons/Icon_Special.png"
+const ICON_SPEED_PATH: String = "res://Assets/UI/Icons/Icon_Speed.png"
+const ICON_AUTO_PATH: String = "res://Assets/UI/Icons/Icon_Auto.png"
+
 @onready var building_manager: BuildingManager = get_parent().get_node_or_null("BuildingManager") as BuildingManager
 
 var game_data: Dictionary = {}
@@ -167,21 +179,123 @@ func _ensure_sub_modals() -> void:
 		if lb_scene:
 			parent_map.add_child.call_deferred(lb_scene.instantiate())
 
+static func create_panel_stylebox(
+	content_h: float = 16.0,
+	content_v: float = 14.0,
+	modulate: Color = Color.WHITE
+) -> StyleBox:
+	if ResourceLoader.exists(UI_PANEL_BG_PATH):
+		var tex: Texture2D = load(UI_PANEL_BG_PATH) as Texture2D
+		if tex:
+			var sbt := StyleBoxTexture.new()
+			sbt.texture = tex
+			sbt.texture_margin_left = 30.0
+			sbt.texture_margin_top = 30.0
+			sbt.texture_margin_right = 30.0
+			sbt.texture_margin_bottom = 30.0
+			sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+			sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+			sbt.content_margin_left = content_h
+			sbt.content_margin_right = content_h
+			sbt.content_margin_top = content_v
+			sbt.content_margin_bottom = content_v
+			sbt.modulate_color = modulate
+			return sbt
+
+	var panel_sb := StyleBoxFlat.new()
+	panel_sb.bg_color = Color("0F1B33") * modulate
+	panel_sb.border_color = Color("F2C14E")
+	panel_sb.set_border_width_all(2)
+	panel_sb.set_corner_radius_all(12)
+	panel_sb.content_margin_left = content_h
+	panel_sb.content_margin_right = content_h
+	panel_sb.content_margin_top = content_v
+	panel_sb.content_margin_bottom = content_v
+	return panel_sb
+
+static func style_close_button(btn: Button, btn_size: Vector2 = Vector2(40, 40), label_text: String = "") -> void:
+	if not btn:
+		return
+	btn.custom_minimum_size = btn_size
+	if ResourceLoader.exists(UI_CLOSE_X_PATH):
+		var x_tex: Texture2D = load(UI_CLOSE_X_PATH) as Texture2D
+		if x_tex:
+			btn.icon = x_tex
+			btn.expand_icon = true
+			if label_text.is_empty():
+				btn.text = ""
+				btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				var empty_sb := StyleBoxEmpty.new()
+				empty_sb.content_margin_left = 2.0
+				empty_sb.content_margin_right = 2.0
+				empty_sb.content_margin_top = 2.0
+				empty_sb.content_margin_bottom = 2.0
+				for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+					btn.add_theme_stylebox_override(st, empty_sb)
+			else:
+				btn.text = " " + label_text
+				btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			return
+	btn.text = "X" if label_text.is_empty() else label_text
+
+static func style_button_icon(btn: Button, icon_path: String) -> void:
+	if not btn or not ResourceLoader.exists(icon_path):
+		return
+	var tex: Texture2D = load(icon_path) as Texture2D
+	if tex:
+		btn.icon = tex
+		btn.expand_icon = true
+
+static func create_texture_progress_bar(
+	bg_path: String,
+	fill_path: String,
+	min_size: Vector2,
+	max_val: float = 100.0,
+	cur_val: float = 100.0
+) -> TextureProgressBar:
+	var bar := TextureProgressBar.new()
+	bar.nine_patch_stretch = true
+	bar.stretch_margin_left = 8
+	bar.stretch_margin_right = 8
+	bar.stretch_margin_top = 6
+	bar.stretch_margin_bottom = 6
+	if ResourceLoader.exists(bg_path):
+		bar.texture_under = load(bg_path) as Texture2D
+	if ResourceLoader.exists(fill_path):
+		bar.texture_progress = load(fill_path) as Texture2D
+	bar.min_value = 0.0
+	bar.max_value = maxf(1.0, max_val)
+	bar.value = clampf(cur_val, 0.0, bar.max_value)
+	bar.custom_minimum_size = min_size
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return bar
+
 static func create_mobile_theme() -> Theme:
 	var theme := Theme.new()
 
-	# Clean Flat Mobile-First Panel (#0F172A background, 2px #3B82F6 border, 12px corner radius)
-	var panel_sb := StyleBoxFlat.new()
-	panel_sb.bg_color = Color("0F172A")
-	panel_sb.bg_color.a = 0.96
-	panel_sb.border_color = Color("3B82F6")
-	panel_sb.set_border_width_all(2)
-	panel_sb.set_corner_radius_all(12)
-	panel_sb.content_margin_left = 14.0
-	panel_sb.content_margin_right = 14.0
-	panel_sb.content_margin_top = 12.0
-	panel_sb.content_margin_bottom = 12.0
+	# Clean Flat Mobile-First 9-Slice Panel (UI_Panel_BG.png: Dark Blue + Thin Gold Border + Bold Black Outline)
+	var panel_sb: StyleBox = create_panel_stylebox(16.0, 14.0)
 	theme.set_stylebox("panel", "PanelContainer", panel_sb)
+
+	# Default ProgressBar StyleBoxTexture bindings (UI_HP_Bar_BG.png & UI_HP_Bar_Fill.png)
+	if ResourceLoader.exists(UI_HP_BAR_BG_PATH) and ResourceLoader.exists(UI_HP_BAR_FILL_PATH):
+		var pb_bg_tex: Texture2D = load(UI_HP_BAR_BG_PATH) as Texture2D
+		var pb_fill_tex: Texture2D = load(UI_HP_BAR_FILL_PATH) as Texture2D
+		if pb_bg_tex and pb_fill_tex:
+			var pb_bg := StyleBoxTexture.new()
+			pb_bg.texture = pb_bg_tex
+			pb_bg.texture_margin_left = 8.0
+			pb_bg.texture_margin_right = 8.0
+			pb_bg.texture_margin_top = 6.0
+			pb_bg.texture_margin_bottom = 6.0
+			var pb_fill := StyleBoxTexture.new()
+			pb_fill.texture = pb_fill_tex
+			pb_fill.texture_margin_left = 8.0
+			pb_fill.texture_margin_right = 8.0
+			pb_fill.texture_margin_top = 6.0
+			pb_fill.texture_margin_bottom = 6.0
+			theme.set_stylebox("background", "ProgressBar", pb_bg)
+			theme.set_stylebox("fill", "ProgressBar", pb_fill)
 
 	# Button Normal: Dark Slate #1E293B with 2px #3B82F6 border, 8px corner radius
 	var btn_normal := StyleBoxFlat.new()
@@ -485,21 +599,11 @@ func _setup_standardized_bottom_nav() -> void:
 	bottom_nav_panel.name = "BottomNavBar"
 	bottom_nav_panel.theme = fantasy_theme if fantasy_theme else ui_theme
 	bottom_nav_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom_nav_panel.offset_left = 140.0
-	bottom_nav_panel.offset_right = -140.0
-	bottom_nav_panel.offset_top = -78.0
+	bottom_nav_panel.offset_left = 110.0
+	bottom_nav_panel.offset_right = -110.0
+	bottom_nav_panel.offset_top = -80.0
 	bottom_nav_panel.offset_bottom = -10.0
-
-	var nav_sb := StyleBoxFlat.new()
-	nav_sb.bg_color = Color(0.05, 0.09, 0.17, 0.90)
-	nav_sb.border_color = Color("d9a838")
-	nav_sb.set_border_width_all(2)
-	nav_sb.set_corner_radius_all(16)
-	nav_sb.content_margin_left = 14.0
-	nav_sb.content_margin_right = 14.0
-	nav_sb.content_margin_top = 7.0
-	nav_sb.content_margin_bottom = 7.0
-	bottom_nav_panel.add_theme_stylebox_override("panel", nav_sb)
+	bottom_nav_panel.add_theme_stylebox_override("panel", create_panel_stylebox(14.0, 8.0))
 	add_child(bottom_nav_panel)
 
 	bottom_nav_row = HBoxContainer.new()
@@ -858,8 +962,7 @@ func _setup_mailbox_popup() -> void:
 	btn_row.add_child(claim_btn)
 
 	var close_btn := Button.new()
-	close_btn.text = "Close"
-	close_btn.custom_minimum_size = Vector2(120, 44)
+	style_close_button(close_btn, Vector2(128, 44), "Close")
 	close_btn.pressed.connect(func(): mailbox_popup.visible = false)
 	btn_row.add_child(close_btn)
 
@@ -942,8 +1045,7 @@ func _setup_attack_and_pvp_ui() -> void:
 	vb.add_child(pvp_btn)
 
 	var cancel_btn := Button.new()
-	cancel_btn.text = "Cancel"
-	cancel_btn.custom_minimum_size = Vector2(180, 40)
+	style_close_button(cancel_btn, Vector2(180, 42), "Close")
 	cancel_btn.pressed.connect(func(): attack_menu_popup.visible = false)
 	vb.add_child(cancel_btn)
 
@@ -1038,3 +1140,4 @@ func _exit_pvp_scouting() -> void:
 	var wmap: WorldMap = get_parent() as WorldMap
 	if wmap:
 		wmap.exit_pvp_scout_mode(true)
+ode(true)
