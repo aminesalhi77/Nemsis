@@ -20,6 +20,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_pulse += delta * 2.5
 	if portal_bg:
+		# Cover the viewport on every aspect ratio (the art is 16:9).
+		portal_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		portal_bg.pivot_offset = portal_bg.size * 0.5
 		var s: float = 1.03 + sin(_pulse) * 0.025
 		portal_bg.scale = Vector2(s, s)

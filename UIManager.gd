@@ -8,8 +8,17 @@ const TUTORIAL_ARROW_PATH: String = "res://Assets/UI/tutorial_arrow.png"
 const MAILBOX_TEX_PATH: String = "res://Assets/UI/mailbox.png"
 const MAILBOX_BADGE_TEX_PATH: String = "res://Assets/UI/mailbox_badge.png"
 
-const UI_PANEL_BG_PATH: String = "res://Assets/UI/UI_Panel_BG.png"
-const UI_CLOSE_X_PATH: String = "res://Assets/UI/UI_CloseX.png"
+# Ornate cosmic-crystal skin (generated). Everything falls back to the flat
+# StyleBoxFlat look if a texture is missing, so the game still runs.
+const THEME_DIR: String = "res://Assets/UI/Theme"
+const UI_PANEL_BG_PATH: String = "res://Assets/UI/Theme/UI_Panel_Ornate.png"
+const UI_CLOSE_X_PATH: String = "res://Assets/UI/Theme/UI_CloseX_Ornate.png"
+const UI_CARD_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Card_Frame.png"
+const UI_BUTTON_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Button_Frame.png"
+const UI_BAR_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Bar_Frame.png"
+const UI_LOGO_PATH: String = "res://Assets/UI/Theme/NEMSIS_Logo.png"
+const CODEX_BG_PATH: String = "res://Assets/UI/Theme/MutantCodex_BG.png"
+const ROSTER_BG_PATH: String = "res://Assets/UI/Theme/Roster_BG.png"
 const UI_HP_BAR_BG_PATH: String = "res://Assets/UI/UI_HP_Bar_BG.png"
 const UI_HP_BAR_FILL_PATH: String = "res://Assets/UI/UI_HP_Bar_Fill.png"
 const UI_MANA_BAR_BG_PATH: String = "res://Assets/UI/UI_Mana_Bar_BG.png"
@@ -196,10 +205,15 @@ static func create_panel_stylebox(
 		if tex:
 			var sbt := StyleBoxTexture.new()
 			sbt.texture = tex
-			sbt.texture_margin_left = 30.0
-			sbt.texture_margin_top = 30.0
-			sbt.texture_margin_right = 30.0
-			sbt.texture_margin_bottom = 30.0
+			# Corner size of the ornate frame, in texture pixels. Keeps the gold
+			# filigree and gemstones intact at every panel size.
+			var corner: float = 118.0
+			var shrink: float = minf(1.0, minf(tex.get_width(), tex.get_height()) / 720.0)
+			corner *= shrink
+			sbt.texture_margin_left = corner
+			sbt.texture_margin_top = corner
+			sbt.texture_margin_right = corner
+			sbt.texture_margin_bottom = corner
 			sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 			sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 			sbt.content_margin_left = content_h
@@ -253,6 +267,94 @@ static func style_button_icon(btn: Button, icon_path: String) -> void:
 		btn.icon = tex
 		btn.expand_icon = true
 
+## Ornate 9-slice button skin. Falls back silently if the texture is missing.
+static func style_themed_button(btn: Button) -> void:
+	if not btn or not ResourceLoader.exists(UI_BUTTON_FRAME_PATH):
+		return
+	var tex: Texture2D = load(UI_BUTTON_FRAME_PATH) as Texture2D
+	if tex == null:
+		return
+	var states: Dictionary = {
+		"normal": Color.WHITE,
+		"hover": Color(1.10, 1.06, 0.96, 1.0),
+		"pressed": Color(0.80, 0.76, 0.72, 1.0),
+		"focus": Color(1.06, 1.02, 0.92, 1.0),
+		"disabled": Color(0.52, 0.52, 0.60, 1.0),
+	}
+	var corner: float = minf(46.0, tex.get_height() * 0.34)
+	for state_name in states.keys():
+		var sbt := StyleBoxTexture.new()
+		sbt.texture = tex
+		sbt.texture_margin_left = corner
+		sbt.texture_margin_right = corner
+		sbt.texture_margin_top = corner * 0.85
+		sbt.texture_margin_bottom = corner * 0.85
+		sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+		sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+		sbt.modulate_color = states[state_name]
+		sbt.content_margin_left = 18.0
+		sbt.content_margin_right = 18.0
+		sbt.content_margin_top = 8.0
+		sbt.content_margin_bottom = 8.0
+		btn.add_theme_stylebox_override(state_name, sbt)
+	btn.add_theme_color_override("font_color", Color("f3e6c4"))
+	btn.add_theme_color_override("font_hover_color", Color("fff4d6"))
+	btn.add_theme_color_override("font_pressed_color", Color("d9c9a3"))
+	btn.add_theme_color_override("font_disabled_color", Color(0.68, 0.68, 0.74, 0.85))
+
+## Thin ornamental frame (the ornate panel art sliced down to a bar). Returns null
+## when the art is missing so callers can fall back to a flat stylebox.
+static func create_frame_stylebox(
+	modulate: Color = Color.WHITE,
+	content_h: float = 12.0,
+	content_v: float = 6.0
+) -> StyleBox:
+	# Prefer the wide frame art (long horizontal band) for HUD strips; the square
+	# panel only works at panel-ish proportions.
+	var path: String = UI_BUTTON_FRAME_PATH if ResourceLoader.exists(UI_BUTTON_FRAME_PATH) else UI_PANEL_BG_PATH
+	if not ResourceLoader.exists(path):
+		return null
+	var tex: Texture2D = load(path) as Texture2D
+	if tex == null:
+		return null
+	var sbt := StyleBoxTexture.new()
+	sbt.texture = tex
+	# Bars are wide and short: the slice corner has to stay small relative to the
+	# height or the top/bottom ornaments overlap and the bar collapses.
+	var edge_x: float = minf(tex.get_width() * 0.075, tex.get_height() * 0.55)
+	var edge_y: float = tex.get_height() * 0.16
+	sbt.texture_margin_left = edge_x
+	sbt.texture_margin_right = edge_x
+	sbt.texture_margin_top = edge_y
+	sbt.texture_margin_bottom = edge_y
+	sbt.content_margin_left = content_h
+	sbt.content_margin_right = content_h
+	sbt.content_margin_top = content_v
+	sbt.content_margin_bottom = content_v
+	sbt.modulate_color = modulate
+	return sbt
+
+## Ornate card frame for roster/codex slots (returns null when art is missing).
+static func create_card_stylebox(modulate: Color = Color.WHITE) -> StyleBox:
+	if not ResourceLoader.exists(UI_CARD_FRAME_PATH):
+		return create_panel_stylebox(10.0, 10.0, modulate)
+	var tex: Texture2D = load(UI_CARD_FRAME_PATH) as Texture2D
+	if tex == null:
+		return create_panel_stylebox(10.0, 10.0, modulate)
+	var sbt := StyleBoxTexture.new()
+	sbt.texture = tex
+	var corner: float = tex.get_width() * 0.22
+	sbt.texture_margin_left = corner
+	sbt.texture_margin_right = corner
+	sbt.texture_margin_top = corner
+	sbt.texture_margin_bottom = corner
+	sbt.content_margin_left = 12.0
+	sbt.content_margin_right = 12.0
+	sbt.content_margin_top = 12.0
+	sbt.content_margin_bottom = 12.0
+	sbt.modulate_color = modulate
+	return sbt
+
 static func create_texture_progress_bar(
 	bg_path: String,
 	fill_path: String,
@@ -304,6 +406,37 @@ static func create_mobile_theme() -> Theme:
 			theme.set_stylebox("background", "ProgressBar", pb_bg)
 			theme.set_stylebox("fill", "ProgressBar", pb_fill)
 
+	# Ornate gold frame for every button in the game (normal/hover/pressed/disabled).
+	var themed_btn_tex: Texture2D = null
+	if ResourceLoader.exists(UI_BUTTON_FRAME_PATH):
+		themed_btn_tex = load(UI_BUTTON_FRAME_PATH) as Texture2D
+	if themed_btn_tex:
+		var bcorner: float = minf(46.0, themed_btn_tex.get_height() * 0.34)
+		var btn_mods: Dictionary = {
+			"normal": Color.WHITE,
+			"hover": Color(1.10, 1.06, 0.96, 1.0),
+			"pressed": Color(0.80, 0.76, 0.72, 1.0),
+			"focus": Color(1.06, 1.02, 0.92, 1.0),
+			"disabled": Color(0.50, 0.50, 0.58, 0.95),
+		}
+		for state_name in btn_mods.keys():
+			var bsbt := StyleBoxTexture.new()
+			bsbt.texture = themed_btn_tex
+			bsbt.texture_margin_left = bcorner
+			bsbt.texture_margin_right = bcorner
+			bsbt.texture_margin_top = bcorner * 0.85
+			bsbt.texture_margin_bottom = bcorner * 0.85
+			bsbt.modulate_color = btn_mods[state_name]
+			bsbt.content_margin_left = 16.0
+			bsbt.content_margin_right = 16.0
+			bsbt.content_margin_top = 7.0
+			bsbt.content_margin_bottom = 7.0
+			theme.set_stylebox(state_name, "Button", bsbt)
+		theme.set_color("font_color", "Button", Color("f3e6c4"))
+		theme.set_color("font_hover_color", "Button", Color("fff4d6"))
+		theme.set_color("font_pressed_color", "Button", Color("d9c9a3"))
+		theme.set_color("font_disabled_color", "Button", Color(0.68, 0.68, 0.74, 0.85))
+
 	# Button Normal: Dark Slate #1E293B with 2px #3B82F6 border, 8px corner radius
 	var btn_normal := StyleBoxFlat.new()
 	btn_normal.bg_color = Color("1E293B")
@@ -348,7 +481,9 @@ static func create_mobile_theme() -> Theme:
 	btn_disabled.content_margin_top = 8.0
 	btn_disabled.content_margin_bottom = 8.0
 
-	for ctrl_type in ["Button", "OptionButton"]:
+	# OptionButton keeps the flat skin; Button was already given the ornate frame
+	# above, and this pass must not overwrite it.
+	for ctrl_type in ["OptionButton"]:
 		theme.set_stylebox("normal", ctrl_type, btn_normal)
 		theme.set_stylebox("hover", ctrl_type, btn_hover)
 		theme.set_stylebox("pressed", ctrl_type, btn_pressed)
@@ -359,6 +494,19 @@ static func create_mobile_theme() -> Theme:
 		theme.set_color("font_pressed_color", ctrl_type, Color("E0F2FE"))
 		theme.set_color("font_disabled_color", ctrl_type, Color("64748B"))
 		theme.set_font_size("font_size", ctrl_type, 15)
+	if themed_btn_tex == null:
+		# No ornate art available: keep the old flat blue buttons everywhere.
+		for ctrl_type in ["Button"]:
+			theme.set_stylebox("normal", ctrl_type, btn_normal)
+			theme.set_stylebox("hover", ctrl_type, btn_hover)
+			theme.set_stylebox("pressed", ctrl_type, btn_pressed)
+			theme.set_stylebox("focus", ctrl_type, btn_hover)
+			theme.set_stylebox("disabled", ctrl_type, btn_disabled)
+			theme.set_color("font_color", ctrl_type, Color.WHITE)
+			theme.set_color("font_hover_color", ctrl_type, Color.WHITE)
+			theme.set_color("font_pressed_color", ctrl_type, Color("E0F2FE"))
+			theme.set_color("font_disabled_color", ctrl_type, Color("64748B"))
+			theme.set_font_size("font_size", ctrl_type, 15)
 
 	theme.set_color("font_color", "Label", Color.WHITE)
 	theme.set_color("font_shadow_color", "Label", Color(0.0, 0.0, 0.0, 0.65))
@@ -451,15 +599,18 @@ func _setup_unified_top_hud() -> void:
 	top_hud_bar.offset_top = 8.0
 	top_hud_bar.offset_bottom = 56.0
 
-	var bar_sb := StyleBoxFlat.new()
-	bar_sb.bg_color = Color(0.04, 0.09, 0.18, 0.88)
-	bar_sb.border_color = Color("d9a838")
-	bar_sb.set_border_width_all(2)
-	bar_sb.set_corner_radius_all(14)
-	bar_sb.content_margin_left = 12.0
-	bar_sb.content_margin_right = 12.0
-	bar_sb.content_margin_top = 5.0
-	bar_sb.content_margin_bottom = 5.0
+	var bar_sb: StyleBox = create_frame_stylebox(Color(0.86, 0.90, 1.0, 1.0), 12.0, 5.0)
+	if bar_sb == null:
+		var fallback_bar := StyleBoxFlat.new()
+		fallback_bar.bg_color = Color(0.04, 0.09, 0.18, 0.88)
+		fallback_bar.border_color = Color("d9a838")
+		fallback_bar.set_border_width_all(2)
+		fallback_bar.set_corner_radius_all(14)
+		fallback_bar.content_margin_left = 12.0
+		fallback_bar.content_margin_right = 12.0
+		fallback_bar.content_margin_top = 5.0
+		fallback_bar.content_margin_bottom = 5.0
+		bar_sb = fallback_bar
 	top_hud_bar.add_theme_stylebox_override("panel", bar_sb)
 	_ensure_hud_root().add_child(top_hud_bar)
 
@@ -578,7 +729,8 @@ func _setup_quest_tracker_hud() -> void:
 	q_sb.content_margin_right = 12.0
 	q_sb.content_margin_top = 6.0
 	q_sb.content_margin_bottom = 6.0
-	quest_card.add_theme_stylebox_override("panel", q_sb)
+	var framed_q: StyleBox = create_frame_stylebox(Color(0.94, 0.92, 1.0, 1.0), 12.0, 6.0)
+	quest_card.add_theme_stylebox_override("panel", framed_q if framed_q else q_sb)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 2)

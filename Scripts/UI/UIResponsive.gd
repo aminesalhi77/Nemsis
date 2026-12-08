@@ -39,6 +39,10 @@ static func is_wide(vp: Vector2 = Vector2.ZERO) -> bool:
 	var size: Vector2 = vp if vp.x > 0.0 else _viewport_size()
 	return size.x >= 900.0
 
+## Public accessor (same value `_viewport_size()` returns internally).
+static func viewport_size() -> Vector2:
+	return _viewport_size()
+
 static func _viewport_size() -> Vector2:
 	var loop: SceneTree = Engine.get_main_loop() as SceneTree
 	if loop == null or loop.root == null:

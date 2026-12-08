@@ -40,9 +40,21 @@ func _build_ui() -> void:
 	root_control.theme = UIManagerScript.create_mobile_theme()
 	add_child(root_control)
 
+	# Cosmic crystal cathedral behind the card, so the codex does not read as a
+	# plain rectangle floating on a flat colour.
+	var backdrop_tex: TextureRect = TextureRect.new()
+	backdrop_tex.name = "CodexBackdrop"
+	backdrop_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	backdrop_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(UIManagerScript.CODEX_BG_PATH):
+		backdrop_tex.texture = load(UIManagerScript.CODEX_BG_PATH) as Texture2D
+	root_control.add_child(backdrop_tex)
+
 	var dimmer := ColorRect.new()
 	dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dimmer.color = Color(0.02, 0.03, 0.09, 0.78)
+	dimmer.color = Color(0.02, 0.03, 0.09, 0.55)
 	dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	dimmer.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
@@ -75,7 +87,11 @@ func _build_ui() -> void:
 	# Left Column: AnimatedSprite2D Portrait Box
 	var portrait_box := PanelContainer.new()
 	portrait_box.custom_minimum_size = Vector2(240, 320) if not stacked else Vector2(0, 190)
-	portrait_box.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(10.0, 10.0))
+	var card_sb: StyleBox = UIManagerScript.create_card_stylebox()
+	if card_sb:
+		portrait_box.add_theme_stylebox_override("panel", card_sb)
+	else:
+		portrait_box.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(10.0, 10.0))
 	hbox.add_child(portrait_box)
 
 	var stage_ctrl := Control.new()

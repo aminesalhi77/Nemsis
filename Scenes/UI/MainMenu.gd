@@ -11,6 +11,7 @@ const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 
 @onready var background_rect: TextureRect = get_node_or_null("Background") as TextureRect
 @onready var title_label: Label = get_node_or_null("CenterContainer/VBoxContainer/TitleLabel") as Label
+@onready var logo_art: TextureRect = get_node_or_null("CenterContainer/VBoxContainer/LogoArt") as TextureRect
 @onready var play_button: Button = get_node_or_null("CenterContainer/VBoxContainer/PlayButton") as Button
 @onready var settings_button: Button = get_node_or_null("CenterContainer/VBoxContainer/SettingsButton") as Button
 @onready var credits_button: Button = get_node_or_null("CenterContainer/VBoxContainer/CreditsButton") as Button
@@ -31,6 +32,7 @@ func _ready() -> void:
 			background_rect.texture = load(MAIN_MENU_BG_PATH) as Texture2D
 		_start_slow_pan_tween()
 
+	_apply_logo()
 	if title_label:
 		# 58px is authored for 720p; shrink on short/portrait-ish viewports.
 		var title_px: int = 58 if UIResponsiveScript.is_wide() else 40
@@ -55,6 +57,28 @@ func _ready() -> void:
 		var credits_panel: Control = credits_overlay.get_node_or_null("CenterContainer/PanelContainer") as Control
 		if credits_panel:
 			UIResponsiveScript.fit_panel(credits_panel, Vector2(620, 420), 18.0)
+
+## Painted NEMSIS wordmark when available, plain text label otherwise.
+func _apply_logo() -> void:
+	if logo_art == null:
+		return
+	if not ResourceLoader.exists(UIManagerScript.UI_LOGO_PATH):
+		logo_art.visible = false
+		return
+	var tex: Texture2D = load(UIManagerScript.UI_LOGO_PATH) as Texture2D
+	if tex == null:
+		logo_art.visible = false
+		return
+	logo_art.texture = tex
+	logo_art.visible = true
+	if title_label:
+		title_label.visible = false
+	var width: float = minf(620.0, maxf(300.0, UIResponsiveScript.viewport_size().x * 0.52))
+	logo_art.custom_minimum_size = Vector2(width, width * float(tex.get_height()) / maxf(1.0, float(tex.get_width())))
+	# Gentle breathing glow so the title is not a static sticker.
+	var tw: Tween = create_tween().set_loops()
+	tw.tween_property(logo_art, "modulate", Color(1.08, 1.05, 1.12, 1.0), 2.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(logo_art, "modulate", Color.WHITE, 2.4).set_trans(Tween.TRANS_SINE)
 
 func _start_slow_pan_tween() -> void:
 	if not background_rect or not is_inside_tree():
