@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const UIManagerScript = preload("res://UIManager.gd")
+const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 const TH_LV2_TOOLTIP: String = "Requires Town Hall Level 2"
 const LARGE_GOLD_CONFIRM_THRESHOLD: int = 350
@@ -62,11 +63,7 @@ func _ready() -> void:
 		panel.theme = ui_theme
 		panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(18.0, 14.0))
 		# Responsive mobile-friendly centering so Shop scales cleanly across 16:9, 18:9 & 20:9 screens
-		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		panel.offset_left = -420.0
-		panel.offset_right = 420.0
-		panel.offset_top = -295.0
-		panel.offset_bottom = 295.0
+		UIResponsiveScript.fit_panel(panel, Vector2(840, 590), 18.0)
 
 	_setup_backdrop()
 	_setup_header_and_close_button()

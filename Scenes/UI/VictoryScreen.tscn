@@ -1,7 +1,7 @@
-[gd_scene format=3 uid="uid://victory_screen_1"]
+[gd_scene format=3 uid="uid://bv8fyu64dk4"]
 
 [ext_resource type="Script" uid="uid://combatresult1" path="res://Scenes/UI/CombatResultScreen.gd" id="1_crs"]
-[ext_resource type="Theme" uid="uid://nemsis_ui_theme1" path="res://Assets/UI/FantasyTheme.tres" id="2_thm"]
+[ext_resource type="Theme" uid="uid://b0je4ihggj0" path="res://Assets/UI/FantasyTheme.tres" id="2_thm"]
 
 [node name="VictoryScreen" type="CanvasLayer" unique_id=7800501]
 layer = 35

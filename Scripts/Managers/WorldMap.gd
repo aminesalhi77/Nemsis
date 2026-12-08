@@ -64,6 +64,9 @@ var _show_footprint: bool = false
 var camera: Camera2D
 var background_layer: WorldBackground
 var is_dragging: bool = false
+var _touch_points: Dictionary = {}      # finger index -> last screen position
+var _touch_moved: float = 0.0
+var _touch_pinch_distance: float = 0.0
 var style_score: int = 0
 
 func _ready() -> void:
@@ -84,11 +87,12 @@ func _cleanup_legacy_border_containers() -> void:
 			legacy_node.queue_free()
 
 func _setup_environment_materials_and_nodes() -> void:
+	# Environment art is alpha-baked offline (Scripts/tools/bake_mutant_sheets.py),
+	# so no chroma-key material is needed here. The shader is still attached as a
+	# fallback for any texture that has not been baked yet.
+	var key_shader: Shader = null
 	if ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
-		var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
-		if shd:
-			_black_key_material = ShaderMaterial.new()
-			_black_key_material.shader = shd
+		key_shader = load(BLACK_KEY_SHADER_PATH) as Shader
 
 	# Prefer the new Clash of Clans FloatingIsland_CoC.png asset over any legacy inspector texture
 	if ResourceLoader.exists(FLOATING_ISLAND_TEX_PATH):
@@ -106,8 +110,23 @@ func _setup_environment_materials_and_nodes() -> void:
 	# Render IslandBaseImage strictly behind the isometric Clash of Clans buildable grid & buildings
 	island_base_image.z_index = -50
 	island_base_image.z_as_relative = false
-	if _black_key_material:
+	if key_shader and island_texture_needs_key():
+		_black_key_material = ShaderMaterial.new()
+		_black_key_material.shader = key_shader
 		island_base_image.material = _black_key_material
+
+## True only for art that still carries the magenta background key.
+func island_texture_needs_key() -> bool:
+	var tex: Texture2D = island_base_texture
+	if tex == null and ResourceLoader.exists(FLOATING_ISLAND_TEX_PATH):
+		tex = load(FLOATING_ISLAND_TEX_PATH) as Texture2D
+	if tex == null:
+		return false
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		return false
+	var probe: Color = img.get_pixel(2, 2)
+	return probe.a > 0.5 and probe.r > 0.8 and probe.b > 0.8 and probe.g < 0.25
 
 func _update_island_base_sprite() -> void:
 	if not island_base_image:
@@ -351,6 +370,58 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and is_dragging:
 		camera.position -= event.relative / camera.zoom
 		_clamp_camera_position()
+	elif event is InputEventMagnifyGesture:
+		# Trackpads on desktop and pinch-zoom on Android both arrive as magnify.
+		var target_zoom: float = camera.zoom.x * event.factor
+		target_zoom = clampf(target_zoom, min_zoom, max_zoom)
+		camera.zoom = Vector2(target_zoom, target_zoom)
+		_clamp_camera_position()
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			_touch_points[event.index] = event.position
+			_touch_moved = 0.0
+		else:
+			_touch_points.erase(event.index)
+		if _touch_points.is_empty():
+			_touch_moved = 0.0
+			if is_dragging:
+				is_dragging = false
+				_notify_hud_panning(false)
+		_touch_pinch_distance = _current_pinch_distance()
+	elif event is InputEventScreenDrag:
+		_touch_points[event.index] = event.position
+		if _touch_points.size() >= 2:
+			if is_dragging:
+				is_dragging = false
+				_notify_hud_panning(false)
+			var dist: float = _current_pinch_distance()
+			if _touch_pinch_distance > 1.0 and dist > 1.0:
+				var z: float = clampf(camera.zoom.x * (dist / _touch_pinch_distance), min_zoom, max_zoom)
+				camera.zoom = Vector2(z, z)
+				_clamp_camera_position()
+			_touch_pinch_distance = dist
+			_touch_moved += event.relative.length()
+		else:
+			# One-finger drag pans the map (right-drag equivalent on desktop).
+			if not is_dragging:
+				is_dragging = true
+				_notify_hud_panning(true)
+			camera.position -= event.relative / camera.zoom
+			_clamp_camera_position()
+			_touch_moved += event.relative.length()
+
+## Pinch distance between the two tracked touch points (0.0 when fewer than two).
+func _current_pinch_distance() -> float:
+	var pts: Array = []
+	for key in _touch_points.keys():
+		var p: Vector2 = _touch_points[key]
+		if p != Vector2.INF:
+			pts.append(p)
+	if pts.size() < 2:
+		return 0.0
+	return (pts[0] as Vector2).distance_to(pts[1] as Vector2)
+
+
 
 # --- MAP LOGIC ---
 func _input(event: InputEvent) -> void:
@@ -360,8 +431,19 @@ func _input(event: InputEvent) -> void:
 			queue_redraw()
 		return
 
-	if event is InputEventMouseMotion:
-		var mouse_local: Vector2 = get_local_mouse_position()
+	# Touch screens never emit InputEventMouseMotion on Android, so follow a
+	# dragging finger for the hover highlight too (desktop keeps the pointer path).
+	var hover_screen: Vector2 = Vector2.INF
+	if event is InputEventMouseMotion or event is InputEventScreenTouch:
+		hover_screen = event.position
+	elif event is InputEventScreenDrag:
+		hover_screen = event.position
+
+	if hover_screen == Vector2.INF:
+		return
+
+	if true:
+		var mouse_local: Vector2 = get_canvas_transform().affine_inverse() * hover_screen
 		var grid_pos: Vector2i = world_to_map(mouse_local)
 		var is_inside_grass: bool = (abs(grid_pos.x) <= map_radius and abs(grid_pos.y) <= map_radius)
 

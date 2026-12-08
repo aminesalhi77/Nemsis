@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://v5sj820yas3q"]
+[gd_scene format=3 uid="uid://br6frgha30l"]
 
 [ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_6f6gf"]
 [ext_resource type="Texture2D" uid="uid://bhjqthb6fgf8t" path="res://Assets/Buildings/Town Hall.png" id="2_b11nw"]

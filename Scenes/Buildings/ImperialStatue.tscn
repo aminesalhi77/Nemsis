@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://statue_deco_001"]
+[gd_scene format=3 uid="uid://bzh8t3nph22"]
 
 [ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_bldg"]
 [ext_resource type="Texture2D" uid="uid://b7a2xnfmmdlr8" path="res://Assets/Buildings/defense tower.png" id="2_tex"]

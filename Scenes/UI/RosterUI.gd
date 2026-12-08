@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name RosterUI
 
 const UIManagerScript = preload("res://UIManager.gd")
+const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 const MUTANT_DETAIL_SCENE_PATH: String = "res://Scenes/UI/MutantDetailUI.tscn"
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
@@ -73,12 +74,8 @@ func _build_ui() -> void:
 	panel.theme = ui_theme
 	panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(18.0, 14.0))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.offset_left = -465.0
-	panel.offset_right = 465.0
-	panel.offset_top = -305.0
-	panel.offset_bottom = 305.0
 	add_child(panel)
+	UIResponsiveScript.fit_panel(panel, Vector2(930, 610), 18.0)
 
 	var root_vbox := VBoxContainer.new()
 	root_vbox.add_theme_constant_override("separation", 10)

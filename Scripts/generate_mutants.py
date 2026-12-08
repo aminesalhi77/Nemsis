@@ -9,6 +9,7 @@ Generates 100 unique Tier 1 mutant characters across all 7 Nemsis families with:
 import json
 import os
 import random
+import re
 
 TRAITS = {
     "Stoic": {"def": 5, "desc": "+5 DEF"},
@@ -248,7 +249,39 @@ def resolve_attack_type(family: str) -> str:
     return "Melee"
 
 
-def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
+# The only mutants that currently have art in Assets/Mutants/Sheets. Generating
+# free-form mutants without a matching sheet makes every one of them fall back to
+# the same handful of sprites, so the generator is anchored to the real art.
+ART_PREFIXES = [
+    "MagmaGolem", "Merfolk", "AethertechArtillery", "RiftbornExecutioner",
+    "TwilightAssassin", "CrystallineSovereign", "RiptideSiren", "AshenWarlord",
+    "FrostwaveMyrmidon", "AncientBehemoth",
+]
+
+
+def resolve_sheet_prefix(name: str, mutant_id: str) -> str:
+    """Mirror of CharacterStats.resolve_sheet_prefix, by id first then name."""
+    by_id = {
+        "mutant_085": "MagmaGolem", "mutant_086": "Merfolk", "mutant_006": "AethertechArtillery",
+        "mutant_012": "RiftbornExecutioner", "mutant_061": "TwilightAssassin",
+        "mutant_063": "CrystallineSovereign", "mutant_093": "RiptideSiren",
+        "mutant_057": "AshenWarlord", "mutant_044": "FrostwaveMyrmidon",
+        "mutant_010": "AncientBehemoth",
+    }
+    if mutant_id in by_id:
+        return by_id[mutant_id]
+    compact = name.replace(" ", "").replace("_", "").replace("-", "").lower()
+    mapping = {
+        "magmagolem": "MagmaGolem", "tidebornmerfolk": "Merfolk", "merfolk": "Merfolk",
+        "aethertechartillery": "AethertechArtillery", "riftbornexecutioner": "RiftbornExecutioner",
+        "twilightassassin": "TwilightAssassin", "crystallinesovereign": "CrystallineSovereign",
+        "riptidesiren": "RiptideSiren", "ashenwarlord": "AshenWarlord",
+        "frostwavemyrmidon": "FrostwaveMyrmidon", "ancientbehemoth": "AncientBehemoth",
+    }
+    return mapping.get(compact, "")
+
+
+def generate_mutants(total_count: int = len(ART_PREFIXES), seed: int = 20261207) -> list:
     rng = random.Random(seed)
     used_names = set()
     trait_keys = list(TRAITS.keys())
@@ -259,16 +292,24 @@ def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
         family = fam_cfg["family"]
         element = fam_cfg["element"]
 
-        for _ in range(200):
-            prefix = title_clean(rng.choice(fam_cfg["prefixes"]))
-            noun = title_clean(rng.choice(fam_cfg["nouns"]))
-            candidate = f"{prefix} {noun}"
-            if candidate not in used_names:
-                used_names.add(candidate)
-                break
-        else:
-            candidate = f"{title_clean(fam_cfg['prefixes'][0])} {title_clean(fam_cfg['nouns'][0])} {idx + 1}"
+        if idx < len(ART_PREFIXES):
+            # Name the mutant after the art it will actually draw, so the data and
+            # Assets/Mutants/Sheets stay in sync.
+            sheet_prefix = ART_PREFIXES[idx]
+            candidate = re.sub(r"(?<!^)(?=[A-Z])", " ", sheet_prefix)
             used_names.add(candidate)
+        else:
+            sheet_prefix = ""
+            for _ in range(200):
+                prefix = title_clean(rng.choice(fam_cfg["prefixes"]))
+                noun = title_clean(rng.choice(fam_cfg["nouns"]))
+                candidate = f"{prefix} {noun}"
+                if candidate not in used_names:
+                    used_names.add(candidate)
+                    break
+            else:
+                candidate = f"{title_clean(fam_cfg['prefixes'][0])} {title_clean(fam_cfg['nouns'][0])} {idx + 1}"
+                used_names.add(candidate)
 
         hp = max(100, min(500, rng.randint(*fam_cfg["hp_range"])))
         attack = max(10, min(80, rng.randint(*fam_cfg["atk_range"])))
@@ -277,9 +318,11 @@ def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
         trait = rng.choice(trait_keys)
         rarity = pick_weighted_rarity(rng)
 
+        mutant_id = f"mutant_{idx + 1:03d}"
         mutants.append({
-            "id": f"mutant_{idx + 1:03d}",
+            "id": mutant_id,
             "name": candidate,
+            "sheet_prefix": sheet_prefix or resolve_sheet_prefix(candidate, mutant_id),
             "family": family,
             "attack_type": resolve_attack_type(family),
             "tier": 1,
@@ -304,7 +347,9 @@ def main() -> None:
     mutants_path = os.path.join(data_dir, "mutants.json")
     game_data_path = os.path.join(data_dir, "game_data.json")
 
-    mutants = generate_mutants(100)
+    # Only generates the mutants that have sheets. Pass a larger count explicitly
+    # if you want placeholder mutants (they will reuse existing art).
+    mutants = generate_mutants(len(ART_PREFIXES))
 
     with open(mutants_path, "w", encoding="utf-8") as f:
         json.dump({"traits": TRAITS, "rarities": RARITIES, "mutants": mutants}, f, indent=2)

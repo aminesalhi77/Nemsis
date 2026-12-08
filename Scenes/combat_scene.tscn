@@ -1,14 +1,12 @@
 [gd_scene format=3 uid="uid://bc21ydhrohrnb"]
 
 [ext_resource type="Script" uid="uid://cj0fakfpc38r2" path="res://CombatScene.gd" id="1_s1qhn"]
-[ext_resource type="Texture2D" path="res://Assets/Mutants/Sheets/MagmaGolem_Idle.png" id="2_g4kj8"]
-[ext_resource type="Script" uid="uid://c344a82pln1st" path="res://CombatSpriteAnimator.gd" id="3_vqmxj"]
 [ext_resource type="Script" uid="uid://cdt2uh3akkyfo" path="res://Scripts/Managers/CombatVisualController.gd" id="4_m6gpj"]
 [ext_resource type="Script" uid="uid://c5vxit1ufmw4y" path="res://TurnManager.gd" id="5_tm9k1"]
 [ext_resource type="Texture2D" path="res://Assets/Environment/Stadium_Frame_1.png" id="6_stf1"]
 [ext_resource type="Texture2D" path="res://Assets/Environment/ArenaFloor.png" id="7_flr1"]
 [ext_resource type="Texture2D" path="res://Assets/Environment/RefereeSheet.png" id="8_refsh"]
-[ext_resource type="Script" uid="uid://refanimator01" path="res://Scripts/Managers/RefereeAnimator.gd" id="9_refan"]
+[ext_resource type="Script" uid="uid://c0vpeh336qo" path="res://Scripts/Managers/RefereeAnimator.gd" id="9_refan"]
 
 [node name="CombatScene" type="Node" unique_id=199260502]
 script = ExtResource("1_s1qhn")
@@ -28,19 +26,19 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="CombatCamera" type="Camera2D" parent="." unique_id=199260504]
-position = Vector2(576, 324)
+position = Vector2(640, 360)
 enabled = true
 
 [node name="ArenaFloor" type="Sprite2D" parent="." unique_id=199260506]
 z_index = -5
 z_as_relative = false
-position = Vector2(576, 420)
+position = Vector2(640, 330)
 texture = ExtResource("7_flr1")
 
 [node name="RefereeSprite" type="Sprite2D" parent="." unique_id=199260507]
 z_index = -4
 z_as_relative = false
-position = Vector2(576, 205)
+position = Vector2(640, 150)
 scale = Vector2(0.68, 0.68)
 texture = ExtResource("8_refsh")
 hframes = 8
@@ -54,73 +52,12 @@ color = Color(0.42, 0.88, 1, 1)
 energy = 0.85
 
 [node name="StadiumLightRight" type="PointLight2D" parent="." unique_id=199260509]
-position = Vector2(972, 95)
+position = Vector2(1100, 95)
 color = Color(0.88, 0.45, 1, 1)
 energy = 0.85
 
 [node name="TurnManager" type="Node" parent="." unique_id=199260503]
 script = ExtResource("5_tm9k1")
-
-[node name="PlayerTeamSprites" type="Node2D" parent="." unique_id=199260510]
-z_index = 0
-z_as_relative = false
-y_sort_enabled = true
-
-[node name="PlayerSprite1" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907542]
-position = Vector2(455, 335)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("2_g4kj8")
-hframes = 4
-vframes = 2
-script = ExtResource("3_vqmxj")
-
-[node name="PlayerSprite2" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907543]
-position = Vector2(360, 385)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("2_g4kj8")
-hframes = 4
-vframes = 2
-script = ExtResource("3_vqmxj")
-
-[node name="PlayerSprite3" type="Sprite2D" parent="PlayerTeamSprites" unique_id=1903907544]
-position = Vector2(270, 435)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("2_g4kj8")
-hframes = 4
-vframes = 2
-script = ExtResource("3_vqmxj")
-
-[node name="EnemyTeamSprites" type="Node2D" parent="." unique_id=199260511]
-z_index = 0
-z_as_relative = false
-y_sort_enabled = true
-
-[node name="EnemySprite1" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973096]
-position = Vector2(695, 335)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("2_g4kj8")
-flip_h = true
-hframes = 4
-vframes = 2
-script = ExtResource("3_vqmxj")
-
-[node name="EnemySprite2" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973097]
-position = Vector2(790, 385)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("2_g4kj8")
-flip_h = true
-hframes = 4
-vframes = 2
-script = ExtResource("3_vqmxj")
-
-[node name="EnemySprite3" type="Sprite2D" parent="EnemyTeamSprites" unique_id=1646973098]
-position = Vector2(880, 435)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("2_g4kj8")
-flip_h = true
-hframes = 4
-vframes = 2
-script = ExtResource("3_vqmxj")
 
 [node name="TurnIndicatorArrow" type="Sprite2D" parent="." unique_id=199260512]
 visible = false
@@ -134,7 +71,7 @@ z_as_relative = false
 [node name="ArenaParticles" type="GPUParticles2D" parent="." unique_id=199260516]
 z_index = 12
 z_as_relative = false
-position = Vector2(576, -12)
+position = Vector2(640, 96)
 
 [node name="VFXCanvas" type="CanvasLayer" parent="." unique_id=199260520]
 layer = 15

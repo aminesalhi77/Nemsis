@@ -1,7 +1,7 @@
-[gd_scene format=3 uid="uid://settings_menu_1"]
+[gd_scene format=3 uid="uid://brxyudmwu1t"]
 
-[ext_resource type="Script" uid="uid://settingsmenu1" path="res://Scenes/UI/SettingsMenu.gd" id="1_smgd"]
-[ext_resource type="Theme" uid="uid://nemsis_ui_theme1" path="res://Assets/UI/FantasyTheme.tres" id="2_thm"]
+[ext_resource type="Script" uid="uid://byj4ua77gyk" path="res://Scenes/UI/SettingsMenu.gd" id="1_smgd"]
+[ext_resource type="Theme" uid="uid://b0je4ihggj0" path="res://Assets/UI/FantasyTheme.tres" id="2_thm"]
 
 [node name="SettingsMenu" type="CanvasLayer" unique_id=7800201]
 process_mode = 3

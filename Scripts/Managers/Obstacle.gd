@@ -53,12 +53,17 @@ func setup(type: ObstacleType, cell: Vector2i, world_pos: Vector2) -> void:
 	_setup_obstacle_sprite()
 	queue_redraw()
 
+static func _needs_runtime_key(tex: Texture2D) -> bool:
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		return false
+	var probe: Color = img.get_pixel(2, 2)
+	return probe.a > 0.5 and probe.r > 0.8 and probe.b > 0.8 and probe.g < 0.25
+
 func _setup_obstacle_sprite() -> void:
-	if not _chroma_mat and ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
-		var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
-		if shd:
-			_chroma_mat = ShaderMaterial.new()
-			_chroma_mat.shader = shd
+	# Obstacle art is alpha-baked offline (Scripts/tools/bake_mutant_sheets.py).
+	# The shader is only attached for art that still carries a magenta background.
+	_chroma_mat = null
 
 	var tex_idx: int = clampi(int(obstacle_type), 0, OBSTACLE_TEXTURES.size() - 1)
 	var tex_path: String = OBSTACLE_TEXTURES[tex_idx]
@@ -68,6 +73,12 @@ func _setup_obstacle_sprite() -> void:
 	var tex: Texture2D = load(tex_path) as Texture2D
 	if not tex:
 		return
+	if _needs_runtime_key(tex):
+		if not _chroma_mat and ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
+			var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
+			if shd:
+				_chroma_mat = ShaderMaterial.new()
+				_chroma_mat.shader = shd
 
 	if not _sprite:
 		_sprite = get_node_or_null("ObstacleSprite") as Sprite2D

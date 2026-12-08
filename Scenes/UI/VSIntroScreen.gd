@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name VSIntroScreen
 
 const UIManagerScript = preload("res://UIManager.gd")
+const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 
@@ -45,6 +46,8 @@ func _build_layout() -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(920, 340)
 	center.add_child(panel)
+	# VS banner must fit a phone in landscape (as little as 640 logical px wide).
+	UIResponsiveScript.fit_panel(panel, Vector2(920, 340), 16.0)
 
 	var outer_vbox := VBoxContainer.new()
 	outer_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -127,12 +130,11 @@ func _populate_team_portraits(container: HBoxContainer, team: Array[CharacterSta
 		col.add_theme_constant_override("separation", 4)
 
 		var tex_rect := TextureRect.new()
-		tex_rect.custom_minimum_size = Vector2(96, 96)
+		var portrait_px: float = 96.0 if UIResponsiveScript.is_wide() else 74.0
+		tex_rect.custom_minimum_size = Vector2(portrait_px, portrait_px)
 		tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex_rect.flip_h = flip_x
-		if _black_key_mat:
-			tex_rect.material = _black_key_mat
 
 		var sheet: Texture2D = _resolve_sheet(fighter)
 		if sheet:

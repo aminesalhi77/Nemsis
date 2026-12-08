@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://fountain_deco01"]
+[gd_scene format=3 uid="uid://cuywl2c81p2"]
 
 [ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_bldg"]
 [ext_resource type="Texture2D" uid="uid://cqaj5hkukr62m" path="res://Assets/Buildings/mana well.png" id="2_tex"]

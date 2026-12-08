@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name MutantDetailUI
 
 const UIManagerScript = preload("res://UIManager.gd")
+const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
@@ -61,25 +62,29 @@ func _build_ui() -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
 
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 24)
+	# Fits inside any viewport (a 4:3 tablet is only 1024x768 logical pixels).
+	UIResponsiveScript.fit_panel(panel, Vector2(760, 440), 20.0)
+
+	# Narrow screens stack the portrait above the stats instead of squeezing
+	# both columns until the lore text wraps to one word per line.
+	var stacked: bool = not UIResponsiveScript.is_wide()
+	var hbox: BoxContainer = VBoxContainer.new() if stacked else HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 12 if stacked else 24)
 	panel.add_child(hbox)
 
 	# Left Column: AnimatedSprite2D Portrait Box
 	var portrait_box := PanelContainer.new()
-	portrait_box.custom_minimum_size = Vector2(240, 320)
+	portrait_box.custom_minimum_size = Vector2(240, 320) if not stacked else Vector2(0, 190)
 	portrait_box.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(10.0, 10.0))
 	hbox.add_child(portrait_box)
 
 	var stage_ctrl := Control.new()
-	stage_ctrl.custom_minimum_size = Vector2(220, 300)
+	stage_ctrl.custom_minimum_size = Vector2(220, 300) if not stacked else Vector2(220, 180)
 	portrait_box.add_child(stage_ctrl)
 
 	anim_sprite = AnimatedSprite2D.new()
 	anim_sprite.name = "AnimatedPortrait"
-	anim_sprite.position = Vector2(115, 160)
-	if _black_key_mat:
-		anim_sprite.material = _black_key_mat
+	anim_sprite.position = Vector2(115, 160) if not stacked else Vector2(115, 105)
 	stage_ctrl.add_child(anim_sprite)
 
 	# Right Column: VBox with Header + UI_CloseX, Stats, HP/Mana Bars, Traits, Lore & Action Buttons
@@ -257,8 +262,6 @@ func _bind_animated_portrait(mutant_dict: Dictionary) -> void:
 	if not sheet:
 		return
 
-	if _black_key_mat:
-		anim_sprite.material = _black_key_mat
 
 	var sf := SpriteFrames.new()
 	sf.add_animation("idle")
@@ -276,7 +279,11 @@ func _bind_animated_portrait(mutant_dict: Dictionary) -> void:
 			sf.add_frame("idle", atlas)
 
 	anim_sprite.sprite_frames = sf
-	var s: float = 210.0 / maxf(1.0, fh)
+	# 210px in the tall two-column layout, ~120px when stacked on a phone.
+	var target_px: float = 210.0
+	if root_control:
+		target_px = 120.0 if root_control.size.x < 900.0 else 210.0
+	var s: float = target_px / maxf(1.0, fh)
 	anim_sprite.scale = Vector2(s, s)
 	anim_sprite.play("idle")
 

@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://dna_splicer_ui"]
+[gd_scene format=3 uid="uid://cphi6c7yyve"]
 
-[ext_resource type="Script" uid="uid://dnasplicerui01" path="res://Scenes/UI/DNASplicerUI.gd" id="1_splicer"]
+[ext_resource type="Script" uid="uid://c67ak0xx8wo" path="res://Scenes/UI/DNASplicerUI.gd" id="1_splicer"]
 
 [node name="DNASplicerUI" type="CanvasLayer" unique_id=95001]
 layer = 12
