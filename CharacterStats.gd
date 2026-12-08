@@ -24,6 +24,7 @@ const MANA_PER_BASIC_ATTACK: int = 25
 @export var mutant_id: String = ""
 @export var character_name: String = "Character"
 @export var family: String = "Pyroclast"
+@export var attack_type: String = "Melee" # "Melee" or "Ranged"
 @export var tier: int = 1
 @export var mutant_level: int = 1
 @export var rarity: String = "Common" # Common, Rare, Epic, Legendary
@@ -74,6 +75,12 @@ static func get_rarity_aura_color(r_name: String) -> Color:
 		_:
 			return Color(1.0, 1.0, 1.0, 0.0) # Common has no special rarity glow
 
+static func resolve_attack_type_for_family(fam_name: String) -> String:
+	var low: String = fam_name.to_lower()
+	if "tideborn" in low or "aetherian" in low or "umbra" in low or "prismatic" in low:
+		return "Ranged"
+	return "Melee"
+
 func _init(
 	p_name: String = "Character",
 	p_max_hp: int = 100,
@@ -86,11 +93,13 @@ func _init(
 	p_trait: String = "Stoic",
 	p_tier: int = 1,
 	p_level: int = 1,
-	p_rarity: String = "Common"
+	p_rarity: String = "Common",
+	p_attack_type: String = ""
 ) -> void:
 	mutant_id = p_id
 	character_name = p_name
 	family = p_family
+	attack_type = p_attack_type if not p_attack_type.is_empty() else resolve_attack_type_for_family(p_family)
 	tier = p_tier
 	mutant_level = clampi(p_level, 1, 50)
 	rarity = p_rarity

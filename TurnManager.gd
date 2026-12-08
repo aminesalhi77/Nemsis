@@ -3,6 +3,7 @@ extends Node
 
 signal round_started(round_number: int, turn_order: Array[CharacterStats])
 signal turn_ready(active_combatant: CharacterStats, is_player_team: bool)
+signal turn_ended_without_attack(actor: CharacterStats, reason: String)
 signal attack_performed(attacker: CharacterStats, defender: CharacterStats, damage: int, elemental_mult: float, was_special: bool)
 signal mana_changed(combatant: CharacterStats, new_mana: int)
 signal status_effects_changed(combatant: CharacterStats)
@@ -16,6 +17,8 @@ signal combat_ended(player_won: bool)
 var turn_queue: Array[CharacterStats] = []
 var current_round: int = 0
 var combat_active: bool = false
+
+const MAX_QUEUE_ADVANCE_ITERS: int = 16
 
 const TRAIT_MODIFIERS: Dictionary = {
 	"Stoic": {"def": 5},
@@ -40,7 +43,7 @@ func start_combat() -> void:
 	combat_active = true
 	current_round = 0
 	turn_queue.clear()
-	_start_new_round()
+	_advance_to_next_living_turn()
 
 func _assign_formations_and_apply_modifiers(team: Array[CharacterStats]) -> void:
 	for idx in range(team.size()):
@@ -76,13 +79,7 @@ func _apply_trait_modifier(fighter: CharacterStats) -> void:
 
 	fighter.trait_applied = true
 
-func _start_new_round() -> void:
-	if not combat_active:
-		return
-
-	if _check_combat_end():
-		return
-
+func _populate_new_round_queue() -> void:
 	current_round += 1
 	turn_queue.clear()
 
@@ -102,41 +99,70 @@ func _start_new_round() -> void:
 	)
 
 	round_started.emit(current_round, turn_queue.duplicate())
-	_announce_next_ready_turn()
 
-func _announce_next_ready_turn() -> void:
-	_prune_dead_from_queue()
-	if _check_combat_end():
-		return
-
-	if turn_queue.is_empty():
-		_start_new_round()
-		return
-
-	var next_actor: CharacterStats = turn_queue[0]
-	turn_ready.emit(next_actor, is_player_combatant(next_actor))
-
-func execute_turn(use_special: bool = false) -> void:
-	if not combat_active:
-		return
-
-	_prune_dead_from_queue()
-	if _check_combat_end():
-		return
-
-	if turn_queue.is_empty():
-		_start_new_round()
-		if not combat_active or turn_queue.is_empty():
+# Bounded non-recursive queue guard (max 16 iterations) so combat can never stall on dead units or empty rounds
+func _advance_to_next_living_turn() -> void:
+	var guard: int = 0
+	while guard < MAX_QUEUE_ADVANCE_ITERS:
+		guard += 1
+		if not combat_active:
 			return
 
-	var actor: CharacterStats = turn_queue.pop_front()
+		_prune_dead_from_queue()
+		if _check_combat_end():
+			return
+
+		if turn_queue.is_empty():
+			_populate_new_round_queue()
+			_prune_dead_from_queue()
+			if _check_combat_end():
+				return
+			if turn_queue.is_empty():
+				combat_active = false
+				return
+
+		var next_actor: CharacterStats = turn_queue[0]
+		if next_actor and next_actor.is_alive():
+			turn_ready.emit(next_actor, is_player_combatant(next_actor))
+			return
+
+		# Safety: drop invalid front entry and continue loop
+		turn_queue.pop_front()
+
+func execute_turn(use_special: bool = false, preferred_target: CharacterStats = null) -> void:
+	if not combat_active:
+		turn_ended_without_attack.emit(null, "combat_inactive")
+		return
+
+	_prune_dead_from_queue()
+	if _check_combat_end():
+		turn_ended_without_attack.emit(null, "combat_ended")
+		return
+
+	if turn_queue.is_empty():
+		_populate_new_round_queue()
+		_prune_dead_from_queue()
+		if _check_combat_end() or turn_queue.is_empty():
+			turn_ended_without_attack.emit(null, "empty_queue")
+			return
+
+	var actor: CharacterStats = null
+	var pop_guard: int = 0
+	while not turn_queue.is_empty() and pop_guard < MAX_QUEUE_ADVANCE_ITERS:
+		pop_guard += 1
+		var candidate: CharacterStats = turn_queue.pop_front()
+		if candidate and candidate.is_alive():
+			actor = candidate
+			break
+
 	if not actor or not actor.is_alive():
-		_announce_next_ready_turn()
+		_advance_to_next_living_turn()
+		turn_ended_without_attack.emit(actor, "dead_actor_skipped")
 		return
 
 	var actor_is_player: bool = is_player_combatant(actor)
 
-	# --- TASK 7: PROCESS START-OF-TURN STATUS EFFECTS (Burn: 5 dmg/turn, Poison: 3 dmg/turn, Freeze: skip turn) ---
+	# --- PROCESS START-OF-TURN STATUS EFFECTS (Burn: 5 dmg/turn, Poison: 3 dmg/turn, Freeze: skip turn) ---
 	if actor.burn_turns > 0 and actor.is_alive():
 		actor.burn_turns = maxi(0, actor.burn_turns - 1)
 		actor.take_damage(5)
@@ -149,51 +175,55 @@ func execute_turn(use_special: bool = false) -> void:
 		status_effect_triggered.emit(actor, "Poison", 3, false)
 		status_effects_changed.emit(actor)
 
+	# Guard 1: Actor died from Burn/Poison DoT before attacking!
 	if not actor.is_alive():
+		actor.clear_status_effects()
+		status_effects_changed.emit(actor)
+		_prune_dead_from_queue()
 		combatant_defeated.emit(actor, actor_is_player)
-		if _check_combat_end():
-			return
-		if turn_queue.is_empty():
-			_start_new_round()
-		else:
-			_announce_next_ready_turn()
+		if not _check_combat_end():
+			_advance_to_next_living_turn()
+		turn_ended_without_attack.emit(actor, "dot_death")
 		return
 
+	# Guard 2: Actor is Frozen and skips their turn!
 	if actor.freeze_turns > 0:
 		actor.freeze_turns = maxi(0, actor.freeze_turns - 1)
 		status_effect_triggered.emit(actor, "Freeze", 0, true)
 		status_effects_changed.emit(actor)
-		if turn_queue.is_empty():
-			_start_new_round()
-		else:
-			_announce_next_ready_turn()
+		_prune_dead_from_queue()
+		if not _check_combat_end():
+			_advance_to_next_living_turn()
+		turn_ended_without_attack.emit(actor, "frozen_skip")
 		return
 
+	# Target Resolution: Player hits manual preferred_target if alive in enemy_team; fallback to first alive
 	var opposing_team: Array[CharacterStats] = enemy_team if actor_is_player else player_team
-	var target: CharacterStats = get_first_alive(opposing_team)
+	var target: CharacterStats = null
+	if actor_is_player and preferred_target and preferred_target.is_alive() and enemy_team.has(preferred_target):
+		target = preferred_target
+	else:
+		target = get_first_alive(opposing_team)
 
 	if not target:
 		_check_combat_end()
+		turn_ended_without_attack.emit(actor, "no_valid_target")
 		return
 
-	# Enemy AI automatically fires Special when at 100 Mana; Player chooses via UI (or Auto-Battle)
 	var will_special: bool = false
 	if actor.can_use_special():
 		will_special = use_special or (not actor_is_player)
 
 	perform_attack(actor, target, will_special)
 
+	_prune_dead_from_queue()
 	if not target.is_alive():
-		turn_queue.erase(target)
 		combatant_defeated.emit(target, not actor_is_player)
 
 	if _check_combat_end():
 		return
 
-	if turn_queue.is_empty():
-		_start_new_round()
-	else:
-		_announce_next_ready_turn()
+	_advance_to_next_living_turn()
 
 func is_player_combatant(combatant: CharacterStats) -> bool:
 	return player_team.has(combatant)
@@ -285,30 +315,27 @@ func _try_inflict_status_effect(attacker: CharacterStats, defender: CharacterSta
 			status_effects_changed.emit(defender)
 
 func get_elemental_multiplier(attacker_element: CharacterStats.Element, defender_element: CharacterStats.Element) -> float:
-	# Strict 7-Element Rock-Paper-Scissors Ring:
-	# Pyro(FIRE) -> Terra(EARTH) -> Aqua(WATER) -> Mecha -> Aether -> Umbra -> Prism -> Pyro
-	# Strong = 1.5x damage | Weak (reverse direction) = 0.5x damage
 	if attacker_element == CharacterStats.Element.NEUTRAL or defender_element == CharacterStats.Element.NEUTRAL:
 		return 1.0
 
 	var strong_map: Dictionary = {
-		CharacterStats.Element.FIRE: CharacterStats.Element.EARTH,   # Pyro 1.5x vs Sylvan/Terra
-		CharacterStats.Element.EARTH: CharacterStats.Element.WATER,  # Terra 1.5x vs Tideborn/Aqua
-		CharacterStats.Element.WATER: CharacterStats.Element.MECHA,  # Aqua 1.5x vs Mecha
-		CharacterStats.Element.MECHA: CharacterStats.Element.AETHER, # Mecha 1.5x vs Aether
-		CharacterStats.Element.AETHER: CharacterStats.Element.UMBRA, # Aether 1.5x vs Umbra
-		CharacterStats.Element.UMBRA: CharacterStats.Element.PRISM,  # Umbra 1.5x vs Prism
-		CharacterStats.Element.PRISM: CharacterStats.Element.FIRE    # Prism 1.5x vs Pyro
+		CharacterStats.Element.FIRE: CharacterStats.Element.EARTH,
+		CharacterStats.Element.EARTH: CharacterStats.Element.WATER,
+		CharacterStats.Element.WATER: CharacterStats.Element.MECHA,
+		CharacterStats.Element.MECHA: CharacterStats.Element.AETHER,
+		CharacterStats.Element.AETHER: CharacterStats.Element.UMBRA,
+		CharacterStats.Element.UMBRA: CharacterStats.Element.PRISM,
+		CharacterStats.Element.PRISM: CharacterStats.Element.FIRE
 	}
 
 	var weak_map: Dictionary = {
-		CharacterStats.Element.FIRE: CharacterStats.Element.WATER,   # Pyro 0.5x vs Tideborn/Aqua
-		CharacterStats.Element.EARTH: CharacterStats.Element.FIRE,   # Terra 0.5x vs Pyro
-		CharacterStats.Element.WATER: CharacterStats.Element.EARTH,  # Aqua 0.5x vs Terra
-		CharacterStats.Element.MECHA: CharacterStats.Element.WATER,  # Mecha 0.5x vs Aqua
-		CharacterStats.Element.AETHER: CharacterStats.Element.MECHA, # Aether 0.5x vs Mecha
-		CharacterStats.Element.UMBRA: CharacterStats.Element.AETHER, # Umbra 0.5x vs Aether
-		CharacterStats.Element.PRISM: CharacterStats.Element.UMBRA   # Prism 0.5x vs Umbra
+		CharacterStats.Element.FIRE: CharacterStats.Element.WATER,
+		CharacterStats.Element.EARTH: CharacterStats.Element.FIRE,
+		CharacterStats.Element.WATER: CharacterStats.Element.EARTH,
+		CharacterStats.Element.MECHA: CharacterStats.Element.WATER,
+		CharacterStats.Element.AETHER: CharacterStats.Element.MECHA,
+		CharacterStats.Element.UMBRA: CharacterStats.Element.AETHER,
+		CharacterStats.Element.PRISM: CharacterStats.Element.UMBRA
 	}
 
 	if strong_map.get(attacker_element, -1) == defender_element:
