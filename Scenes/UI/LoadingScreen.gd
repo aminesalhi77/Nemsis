@@ -5,6 +5,9 @@ const UIManagerScript = preload("res://UIManager.gd")
 
 @onready var root_control: Control = get_node_or_null("RootControl") as Control
 @onready var portal_bg: TextureRect = get_node_or_null("RootControl/Background") as TextureRect
+
+const LOADING_BG_PATH: String = "res://Assets/UI/Theme/Loading_BG.png"
+const LOADING_BG_FALLBACK: String = "res://Assets/UI/Theme/MutantCodex_BG.png"
 @onready var status_label: Label = get_node_or_null("RootControl/BottomCenter/StatusLabel") as Label
 
 var _pulse: float = 0.0
@@ -20,6 +23,15 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_pulse += delta * 2.5
 	if portal_bg:
+		# Dedicated loading vista (not the menu art), still aspect-covered on any
+		# screen size, with the codex hall as a fallback if it failed to import.
+		portal_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		for path in [LOADING_BG_PATH, LOADING_BG_FALLBACK]:
+			if ResourceLoader.exists(path):
+				var tex: Texture2D = load(path) as Texture2D
+				if tex:
+					portal_bg.texture = tex
+					break
 		portal_bg.pivot_offset = portal_bg.size * 0.5
 		var s: float = 1.03 + sin(_pulse) * 0.025
 		portal_bg.scale = Vector2(s, s)

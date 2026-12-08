@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dd3bfjbwbn7"]
 
 [ext_resource type="Script" uid="uid://d2sqvh2oj6" path="res://Scenes/UI/LoadingScreen.gd" id="1_lsgd"]
-[ext_resource type="Texture2D" path="res://Assets/UI/loading_bg.png" id="2_lsbg"]
+[ext_resource type="Texture2D" path="res://Assets/UI/Theme/Loading_BG.png" id="2_lsbg"]
 [ext_resource type="Theme" uid="uid://b0je4ihggj0" path="res://Assets/UI/FantasyTheme.tres" id="3_thm"]
 
 [node name="LoadingScreen" type="CanvasLayer" unique_id=7800401]

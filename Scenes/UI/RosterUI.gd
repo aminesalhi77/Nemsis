@@ -59,8 +59,19 @@ func _ready() -> void:
 func _build_ui() -> void:
 	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
 
+	# Beast-pen background art under the roster grid.
+	var bg_tex: TextureRect = TextureRect.new()
+	bg_tex.name = "RosterBackdrop"
+	bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(UIManagerScript.ROSTER_BG_PATH):
+		bg_tex.texture = load(UIManagerScript.ROSTER_BG_PATH) as Texture2D
+	add_child(bg_tex)
+
 	backdrop = ColorRect.new()
-	backdrop.color = Color(0.02, 0.04, 0.10, 0.68)
+	backdrop.color = Color(0.02, 0.04, 0.10, 0.55)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.gui_input.connect(func(ev: InputEvent):
@@ -338,8 +349,9 @@ func _rebuild_roster_list() -> void:
 			rarity,
 			str(m.get("element", "Pyro"))
 		]
-		var card_tint: Color = Color(1.18, 1.15, 1.0, 1.0) if is_selected else Color(0.88, 0.92, 1.0, 0.96)
-		card.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(6.0, 6.0, card_tint))
+		var card_tint: Color = Color(1.16, 1.10, 0.96, 1.0) if is_selected else Color(0.80, 0.84, 0.94, 0.94)
+		var card_sb: StyleBox = UIManagerScript.create_card_stylebox(card_tint)
+		card.add_theme_stylebox_override("panel", card_sb if card_sb else UIManagerScript.create_panel_stylebox(6.0, 6.0, card_tint))
 
 		var vbox := VBoxContainer.new()
 		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -356,6 +368,9 @@ func _rebuild_roster_list() -> void:
 			avatar_rect.material = _black_key_mat
 		avatar_rect.texture = _get_cropped_mutant_avatar(m)
 		vbox.add_child(avatar_rect)
+
+		if is_selected:
+			card.self_modulate = r_col.lerp(Color.WHITE, 0.55)
 
 		var badge_lbl := Label.new()
 		badge_lbl.text = "Lv.%d %s" % [int(m.get("level", 1)), ("T2" if int(m.get("tier", 1)) > 1 else "")]
