@@ -72,6 +72,10 @@ var arena_particles: GPUParticles2D
 var combat_camera: Camera2D
 var turn_indicator_arrow: Sprite2D
 var _arrow_bob_tween: Tween
+var target_indicator_arrow: Sprite2D
+var _target_arrow_bob_tween: Tween
+var current_target: CharacterStats = null
+var _enemy_hitboxes: Dictionary = {} # CharacterStats -> Control
 var hit_flash_overlay: ColorRect
 var ultimate_dimmer: ColorRect
 var special_attack_banner: Label
@@ -82,6 +86,7 @@ var _shake_duration_total: float = 0.0
 var _shake_intensity_current: float = 0.0
 var _flash_tween: Tween
 var _hit_stop_active: bool = false
+var _hit_stop_start_msec: int = 0
 
 var mutants_pool: Array = []
 var game_data: Dictionary = {}
@@ -187,8 +192,9 @@ func _ready() -> void:
 	# 5. Arrange Staggered 3v3 Fighters (Vanguard, Center, Flank facing each other at z_index = 0)
 	_setup_team_sprites(p_team, e_team)
 
-	# 6. Task 4: Bouncing Turn Indicator Arrow Sprite
+	# 6. Task 4: Bouncing Turn Indicator Arrow + Manual Target Red Arrow (#EF4444)
 	_setup_turn_indicator_arrow()
+	_setup_target_indicator_arrow()
 
 	# 7. Task 3: Static Left/Right Foreground Props (z_index = 10) + Top GPUParticles2D Embers/Confetti
 	_setup_static_foreground_and_particles()
@@ -202,14 +208,16 @@ func _ready() -> void:
 
 	turn_manager.player_team = p_team
 	turn_manager.enemy_team = e_team
+	current_target = turn_manager.get_first_alive(e_team)
 
-	# 9. Bind CombatVisualController
+	# 9. Bind CombatVisualController (driven explicitly so Melee lunge & Ranged projectile sync with impact!)
 	visual_controller = get_node_or_null("VisualController") as CombatVisualController
 	if not visual_controller:
 		visual_controller = CombatVisualController.new()
 		visual_controller.name = "VisualController"
 		add_child(visual_controller)
 
+	visual_controller.manual_attack_choreography = true
 	visual_controller.bind_teams(turn_manager, player_animators, enemy_animators)
 
 	# 10. Build Combat UI (Topmost Layer: layer = 20)
@@ -218,6 +226,7 @@ func _ready() -> void:
 	# 11. Connect TurnManager signals & run 2-second VS Intro Screen before fight begins!
 	turn_manager.round_started.connect(_on_round_started)
 	turn_manager.turn_ready.connect(_on_turn_ready)
+	turn_manager.turn_ended_without_attack.connect(_on_turn_ended_without_attack)
 	turn_manager.mana_changed.connect(func(_c: CharacterStats, _m: int): _refresh_all_fighter_cards())
 	turn_manager.status_effects_changed.connect(func(_c: CharacterStats): _refresh_all_fighter_cards())
 	turn_manager.status_effect_triggered.connect(_on_status_effect_triggered)
@@ -240,9 +249,18 @@ func _ready() -> void:
 
 	_is_animating_turn = false
 	turn_manager.start_combat()
+	_refresh_target_indicator_arrow()
 	_refresh_all_fighter_cards()
 
 func _process(delta: float) -> void:
+	# Wall-clock watchdog (Time.get_ticks_msec()): never allow hit-stop to hold Engine.time_scale < 1.0 beyond 120ms!
+	if Engine.time_scale < 1.0 or _hit_stop_active:
+		var now_ms: int = Time.get_ticks_msec()
+		if _hit_stop_start_msec <= 0 or (now_ms - _hit_stop_start_msec) > 120:
+			Engine.time_scale = 1.0
+			_hit_stop_active = false
+			_hit_stop_start_msec = 0
+
 	_update_stadium_flipbook(delta)
 	_update_camera_shake(delta)
 	_update_active_hp_bar_pulse(delta)
@@ -626,6 +644,88 @@ func _setup_turn_indicator_arrow() -> void:
 	turn_indicator_arrow.texture = _create_turn_arrow_texture()
 	turn_indicator_arrow.visible = false
 
+func _setup_target_indicator_arrow() -> void:
+	target_indicator_arrow = get_node_or_null("TargetIndicatorArrow") as Sprite2D
+	if not target_indicator_arrow:
+		target_indicator_arrow = Sprite2D.new()
+		target_indicator_arrow.name = "TargetIndicatorArrow"
+		add_child(target_indicator_arrow)
+
+	target_indicator_arrow.z_index = 8
+	target_indicator_arrow.z_as_relative = false
+	target_indicator_arrow.texture = _create_target_arrow_texture()
+	target_indicator_arrow.visible = false
+
+func _create_target_arrow_texture() -> ImageTexture:
+	var w: int = 34
+	var h: int = 26
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var half: float = float(w - 1) * 0.5
+	for y in range(h):
+		var row_ratio: float = float(y) / float(h - 1)
+		var max_dx: float = (1.0 - row_ratio) * half
+		for x in range(w):
+			var dx: float = absf(float(x) - half)
+			if dx <= max_dx:
+				var is_border: bool = (dx >= max_dx - 2.0) or (y <= 2)
+				var col: Color = Color.WHITE if is_border else Color("EF4444")
+				img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
+func select_enemy_target(enemy_fighter: CharacterStats) -> void:
+	if not enemy_fighter or not enemy_fighter.is_alive():
+		return
+	if turn_manager and not turn_manager.enemy_team.has(enemy_fighter):
+		return
+	current_target = enemy_fighter
+	_refresh_target_indicator_arrow()
+	_refresh_all_fighter_cards()
+	_update_action_buttons()
+
+func _ensure_valid_current_target() -> void:
+	if not turn_manager:
+		current_target = null
+		return
+	if current_target and current_target.is_alive() and turn_manager.enemy_team.has(current_target):
+		return
+	current_target = turn_manager.get_first_alive(turn_manager.enemy_team)
+
+func _refresh_target_indicator_arrow() -> void:
+	if not target_indicator_arrow:
+		return
+
+	if not turn_manager or not turn_manager.combat_active:
+		target_indicator_arrow.visible = false
+		return
+
+	if not current_target or not current_target.is_alive():
+		# Hide cleanly if target is dead until next valid target selection / turn start
+		if _target_arrow_bob_tween and _target_arrow_bob_tween.is_valid():
+			_target_arrow_bob_tween.kill()
+		target_indicator_arrow.visible = false
+		return
+
+	var slot_root: Node2D = visual_controller.get_slot_root_for(current_target) if visual_controller else null
+	var anim: CombatSpriteAnimator = visual_controller.get_animator_for(current_target) if visual_controller else null
+	var anchor_node: Node2D = slot_root if slot_root else anim
+	if not anchor_node:
+		target_indicator_arrow.visible = false
+		return
+
+	target_indicator_arrow.visible = true
+	target_indicator_arrow.modulate = Color.WHITE
+	var y_off: float = -124.0 if current_target.is_boss else -112.0
+	var base_pos: Vector2 = anchor_node.global_position + Vector2(0.0, y_off)
+
+	if _target_arrow_bob_tween and _target_arrow_bob_tween.is_valid():
+		_target_arrow_bob_tween.kill()
+
+	target_indicator_arrow.position = base_pos
+	_target_arrow_bob_tween = create_tween().set_loops()
+	_target_arrow_bob_tween.tween_property(target_indicator_arrow, "position:y", base_pos.y - 10.0, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_target_arrow_bob_tween.tween_property(target_indicator_arrow, "position:y", base_pos.y + 4.0, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 func _create_turn_arrow_texture() -> ImageTexture:
 	var w: int = 36
 	var h: int = 28
@@ -673,11 +773,13 @@ func _trigger_hit_stop() -> void:
 	if _hit_stop_active or hit_stop_duration <= 0.0:
 		return
 	_hit_stop_active = true
+	_hit_stop_start_msec = Time.get_ticks_msec()
 	Engine.time_scale = 0.0
-	# ignore_time_scale = true (3rd arg) is critical so the timer still ticks while Engine.time_scale == 0.0!
+	# ignore_time_scale = true (3rd arg) + wall-clock _process watchdog (>120ms) guarantees Engine.time_scale never freezes!
 	await get_tree().create_timer(hit_stop_duration, true, false, true).timeout
 	Engine.time_scale = 1.0
 	_hit_stop_active = false
+	_hit_stop_start_msec = 0
 
 func _play_cinematic_ultimate_intro(attacker: CharacterStats) -> void:
 	if not combat_camera or not visual_controller or not attacker:
@@ -903,6 +1005,7 @@ func _build_stats_from_mutant_dict(data: Dictionary) -> CharacterStats:
 	var m_id: String = str(data.get("id", "mutant_000"))
 	var m_name: String = str(data.get("name", "Unknown Mutant"))
 	var m_family: String = str(data.get("family", "Pyroclast"))
+	var m_atk_type: String = str(data.get("attack_type", ""))
 	var m_tier: int = int(data.get("tier", 1))
 	var m_level: int = int(data.get("level", 1))
 	var m_rarity: String = str(data.get("rarity", "Common"))
@@ -914,7 +1017,7 @@ func _build_stats_from_mutant_dict(data: Dictionary) -> CharacterStats:
 	var elem_enum: CharacterStats.Element = _parse_element(str(data.get("element", "Neutral")))
 
 	var st := CharacterStats.new(
-		m_name, hp, atk, def_val, spd, elem_enum, m_id, m_family, m_trait, m_tier, m_level, m_rarity
+		m_name, hp, atk, def_val, spd, elem_enum, m_id, m_family, m_trait, m_tier, m_level, m_rarity, m_atk_type
 	)
 	st.is_boss = bool(data.get("is_boss", false))
 	return st
@@ -980,6 +1083,7 @@ func _resolve_mutant_sprite_sheet(fighter: CharacterStats, fallback_sheet: Textu
 func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterStats]) -> void:
 	player_animators.clear()
 	enemy_animators.clear()
+	_enemy_hitboxes.clear()
 
 	var fallback_sheet: Texture2D = load(WARRIOR_SHEET_PATH) as Texture2D
 
@@ -991,6 +1095,8 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 	p_container.z_index = 0
 	p_container.z_as_relative = false
 	p_container.y_sort_enabled = true
+	for child in p_container.get_children():
+		child.free()
 
 	var e_container: Node2D = get_node_or_null("EnemyTeamSprites") as Node2D
 	if not e_container:
@@ -1000,6 +1106,8 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 	e_container.z_index = 0
 	e_container.z_as_relative = false
 	e_container.y_sort_enabled = true
+	for child in e_container.get_children():
+		child.free()
 
 	# Staggered side-view arena stage coordinates (Vanguard forward, Center mid, Flank rear-outer)
 	var player_positions: Array[Vector2] = [
@@ -1015,27 +1123,36 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 	var slot_titles: Array[String] = ["VANGUARD", "CENTER", "FLANK"]
 
 	for i in range(3):
-		var p_node_name: String = "PlayerSprite%d" % (i + 1)
-		var p_anim: CombatSpriteAnimator = p_container.get_node_or_null(p_node_name) as CombatSpriteAnimator
-		if not p_anim:
-			p_anim = CombatSpriteAnimator.new()
-			p_anim.name = p_node_name
-			p_container.add_child(p_anim)
+		# Wrap every player CombatSpriteAnimator inside FighterSlotRoot Node2D with animator at Vector2.ZERO!
+		var p_slot_root := Node2D.new()
+		p_slot_root.name = "FighterSlotRoot_Player%d" % (i + 1)
+		p_slot_root.position = player_positions[i]
+		p_container.add_child(p_slot_root)
+
+		var p_anim := CombatSpriteAnimator.new()
+		p_anim.name = "PlayerSprite%d" % (i + 1)
+		p_anim.position = Vector2.ZERO
+		p_slot_root.add_child(p_anim)
+
 		var p_sheet: Texture2D = _resolve_mutant_sprite_sheet(p_team[i], fallback_sheet)
 		_configure_animator_sheet(p_anim, p_sheet, p_sheet != fallback_sheet, p_team[i].element)
 		p_anim.flip_h = false # Player faces right
 		var p_scale: float = _compute_fighter_scale(p_sheet, p_team[i].tier)
 		p_anim.scale = Vector2(p_scale, p_scale)
-		p_anim.position = player_positions[i]
-		_attach_formation_pedestal_label(p_anim, "%s | Lv.%d" % [slot_titles[i], p_team[i].mutant_level], Color("7fd4ff"))
+		_attach_formation_pedestal_label(p_slot_root, "%s | Lv.%d" % [slot_titles[i], p_team[i].mutant_level], Color("7fd4ff"))
 		player_animators.append(p_anim)
 
-		var e_node_name: String = "EnemySprite%d" % (i + 1)
-		var e_anim: CombatSpriteAnimator = e_container.get_node_or_null(e_node_name) as CombatSpriteAnimator
-		if not e_anim:
-			e_anim = CombatSpriteAnimator.new()
-			e_anim.name = e_node_name
-			e_container.add_child(e_anim)
+		# Wrap every enemy CombatSpriteAnimator inside FighterSlotRoot Node2D + clickable Control hitbox!
+		var e_slot_root := Node2D.new()
+		e_slot_root.name = "FighterSlotRoot_Enemy%d" % (i + 1)
+		e_slot_root.position = enemy_positions[i]
+		e_container.add_child(e_slot_root)
+
+		var e_anim := CombatSpriteAnimator.new()
+		e_anim.name = "EnemySprite%d" % (i + 1)
+		e_anim.position = Vector2.ZERO
+		e_slot_root.add_child(e_anim)
+
 		var e_sheet: Texture2D = _resolve_mutant_sprite_sheet(e_team[i], fallback_sheet)
 		_configure_animator_sheet(e_anim, e_sheet, e_sheet != fallback_sheet, e_team[i].element, e_team[i].is_boss)
 		e_anim.flip_h = true # Enemy faces left
@@ -1045,10 +1162,29 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 			if _black_key_material:
 				e_anim.material = _black_key_material
 		e_anim.scale = Vector2(e_scale, e_scale)
-		e_anim.position = enemy_positions[i]
 		var e_tag: String = "BOSS | Lv.%d" % e_team[i].mutant_level if e_team[i].is_boss else "%s | Lv.%d" % [slot_titles[i], e_team[i].mutant_level]
-		_attach_formation_pedestal_label(e_anim, e_tag, Color("ff5c74") if e_team[i].is_boss else Color("ff9eb5"))
+		_attach_formation_pedestal_label(e_slot_root, e_tag, Color("ff5c74") if e_team[i].is_boss else Color("ff9eb5"))
+		_attach_enemy_target_hitbox(e_slot_root, e_team[i])
 		enemy_animators.append(e_anim)
+
+func _attach_enemy_target_hitbox(slot_root: Node2D, enemy_fighter: CharacterStats) -> void:
+	var hitbox := Control.new()
+	hitbox.name = "TargetHitbox"
+	var hb_size: Vector2 = Vector2(150.0, 165.0) if enemy_fighter.is_boss else Vector2(124.0, 140.0)
+	hitbox.position = Vector2(-hb_size.x * 0.5, -hb_size.y * 0.55)
+	hitbox.size = hb_size
+	hitbox.mouse_filter = Control.MOUSE_FILTER_STOP
+	hitbox.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	hitbox.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			select_enemy_target(enemy_fighter)
+			hitbox.accept_event()
+		elif event is InputEventScreenTouch and event.pressed:
+			select_enemy_target(enemy_fighter)
+			hitbox.accept_event()
+	)
+	slot_root.add_child(hitbox)
+	_enemy_hitboxes[enemy_fighter] = hitbox
 
 func _configure_animator_sheet(
 	anim: CombatSpriteAnimator,
@@ -1094,19 +1230,20 @@ func _compute_fighter_scale(sheet: Texture2D, tier: int) -> float:
 			return clampf(target_h / frame_h, 0.32, 0.95)
 	return 0.45 if tier >= 2 else 0.40
 
-func _attach_formation_pedestal_label(sprite_node: Node2D, slot_text: String, col: Color) -> void:
-	var existing: Label = sprite_node.get_node_or_null("FormationTag") as Label
+func _attach_formation_pedestal_label(slot_root: Node2D, slot_text: String, col: Color) -> void:
+	var existing: Label = slot_root.get_node_or_null("FormationTag") as Label
 	if not existing:
 		existing = Label.new()
 		existing.name = "FormationTag"
 		existing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		existing.position = Vector2(-150, 95)
-		existing.custom_minimum_size = Vector2(300, 26)
-		existing.add_theme_font_size_override("font_size", 20)
+		existing.position = Vector2(-90.0, 56.0)
+		existing.custom_minimum_size = Vector2(180.0, 22.0)
+		existing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		existing.add_theme_font_size_override("font_size", 12)
 		existing.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 		existing.add_theme_constant_override("shadow_offset_x", 1)
-		existing.add_theme_constant_override("shadow_offset_y", 2)
-		sprite_node.add_child(existing)
+		existing.add_theme_constant_override("shadow_offset_y", 1)
+		slot_root.add_child(existing)
 	existing.text = slot_text
 	existing.add_theme_color_override("font_color", col)
 
@@ -1184,73 +1321,93 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	var bottom_panel := PanelContainer.new()
 	bottom_panel.theme = ui_theme
 	bottom_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom_panel.offset_left = 14.0
-	bottom_panel.offset_right = -14.0
-	bottom_panel.offset_top = -170.0
+	bottom_panel.offset_left = 12.0
+	bottom_panel.offset_right = -12.0
+	bottom_panel.offset_top = -152.0
 	bottom_panel.offset_bottom = -10.0
 	ui_layer.add_child(bottom_panel)
 
 	var bottom_hbox := HBoxContainer.new()
-	bottom_hbox.add_theme_constant_override("separation", 14)
+	bottom_hbox.add_theme_constant_override("separation", 12)
+	bottom_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom_hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bottom_panel.add_child(bottom_hbox)
 
 	var scroll := ScrollContainer.new()
 	scroll.name = "LogScroll"
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_stretch_ratio = 1.25
 	bottom_hbox.add_child(scroll)
 
 	log_label = Label.new()
 	log_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	log_label.add_theme_font_size_override("font_size", 13)
+	log_label.add_theme_color_override("font_color", Color("93C5FD"))
 	scroll.add_child(log_label)
 
 	var controls_col := VBoxContainer.new()
 	controls_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls_col.add_theme_constant_override("separation", 6)
-	controls_col.custom_minimum_size = Vector2(360, 0)
+	controls_col.add_theme_constant_override("separation", 8)
+	controls_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	controls_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	controls_col.size_flags_stretch_ratio = 1.0
 	bottom_hbox.add_child(controls_col)
 
+	# Row 1: Action Buttons (Strike & Special) — responsive SIZE_EXPAND_FILL + clip_text = true
 	var strike_row := HBoxContainer.new()
 	strike_row.add_theme_constant_override("separation", 8)
+	strike_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	strike_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	controls_col.add_child(strike_row)
 
 	attack_button = Button.new()
 	attack_button.text = "Strike (+25 Mana)"
+	attack_button.clip_text = true
 	attack_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	attack_button.custom_minimum_size = Vector2(170, 44)
+	attack_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	attack_button.pressed.connect(_on_attack_button_pressed)
 	strike_row.add_child(attack_button)
 
 	special_button = Button.new()
 	special_button.text = "Special (2.5x)"
+	special_button.clip_text = true
 	special_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	special_button.custom_minimum_size = Vector2(170, 44)
+	special_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	special_button.disabled = true
 	special_button.pressed.connect(_on_special_button_pressed)
 	_style_special_button(special_button)
 	strike_row.add_child(special_button)
 
+	# Row 2: Utility Buttons (Speed, Auto, Retreat) — responsive SIZE_EXPAND_FILL
 	var util_row := HBoxContainer.new()
 	util_row.add_theme_constant_override("separation", 8)
+	util_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	util_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	controls_col.add_child(util_row)
 
 	speed_button = Button.new()
 	speed_button.text = "Speed: 1x"
+	speed_button.clip_text = true
 	speed_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	speed_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	speed_button.pressed.connect(_on_speed_toggle_pressed)
 	util_row.add_child(speed_button)
 
 	auto_button = Button.new()
 	auto_button.text = "Auto: OFF"
+	auto_button.clip_text = true
 	auto_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	auto_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	auto_button.pressed.connect(_on_auto_toggle_pressed)
 	util_row.add_child(auto_button)
 
 	retreat_button = Button.new()
 	retreat_button.text = "Retreat"
+	retreat_button.clip_text = true
 	retreat_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	retreat_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	retreat_button.pressed.connect(_on_retreat_pressed)
 	util_row.add_child(retreat_button)
 
@@ -1258,19 +1415,25 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 
 func _style_special_button(btn: Button) -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("521b7a")
-	sb.border_color = Color("63f2ff")
+	sb.bg_color = Color("1E1B4B")
+	sb.border_color = Color("3B82F6")
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
+	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 10.0
 	sb.content_margin_right = 10.0
-	sb.content_margin_top = 8.0
-	sb.content_margin_bottom = 8.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
 	var sb_hover := sb.duplicate() as StyleBoxFlat
-	sb_hover.bg_color = Color("7026a6")
+	sb_hover.bg_color = Color("3B82F6")
+	sb_hover.border_color = Color("93C5FD")
+	var sb_disabled := sb.duplicate() as StyleBoxFlat
+	sb_disabled.bg_color = Color(0.0588, 0.0902, 0.1647, 0.85)
+	sb_disabled.border_color = Color("334155")
+	sb_disabled.set_border_width_all(1)
 	btn.add_theme_stylebox_override("normal", sb)
 	btn.add_theme_stylebox_override("hover", sb_hover)
 	btn.add_theme_stylebox_override("focus", sb_hover)
+	btn.add_theme_stylebox_override("disabled", sb_disabled)
 
 func _build_end_modal(ui_layer: CanvasLayer, ui_theme: Theme) -> void:
 	end_modal = PanelContainer.new()
@@ -1319,9 +1482,9 @@ func _build_end_modal(ui_layer: CanvasLayer, ui_theme: Theme) -> void:
 func _create_fighter_hud_card(fighter: CharacterStats, is_player: bool) -> PanelContainer:
 	var card := PanelContainer.new()
 	var card_sb := StyleBoxFlat.new()
-	card_sb.bg_color = Color("0a1830") if is_player else Color("210f28")
+	card_sb.bg_color = Color("0F172A")
 	card_sb.bg_color.a = 0.94
-	card_sb.border_color = Color("3d6ea8") if is_player else Color("8f3b5b")
+	card_sb.border_color = Color("3B82F6") if is_player else Color("475569")
 	card_sb.set_border_width_all(2)
 	card_sb.set_corner_radius_all(10)
 	card_sb.content_margin_left = 8.0
@@ -1329,6 +1492,18 @@ func _create_fighter_hud_card(fighter: CharacterStats, is_player: bool) -> Panel
 	card_sb.content_margin_top = 5.0
 	card_sb.content_margin_bottom = 5.0
 	card.add_theme_stylebox_override("panel", card_sb)
+
+	if not is_player:
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				select_enemy_target(fighter)
+				card.accept_event()
+			elif event is InputEventScreenTouch and event.pressed:
+				select_enemy_target(fighter)
+				card.accept_event()
+		)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 2)
@@ -1501,15 +1676,19 @@ func _refresh_all_fighter_cards() -> void:
 
 		if not c.is_alive():
 			panel.modulate = Color(0.50, 0.50, 0.56, 0.70)
-			sb.border_color = Color("3a404d")
+			sb.border_color = Color("334155")
 			sb.set_border_width_all(1)
 		elif c == active_actor:
 			panel.modulate = Color.WHITE
 			sb.border_color = Color("ffd86b")
 			sb.set_border_width_all(3)
+		elif not is_player and c == current_target:
+			panel.modulate = Color.WHITE
+			sb.border_color = Color("EF4444")
+			sb.set_border_width_all(3)
 		else:
 			panel.modulate = Color.WHITE
-			sb.border_color = Color("3d6ea8") if is_player else Color("8f3b5b")
+			sb.border_color = Color("3B82F6") if is_player else Color("475569")
 			sb.set_border_width_all(2)
 
 	_update_action_buttons()
@@ -1532,14 +1711,18 @@ func _update_action_buttons() -> void:
 
 	var actor_is_player: bool = turn_manager.is_player_combatant(actor)
 	attack_button.disabled = is_auto_battle
-	attack_button.text = "Strike (%s)" % actor.character_name if actor_is_player else "Next Enemy Turn (%s)" % actor.character_name
+	if actor_is_player:
+		var tgt_name: String = current_target.character_name if (current_target and current_target.is_alive()) else "Enemy"
+		attack_button.text = "Strike -> %s" % tgt_name
+	else:
+		attack_button.text = "Enemy Turn: %s" % actor.character_name
 
 	if actor_is_player and actor.can_use_special() and not is_auto_battle:
 		special_button.disabled = false
-		special_button.text = "SPECIAL 2.5x! (%s)" % actor.character_name
+		special_button.text = "SPECIAL 2.5x!"
 	else:
 		special_button.disabled = true
-		special_button.text = "Special (Need 100 Mana)"
+		special_button.text = "Special (100 Mana)"
 
 # --- SPEED, AUTO-BATTLE, CINEMATIC ULTIMATES & COMBAT EXECUTION ---
 
@@ -1590,7 +1773,8 @@ func _execute_combat_step(use_special: bool) -> void:
 			await _play_cinematic_ultimate_intro(actor)
 
 	if turn_manager and turn_manager.combat_active:
-		turn_manager.execute_turn(use_special)
+		_ensure_valid_current_target()
+		turn_manager.execute_turn(use_special, current_target)
 	else:
 		_is_animating_turn = false
 		_update_action_buttons()
@@ -1602,17 +1786,37 @@ func _on_round_started(round_number: int, turn_order: Array[CharacterStats]) -> 
 	_append_log("\n--- Round %d | Speed Order: %s ---" % [round_number, " -> ".join(order_names)])
 
 func _on_turn_ready(active_combatant: CharacterStats, is_player_team: bool) -> void:
+	# Clean fallback: if current_target died before the player's turn starts, hide old arrow & select first alive enemy!
+	if is_player_team:
+		_ensure_valid_current_target()
+	_refresh_target_indicator_arrow()
+
 	var team_tag: String = "ALLY" if is_player_team else "ENEMY"
 	if round_banner_label and turn_manager:
-		round_banner_label.text = "Round %d  |  Active Turn: [%s] %s (SPD %d | Mana %d/100)" % [
+		round_banner_label.text = "Round %d  |  Active Turn: [%s] %s (%s | SPD %d | Mana %d/100)" % [
 			turn_manager.current_round,
 			team_tag,
 			active_combatant.character_name,
+			active_combatant.attack_type,
 			active_combatant.speed,
 			active_combatant.current_mana
 		]
 	_move_turn_arrow_to_actor(active_combatant, is_player_team)
 	_refresh_all_fighter_cards()
+
+func _on_turn_ended_without_attack(_actor: CharacterStats, _reason: String) -> void:
+	Engine.time_scale = 1.0
+	_hit_stop_active = false
+	_hit_stop_start_msec = 0
+	_is_animating_turn = false
+	_ensure_valid_current_target()
+	_refresh_target_indicator_arrow()
+	_refresh_all_fighter_cards()
+	_update_action_buttons()
+
+	if is_auto_battle and turn_manager and turn_manager.combat_active:
+		await get_tree().create_timer(0.16 if is_double_speed else 0.28).timeout
+		_trigger_auto_step()
 
 func _on_attack_performed(
 	attacker: CharacterStats,
@@ -1625,19 +1829,24 @@ func _on_attack_performed(
 		attacker.rarity.to_lower() == "legendary"
 		or defender.rarity.to_lower() == "legendary"
 	)
-	if involves_legendary or was_special:
-		screen_shake(legendary_shake_intensity, legendary_shake_duration)
+
+	var impact_fx := func() -> void:
+		if involves_legendary or was_special:
+			screen_shake(legendary_shake_intensity, legendary_shake_duration)
+		else:
+			screen_shake(light_shake_intensity, light_shake_duration)
+		_trigger_damage_flash(involves_legendary or was_special)
+		_refresh_all_fighter_cards()
+		_refresh_target_indicator_arrow()
+		await _trigger_hit_stop()
+
+	if visual_controller:
+		await visual_controller.play_attack_sequence(attacker, defender, damage, elemental_mult, was_special, impact_fx)
 	else:
-		screen_shake(light_shake_intensity, light_shake_duration)
-
-	_trigger_damage_flash(involves_legendary or was_special)
-	_refresh_all_fighter_cards()
-
-	# Hit-Stop (Impact Freeze): Engine.time_scale = 0.0 for 0.05s, then back to 1.0!
-	await _trigger_hit_stop()
+		await impact_fx.call()
 
 	var side_tag: String = "[Ally]" if turn_manager.is_player_combatant(attacker) else "[Enemy]"
-	var move_tag: String = "ULTIMATE SPECIAL (2.5x)" if was_special else "strikes"
+	var move_tag: String = "ULTIMATE SPECIAL (2.5x)" if was_special else ("fires at" if attacker.attack_type.to_lower() == "ranged" else "strikes")
 	var elem_note: String = ""
 	if elemental_mult > 1.05:
 		elem_note = " [SUPER EFFECTIVE 1.5x!]"
@@ -1659,7 +1868,12 @@ func _on_attack_performed(
 	if visual_controller and turn_manager and turn_manager.combat_active:
 		visual_controller.reset_living_to_idle()
 
+	Engine.time_scale = 1.0
+	_hit_stop_active = false
 	_is_animating_turn = false
+	_ensure_valid_current_target()
+	_refresh_target_indicator_arrow()
+	_refresh_all_fighter_cards()
 	_update_action_buttons()
 
 	if is_auto_battle and turn_manager and turn_manager.combat_active:
@@ -1669,10 +1883,6 @@ func _on_attack_performed(
 func _on_status_effect_triggered(combatant: CharacterStats, status_name: String, damage: int, skipped_turn: bool) -> void:
 	if skipped_turn:
 		_append_log("  [FREEZE] %s is frozen solid and skips their turn!" % combatant.character_name)
-		_is_animating_turn = false
-		_update_action_buttons()
-		if is_auto_battle and turn_manager and turn_manager.combat_active:
-			get_tree().create_timer(0.18).timeout.connect(_trigger_auto_step)
 	else:
 		_append_log("  [%s] %s suffers %d %s damage! (%d/%d HP)" % [
 			status_name.to_upper(),
@@ -1687,13 +1897,30 @@ func _on_status_effect_triggered(combatant: CharacterStats, status_name: String,
 func _on_combatant_defeated(combatant: CharacterStats, was_player_team: bool) -> void:
 	var fallen_side: String = "Ally" if was_player_team else "Enemy"
 	_append_log("  >> %s %s has fallen!" % [fallen_side, combatant.character_name])
+
+	if not was_player_team:
+		var hb: Control = _enemy_hitboxes.get(combatant, null) as Control
+		if hb and is_instance_valid(hb):
+			hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hb.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		if combatant == current_target:
+			# Hide arrow cleanly on death; fallback selects next alive enemy when ready
+			if target_indicator_arrow:
+				target_indicator_arrow.visible = false
+			_ensure_valid_current_target()
+			_refresh_target_indicator_arrow()
+
 	_refresh_all_fighter_cards()
 
 func _on_combat_ended(player_won: bool) -> void:
 	Engine.time_scale = 1.0
+	_hit_stop_active = false
+	_hit_stop_start_msec = 0
 	_is_animating_turn = false
 	if turn_indicator_arrow:
 		turn_indicator_arrow.visible = false
+	if target_indicator_arrow:
+		target_indicator_arrow.visible = false
 	if referee_sprite:
 		referee_sprite.set_referee_state(RefereeAnimator.RefereeState.CHEERING if player_won else RefereeAnimator.RefereeState.WAVING)
 	_update_action_buttons()

@@ -12,8 +12,13 @@ const CombatAuraNodeScript = preload("res://Scripts/Managers/CombatAuraNode.gd")
 
 var speed_scale: float = 1.0
 var _sprite_map: Dictionary = {} # CharacterStats -> CombatSpriteAnimator
+var _root_map: Dictionary = {}   # CharacterStats -> Node2D (FighterSlotRoot)
+var _home_map: Dictionary = {}   # CharacterStats -> Vector2 (home local position of FighterSlotRoot)
 var _aura_map: Dictionary = {}   # CharacterStats -> CombatAuraNode
 var _fx_layer: Node2D = null
+
+# When true, CombatScene drives attack choreography explicitly via play_attack_sequence()
+var manual_attack_choreography: bool = false
 
 func _ready() -> void:
 	if player_animators.is_empty() and player_animator:
@@ -76,6 +81,8 @@ func bind_turn_manager(tm: TurnManager) -> void:
 
 func _rebuild_sprite_map(tm: TurnManager) -> void:
 	_sprite_map.clear()
+	_root_map.clear()
+	_home_map.clear()
 	_aura_map.clear()
 	if not tm:
 		return
@@ -90,6 +97,16 @@ func _rebuild_sprite_map(tm: TurnManager) -> void:
 
 func _attach_fighter_visuals(fighter: CharacterStats, anim: CombatSpriteAnimator) -> void:
 	_sprite_map[fighter] = anim
+
+	# Resolve FighterSlotRoot Node2D wrapper if present so CombatSpriteAnimator stays at Vector2.ZERO
+	var parent_2d: Node2D = anim.get_parent() as Node2D
+	var slot_root: Node2D = anim
+	if parent_2d and parent_2d.name.begins_with("FighterSlotRoot"):
+		slot_root = parent_2d
+		anim.position = Vector2.ZERO
+	_root_map[fighter] = slot_root
+	_home_map[fighter] = slot_root.position
+
 	var aura: CombatAuraNode = anim.get_node_or_null("AuraNode") as CombatAuraNode
 	if not aura:
 		aura = CombatAuraNodeScript.new()
@@ -105,15 +122,22 @@ func _attach_fighter_visuals(fighter: CharacterStats, anim: CombatSpriteAnimator
 func get_animator_for(combatant: CharacterStats) -> CombatSpriteAnimator:
 	return _sprite_map.get(combatant, null) as CombatSpriteAnimator
 
+func get_slot_root_for(combatant: CharacterStats) -> Node2D:
+	return _root_map.get(combatant, null) as Node2D
+
 func reset_living_to_idle() -> void:
 	for combatant in _sprite_map.keys():
 		var anim: CombatSpriteAnimator = _sprite_map[combatant] as CombatSpriteAnimator
-		if not anim:
-			continue
-		if combatant is CharacterStats and (combatant as CharacterStats).is_alive():
-			anim.play_animation("idle")
-		else:
-			anim.play_animation("defeat")
+		var slot_root: Node2D = _root_map.get(combatant, null) as Node2D
+		if slot_root and _home_map.has(combatant):
+			slot_root.position = _home_map[combatant]
+		if anim:
+			if slot_root and slot_root != anim:
+				anim.position = Vector2.ZERO
+			if combatant is CharacterStats and (combatant as CharacterStats).is_alive():
+				anim.play_animation("idle")
+			else:
+				anim.play_animation("defeat")
 
 func _on_turn_ready(active_combatant: CharacterStats, _is_player: bool) -> void:
 	for fighter in _aura_map.keys():
@@ -134,25 +158,180 @@ func _on_attack_performed(
 	elemental_mult: float = 1.0,
 	was_special: bool = false
 ) -> void:
+	if manual_attack_choreography:
+		return
+	play_attack_sequence(attacker, defender, damage, elemental_mult, was_special)
+
+func play_attack_sequence(
+	attacker: CharacterStats,
+	defender: CharacterStats,
+	damage: int,
+	elemental_mult: float = 1.0,
+	was_special: bool = false,
+	impact_callback: Callable = Callable()
+) -> void:
 	var atk_anim: CombatSpriteAnimator = get_animator_for(attacker)
 	var def_anim: CombatSpriteAnimator = get_animator_for(defender)
+	var atk_root: Node2D = get_slot_root_for(attacker)
+	var home_pos: Vector2 = _home_map.get(attacker, atk_root.position if atk_root else Vector2.ZERO)
 
-	if atk_anim:
-		atk_anim.play_animation("attack")
-		# Quick lunge tween toward center
-		var base_x: float = atk_anim.position.x
-		var dir: float = 26.0 if not atk_anim.flip_h else -26.0
-		var dur: float = 0.12 / speed_scale
-		var l_tw: Tween = atk_anim.create_tween()
-		l_tw.tween_property(atk_anim, "position:x", base_x + dir, dur)
-		l_tw.tween_property(atk_anim, "position:x", base_x, dur)
+	var atk_type: String = attacker.attack_type if attacker and not attacker.attack_type.is_empty() else CharacterStats.resolve_attack_type_for_family(attacker.family if attacker else "")
+	var is_ranged: bool = (atk_type.to_lower() == "ranged")
 
-	if def_anim:
-		if defender.is_alive():
-			def_anim.play_animation("hurt")
-		else:
-			def_anim.play_animation("defeat")
-		_spawn_floating_damage(def_anim.global_position, damage, elemental_mult, was_special)
+	if is_ranged:
+		# RANGED: FighterSlotRoot stays stationary; cast animation fires a glowing elemental projectile to target!
+		if atk_root:
+			atk_root.position = home_pos
+		if atk_anim:
+			if atk_root and atk_root != atk_anim:
+				atk_anim.position = Vector2.ZERO
+			atk_anim.play_animation("attack")
+
+		var windup_dur: float = 0.10 / speed_scale
+		await get_tree().create_timer(windup_dur).timeout
+
+		var start_world: Vector2 = atk_anim.global_position if (atk_anim and is_instance_valid(atk_anim)) else Vector2(400.0, 360.0)
+		var end_world: Vector2 = def_anim.global_position if (def_anim and is_instance_valid(def_anim)) else Vector2(760.0, 360.0)
+		var muzzle_offset: Vector2 = Vector2(36.0 if (not atk_anim or not atk_anim.flip_h) else -36.0, -18.0)
+		await _fire_ranged_projectile(start_world + muzzle_offset, end_world + Vector2(0.0, -14.0), attacker.element, was_special)
+
+		_apply_impact_visuals(defender, def_anim, damage, elemental_mult, was_special, attacker.element, true)
+		if impact_callback.is_valid():
+			await impact_callback.call()
+	else:
+		# MELEE: FighterSlotRoot lunges 120px toward the target, strikes, deals damage, then tweens smoothly back to home!
+		if atk_anim:
+			if atk_root and atk_root != atk_anim:
+				atk_anim.position = Vector2.ZERO
+			atk_anim.play_animation("attack")
+
+		if atk_root and is_instance_valid(atk_root):
+			var lunge_vec: Vector2 = Vector2(120.0, 0.0)
+			if def_anim and is_instance_valid(def_anim):
+				var delta_world: Vector2 = def_anim.global_position - atk_root.global_position
+				if delta_world.length() > 1.0:
+					var lunge_dist: float = minf(120.0, maxf(48.0, delta_world.length() - 56.0))
+					lunge_vec = delta_world.normalized() * lunge_dist
+			elif atk_anim and atk_anim.flip_h:
+				lunge_vec = Vector2(-120.0, 0.0)
+
+			var in_dur: float = 0.15 / speed_scale
+			var in_tw: Tween = atk_root.create_tween()
+			in_tw.tween_property(atk_root, "position", home_pos + lunge_vec, in_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			await in_tw.finished
+
+		_apply_impact_visuals(defender, def_anim, damage, elemental_mult, was_special, attacker.element, false)
+		if impact_callback.is_valid():
+			await impact_callback.call()
+
+		if atk_root and is_instance_valid(atk_root):
+			var out_dur: float = 0.16 / speed_scale
+			var out_tw: Tween = atk_root.create_tween()
+			out_tw.tween_property(atk_root, "position", home_pos, out_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+			await out_tw.finished
+
+func _apply_impact_visuals(
+	defender: CharacterStats,
+	def_anim: CombatSpriteAnimator,
+	damage: int,
+	elemental_mult: float,
+	was_special: bool,
+	elem: CharacterStats.Element,
+	spawn_burst: bool
+) -> void:
+	if not def_anim or not is_instance_valid(def_anim):
+		return
+	if defender and defender.is_alive():
+		def_anim.play_animation("hurt")
+	else:
+		def_anim.play_animation("defeat")
+	if spawn_burst or was_special:
+		_spawn_impact_burst(def_anim.global_position + Vector2(0.0, -14.0), _get_projectile_color(elem), was_special)
+	_spawn_floating_damage(def_anim.global_position, damage, elemental_mult, was_special)
+
+func _get_projectile_color(elem: CharacterStats.Element) -> Color:
+	match elem:
+		CharacterStats.Element.FIRE: return Color("ff5522")
+		CharacterStats.Element.WATER: return Color("29b6ff")
+		CharacterStats.Element.EARTH: return Color("55d65a")
+		CharacterStats.Element.AETHER: return Color("ffe066")
+		CharacterStats.Element.UMBRA: return Color("b266ff")
+		CharacterStats.Element.MECHA: return Color("5ce1e6")
+		CharacterStats.Element.PRISM: return Color("ff66cc")
+		_: return Color("93c5fd")
+
+func _create_orb_texture(col: Color, size_px: int = 36) -> GradientTexture2D:
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([
+		Color.WHITE,
+		col.lightened(0.25),
+		Color(col.r, col.g, col.b, 0.45),
+		Color(col.r, col.g, col.b, 0.0)
+	])
+	grad.offsets = PackedFloat32Array([0.0, 0.30, 0.68, 1.0])
+	var gtex := GradientTexture2D.new()
+	gtex.width = size_px
+	gtex.height = size_px
+	gtex.fill = GradientTexture2D.FILL_RADIAL
+	gtex.fill_from = Vector2(0.5, 0.5)
+	gtex.fill_to = Vector2(0.5, 0.0)
+	gtex.gradient = grad
+	return gtex
+
+func _fire_ranged_projectile(start_pos: Vector2, end_pos: Vector2, elem: CharacterStats.Element, is_special: bool) -> void:
+	_ensure_fx_layer()
+	if not _fx_layer or not is_instance_valid(_fx_layer):
+		return
+
+	var col: Color = _get_projectile_color(elem)
+	var proj := Node2D.new()
+	proj.name = "ElementalProjectile"
+	proj.global_position = start_pos
+	proj.rotation = (end_pos - start_pos).angle()
+	_fx_layer.add_child(proj)
+
+	var glow := Sprite2D.new()
+	glow.texture = _create_orb_texture(col, 48 if is_special else 34)
+	glow.scale = Vector2(1.55, 0.92) if is_special else Vector2(1.25, 0.80)
+	proj.add_child(glow)
+
+	var core := Polygon2D.new()
+	var s: float = 1.35 if is_special else 1.0
+	core.polygon = PackedVector2Array([
+		Vector2(-14.0 * s, 0.0),
+		Vector2(-2.0 * s, -6.5 * s),
+		Vector2(15.0 * s, 0.0),
+		Vector2(-2.0 * s, 6.5 * s)
+	])
+	core.color = Color.WHITE.lerp(col, 0.25)
+	proj.add_child(core)
+
+	var dist: float = start_pos.distance_to(end_pos)
+	var flight_dur: float = clampf(dist / 1650.0, 0.14, 0.28) / speed_scale
+	var tw: Tween = proj.create_tween()
+	tw.tween_property(proj, "global_position", end_pos, flight_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+
+	if is_instance_valid(proj):
+		proj.queue_free()
+
+func _spawn_impact_burst(world_pos: Vector2, col: Color, is_special: bool) -> void:
+	_ensure_fx_layer()
+	if not _fx_layer or not is_instance_valid(_fx_layer):
+		return
+
+	var burst := Sprite2D.new()
+	burst.texture = _create_orb_texture(col, 64)
+	burst.global_position = world_pos
+	burst.scale = Vector2(0.35, 0.35)
+	_fx_layer.add_child(burst)
+
+	var max_s: float = 2.1 if is_special else 1.45
+	var dur: float = 0.22 / speed_scale
+	var tw: Tween = burst.create_tween().set_parallel(true)
+	tw.tween_property(burst, "scale", Vector2(max_s, max_s), dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(burst, "modulate:a", 0.0, dur)
+	tw.chain().tween_callback(burst.queue_free)
 
 func _spawn_floating_damage(world_pos: Vector2, damage: int, elemental_mult: float, was_special: bool) -> void:
 	_ensure_fx_layer()

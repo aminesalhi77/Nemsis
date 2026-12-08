@@ -241,6 +241,13 @@ def build_lore_entry(name: str, family: str, element: str, trait: str, rarity: s
     )
 
 
+def resolve_attack_type(family: str) -> str:
+    fam_low = family.lower()
+    if any(r in fam_low for r in ("tideborn", "aetherian", "umbra", "prismatic")):
+        return "Ranged"
+    return "Melee"
+
+
 def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
     rng = random.Random(seed)
     used_names = set()
@@ -274,6 +281,7 @@ def generate_mutants(total_count: int = 100, seed: int = 20261207) -> list:
             "id": f"mutant_{idx + 1:03d}",
             "name": candidate,
             "family": family,
+            "attack_type": resolve_attack_type(family),
             "tier": 1,
             "rarity": rarity,
             "level": 1,

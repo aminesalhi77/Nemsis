@@ -171,79 +171,62 @@ func _ensure_sub_modals() -> void:
 static func create_mobile_theme() -> Theme:
 	var theme := Theme.new()
 
+	# Clean Flat Mobile-First Panel (#0F172A background, 2px #3B82F6 border, 12px corner radius)
 	var panel_sb := StyleBoxFlat.new()
-	panel_sb.bg_color = Color("0c1c36")
-	panel_sb.bg_color.a = 0.95
-	panel_sb.border_color = Color("e0b243")
-	panel_sb.set_border_width_all(3)
-	panel_sb.set_corner_radius_all(16)
-	panel_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	panel_sb.shadow_size = 12
-	panel_sb.shadow_offset = Vector2(0, 6)
-	panel_sb.content_margin_left = 18.0
-	panel_sb.content_margin_right = 18.0
-	panel_sb.content_margin_top = 16.0
-	panel_sb.content_margin_bottom = 16.0
+	panel_sb.bg_color = Color("0F172A")
+	panel_sb.bg_color.a = 0.96
+	panel_sb.border_color = Color("3B82F6")
+	panel_sb.set_border_width_all(2)
+	panel_sb.set_corner_radius_all(12)
+	panel_sb.content_margin_left = 14.0
+	panel_sb.content_margin_right = 14.0
+	panel_sb.content_margin_top = 12.0
+	panel_sb.content_margin_bottom = 12.0
 	theme.set_stylebox("panel", "PanelContainer", panel_sb)
 
-	# Prefer custom generated stone/gold StyleBoxTexture buttons when available!
-	var normal_tex_path: String = "res://Assets/UI/ui_button_normal.png"
-	var hover_tex_path: String = "res://Assets/UI/ui_button_hover.png"
+	# Button Normal: Dark Slate #1E293B with 2px #3B82F6 border, 8px corner radius
+	var btn_normal := StyleBoxFlat.new()
+	btn_normal.bg_color = Color("1E293B")
+	btn_normal.border_color = Color("3B82F6")
+	btn_normal.set_border_width_all(2)
+	btn_normal.set_corner_radius_all(8)
+	btn_normal.content_margin_left = 12.0
+	btn_normal.content_margin_right = 12.0
+	btn_normal.content_margin_top = 8.0
+	btn_normal.content_margin_bottom = 8.0
 
-	var btn_normal: StyleBox
-	var btn_hover: StyleBox
-	var btn_pressed: StyleBox
-	var btn_disabled: StyleBox
+	# Button Hover: Bright Blue #3B82F6 background
+	var btn_hover := StyleBoxFlat.new()
+	btn_hover.bg_color = Color("3B82F6")
+	btn_hover.border_color = Color("93C5FD")
+	btn_hover.set_border_width_all(2)
+	btn_hover.set_corner_radius_all(8)
+	btn_hover.content_margin_left = 12.0
+	btn_hover.content_margin_right = 12.0
+	btn_hover.content_margin_top = 8.0
+	btn_hover.content_margin_bottom = 8.0
 
-	if ResourceLoader.exists(normal_tex_path) and ResourceLoader.exists(hover_tex_path):
-		var sb_n := StyleBoxTexture.new()
-		sb_n.texture = load(normal_tex_path) as Texture2D
-		sb_n.texture_margin_left = 28.0
-		sb_n.texture_margin_top = 22.0
-		sb_n.texture_margin_right = 28.0
-		sb_n.texture_margin_bottom = 22.0
-		sb_n.content_margin_left = 16.0
-		sb_n.content_margin_right = 16.0
-		sb_n.content_margin_top = 10.0
-		sb_n.content_margin_bottom = 10.0
+	# Button Pressed: Slightly deeper active blue #2563EB
+	var btn_pressed := StyleBoxFlat.new()
+	btn_pressed.bg_color = Color("2563EB")
+	btn_pressed.border_color = Color("93C5FD")
+	btn_pressed.set_border_width_all(2)
+	btn_pressed.set_corner_radius_all(8)
+	btn_pressed.content_margin_left = 12.0
+	btn_pressed.content_margin_right = 12.0
+	btn_pressed.content_margin_top = 9.0
+	btn_pressed.content_margin_bottom = 7.0
 
-		var sb_h := StyleBoxTexture.new()
-		sb_h.texture = load(hover_tex_path) as Texture2D
-		sb_h.texture_margin_left = 28.0
-		sb_h.texture_margin_top = 22.0
-		sb_h.texture_margin_right = 28.0
-		sb_h.texture_margin_bottom = 22.0
-		sb_h.content_margin_left = 16.0
-		sb_h.content_margin_right = 16.0
-		sb_h.content_margin_top = 10.0
-		sb_h.content_margin_bottom = 10.0
-
-		var sb_p := sb_h.duplicate() as StyleBoxTexture
-		sb_p.modulate_color = Color(0.86, 0.82, 0.74, 1.0)
-
-		var sb_d := sb_n.duplicate() as StyleBoxTexture
-		sb_d.modulate_color = Color(0.46, 0.48, 0.52, 0.85)
-
-		btn_normal = sb_n
-		btn_hover = sb_h
-		btn_pressed = sb_p
-		btn_disabled = sb_d
-	else:
-		var flat_n := StyleBoxFlat.new()
-		flat_n.bg_color = Color("163461")
-		flat_n.border_color = Color("d9a838")
-		flat_n.set_border_width_all(2)
-		flat_n.set_corner_radius_all(12)
-		flat_n.content_margin_left = 14.0
-		flat_n.content_margin_right = 14.0
-		flat_n.content_margin_top = 9.0
-		flat_n.content_margin_bottom = 9.0
-		var flat_h := flat_n.duplicate() as StyleBoxFlat
-		flat_h.bg_color = Color("214b8a")
-		btn_normal = flat_n
-		btn_hover = flat_h
-		btn_pressed = flat_n
-		btn_disabled = flat_n
+	# Button Disabled: Muted Slate #0F172A
+	var btn_disabled := StyleBoxFlat.new()
+	btn_disabled.bg_color = Color(0.0588, 0.0902, 0.1647, 0.85)
+	btn_disabled.border_color = Color("334155")
+	btn_disabled.set_border_width_all(1)
+	btn_disabled.set_corner_radius_all(8)
+	btn_disabled.content_margin_left = 12.0
+	btn_disabled.content_margin_right = 12.0
+	btn_disabled.content_margin_top = 8.0
+	btn_disabled.content_margin_bottom = 8.0
 
 	for ctrl_type in ["Button", "OptionButton"]:
 		theme.set_stylebox("normal", ctrl_type, btn_normal)
@@ -251,68 +234,68 @@ static func create_mobile_theme() -> Theme:
 		theme.set_stylebox("pressed", ctrl_type, btn_pressed)
 		theme.set_stylebox("focus", ctrl_type, btn_hover)
 		theme.set_stylebox("disabled", ctrl_type, btn_disabled)
-		theme.set_color("font_color", ctrl_type, Color("fff6db"))
-		theme.set_color("font_hover_color", ctrl_type, Color("ffffff"))
-		theme.set_color("font_pressed_color", ctrl_type, Color("ffd56b"))
-		theme.set_color("font_disabled_color", ctrl_type, Color("7d8799"))
+		theme.set_color("font_color", ctrl_type, Color.WHITE)
+		theme.set_color("font_hover_color", ctrl_type, Color.WHITE)
+		theme.set_color("font_pressed_color", ctrl_type, Color("E0F2FE"))
+		theme.set_color("font_disabled_color", ctrl_type, Color("64748B"))
 		theme.set_font_size("font_size", ctrl_type, 15)
 
-	theme.set_color("font_color", "Label", Color("f7f2e4"))
+	theme.set_color("font_color", "Label", Color.WHITE)
 	theme.set_color("font_shadow_color", "Label", Color(0.0, 0.0, 0.0, 0.65))
 	theme.set_constant("shadow_offset_x", "Label", 1)
-	theme.set_constant("shadow_offset_y", "Label", 2)
+	theme.set_constant("shadow_offset_y", "Label", 1)
 	theme.set_font_size("font_size", "Label", 15)
 
 	var tab_panel := StyleBoxFlat.new()
-	tab_panel.bg_color = Color("091529")
-	tab_panel.border_color = Color("3b649c")
+	tab_panel.bg_color = Color("0F172A")
+	tab_panel.border_color = Color("3B82F6")
 	tab_panel.set_border_width_all(2)
-	tab_panel.set_corner_radius_all(12)
-	tab_panel.content_margin_left = 16.0
-	tab_panel.content_margin_right = 16.0
-	tab_panel.content_margin_top = 16.0
-	tab_panel.content_margin_bottom = 16.0
+	tab_panel.set_corner_radius_all(8)
+	tab_panel.content_margin_left = 14.0
+	tab_panel.content_margin_right = 14.0
+	tab_panel.content_margin_top = 14.0
+	tab_panel.content_margin_bottom = 14.0
 	theme.set_stylebox("panel", "TabContainer", tab_panel)
 
 	var tab_selected := StyleBoxFlat.new()
-	tab_selected.bg_color = Color("1f4987")
-	tab_selected.border_color = Color("ffd257")
-	tab_selected.border_width_top = 3
+	tab_selected.bg_color = Color("3B82F6")
+	tab_selected.border_color = Color("93C5FD")
+	tab_selected.border_width_top = 2
 	tab_selected.border_width_left = 2
 	tab_selected.border_width_right = 2
 	tab_selected.border_width_bottom = 0
-	tab_selected.corner_radius_top_left = 10
-	tab_selected.corner_radius_top_right = 10
-	tab_selected.content_margin_left = 20.0
-	tab_selected.content_margin_right = 20.0
-	tab_selected.content_margin_top = 9.0
-	tab_selected.content_margin_bottom = 9.0
+	tab_selected.corner_radius_top_left = 8
+	tab_selected.corner_radius_top_right = 8
+	tab_selected.content_margin_left = 14.0
+	tab_selected.content_margin_right = 14.0
+	tab_selected.content_margin_top = 8.0
+	tab_selected.content_margin_bottom = 8.0
 
 	var tab_unselected := StyleBoxFlat.new()
-	tab_unselected.bg_color = Color("102547")
-	tab_unselected.border_color = Color("34578a")
-	tab_unselected.border_width_top = 2
+	tab_unselected.bg_color = Color("1E293B")
+	tab_unselected.border_color = Color("334155")
+	tab_unselected.border_width_top = 1
 	tab_unselected.border_width_left = 1
 	tab_unselected.border_width_right = 1
-	tab_unselected.corner_radius_top_left = 10
-	tab_unselected.corner_radius_top_right = 10
-	tab_unselected.content_margin_left = 18.0
-	tab_unselected.content_margin_right = 18.0
-	tab_unselected.content_margin_top = 9.0
-	tab_unselected.content_margin_bottom = 9.0
+	tab_unselected.corner_radius_top_left = 8
+	tab_unselected.corner_radius_top_right = 8
+	tab_unselected.content_margin_left = 14.0
+	tab_unselected.content_margin_right = 14.0
+	tab_unselected.content_margin_top = 8.0
+	tab_unselected.content_margin_bottom = 8.0
 
 	var tab_hovered := tab_unselected.duplicate() as StyleBoxFlat
-	tab_hovered.bg_color = Color("18386b")
-	tab_hovered.border_color = Color("d9a838")
+	tab_hovered.bg_color = Color("2563EB")
+	tab_hovered.border_color = Color("3B82F6")
 
 	for ctrl_type in ["TabContainer", "TabBar"]:
 		theme.set_stylebox("tab_selected", ctrl_type, tab_selected)
 		theme.set_stylebox("tab_unselected", ctrl_type, tab_unselected)
 		theme.set_stylebox("tab_hovered", ctrl_type, tab_hovered)
-		theme.set_color("font_selected_color", ctrl_type, Color("ffd86b"))
-		theme.set_color("font_unselected_color", ctrl_type, Color("a9c1e8"))
-		theme.set_color("font_hovered_color", ctrl_type, Color("ffffff"))
-		theme.set_font_size("font_size", ctrl_type, 16)
+		theme.set_color("font_selected_color", ctrl_type, Color.WHITE)
+		theme.set_color("font_unselected_color", ctrl_type, Color("93C5FD"))
+		theme.set_color("font_hovered_color", ctrl_type, Color.WHITE)
+		theme.set_font_size("font_size", ctrl_type, 15)
 
 	return theme
 
