@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://8vd4lay8kk4fw"
-path="res://.godot/imported/UI_Button_Frame.png-bce81ebc42d16538baa9bf5ef6a24847.ctex"
+uid="uid://a03gqmyriyrk5"
+path="res://.godot/imported/UI_CloseX_Clean.png-ac26bd962a4a93e4c218a6c93710a45a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/UI/Theme/UI_Button_Frame.png"
-dest_files=["res://.godot/imported/UI_Button_Frame.png-bce81ebc42d16538baa9bf5ef6a24847.ctex"]
+source_file="res://Assets/UI/Theme/UI_CloseX_Clean.png"
+dest_files=["res://.godot/imported/UI_CloseX_Clean.png-ac26bd962a4a93e4c218a6c93710a45a.ctex"]
 
 [params]
 

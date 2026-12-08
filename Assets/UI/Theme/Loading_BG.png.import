@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1o0qjh5y1lwoa"
-path="res://.godot/imported/UI_Panel_Ornate.png-7b304c0788d93794ef8a3e9250147f10.ctex"
+uid="uid://ju31i1q56ragm"
+path="res://.godot/imported/Loading_BG.png-713c018d6425e7b21e73b42b057a232f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/UI/Theme/UI_Panel_Ornate.png"
-dest_files=["res://.godot/imported/UI_Panel_Ornate.png-7b304c0788d93794ef8a3e9250147f10.ctex"]
+source_file="res://Assets/UI/Theme/Loading_BG.png"
+dest_files=["res://.godot/imported/Loading_BG.png-713c018d6425e7b21e73b42b057a232f.ctex"]
 
 [params]
 

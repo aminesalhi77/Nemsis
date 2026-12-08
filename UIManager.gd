@@ -8,17 +8,18 @@ const TUTORIAL_ARROW_PATH: String = "res://Assets/UI/tutorial_arrow.png"
 const MAILBOX_TEX_PATH: String = "res://Assets/UI/mailbox.png"
 const MAILBOX_BADGE_TEX_PATH: String = "res://Assets/UI/mailbox_badge.png"
 
-# Ornate cosmic-crystal skin (generated). Everything falls back to the flat
+# Cosmic-crystal skin (generated, deliberately restrained). Falls back to the flat
 # StyleBoxFlat look if a texture is missing, so the game still runs.
 const THEME_DIR: String = "res://Assets/UI/Theme"
-const UI_PANEL_BG_PATH: String = "res://Assets/UI/Theme/UI_Panel_Ornate.png"
-const UI_CLOSE_X_PATH: String = "res://Assets/UI/Theme/UI_CloseX_Ornate.png"
-const UI_CARD_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Card_Frame.png"
-const UI_BUTTON_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Button_Frame.png"
-const UI_BAR_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Bar_Frame.png"
+const UI_PANEL_BG_PATH: String = "res://Assets/UI/Theme/UI_Panel_Clean.png"
+const UI_CLOSE_X_PATH: String = "res://Assets/UI/Theme/UI_CloseX_Clean.png"
+const UI_CARD_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Card_Clean.png"
+const UI_BUTTON_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Button_Clean.png"
+const UI_BAR_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Strip_Clean.png"
 const UI_LOGO_PATH: String = "res://Assets/UI/Theme/NEMSIS_Logo.png"
 const CODEX_BG_PATH: String = "res://Assets/UI/Theme/MutantCodex_BG.png"
 const ROSTER_BG_PATH: String = "res://Assets/UI/Theme/Roster_BG.png"
+const LOADING_BG_PATH: String = "res://Assets/UI/Theme/Loading_BG.png"
 const UI_HP_BAR_BG_PATH: String = "res://Assets/UI/UI_HP_Bar_BG.png"
 const UI_HP_BAR_FILL_PATH: String = "res://Assets/UI/UI_HP_Bar_Fill.png"
 const UI_MANA_BAR_BG_PATH: String = "res://Assets/UI/UI_Mana_Bar_BG.png"
@@ -207,9 +208,7 @@ static func create_panel_stylebox(
 			sbt.texture = tex
 			# Corner size of the ornate frame, in texture pixels. Keeps the gold
 			# filigree and gemstones intact at every panel size.
-			var corner: float = 118.0
-			var shrink: float = minf(1.0, minf(tex.get_width(), tex.get_height()) / 720.0)
-			corner *= shrink
+			var corner: float = minf(tex.get_width(), tex.get_height()) * 0.082
 			sbt.texture_margin_left = corner
 			sbt.texture_margin_top = corner
 			sbt.texture_margin_right = corner
@@ -267,7 +266,7 @@ static func style_button_icon(btn: Button, icon_path: String) -> void:
 		btn.icon = tex
 		btn.expand_icon = true
 
-## Ornate 9-slice button skin. Falls back silently if the texture is missing.
+## 9-slice button skin. Falls back silently if the texture is missing.
 static func style_themed_button(btn: Button) -> void:
 	if not btn or not ResourceLoader.exists(UI_BUTTON_FRAME_PATH):
 		return
@@ -281,7 +280,7 @@ static func style_themed_button(btn: Button) -> void:
 		"focus": Color(1.06, 1.02, 0.92, 1.0),
 		"disabled": Color(0.52, 0.52, 0.60, 1.0),
 	}
-	var corner: float = minf(46.0, tex.get_height() * 0.34)
+	var corner: float = minf(tex.get_height() * 0.42, tex.get_width() * 0.09)
 	for state_name in states.keys():
 		var sbt := StyleBoxTexture.new()
 		sbt.texture = tex
@@ -311,7 +310,7 @@ static func create_frame_stylebox(
 ) -> StyleBox:
 	# Prefer the wide frame art (long horizontal band) for HUD strips; the square
 	# panel only works at panel-ish proportions.
-	var path: String = UI_BUTTON_FRAME_PATH if ResourceLoader.exists(UI_BUTTON_FRAME_PATH) else UI_PANEL_BG_PATH
+	var path: String = UI_BAR_FRAME_PATH if ResourceLoader.exists(UI_BAR_FRAME_PATH) else UI_PANEL_BG_PATH
 	if not ResourceLoader.exists(path):
 		return null
 	var tex: Texture2D = load(path) as Texture2D
@@ -321,8 +320,8 @@ static func create_frame_stylebox(
 	sbt.texture = tex
 	# Bars are wide and short: the slice corner has to stay small relative to the
 	# height or the top/bottom ornaments overlap and the bar collapses.
-	var edge_x: float = minf(tex.get_width() * 0.075, tex.get_height() * 0.55)
-	var edge_y: float = tex.get_height() * 0.16
+	var edge_x: float = tex.get_width() * 0.10
+	var edge_y: float = tex.get_height() * 0.42
 	sbt.texture_margin_left = edge_x
 	sbt.texture_margin_right = edge_x
 	sbt.texture_margin_top = edge_y
@@ -334,7 +333,7 @@ static func create_frame_stylebox(
 	sbt.modulate_color = modulate
 	return sbt
 
-## Ornate card frame for roster/codex slots (returns null when art is missing).
+## Card frame for roster/codex slots (returns null when art is missing).
 static func create_card_stylebox(modulate: Color = Color.WHITE) -> StyleBox:
 	if not ResourceLoader.exists(UI_CARD_FRAME_PATH):
 		return create_panel_stylebox(10.0, 10.0, modulate)
@@ -343,7 +342,7 @@ static func create_card_stylebox(modulate: Color = Color.WHITE) -> StyleBox:
 		return create_panel_stylebox(10.0, 10.0, modulate)
 	var sbt := StyleBoxTexture.new()
 	sbt.texture = tex
-	var corner: float = tex.get_width() * 0.22
+	var corner: float = tex.get_width() * 0.10
 	sbt.texture_margin_left = corner
 	sbt.texture_margin_right = corner
 	sbt.texture_margin_top = corner
@@ -406,12 +405,12 @@ static func create_mobile_theme() -> Theme:
 			theme.set_stylebox("background", "ProgressBar", pb_bg)
 			theme.set_stylebox("fill", "ProgressBar", pb_fill)
 
-	# Ornate gold frame for every button in the game (normal/hover/pressed/disabled).
+	# Gold-framed button skin for the whole game (normal/hover/pressed/disabled).
 	var themed_btn_tex: Texture2D = null
 	if ResourceLoader.exists(UI_BUTTON_FRAME_PATH):
 		themed_btn_tex = load(UI_BUTTON_FRAME_PATH) as Texture2D
 	if themed_btn_tex:
-		var bcorner: float = minf(46.0, themed_btn_tex.get_height() * 0.34)
+		var bcorner: float = minf(themed_btn_tex.get_height() * 0.42, themed_btn_tex.get_width() * 0.09)
 		var btn_mods: Dictionary = {
 			"normal": Color.WHITE,
 			"hover": Color(1.10, 1.06, 0.96, 1.0),

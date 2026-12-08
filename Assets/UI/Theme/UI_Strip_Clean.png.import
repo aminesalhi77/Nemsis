@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gxcwb1tmaco43"
-path="res://.godot/imported/UI_CloseX_Ornate.png-2b752b7060690f216dac6f4ec5d5415a.ctex"
+uid="uid://a04bj7uxweaht"
+path="res://.godot/imported/UI_Strip_Clean.png-fe34231dbb5834d33a4afa0f91268c25.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/UI/Theme/UI_CloseX_Ornate.png"
-dest_files=["res://.godot/imported/UI_CloseX_Ornate.png-2b752b7060690f216dac6f4ec5d5415a.ctex"]
+source_file="res://Assets/UI/Theme/UI_Strip_Clean.png"
+dest_files=["res://.godot/imported/UI_Strip_Clean.png-fe34231dbb5834d33a4afa0f91268c25.ctex"]
 
 [params]
 
