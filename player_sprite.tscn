@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://2w8srwqwaeqd"]
+[gd_scene format=3 uid="uid://budoy4xwkop"]
 
 [ext_resource type="Texture2D" path="res://Assets/Mutants/Sheets/MagmaGolem_Idle.png" id="1_as2do"]
 [ext_resource type="Script" uid="uid://c344a82pln1st" path="res://CombatSpriteAnimator.gd" id="2_6imed"]

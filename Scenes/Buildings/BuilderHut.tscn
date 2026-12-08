@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://builderhut_bldg1"]
+[gd_scene format=3 uid="uid://cwc1m5bbayw"]
 
 [ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_bldg"]
 [ext_resource type="Texture2D" uid="uid://dkklop5sunnrl" path="res://Assets/Buildings/blacksmith.png" id="2_tex"]

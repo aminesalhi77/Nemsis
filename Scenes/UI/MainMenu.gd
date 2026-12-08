@@ -4,6 +4,7 @@ class_name MainMenu
 signal play_requested()
 
 const UIManagerScript = preload("res://UIManager.gd")
+const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const MAIN_MENU_BG_PATH: String = "res://Assets/UI/MainMenuBG.png"
 const SETTINGS_SCENE_PATH: String = "res://Scenes/UI/SettingsMenu.tscn"
 const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
@@ -31,7 +32,9 @@ func _ready() -> void:
 		_start_slow_pan_tween()
 
 	if title_label:
-		title_label.add_theme_font_size_override("font_size", 58)
+		# 58px is authored for 720p; shrink on short/portrait-ish viewports.
+		var title_px: int = 58 if UIResponsiveScript.is_wide() else 40
+		title_label.add_theme_font_size_override("font_size", title_px)
 		title_label.add_theme_color_override("font_color", Color("ffd86b"))
 		title_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.94))
 		title_label.add_theme_constant_override("shadow_offset_x", 3)
@@ -48,6 +51,10 @@ func _ready() -> void:
 	if close_credits_button:
 		UIManagerScript.style_close_button(close_credits_button, Vector2(180, 44), "Close Credits")
 		close_credits_button.pressed.connect(func(): credits_overlay.visible = false)
+	if credits_overlay:
+		var credits_panel: Control = credits_overlay.get_node_or_null("CenterContainer/PanelContainer") as Control
+		if credits_panel:
+			UIResponsiveScript.fit_panel(credits_panel, Vector2(620, 420), 18.0)
 
 func _start_slow_pan_tween() -> void:
 	if not background_rect or not is_inside_tree():

@@ -26,6 +26,13 @@ const UI_MANA_BAR_FILL_PATH: String = "res://Assets/UI/UI_Mana_Bar_Fill.png"
 const VS_INTRO_SCENE_PATH: String = "res://Scenes/UI/VSIntroScreen.tscn"
 const RefereeAnimatorScript = preload("res://Scripts/Managers/RefereeAnimator.gd")
 
+# Layout baseline. Everything on the stage is positioned in this design space and
+# the camera is fitted to whatever aspect ratio the device has (16:9 PC, 20:9
+# phones, 4:3 tablets), so nothing is ever cut off or letterboxed by layout code.
+const DESIGN_SIZE: Vector2 = Vector2(1280.0, 720.0)
+const UI_MARGIN: float = 14.0
+const UI_SCALE_MIN_WIDTH: float = 1000.0
+
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 const VICTORY_SCREEN_SCENE_PATH: String = "res://Scenes/UI/VictoryScreen.tscn"
 const DEFEAT_SCREEN_SCENE_PATH: String = "res://Scenes/UI/DefeatScreen.tscn"
@@ -45,6 +52,12 @@ const UIManagerScript = preload("res://UIManager.gd")
 @export var background_pulse_speed: float = 1.15
 @export var background_pan_amount: Vector2 = Vector2(10.0, 4.0)
 @export var background_zoom_pulse: float = 0.018
+## The animated stadium art is 16:9 while the game runs in `canvas_items`/expand
+## mode, so on other aspect ratios the backdrop is over-scaled and cropped to
+## cover the viewport (same treatment as the main menu background).
+@export var background_cover: bool = true
+## Extra scale so the slow pan/zoom never reveals an edge at the frame corners.
+@export var background_overfill: float = 1.06
 
 @export_group("Combat Camera, Hit-Stop & VFX")
 @export var hit_stop_duration: float = 0.05
@@ -125,6 +138,7 @@ var special_button: Button
 var speed_button: Button
 var auto_button: Button
 var exit_button: Button
+var flex_button: Button
 
 var end_modal: PanelContainer
 var end_title_label: Label
@@ -133,6 +147,27 @@ var replay_button: Button
 var return_base_button: Button
 
 var _is_animating_turn: bool = false
+
+# --- Presentation queue -------------------------------------------------------
+# Combat rules resolve instantly (damage + death + end-of-match are decided in
+# TurnManager). The scene defers *showing* those outcomes until the choreography
+# that caused them has finished, so enemies no longer die during the wind-up and
+# the result screen waits for the killing blow.
+var _presentation_busy: bool = false
+var _match_over: bool = false
+var _player_won: bool = false
+var _pending_defeats: Array[CharacterStats] = []
+# HP shown on the overhead cards. Lags behind the rules while a blow is being
+# animated, so the bar drains on the contact frame instead of before it.
+var _presentation_hp: Dictionary = {}
+var _result_shown: bool = false
+
+# --- Responsive layout --------------------------------------------------------
+var _stage_scale: float = 1.0
+var _stage: Node2D = null
+var _ui_root: Control = null
+var _ui_scale: float = 1.0
+var _viewport_size: Vector2 = DESIGN_SIZE
 
 func configure_3v3_arena(
 	shared_mutants: Array,
@@ -165,6 +200,21 @@ func _ready() -> void:
 	_ensure_data_loaded()
 	_init_black_key_shader()
 
+	# All world-space nodes live under `_stage` so one transform can fit them to
+	# any screen size. Loose nodes already in the scene file are re-parented.
+	_stage = get_node_or_null("CombatStage") as Node2D
+	if _stage == null:
+		_stage = Node2D.new()
+		_stage.name = "CombatStage"
+		add_child(_stage)
+	# Rows are authored back-to-front, so let vertical position decide draw order:
+	# a back-row fighter is never drawn over a front-row one.
+	_stage.y_sort_enabled = true
+	_viewport_size = get_viewport().get_visible_rect().size
+	if _viewport_size.x <= 0.0:
+		_viewport_size = DESIGN_SIZE
+	get_viewport().size_changed.connect(_on_viewport_resized)
+
 	var rng := RandomNumberGenerator.new()
 	if not is_replay_battle or encounter_seed == 0:
 		rng.randomize()
@@ -178,6 +228,7 @@ func _ready() -> void:
 
 	# 2. Task 4 Camera & VFX overlays (layer = 15)
 	_setup_camera_and_vfx()
+	_reparent_stage_nodes()
 
 	# 3. Task 2: Arena Floor (z_index = -5), Referee (bobbing Tween), and Dynamic PointLight2Ds
 	_setup_arena_floor_referee_and_lights()
@@ -206,6 +257,10 @@ func _ready() -> void:
 	_setup_turn_indicator_arrow()
 	_setup_target_indicator_arrow()
 
+	# 6b. Move world nodes under the responsive stage (transform applied later,
+	# once animators and overhead bars exist).
+	_reparent_stage_nodes()
+
 	# 7. Task 3: Static Left/Right Foreground Props (z_index = 10) + Top GPUParticles2D Embers/Confetti
 	_setup_static_foreground_and_particles()
 
@@ -230,6 +285,10 @@ func _ready() -> void:
 
 	visual_controller.manual_attack_choreography = true
 	visual_controller.bind_teams(turn_manager, player_animators, enemy_animators)
+
+	# 9b. Everything exists now: fit the stage + HUD to the real screen size.
+	_apply_responsive_layout()
+	_relayout_floating_bars()
 
 	# 10. Build MGG-Style Combat UI (Topmost Layer: layer = 20)
 	_setup_combat_ui(p_team, e_team)
@@ -259,6 +318,57 @@ func _ready() -> void:
 	_refresh_target_indicator_arrow()
 	_refresh_all_fighter_cards()
 
+func _on_viewport_resized() -> void:
+	if not is_inside_tree():
+		return
+	_apply_responsive_layout()
+	_relayout_floating_bars()
+	_apply_end_modal_layout()
+	_refresh_target_indicator_arrow()
+
+## Keeps the victory/defeat panel inside the screen on every aspect ratio.
+func _apply_end_modal_layout() -> void:
+	if end_modal == null or not is_instance_valid(end_modal):
+		return
+	var ui_size: Vector2 = _viewport_size / maxf(0.05, _ui_scale)
+	var width: float = clampf(ui_size.x - 40.0, 300.0, 520.0)
+	var height: float = clampf(ui_size.y - 60.0, 220.0, 300.0)
+	end_modal.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	end_modal.offset_left = -width * 0.5
+	end_modal.offset_right = width * 0.5
+	end_modal.offset_top = -height * 0.5
+	end_modal.offset_bottom = height * 0.5
+	# Two 195px buttons side by side need ~400px; stack them on narrow screens.
+	var narrow: bool = width < 420.0
+	if replay_button and return_base_button:
+		var row: Node = replay_button.get_parent()
+		if row is HBoxContainer:
+			(row as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+		var btn_w: float = 195.0 if not narrow else width - 60.0
+		replay_button.custom_minimum_size = Vector2(btn_w, 44.0)
+		return_base_button.custom_minimum_size = Vector2(btn_w, 44.0)
+
+## Fits the 1280x720 design space into the real viewport in both axes. Because the
+## scale is uniform the fighters are never distorted; the extra area on ultra-wide
+## or 4:3 screens simply shows more arena.
+func _apply_responsive_layout() -> void:
+	if _viewport_size == Vector2.ZERO:
+		return
+	_stage_scale = minf(_viewport_size.x / DESIGN_SIZE.x, _viewport_size.y / DESIGN_SIZE.y)
+	_stage_scale = maxf(_stage_scale, 0.05)
+	if _stage:
+		_stage.scale = Vector2(_stage_scale, _stage_scale)
+		_stage.position = (_viewport_size - DESIGN_SIZE * _stage_scale) * 0.5
+	# The HUD is drawn in real pixels; grow it slightly on large displays and pull
+	# it in a touch on small ones, clamped so text stays legible on phones.
+	_ui_scale = clampf(_viewport_size.x / DESIGN_SIZE.x, 0.82, 1.6)
+	if _ui_root:
+		# Scale about the top-left corner: the root covers the viewport, so any
+		# other pivot would push the HUD anchors outside the screen.
+		_ui_root.pivot_offset = Vector2.ZERO
+		_ui_root.scale = Vector2(_ui_scale, _ui_scale)
+		_ui_root.size = _viewport_size / _ui_scale
+
 func _process(delta: float) -> void:
 	# Wall-clock watchdog (Time.get_ticks_msec()): never allow hit-stop to hold Engine.time_scale < 1.0 beyond 120ms!
 	if Engine.time_scale < 1.0 or _hit_stop_active:
@@ -267,6 +377,10 @@ func _process(delta: float) -> void:
 			Engine.time_scale = 1.0
 			_hit_stop_active = false
 			_hit_stop_start_msec = 0
+
+	var vp_now: Vector2 = get_viewport().get_visible_rect().size
+	if vp_now != _viewport_size and vp_now.x > 0.0 and vp_now.y > 0.0:
+		_on_viewport_resized()
 
 	_update_stadium_flipbook(delta)
 	_update_camera_shake(delta)
@@ -285,11 +399,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _init_black_key_shader() -> void:
-	if ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
-		var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
-		if shd:
-			_black_key_material = ShaderMaterial.new()
-			_black_key_material.shader = shd
+	# Art is alpha-baked offline (Scripts/tools/bake_mutant_sheets.py), so the
+	# chroma-key shader is no longer needed here. Kept as a no-op so older scenes
+	# and any remaining runtime-keyed art keep working.
+	_black_key_material = null
 
 # --- TASK 1: THE 8-FRAME ANIMATED STADIUM (10 FPS Full-Screen Flipbook) ---
 
@@ -317,6 +430,7 @@ func _setup_animated_stadium_flipbook() -> void:
 
 	animated_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	animated_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	animated_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if background_cover else TextureRect.STRETCH_SCALE
 	animated_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	animated_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -338,11 +452,12 @@ func _update_stadium_flipbook(delta: float) -> void:
 			_flipbook_index = (_flipbook_index + steps) % stadium_frames.size()
 			animated_background.texture = stadium_frames[_flipbook_index]
 
-	# Subtle camera breathing on the full-screen TextureRect
-	_bg_anim_time += delta * background_pulse_speed
-	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	# Subtle camera breathing on the full-screen TextureRect. The overscan grows
+	# with the aspect difference so a 20:9 phone never reveals the image edges.
+	var vp_size: Vector2 = _viewport_size
+	var aspect: float = (vp_size.x / maxf(1.0, vp_size.y)) / (16.0 / 9.0)
+	var base_overscan: float = maxf(1.06, aspect * 1.04)
 	animated_background.pivot_offset = vp_size * 0.5
-	var base_overscan: float = 1.04
 	var pulse_zoom: float = base_overscan + sin(_bg_anim_time * 0.75) * background_zoom_pulse
 	animated_background.scale = Vector2(pulse_zoom, pulse_zoom)
 	animated_background.position = Vector2(
@@ -353,8 +468,7 @@ func _update_stadium_flipbook(delta: float) -> void:
 # --- TASK 2: ARENA FLOOR (z = -5), FLOATING REFEREE & DYNAMIC POINTLIGHT2D STADIUM LIGHTS ---
 
 func _setup_arena_floor_referee_and_lights() -> void:
-	var vp_rect: Rect2 = get_viewport().get_visible_rect()
-	var center_x: float = vp_rect.size.x * 0.5 if vp_rect.size.x > 0.0 else 576.0
+	var center_x: float = DESIGN_SIZE.x * 0.5
 
 	# 1. 2D Perspective Arena Floor (z_index = -5)
 	arena_floor_sprite = get_node_or_null("ArenaFloor") as Sprite2D
@@ -365,17 +479,17 @@ func _setup_arena_floor_referee_and_lights() -> void:
 
 	arena_floor_sprite.z_index = -5
 	arena_floor_sprite.z_as_relative = false
-	if _black_key_material:
-		arena_floor_sprite.material = _black_key_material
 
 	if ResourceLoader.exists(ARENA_FLOOR_PATH):
 		var floor_tex: Texture2D = load(ARENA_FLOOR_PATH) as Texture2D
 		if floor_tex:
 			arena_floor_sprite.texture = floor_tex
-			var target_w: float = maxf(960.0, vp_rect.size.x * 0.88)
+			var target_w: float = maxf(960.0, DESIGN_SIZE.x * 0.88)
 			var f_scale: float = target_w / maxf(1.0, float(floor_tex.get_width()))
 			arena_floor_sprite.scale = Vector2(f_scale, f_scale * 0.92)
-			arena_floor_sprite.position = Vector2(center_x, 420.0)
+			# Sprite origin is the floor texture's centre; keep the horizon band behind
+			# the referee (y≈150) and the front row feet (y≈424-492).
+			arena_floor_sprite.position = Vector2(center_x, 330.0)
 
 	# 2. Animated 8x4 Fantasy Referee / Announcer (RefereeSheet.png, hframes=8, vframes=4, z_index = -4)
 	var existing_ref: Node = get_node_or_null("RefereeSprite")
@@ -393,10 +507,8 @@ func _setup_arena_floor_referee_and_lights() -> void:
 	referee_sprite.z_as_relative = false
 	referee_sprite.hframes = 8
 	referee_sprite.vframes = 4
-	if _black_key_material:
-		referee_sprite.material = _black_key_material
 
-	var ref_base_y: float = 205.0
+	var ref_base_y: float = 150.0
 	if ResourceLoader.exists(REFEREE_SHEET_PATH):
 		var ref_sheet: Texture2D = load(REFEREE_SHEET_PATH) as Texture2D
 		if ref_sheet:
@@ -439,7 +551,7 @@ func _setup_arena_floor_referee_and_lights() -> void:
 	stadium_light_right.texture_scale = 4.2
 	stadium_light_right.color = Color(0.88, 0.45, 1.0, 1.0)
 	stadium_light_right.energy = 0.65
-	stadium_light_right.position = Vector2(vp_rect.size.x - 180.0 if vp_rect.size.x > 0.0 else 972.0, 95.0)
+	stadium_light_right.position = Vector2(DESIGN_SIZE.x - 180.0, 95.0)
 	stadium_light_right.range_layer_min = -15
 	stadium_light_right.range_layer_max = 12
 
@@ -471,9 +583,8 @@ func _create_radial_light_texture() -> GradientTexture2D:
 # --- TASK 3: STATIC FOREGROUND PROPS (z = 10) & ENVIRONMENT GPUPARTICLES2D ---
 
 func _setup_static_foreground_and_particles() -> void:
-	var vp_rect: Rect2 = get_viewport().get_visible_rect()
-	var vp_w: float = vp_rect.size.x if vp_rect.size.x > 0.0 else 1152.0
-	var vp_h: float = vp_rect.size.y if vp_rect.size.y > 0.0 else 648.0
+	var vp_w: float = DESIGN_SIZE.x
+	var vp_h: float = DESIGN_SIZE.y
 
 	foreground_environment = get_node_or_null("ForegroundEnvironment") as Node2D
 	if not foreground_environment:
@@ -527,7 +638,9 @@ func _setup_static_foreground_and_particles() -> void:
 
 	arena_particles.z_index = 12
 	arena_particles.z_as_relative = false
-	arena_particles.position = Vector2(vp_w * 0.5, -12.0)
+	# Embers drift down from the top of the stage; the emitter sits above the
+	# frame so the first particles enter already flowing.
+	arena_particles.position = Vector2(vp_w * 0.5, 96.0)
 	arena_particles.amount = 44
 	arena_particles.lifetime = 6.5
 	arena_particles.preprocess = 2.0
@@ -575,9 +688,7 @@ func _create_ember_particle_texture() -> GradientTexture2D:
 # --- TASK 4: CAMERA2D, HIT-STOP, BOUNCING TURN ARROW & CINEMATIC ULTIMATES ---
 
 func _setup_camera_and_vfx() -> void:
-	var vp_size: Vector2 = get_viewport().get_visible_rect().size
-	if vp_size.x <= 0.0:
-		vp_size = Vector2(1152.0, 648.0)
+	var vp_size: Vector2 = DESIGN_SIZE
 
 	combat_camera = get_node_or_null("CombatCamera") as Camera2D
 	if not combat_camera:
@@ -650,6 +761,8 @@ func _setup_turn_indicator_arrow() -> void:
 	turn_indicator_arrow.z_as_relative = false
 	turn_indicator_arrow.texture = _create_turn_arrow_texture()
 	turn_indicator_arrow.visible = false
+	if _stage and turn_indicator_arrow.get_parent() != _stage:
+		turn_indicator_arrow.reparent(_stage, true)
 
 func _setup_target_indicator_arrow() -> void:
 	target_indicator_arrow = get_node_or_null("TargetIndicatorArrow") as Sprite2D
@@ -662,6 +775,8 @@ func _setup_target_indicator_arrow() -> void:
 	target_indicator_arrow.z_as_relative = false
 	target_indicator_arrow.texture = _create_target_arrow_texture()
 	target_indicator_arrow.visible = false
+	if _stage and target_indicator_arrow.get_parent() != _stage:
+		target_indicator_arrow.reparent(_stage, true)
 
 func _create_target_arrow_texture() -> ImageTexture:
 	var w: int = 34
@@ -728,7 +843,12 @@ func _refresh_target_indicator_arrow() -> void:
 	target_indicator_arrow.visible = true
 	target_indicator_arrow.modulate = Color.WHITE
 	var head_h: float = _get_fighter_visual_height(current_target)
-	var base_pos: Vector2 = anchor_node.global_position + Vector2(0.0, -(head_h + 62.0))
+	# The arrow lives inside the scaled stage, so anchor it in stage-local space
+	# (using global_position here would misplace it at any scale other than 1.0).
+	var anchor_local: Vector2 = anchor_node.global_position
+	if _stage and is_instance_valid(_stage):
+		anchor_local = _stage.to_local(anchor_node.global_position)
+	var base_pos: Vector2 = anchor_local + Vector2(0.0, -(head_h + 62.0))
 
 	if _target_arrow_bob_tween and _target_arrow_bob_tween.is_valid():
 		_target_arrow_bob_tween.kill()
@@ -741,10 +861,31 @@ func _refresh_target_indicator_arrow() -> void:
 func _get_fighter_visual_height(fighter: CharacterStats) -> float:
 	if not fighter:
 		return 118.0
+	# Prefer the measured silhouette of the actual art, so bars and arrows sit on
+	# the real head instead of a per-tier guess.
+	if visual_controller:
+		var anim: CombatSpriteAnimator = visual_controller.get_animator_for(fighter)
+		if anim and is_instance_valid(anim):
+			var measured: float = anim.get_visual_height()
+			if measured > 8.0:
+				return measured
 	var base_h: float = 132.0 if fighter.tier >= 2 else 116.0
 	if fighter.is_boss:
 		base_h *= 1.38
 	return base_h
+
+## Re-anchors every overhead HP/mana card after a resize or scale change.
+func _relayout_floating_bars() -> void:
+	if not visual_controller:
+		return
+	for fighter in floating_bars.keys():
+		var ui: Dictionary = floating_bars[fighter]
+		var holder: Node2D = ui.get("anchor") as Node2D
+		if holder == null or not is_instance_valid(holder):
+			continue
+		var head_h: float = _get_fighter_visual_height(fighter as CharacterStats)
+		holder.position = Vector2(0.0, -(head_h + 10.0))
+		holder.scale = Vector2.ONE / maxf(0.05, _stage_scale)
 
 func _create_turn_arrow_texture() -> ImageTexture:
 	var w: int = 36
@@ -782,7 +923,10 @@ func _move_turn_arrow_to_actor(actor: CharacterStats, is_player_team: bool) -> v
 	var head_h: float = _get_fighter_visual_height(actor)
 	# Offset slightly sideways if both Turn Arrow and Target Arrow are on the exact same enemy so neither overlaps!
 	var x_nudge: float = -18.0 if (not is_player_team and _has_manual_target_click and actor == current_target) else 0.0
-	var base_pos: Vector2 = anchor_node.global_position + Vector2(x_nudge, -(head_h + 62.0))
+	var anchor_local: Vector2 = anchor_node.global_position
+	if _stage and is_instance_valid(_stage):
+		anchor_local = _stage.to_local(anchor_node.global_position)
+	var base_pos: Vector2 = anchor_local + Vector2(x_nudge, -(head_h + 62.0))
 
 	if _arrow_bob_tween and _arrow_bob_tween.is_valid():
 		_arrow_bob_tween.kill()
@@ -814,10 +958,14 @@ func _play_cinematic_ultimate_intro(attacker: CharacterStats) -> void:
 	if not combat_camera or not visual_controller or not attacker:
 		return
 	var atk_anim: CombatSpriteAnimator = visual_controller.get_animator_for(attacker)
-	var vp_center: Vector2 = get_viewport().get_visible_rect().size * 0.5
-	if vp_center.x <= 0.0:
-		vp_center = Vector2(576.0, 324.0)
-	var focus_pos: Vector2 = atk_anim.global_position if atk_anim else vp_center
+	# The camera sees stage space, so the neutral point is the centre of the design
+	# rectangle and the focus point must be the fighter's stage-local position.
+	var vp_center: Vector2 = DESIGN_SIZE * 0.5
+	var focus_pos: Vector2 = vp_center
+	if atk_anim and is_instance_valid(atk_anim):
+		focus_pos = atk_anim.global_position
+		if _stage and is_instance_valid(_stage):
+			focus_pos = _stage.to_local(atk_anim.global_position)
 
 	var zoom_dur: float = 0.22 if not is_double_speed else 0.14
 	var hold_dur: float = 0.50 if not is_double_speed else 0.30
@@ -1101,43 +1249,40 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 	_enemy_hitboxes.clear()
 	floating_bars.clear()
 	_portrait_cache.clear()
+	_presentation_hp.clear()
+	_pending_defeats.clear()
+	_presentation_busy = false
+	_match_over = false
+	_result_shown = false
 
-	var p_container: Node2D = get_node_or_null("PlayerTeamSprites") as Node2D
-	if not p_container:
-		p_container = Node2D.new()
-		p_container.name = "PlayerTeamSprites"
-		add_child(p_container)
-	p_container.z_index = 0
-	p_container.z_as_relative = false
-	p_container.y_sort_enabled = true
-	for child in p_container.get_children():
-		child.free()
+	var p_container: Node2D = _ensure_stage_child("PlayerTeamSprites")
+	var e_container: Node2D = _ensure_stage_child("EnemyTeamSprites")
+	for container in [p_container, e_container]:
+		container.z_index = 0
+		container.z_as_relative = false
+		container.y_sort_enabled = true
+		for child in container.get_children():
+			child.free()
 
-	var e_container: Node2D = get_node_or_null("EnemyTeamSprites") as Node2D
-	if not e_container:
-		e_container = Node2D.new()
-		e_container.name = "EnemyTeamSprites"
-		add_child(e_container)
-	e_container.z_index = 0
-	e_container.z_as_relative = false
-	e_container.y_sort_enabled = true
-	for child in e_container.get_children():
-		child.free()
-
-	# Staggered side-view arena ground coordinates (feet sit cleanly on FighterSlotRoot at y = 375..495!)
-	var player_positions: Array[Vector2] = [
-		Vector2(445, 378), # Vanguard (Front)
-		Vector2(345, 435), # Center (Mid)
-		Vector2(245, 492)  # Flank (Back/Outer)
-	]
-	var enemy_positions: Array[Vector2] = [
-		Vector2(707, 378), # Vanguard (Front, facing left)
-		Vector2(807, 435), # Center (Mid, facing left)
-		Vector2(907, 492)  # Flank (Back/Outer, facing left)
-	]
+	# Staggered side-view formation. Front row feet at y=384, back row at y=456;
+	# tighter than before so the back flank stays inside the 720 design height.
+	var columns: Array[float] = [0.0, 1.0, 2.0]
+	var rows: Array[float] = [0.0, 1.0, 2.0]
+	# Feet sit this far above the design-space floor line so the back row never
+	# walks below y=720 (the HUD bar) on a 16:9 screen.
+	var front_y: float = 424.0
+	var row_step: float = 34.0
+	var column_step: float = 86.0
+	var player_center_x: float = DESIGN_SIZE.x * 0.5 - 186.0
+	var enemy_center_x: float = DESIGN_SIZE.x * 0.5 + 186.0
+	var player_positions: Array[Vector2] = []
+	var enemy_positions: Array[Vector2] = []
+	for i in range(3):
+		player_positions.append(Vector2(player_center_x - columns[i] * column_step, front_y + rows[i] * row_step))
+		enemy_positions.append(Vector2(enemy_center_x + columns[i] * column_step, front_y + rows[i] * row_step))
 
 	for i in range(3):
-		# Wrap every player CombatSpriteAnimator inside FighterSlotRoot Node2D with animator feet at (0,0)!
+		# --- player slot: animator feet at (0,0), wrapped in FighterSlotRoot ---
 		var p_slot_root := Node2D.new()
 		p_slot_root.name = "FighterSlotRoot_Player%d" % (i + 1)
 		p_slot_root.position = player_positions[i]
@@ -1146,21 +1291,17 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		var p_anim := CombatSpriteAnimator.new()
 		p_anim.name = "PlayerSprite%d" % (i + 1)
 		p_anim.position = Vector2.ZERO
-		if _black_key_material:
-			p_anim.material = _black_key_material
 		p_slot_root.add_child(p_anim)
 
 		var p_sheets: Dictionary = _resolve_mutant_sheets(p_team[i])
-		var p_idle_tex: Texture2D = p_sheets.get("idle") as Texture2D
 		p_anim.flip_h = false # Player faces right
 		_configure_animator_sheets(p_anim, p_sheets)
-		var p_scale: float = _compute_fighter_scale(p_idle_tex, p_team[i].tier)
-		p_anim.scale = Vector2(p_scale, p_scale)
+		_apply_fighter_scale(p_anim, p_team[i])
 		_attach_floating_fighter_bar(p_slot_root, p_team[i], true)
-		_cache_fighter_portrait(p_team[i], p_idle_tex)
+		_cache_fighter_portrait(p_team[i], p_anim)
 		player_animators.append(p_anim)
 
-		# Wrap every enemy CombatSpriteAnimator inside FighterSlotRoot Node2D + clickable Control hitbox!
+		# --- enemy slot + clickable hitbox ---
 		var e_slot_root := Node2D.new()
 		e_slot_root.name = "FighterSlotRoot_Enemy%d" % (i + 1)
 		e_slot_root.position = enemy_positions[i]
@@ -1169,50 +1310,95 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		var e_anim := CombatSpriteAnimator.new()
 		e_anim.name = "EnemySprite%d" % (i + 1)
 		e_anim.position = Vector2.ZERO
-		if _black_key_material:
-			e_anim.material = _black_key_material
 		e_slot_root.add_child(e_anim)
 
 		var e_sheets: Dictionary = _resolve_mutant_sheets(e_team[i])
-		var e_idle_tex: Texture2D = e_sheets.get("idle") as Texture2D
 		e_anim.flip_h = true # Enemy faces left
 		_configure_animator_sheets(e_anim, e_sheets)
-		var e_scale: float = _compute_fighter_scale(e_idle_tex, e_team[i].tier)
-		if e_team[i].is_boss:
-			e_scale *= 1.38
-		e_anim.scale = Vector2(e_scale, e_scale)
+		_apply_fighter_scale(e_anim, e_team[i])
 		_attach_floating_fighter_bar(e_slot_root, e_team[i], false)
 		_attach_enemy_target_hitbox(e_slot_root, e_team[i])
-		_cache_fighter_portrait(e_team[i], e_idle_tex)
+		_cache_fighter_portrait(e_team[i], e_anim)
 		enemy_animators.append(e_anim)
 
-func _cache_fighter_portrait(fighter: CharacterStats, idle_sheet: Texture2D) -> void:
-	if not fighter or not idle_sheet:
+## Moves world-space nodes declared in the scene file under the responsive stage.
+func _reparent_stage_nodes() -> void:
+	if _stage == null:
 		return
-	# 4x2 HD Grid (hframes = 4, vframes = 2 -> 512x512 cell)
-	var fw: float = float(idle_sheet.get_width()) / 4.0
-	var fh: float = float(idle_sheet.get_height()) / 2.0
-	var atlas := AtlasTexture.new()
-	atlas.atlas = idle_sheet
-	atlas.region = Rect2(fw * 0.14, fh * 0.06, fw * 0.72, fh * 0.62)
+	var world_names: Array[String] = [
+		"ArenaFloor", "RefereeSprite", "StadiumLightLeft", "StadiumLightRight",
+		"ForegroundEnvironment", "ArenaParticles", "TurnIndicatorArrow",
+		"TargetIndicatorArrow", "FloatingDamageLayer",
+		"PlayerTeamSprites", "EnemyTeamSprites"
+	]
+	for node_name in world_names:
+		var node: Node2D = get_node_or_null(node_name) as Node2D
+		if node and node.get_parent() != _stage:
+			node.reparent(_stage, true)
+	# World sprites use negative z_index to sit behind the fighters. Parented under
+	# the stage those indices would be relative to the stage itself, so make them
+	# absolute (otherwise the arena floor can vanish behind fighters on some builds).
+	for node_name in ["ArenaFloor", "RefereeSprite"]:
+		var back_node: Node2D = get_node_or_null(node_name) as Node2D
+		if back_node:
+			back_node.z_as_relative = false
+	for node_name in ["StadiumLightLeft", "StadiumLightRight", "ArenaParticles"]:
+		var fx_node: Node2D = get_node_or_null(node_name) as Node2D
+		if fx_node:
+			fx_node.z_as_relative = false
+
+func _ensure_stage_child(node_name: String) -> Node2D:
+	var existing: Node2D = get_node_or_null(node_name) as Node2D
+	if existing == null and _stage:
+		existing = _stage.get_node_or_null(node_name) as Node2D
+	if existing == null:
+		existing = Node2D.new()
+		existing.name = node_name
+		(_stage if _stage else self).add_child(existing)
+	elif _stage and existing.get_parent() != _stage:
+		existing.reparent(_stage, true)
+	return existing
+
+## Fit the mutant to its own measured silhouette: tiers read as visibly bigger and
+## wide attack poses are kept from overlapping the neighbouring slot.
+func _apply_fighter_scale(anim: CombatSpriteAnimator, fighter: CharacterStats) -> void:
+	if anim == null or fighter == null:
+		return
+	# 128-142px tall in a 720-unit design space; the bottom-left/centre HUD starts
+	# at y=648, so even a boss (with its overhead card) clears it.
+	var target_h: float = 138.0 if fighter.tier >= 2 else 124.0
+	if fighter.is_boss:
+		target_h *= 1.3
+	var max_w: float = 214.0 if fighter.is_boss else 178.0
+	var fit: float = anim.suggest_display_scale(target_h, max_w)
+	anim.scale = Vector2(fit, fit)
+
+func _cache_fighter_portrait(fighter: CharacterStats, anim: CombatSpriteAnimator) -> void:
+	if fighter == null or anim == null:
+		return
+	var atlas: AtlasTexture = CombatVisualController._make_portrait(anim.idle_sheet)
 	_portrait_cache[fighter] = atlas
+	anim.set_meta("portrait", atlas)
 
 func _attach_enemy_target_hitbox(slot_root: Node2D, enemy_fighter: CharacterStats) -> void:
 	var hitbox := Control.new()
 	hitbox.name = "TargetHitbox"
-	var hb_h: float = _get_fighter_visual_height(enemy_fighter) + 28.0
-	var hb_w: float = 156.0 if enemy_fighter.is_boss else 130.0
-	hitbox.position = Vector2(-hb_w * 0.5, -hb_h + 10.0)
+	var hb_h: float = _get_fighter_visual_height(enemy_fighter) + 34.0
+	var hb_w: float = 168.0 if enemy_fighter.is_boss else 146.0
+	hitbox.position = Vector2(-hb_w * 0.5, -hb_h + 12.0)
 	hitbox.size = Vector2(hb_w, hb_h)
-	hitbox.mouse_filter = Control.MOUSE_FILTER_STOP
+	# PASS (not STOP) so a stray tap on empty space still reaches the HUD.
+	hitbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	hitbox.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	# `accept_event()` needs the event object inside the closure; it is forwarded
+	# to the viewport so the tap does not also land on whatever is behind it.
 	hitbox.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			select_enemy_target(enemy_fighter)
-			hitbox.accept_event()
+			get_viewport().set_input_as_handled()
 		elif event is InputEventScreenTouch and event.pressed:
 			select_enemy_target(enemy_fighter)
-			hitbox.accept_event()
+			get_viewport().set_input_as_handled()
 	)
 	slot_root.add_child(hitbox)
 	_enemy_hitboxes[enemy_fighter] = hitbox
@@ -1227,25 +1413,22 @@ func _configure_animator_sheets(anim: CombatSpriteAnimator, sheets: Dictionary) 
 		sheets.get("idle") as Texture2D,
 		sheets.get("attack") as Texture2D,
 		sheets.get("hurt") as Texture2D,
-		sheets.get("die") as Texture2D
+		sheets.get("die") as Texture2D,
+		sheets.get("flex") as Texture2D,
+		str(sheets.get("prefix", ""))
 	)
 	anim.modulate = Color.WHITE
 	anim.self_modulate = Color.WHITE
 	anim.force_revive_for_new_match()
 
-func _compute_fighter_scale(sheet: Texture2D, tier: int) -> float:
-	if sheet:
-		var frame_h: float = float(sheet.get_height()) / 2.0
-		if frame_h > 0.0:
-			var target_h: float = 142.0 if tier >= 2 else 126.0
-			return clampf(target_h / frame_h, 0.18, 0.95)
-	return 0.28 if tier >= 2 else 0.25
 
 func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is_player: bool) -> void:
 	var holder := Node2D.new()
 	holder.name = "FloatingHPAnchor"
 	holder.z_index = 14
 	holder.z_as_relative = false
+	# These are real Control nodes: the stage scale must not shrink the text.
+	holder.scale = Vector2.ONE / maxf(0.05, _stage_scale)
 	var head_h: float = _get_fighter_visual_height(fighter)
 	holder.position = Vector2(0.0, -(head_h + 10.0))
 	slot_root.add_child(holder)
@@ -1351,6 +1534,15 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	ui_layer.layer = 20
 	add_child(ui_layer)
 
+	# Every HUD element lives under a single scaled root so the whole overlay
+	# adapts together (anchors + scale) instead of fighting fixed pixel offsets.
+	_ui_root = Control.new()
+	_ui_root.name = "CombatHudRoot"
+	_ui_root.theme = ui_theme
+	_ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_layer.add_child(_ui_root)
+
 	# 1. TOP LEFT: Clean Wooden Door Exit Button (Icon_Exit.png + Exit text, anchored top-left for mobile!)
 	exit_button = Button.new()
 	exit_button.name = "ExitDoorButton"
@@ -1369,7 +1561,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	exit_button.offset_bottom = 54.0
 	exit_button.custom_minimum_size = Vector2(104.0, 42.0)
 	exit_button.pressed.connect(_on_retreat_pressed)
-	ui_layer.add_child(exit_button)
+	_ui_root.add_child(exit_button)
 
 	# 2. TOP CENTER: Turn Order Portrait Strip (exact turn_queue order, active unit highlighted!)
 	var top_center_wrap := CenterContainer.new()
@@ -1382,7 +1574,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	top_center_wrap.offset_top = 8.0
 	top_center_wrap.offset_bottom = 82.0
 	top_center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui_layer.add_child(top_center_wrap)
+	_ui_root.add_child(top_center_wrap)
 
 	var queue_panel := PanelContainer.new()
 	queue_panel.name = "TurnOrderPanel"
@@ -1419,7 +1611,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	util_row.offset_top = -54.0
 	util_row.offset_bottom = -12.0
 	util_row.add_theme_constant_override("separation", 8)
-	ui_layer.add_child(util_row)
+	_ui_root.add_child(util_row)
 
 	speed_button = Button.new()
 	speed_button.text = " 1x"
@@ -1454,7 +1646,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	action_center.offset_top = -72.0
 	action_center.offset_bottom = -10.0
 	action_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui_layer.add_child(action_center)
+	_ui_root.add_child(action_center)
 
 	var strike_row := HBoxContainer.new()
 	strike_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1471,6 +1663,18 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	attack_button.pressed.connect(_on_attack_button_pressed)
 	strike_row.add_child(attack_button)
 
+	# Signature taunt. Costs no mana and cannot lose the match: it is a flourish
+	# shown during the player's own turn.
+	flex_button = Button.new()
+	flex_button.name = "FlexButton"
+	flex_button.text = "FLEX"
+	flex_button.clip_text = true
+	flex_button.custom_minimum_size = Vector2(104.0, 54.0)
+	flex_button.add_theme_font_size_override("font_size", 15)
+	flex_button.tooltip_text = "Your champion shows off its signature pose"
+	flex_button.pressed.connect(_on_flex_pressed)
+	strike_row.add_child(flex_button)
+
 	special_button = Button.new()
 	special_button.text = " SPECIAL (100 Mana)"
 	special_button.icon = _load_combat_hud_icon(ICON_SPECIAL_PATH)
@@ -1483,7 +1687,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	_style_special_button(special_button)
 	strike_row.add_child(special_button)
 
-	_build_end_modal(ui_layer, ui_theme)
+	_build_end_modal(_ui_root, ui_theme)
 
 func _load_combat_hud_icon(icon_path: String) -> Texture2D:
 	if ResourceLoader.exists(icon_path):
@@ -1598,16 +1802,12 @@ func _style_special_button(btn: Button) -> void:
 	btn.add_theme_stylebox_override("focus", sb_hover)
 	btn.add_theme_stylebox_override("disabled", sb_disabled)
 
-func _build_end_modal(ui_layer: CanvasLayer, ui_theme: Theme) -> void:
+func _build_end_modal(ui_parent: Control, ui_theme: Theme) -> void:
 	end_modal = PanelContainer.new()
 	end_modal.theme = ui_theme
-	end_modal.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	end_modal.offset_left = -230.0
-	end_modal.offset_right = 230.0
-	end_modal.offset_top = -135.0
-	end_modal.offset_bottom = 135.0
 	end_modal.visible = false
-	ui_layer.add_child(end_modal)
+	ui_parent.add_child(end_modal)
+	_apply_end_modal_layout()
 
 	var vbox := VBoxContainer.new()
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1692,14 +1892,22 @@ func _refresh_all_fighter_cards() -> void:
 			continue
 
 		if not c.is_alive():
-			# Hide floating overhead HP bar cleanly when the unit is defeated so the corpse is unobstructed!
-			panel.visible = false
-			continue
+			# Keep the card visible (at 0 HP) while the killing blow is still being
+			# presented; it disappears together with the death pose.
+			if not _pending_defeats.has(c):
+				panel.visible = false
+				continue
+
+		var shown_hp: int = c.current_health
+		if _presentation_busy and _presentation_hp.has(c):
+			shown_hp = clampi(int(_presentation_hp[c]), 0, c.max_health)
+		else:
+			_presentation_hp[c] = c.current_health
 
 		panel.visible = true
 		hp_bar.max_value = float(c.max_health)
-		hp_bar.value = float(c.current_health)
-		hp_txt.text = "%d/%d" % [c.current_health, c.max_health]
+		hp_bar.value = float(shown_hp)
+		hp_txt.text = "%d/%d" % [shown_hp, c.max_health]
 		mana_bar.value = float(c.current_mana)
 
 		_update_status_badge(ui.get("burn_badge") as HBoxContainer, c.burn_turns, "B")
@@ -1718,20 +1926,32 @@ func _refresh_all_fighter_cards() -> void:
 	_refresh_turn_order_bar()
 	_update_action_buttons()
 
+## Disables the action row while a beat is playing (never leaves it stuck: the
+## regular refresh re-enables whatever the rules allow).
+func _set_combat_buttons_enabled(enabled: bool) -> void:
+	if attack_button:
+		attack_button.disabled = not enabled
+	if special_button and not enabled:
+		special_button.disabled = true
+	if flex_button and not enabled:
+		flex_button.disabled = true
+
 func _update_action_buttons() -> void:
 	if not turn_manager or not turn_manager.combat_active:
-		if attack_button:
-			attack_button.disabled = true
+		_set_combat_buttons_enabled(false)
 		if special_button:
 			special_button.disabled = true
+		if flex_button:
+			flex_button.disabled = true
 		return
 
 	var actor: CharacterStats = turn_manager.get_current_actor()
-	if not actor or _is_animating_turn:
-		if attack_button:
-			attack_button.disabled = true
+	if not actor or _is_animating_turn or _presentation_busy or _match_over:
+		_set_combat_buttons_enabled(false)
 		if special_button:
 			special_button.disabled = true
+		if flex_button:
+			flex_button.disabled = true
 		return
 
 	var actor_is_player: bool = turn_manager.is_player_combatant(actor)
@@ -1741,9 +1961,16 @@ func _update_action_buttons() -> void:
 		attack_button.text = " STRIKE (+25 Mana)"
 		special_button.disabled = true
 		special_button.text = " SPECIAL (100 Mana)"
+		if flex_button:
+			flex_button.disabled = true
 		return
 
 	attack_button.disabled = is_auto_battle
+	if flex_button:
+		# The FLEX button only appears for champions that actually have a Flex
+		# sheet, so it never looks broken on the others.
+		flex_button.visible = visual_controller != null and visual_controller.has_flex(actor)
+		flex_button.disabled = is_auto_battle or not flex_button.visible
 	attack_button.text = " STRIKE (+25 Mana)"
 
 	if actor.can_use_special() and not is_auto_battle:
@@ -1776,6 +2003,8 @@ func _on_auto_toggle_pressed() -> void:
 func _schedule_next_automated_turn() -> void:
 	if not turn_manager or not turn_manager.combat_active or _is_animating_turn:
 		return
+	if _match_over or _presentation_busy:
+		return
 	var actor: CharacterStats = turn_manager.get_current_actor()
 	if not actor or not actor.is_alive():
 		return
@@ -1784,7 +2013,7 @@ func _schedule_next_automated_turn() -> void:
 	if (not actor_is_player) or is_auto_battle:
 		var wait_sec: float = 0.16 if is_double_speed else 0.30
 		await get_tree().create_timer(wait_sec).timeout
-		if not is_inside_tree() or not turn_manager or not turn_manager.combat_active or _is_animating_turn:
+		if not is_inside_tree() or not turn_manager or not turn_manager.combat_active or _is_animating_turn or _presentation_busy or _match_over:
 			return
 		var cur_actor: CharacterStats = turn_manager.get_current_actor()
 		if not cur_actor:
@@ -1792,6 +2021,24 @@ func _schedule_next_automated_turn() -> void:
 		var cur_is_player: bool = turn_manager.is_player_combatant(cur_actor)
 		if (not cur_is_player) or is_auto_battle:
 			_execute_combat_step(cur_actor.can_use_special())
+
+func _on_flex_pressed() -> void:
+	if _presentation_busy or _match_over or not turn_manager:
+		return
+	var fighter: CharacterStats = turn_manager.get_current_actor()
+	if fighter == null or not fighter.is_alive():
+		return
+	if not turn_manager.is_player_combatant(fighter):
+		return
+	if not visual_controller or not visual_controller.has_flex(fighter):
+		return
+	AudioManager.play_button_click()
+	_presentation_busy = true
+	_set_combat_buttons_enabled(false)
+	await visual_controller.play_flex(fighter)
+	_presentation_busy = false
+	if not _match_over:
+		_set_combat_buttons_enabled(true)
 
 func _on_attack_button_pressed() -> void:
 	var actor: CharacterStats = turn_manager.get_current_actor() if turn_manager else null
@@ -1807,6 +2054,8 @@ func _on_special_button_pressed() -> void:
 
 func _execute_combat_step(use_special: bool) -> void:
 	if not turn_manager or not turn_manager.combat_active or _is_animating_turn:
+		return
+	if _match_over or _presentation_busy:
 		return
 	_is_animating_turn = true
 	_update_action_buttons()
@@ -1837,8 +2086,9 @@ func _on_turn_ready(active_combatant: CharacterStats, is_player_team: bool) -> v
 	_move_turn_arrow_to_actor(active_combatant, is_player_team)
 	_refresh_all_fighter_cards()
 
-	# If it's an Enemy's turn (or Auto-Battle is active) and no attack animation is currently running, schedule execution!
-	if not _is_animating_turn and ((not is_player_team) or is_auto_battle):
+	# If it's an Enemy's turn (or Auto-Battle is active) and nothing is currently
+	# being presented, schedule execution.
+	if not _match_over and not _presentation_busy and not _is_animating_turn and ((not is_player_team) or is_auto_battle):
 		_schedule_next_automated_turn.call_deferred()
 
 func _on_turn_ended_without_attack(_actor: CharacterStats, _reason: String) -> void:
@@ -1866,7 +2116,13 @@ func _on_attack_performed(
 		or defender.rarity.to_lower() == "legendary"
 	)
 
+	_presentation_busy = true
+
+	# Fires on the drawn contact frame of the attack sheet (see CombatVisualController).
 	var impact_fx := func() -> void:
+		# Commit the real HP for this target now that the blow has landed.
+		if defender:
+			_presentation_hp[defender] = defender.current_health
 		if involves_legendary or was_special:
 			screen_shake(legendary_shake_intensity, legendary_shake_duration)
 		else:
@@ -1874,6 +2130,7 @@ func _on_attack_performed(
 		_trigger_damage_flash(involves_legendary or was_special)
 		_refresh_all_fighter_cards()
 		_refresh_target_indicator_arrow()
+		_spawn_impact_sparks(defender)
 		await _trigger_hit_stop()
 
 	if visual_controller:
@@ -1882,19 +2139,62 @@ func _on_attack_performed(
 		await impact_fx.call()
 
 	await get_tree().create_timer(_get_step_delay()).timeout
+
+	# Defeat poses are *revealed* only now, so a unit can never collapse during the
+	# wind-up or before the killing blow has visibly landed.
+	_flush_pending_defeats()
+
 	if visual_controller and turn_manager and turn_manager.combat_active:
 		visual_controller.reset_living_to_idle()
 
 	Engine.time_scale = 1.0
 	_hit_stop_active = false
+	_presentation_busy = false
 	_is_animating_turn = false
 	_ensure_valid_current_target()
 	_refresh_target_indicator_arrow()
 	_refresh_all_fighter_cards()
 	_update_action_buttons()
 
+	# Combat is already decided; this only controls when the result screen appears.
+	if _match_over:
+		_show_combat_result()
+		return
+
 	if turn_manager and turn_manager.combat_active:
 		_schedule_next_automated_turn()
+
+## Queues a defeat pose to be shown after the current choreography finishes.
+func _queue_defeat_presentation(combatant: CharacterStats) -> void:
+	if combatant == null:
+		return
+	if not _pending_defeats.has(combatant):
+		_pending_defeats.append(combatant)
+	if not _presentation_busy:
+		_flush_pending_defeats()
+
+func _flush_pending_defeats() -> void:
+	if _pending_defeats.is_empty():
+		return
+	if visual_controller:
+		for combatant in _pending_defeats:
+			if is_instance_valid(combatant):
+				visual_controller.present_defeat(combatant)
+	_pending_defeats.clear()
+	_refresh_all_fighter_cards()
+
+## Small, art-free impact feedback so hits read as contact instead of a number pop.
+func _spawn_impact_sparks(defender: CharacterStats) -> void:
+	if visual_controller == null or defender == null:
+		return
+	var anim: CombatSpriteAnimator = visual_controller.get_animator_for(defender)
+	if anim == null or not is_instance_valid(anim):
+		return
+	visual_controller._spawn_impact_burst(
+		anim.global_position + Vector2(0.0, -58.0),
+		_get_element_color(defender.element),
+		false
+	)
 
 func _on_status_effect_triggered(combatant: CharacterStats, status_name: String, damage: int, skipped_turn: bool) -> void:
 	if visual_controller and combatant:
@@ -1929,6 +2229,9 @@ func _spawn_status_callout(world_pos: Vector2, text_msg: String, col: Color) -> 
 	tw.chain().tween_callback(lbl.queue_free)
 
 func _on_combatant_defeated(combatant: CharacterStats, was_player_team: bool) -> void:
+	# Target bookkeeping is safe immediately (the rules already decided), but the
+	# death pose itself is deferred until the current choreography has landed.
+	_queue_defeat_presentation(combatant)
 	if not was_player_team:
 		var hb: Control = _enemy_hitboxes.get(combatant, null) as Control
 		if hb and is_instance_valid(hb):
@@ -1944,10 +2247,12 @@ func _on_combatant_defeated(combatant: CharacterStats, was_player_team: bool) ->
 	_refresh_all_fighter_cards()
 
 func _on_combat_ended(player_won: bool) -> void:
+	# Rules are final here, but the result must not cover an animation in progress.
+	_match_over = true
+	_player_won = player_won
 	Engine.time_scale = 1.0
 	_hit_stop_active = false
 	_hit_stop_start_msec = 0
-	_is_animating_turn = false
 	if turn_indicator_arrow:
 		turn_indicator_arrow.visible = false
 	if target_indicator_arrow:
@@ -1956,8 +2261,51 @@ func _on_combat_ended(player_won: bool) -> void:
 		referee_sprite.set_referee_state(RefereeAnimator.RefereeState.CHEERING if player_won else RefereeAnimator.RefereeState.WAVING)
 	_update_action_buttons()
 
+	# If a killing blow is still playing, `_on_attack_performed` shows the result
+	# as soon as it finishes. Otherwise (status-effect wipe, surrender, etc.) the
+	# result is shown after a short beat so the last pose is readable.
+	if _presentation_busy:
+		return
+	await get_tree().create_timer(0.55).timeout
+	if not is_inside_tree():
+		return
+	_show_combat_result()
+
+## Pure flourish: the winning squad celebrates before the result card covers the
+## arena. It never changes rules/HP, so a tap-through is harmless.
+func _play_victory_flourish() -> void:
+	if visual_controller == null or turn_manager == null:
+		return
+	var flexers: Array[CharacterStats] = []
+	for fighter in turn_manager.player_team:
+		if fighter and fighter.is_alive() and visual_controller.has_flex(fighter):
+			flexers.append(fighter)
+	if flexers.is_empty():
+		return
+	Engine.time_scale = 1.0
+	for i in range(flexers.size()):
+		# Stagger the poses so a 3-man squad reads as a team, not a chorus line.
+		var fighter: CharacterStats = flexers[i]
+		get_tree().create_timer(0.22 * float(i)).timeout.connect(func() -> void:
+			if is_instance_valid(fighter) and visual_controller:
+				visual_controller.play_flex(fighter)
+		)
+	await get_tree().create_timer(0.22 * float(flexers.size()) + 1.2).timeout
+
+func _show_combat_result() -> void:
+	if _result_shown:
+		return
+	_result_shown = true
+	_is_animating_turn = false
+	_flush_pending_defeats()
+	if _player_won:
+		# Let the champions flex first, then cover the arena with the result card.
+		await _play_victory_flourish()
+		if not is_inside_tree():
+			return
+
 	var summary_text: String = ""
-	if player_won:
+	if _player_won:
 		if AudioManager:
 			AudioManager.play_sfx("victory")
 		if is_replay_battle:
@@ -1973,20 +2321,21 @@ func _on_combat_ended(player_won: bool) -> void:
 	else:
 		summary_text = "Your squad fell in the Colosseum.\nLevel up, Feed, or Merge Tier 2 Mutants in your Roster — or watch the Battle Replay!"
 
-	var result_path: String = VICTORY_SCREEN_SCENE_PATH if player_won else DEFEAT_SCREEN_SCENE_PATH
+	var result_path: String = VICTORY_SCREEN_SCENE_PATH if _player_won else DEFEAT_SCREEN_SCENE_PATH
 	var result_scene: PackedScene = load(result_path) as PackedScene if ResourceLoader.exists(result_path) else null
 	if result_scene:
 		var result_instance: CombatResultScreen = result_scene.instantiate() as CombatResultScreen
 		add_child(result_instance)
-		result_instance.configure_result(player_won, summary_text)
+		result_instance.configure_result(_player_won, summary_text)
 		result_instance.return_to_base_requested.connect(_on_retreat_pressed)
 		result_instance.replay_requested.connect(_on_replay_pressed)
 	else:
 		if end_title_label:
-			end_title_label.text = "VICTORY" if player_won else "DEFEAT"
+			end_title_label.text = "VICTORY" if _player_won else "DEFEAT"
 		if end_summary_label:
 			end_summary_label.text = summary_text
 		end_modal.visible = true
+		_apply_end_modal_layout()
 
 func _on_replay_pressed() -> void:
 	Engine.time_scale = 1.0

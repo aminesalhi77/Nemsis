@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://mutant_detail_1"]
+[gd_scene format=3 uid="uid://c8tmydrxgwc"]
 
-[ext_resource type="Script" uid="uid://mutantdetail1" path="res://Scenes/UI/MutantDetailUI.gd" id="1_mdgd"]
+[ext_resource type="Script" uid="uid://ctkfuvn1hlf" path="res://Scenes/UI/MutantDetailUI.gd" id="1_mdgd"]
 
 [node name="MutantDetailUI" type="CanvasLayer" unique_id=8100201]
 layer = 48

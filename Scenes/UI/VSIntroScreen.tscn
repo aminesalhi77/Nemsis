@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://vs_intro_scn1"]
+[gd_scene format=3 uid="uid://ctqpdry84aj"]
 
-[ext_resource type="Script" uid="uid://vsintroscrn01" path="res://Scenes/UI/VSIntroScreen.gd" id="1_vsgd"]
+[ext_resource type="Script" uid="uid://c6n3qdbgab4" path="res://Scenes/UI/VSIntroScreen.gd" id="1_vsgd"]
 
 [node name="VSIntroScreen" type="CanvasLayer" unique_id=8100101]
 layer = 40

@@ -1,7 +1,7 @@
-[gd_scene format=3 uid="uid://pause_menu_scn1"]
+[gd_scene format=3 uid="uid://b7cus55luau"]
 
-[ext_resource type="Script" uid="uid://pausemenu0001" path="res://Scenes/UI/PauseMenu.gd" id="1_pmgd"]
-[ext_resource type="Theme" uid="uid://nemsis_ui_theme1" path="res://Assets/UI/FantasyTheme.tres" id="2_thm"]
+[ext_resource type="Script" uid="uid://df4hpr4rhin" path="res://Scenes/UI/PauseMenu.gd" id="1_pmgd"]
+[ext_resource type="Theme" uid="uid://b0je4ihggj0" path="res://Assets/UI/FantasyTheme.tres" id="2_thm"]
 
 [node name="PauseMenu" type="CanvasLayer" unique_id=7800301]
 process_mode = 2

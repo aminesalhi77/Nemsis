@@ -14,6 +14,7 @@ const SETTINGS_CFG_PATH: String = "user://settings.cfg"
 @export var custom_attack_stream: AudioStream
 @export var custom_ultimate_stream: AudioStream
 @export var custom_victory_stream: AudioStream
+@export var custom_roar_stream: AudioStream
 
 var bgm_player: AudioStreamPlayer
 var sfx_players: Array[AudioStreamPlayer] = []
@@ -135,6 +136,10 @@ func _build_procedural_soundbank() -> void:
 	_sfx_cache["combat_ultimate"] = custom_ultimate_stream if custom_ultimate_stream else _generate_tone_wav(260.0, 880.0, 0.30, 0.65)
 	_sfx_cache["victory"] = custom_victory_stream if custom_victory_stream else _generate_tone_wav(440.0, 880.0, 0.35, 0.55)
 	_sfx_cache["error"] = _generate_tone_wav(190.0, 130.0, 0.14, 0.50)
+	# Monster vocalisations. Low, slightly detuned sweeps: a roar for flex/taunt
+	# beats, a shorter growl for the hit reaction.
+	_sfx_cache["roar"] = custom_roar_stream if custom_roar_stream else _generate_growl_wav(150.0, 62.0, 0.55, 0.62, 5.0)
+	_sfx_cache["hurt"] = _generate_growl_wav(240.0, 120.0, 0.22, 0.50, 9.0)
 
 func play_sfx(sfx_name: String) -> void:
 	if not sfx_enabled or sfx_players.is_empty():
@@ -196,6 +201,36 @@ func _generate_tone_wav(freq_start: float, freq_end: float, duration_sec: float,
 		phase += (TAU * freq) / float(SAMPLE_RATE)
 		var env: float = sin(t * PI)
 		var sample_f: float = sin(phase) * amp * env
+		var pcm16: int = clampi(int(sample_f * 32767.0), -32768, 32767)
+		bytes.encode_s16(i * 2, pcm16)
+
+	wav.data = bytes
+	return wav
+
+## Low, gnarly vocal sweep: a detuned two-oscillator tone with a slower envelope
+## than _generate_tone_wav, used for monster roars/growls. Cheap enough to build
+## once at startup (a few hundred KB of PCM).
+func _generate_growl_wav(freq_start: float, freq_end: float, duration_sec: float, amp: float, wobble_hz: float) -> AudioStreamWAV:
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+
+	var sample_count: int = maxi(1, int(float(SAMPLE_RATE) * duration_sec))
+	var bytes := PackedByteArray()
+	bytes.resize(sample_count * 2)
+
+	var phase_a: float = 0.0
+	var phase_b: float = 0.0
+	for i in range(sample_count):
+		var t: float = float(i) / float(sample_count)
+		var freq: float = lerpf(freq_start, freq_end, t)
+		var wobble: float = 1.0 + 0.06 * sin(t * TAU * wobble_hz)
+		phase_a += (TAU * freq * wobble) / float(SAMPLE_RATE)
+		phase_b += (TAU * freq * 1.5 * wobble) / float(SAMPLE_RATE)
+		var env: float = sin(t * PI)
+		env = env * env
+		var sample_f: float = (sin(phase_a) * 0.72 + sin(phase_b) * 0.28) * amp * env
 		var pcm16: int = clampi(int(sample_f * 32767.0), -32768, 32767)
 		bytes.encode_s16(i * 2, pcm16)
 

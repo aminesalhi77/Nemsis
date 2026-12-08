@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://goldvault_bldg01"]
+[gd_scene format=3 uid="uid://bc4pdpj4ryd"]
 
 [ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_bldg"]
 [ext_resource type="Texture2D" uid="uid://dc17ecka62sdq" path="res://Assets/Buildings/marketplace.png" id="2_tex"]

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://nb4di7bntt31"]
+[gd_scene format=3 uid="uid://dfrow6qigp7"]
 
 [ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_q4533"]
 [ext_resource type="Texture2D" uid="uid://dm8pp0y4ctvur" path="res://Assets/Buildings/gold mine.png" id="2_12wsg"]

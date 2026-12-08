@@ -1,4 +1,4 @@
-[gd_resource type="Theme" format=3 uid="uid://nemsis_ui_theme1"]
+[gd_resource type="Theme" format=3 uid="uid://b0je4ihggj0"]
 
 [ext_resource type="Texture2D" path="res://Assets/UI/UI_Panel_BG.png" id="1_pnlbg"]
 [ext_resource type="Texture2D" path="res://Assets/UI/UI_HP_Bar_BG.png" id="2_hpbg"]

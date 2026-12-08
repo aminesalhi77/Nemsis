@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name LeaderboardUI
 
 const UIManagerScript = preload("res://UIManager.gd")
+const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 
 var root_control: Control
 var rows_vbox: VBoxContainer
@@ -51,6 +52,7 @@ func _build_ui() -> void:
 	panel.custom_minimum_size = Vector2(680, 480)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
+	UIResponsiveScript.fit_panel(panel, Vector2(680, 480), 20.0)
 
 	var outer_vbox := VBoxContainer.new()
 	outer_vbox.add_theme_constant_override("separation", 12)

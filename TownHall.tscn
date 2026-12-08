@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://554c32h428wr"]
+[gd_scene format=3 uid="uid://cnpx7am4dds"]
 
-[ext_resource type="Texture2D" uid="uid://y61gpxqkckal" path="res://icon.svg" id="1_kls0g"]
+[ext_resource type="Texture2D" uid="uid://dkbroxs6os" path="res://icon.svg" id="1_kls0g"]
 
 [sub_resource type="GDScript" id="GDScript_8el8q"]
 script/source = "extends Node2D

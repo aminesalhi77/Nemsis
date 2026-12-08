@@ -124,6 +124,9 @@ func _ready() -> void:
 	_refresh_tutorial_arrow_state()
 	_refresh_day_clock()
 
+	apply_responsive_hud()
+	get_viewport().size_changed.connect(apply_responsive_hud)
+
 func _process(delta: float) -> void:
 	elapsed_day_seconds += delta
 	@warning_ignore("narrowing_conversion")
@@ -132,6 +135,10 @@ func _process(delta: float) -> void:
 		current_day_number = new_day
 	_refresh_day_clock()
 	_animate_tutorial_arrow(delta)
+
+	var vp_now: Vector2 = get_viewport().get_visible_rect().size
+	if vp_now != _last_viewport and vp_now.x > 0.0 and vp_now.y > 0.0:
+		apply_responsive_hud()
 
 func _refresh_day_clock() -> void:
 	if not day_clock_label:
@@ -454,7 +461,7 @@ func _setup_unified_top_hud() -> void:
 	bar_sb.content_margin_top = 5.0
 	bar_sb.content_margin_bottom = 5.0
 	top_hud_bar.add_theme_stylebox_override("panel", bar_sb)
-	add_child(top_hud_bar)
+	_ensure_hud_root().add_child(top_hud_bar)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -471,6 +478,7 @@ func _setup_unified_top_hud() -> void:
 
 	var clock_pair: Array = _make_pill(Color("ffd257"), Color("fff2c4"))
 	day_clock_label = clock_pair[1]
+	day_clock_pill = clock_pair[0] as Control
 	row.add_child(clock_pair[0])
 
 	var bld_pair: Array = _make_pill(Color("7dff9b"), Color("b8ffca"))
@@ -557,6 +565,8 @@ func _setup_quest_tracker_hud() -> void:
 	quest_card.offset_right = -12.0
 	quest_card.offset_top = 64.0
 	quest_card.offset_bottom = 138.0
+	quest_card.name = "QuestCard"
+	quest_card.clip_contents = true
 
 	var q_sb := StyleBoxFlat.new()
 	q_sb.bg_color = Color("0c1e3b")
@@ -585,7 +595,7 @@ func _setup_quest_tracker_hud() -> void:
 	quest_progress_label.add_theme_font_size_override("font_size", 12)
 	vbox.add_child(quest_progress_label)
 
-	add_child(quest_card)
+	_ensure_hud_root().add_child(quest_card)
 
 # --- STANDARDIZED BOTTOM NAVIGATION BAR ("Shop", "Army/Roster", "Attack/Battle", "Base") ---
 
@@ -604,19 +614,28 @@ func _setup_standardized_bottom_nav() -> void:
 	bottom_nav_panel.offset_top = -80.0
 	bottom_nav_panel.offset_bottom = -10.0
 	bottom_nav_panel.add_theme_stylebox_override("panel", create_panel_stylebox(14.0, 8.0))
-	add_child(bottom_nav_panel)
+	_ensure_hud_root().add_child(bottom_nav_panel)
+
+	nav_scroll = ScrollContainer.new()
+	nav_scroll.name = "NavScroll"
+	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	nav_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bottom_nav_panel.add_child(nav_scroll)
 
 	bottom_nav_row = HBoxContainer.new()
+	bottom_nav_row.name = "NavRow"
 	bottom_nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom_nav_row.add_theme_constant_override("separation", 14)
-	bottom_nav_panel.add_child(bottom_nav_row)
+	bottom_nav_row.add_theme_constant_override("separation", 10)
+	nav_scroll.add_child(bottom_nav_row)
 
 	var shop_tab := Button.new()
 	shop_tab.name = "NavShopButton"
 	shop_tab.text = "Shop"
 	shop_tab.tooltip_text = "Construct Economy, Military, Habitat & Lab Buildings"
 	shop_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shop_tab.custom_minimum_size = Vector2(150, 48)
+	shop_tab.custom_minimum_size = Vector2(0, 48)
 	shop_tab.pressed.connect(_on_shop_pressed)
 	bottom_nav_row.add_child(shop_tab)
 
@@ -625,7 +644,7 @@ func _setup_standardized_bottom_nav() -> void:
 	roster_tab.text = "Army/Roster"
 	roster_tab.tooltip_text = "Inspect, Level Up, Feed & Merge Your Mutants"
 	roster_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	roster_tab.custom_minimum_size = Vector2(150, 48)
+	roster_tab.custom_minimum_size = Vector2(0, 48)
 	roster_tab.pressed.connect(_on_roster_pressed)
 	bottom_nav_row.add_child(roster_tab)
 
@@ -634,7 +653,7 @@ func _setup_standardized_bottom_nav() -> void:
 	battle_tab.text = "Attack/Battle"
 	battle_tab.tooltip_text = "Choose Arena Colosseum, Simulated PvP Base Raid, or Leaderboard"
 	battle_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	battle_tab.custom_minimum_size = Vector2(165, 48)
+	battle_tab.custom_minimum_size = Vector2(0, 48)
 	battle_tab.pressed.connect(_on_attack_menu_pressed)
 	bottom_nav_row.add_child(battle_tab)
 
@@ -643,7 +662,7 @@ func _setup_standardized_bottom_nav() -> void:
 	inv_tab.text = "Inventory"
 	inv_tab.tooltip_text = "Open Sanctuary Consumables & Potions"
 	inv_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inv_tab.custom_minimum_size = Vector2(125, 48)
+	inv_tab.custom_minimum_size = Vector2(0, 48)
 	inv_tab.pressed.connect(_on_inventory_nav_pressed)
 	bottom_nav_row.add_child(inv_tab)
 
@@ -652,7 +671,7 @@ func _setup_standardized_bottom_nav() -> void:
 	base_tab.text = "Base"
 	base_tab.tooltip_text = "Recenter Camera on Your Sanctuary Citadel"
 	base_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	base_tab.custom_minimum_size = Vector2(140, 48)
+	base_tab.custom_minimum_size = Vector2(0, 48)
 	base_tab.pressed.connect(_on_base_tab_pressed)
 	bottom_nav_row.add_child(base_tab)
 
@@ -707,7 +726,7 @@ func _setup_slide_toast() -> void:
 	toast_panel.offset_bottom = 62.0
 	toast_panel.visible = false
 	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(toast_panel)
+	_ensure_hud_root().add_child(toast_panel)
 
 	toast_label = Label.new()
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -864,7 +883,7 @@ func _setup_tutorial_arrow() -> void:
 	if ResourceLoader.exists(TUTORIAL_ARROW_PATH):
 		tutorial_arrow_rect.texture = load(TUTORIAL_ARROW_PATH) as Texture2D
 	tutorial_arrow_rect.visible = false
-	add_child(tutorial_arrow_rect)
+	_ensure_hud_root().add_child(tutorial_arrow_rect)
 
 	tutorial_hint_label = Label.new()
 	tutorial_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -926,7 +945,7 @@ func _setup_mailbox_popup() -> void:
 	mailbox_popup.offset_bottom = 180.0
 	mailbox_popup.mouse_filter = Control.MOUSE_FILTER_STOP
 	mailbox_popup.visible = false
-	add_child(mailbox_popup)
+	_ensure_hud_root().add_child(mailbox_popup)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
@@ -1018,7 +1037,7 @@ func _setup_attack_and_pvp_ui() -> void:
 	attack_menu_popup.offset_bottom = 155.0
 	attack_menu_popup.mouse_filter = Control.MOUSE_FILTER_STOP
 	attack_menu_popup.visible = false
-	add_child(attack_menu_popup)
+	_ensure_hud_root().add_child(attack_menu_popup)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1062,7 +1081,7 @@ func _setup_attack_and_pvp_ui() -> void:
 	pvp_scout_banner.offset_top = 66.0
 	pvp_scout_banner.offset_bottom = 172.0
 	pvp_scout_banner.visible = false
-	add_child(pvp_scout_banner)
+	_ensure_hud_root().add_child(pvp_scout_banner)
 
 	var svb := VBoxContainer.new()
 	svb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1140,4 +1159,127 @@ func _exit_pvp_scouting() -> void:
 	var wmap: WorldMap = get_parent() as WorldMap
 	if wmap:
 		wmap.exit_pvp_scout_mode(true)
-ode(true)
+
+# --- Responsive HUD -----------------------------------------------------------
+# Every HUD element is created inside `hud_root`, which is scaled as one unit so
+# the overlay adapts to any window size / phone aspect ratio.
+
+var hud_root: Control
+var day_clock_pill: Control
+var nav_scroll: ScrollContainer
+var _last_viewport: Vector2 = Vector2.ZERO
+
+func _ensure_hud_root() -> Control:
+	if hud_root != null and is_instance_valid(hud_root):
+		return hud_root
+	hud_root = get_node_or_null("HudRoot") as Control
+	if hud_root == null:
+		hud_root = Control.new()
+		hud_root.name = "HudRoot"
+		hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(hud_root)
+	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return hud_root
+
+## Scale/limit the whole HUD for the current viewport. Safe to call repeatedly.
+func apply_responsive_hud() -> void:
+	if not is_inside_tree():
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		return
+	_last_viewport = vp
+	var root: Control = _ensure_hud_root()
+	# Reference layout is 1280x720. Clamp so a 1280 laptop shows the designed HUD
+	# and a 4K screen does not produce comically large buttons.
+	var scale_factor: float = clampf(minf(vp.x / 1280.0, vp.y / 720.0), 0.80, 1.45)
+	root.scale = Vector2(scale_factor, scale_factor)
+	root.size = vp / scale_factor
+	_font_scale = clampf(scale_factor, 0.90, 1.25)
+	_apply_font_scale(root)
+	_apply_hud_anchors(root.size)
+
+var _font_scale: float = 1.0
+
+## One font-size pass over the HUD. Scaling a Control does not scale text metrics,
+## so this keeps labels crisp and readable at 720p and 4K alike.
+func _apply_font_scale(root: Node) -> void:
+	if root == null:
+		return
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is Label:
+			var lbl := node as Label
+			var base: int = int(lbl.get_meta("base_font_size", 0))
+			if base <= 0:
+				base = lbl.get_theme_font_size("font_size")
+				if base <= 0:
+					base = 16
+				lbl.set_meta("base_font_size", base)
+			lbl.add_theme_font_size_override("font_size", int(round(float(base) * _font_scale)))
+		elif node is Button:
+			var btn := node as Button
+			var base: int = int(btn.get_meta("base_font_size", 0))
+			if base <= 0:
+				base = btn.get_theme_font_size("font_size")
+				if base <= 0:
+					base = 16
+				btn.set_meta("base_font_size", base)
+			btn.add_theme_font_size_override("font_size", int(round(float(base) * _font_scale)))
+		for child in node.get_children():
+			stack.append(child)
+
+## Per-element anchoring: panels hug the real screen edges inside the scaled root.
+func _apply_hud_anchors(ui_size: Vector2) -> void:
+	var margin: float = 10.0
+	if top_hud_bar != null and is_instance_valid(top_hud_bar):
+		top_hud_bar.offset_left = margin
+		top_hud_bar.offset_right = -margin
+		top_hud_bar.offset_top = 8.0
+		top_hud_bar.offset_bottom = 58.0
+	# Compact mode: the clock pill and league pill compete for width with the
+	# currency pills on phones, so they hide below ~1100 logical pixels.
+	var compact: bool = ui_size.x < 1100.0
+	if day_clock_pill != null and is_instance_valid(day_clock_pill):
+		day_clock_pill.visible = not compact
+	if league_label != null and is_instance_valid(league_label):
+		var pill: Node = league_label.get_parent()
+		if pill is Control:
+			(pill as Control).visible = not compact
+	if faction_button != null and is_instance_valid(faction_button):
+		faction_button.visible = not compact
+	if quest_card != null and is_instance_valid(quest_card):
+		var card_w: float = clampf(ui_size.x * 0.24, 250.0, 330.0)
+		quest_card.offset_left = -card_w - margin
+		quest_card.offset_right = -margin
+	if bottom_nav_panel != null and is_instance_valid(bottom_nav_panel):
+		# Keep the nav bar centred and inset; on very narrow screens let it use
+		# the full width instead of overflowing on both sides.
+		var inset: float = clampf(ui_size.x * 0.08, 12.0, 110.0)
+		bottom_nav_panel.offset_left = inset
+		bottom_nav_panel.offset_right = -inset
+		bottom_nav_panel.offset_top = -78.0
+		bottom_nav_panel.offset_bottom = -8.0
+	if toast_panel != null and is_instance_valid(toast_panel):
+		var toast_w: float = clampf(ui_size.x * 0.36, 280.0, 440.0)
+		toast_panel.offset_left = -toast_w * 0.5
+		toast_panel.offset_right = toast_w * 0.5
+	if mailbox_popup != null and is_instance_valid(mailbox_popup):
+		var mw: float = clampf(ui_size.x - 60.0, 300.0, 560.0)
+		var mh: float = clampf(ui_size.y - 80.0, 240.0, 360.0)
+		mailbox_popup.offset_left = -mw * 0.5
+		mailbox_popup.offset_right = mw * 0.5
+		mailbox_popup.offset_top = -mh * 0.5
+		mailbox_popup.offset_bottom = mh * 0.5
+	if attack_menu_popup != null and is_instance_valid(attack_menu_popup):
+		var aw: float = clampf(ui_size.x - 60.0, 300.0, 470.0)
+		var ah: float = clampf(ui_size.y - 80.0, 260.0, 320.0)
+		attack_menu_popup.offset_left = -aw * 0.5
+		attack_menu_popup.offset_right = aw * 0.5
+		attack_menu_popup.offset_top = -ah * 0.5
+		attack_menu_popup.offset_bottom = ah * 0.5
+	if pvp_scout_banner != null and is_instance_valid(pvp_scout_banner):
+		var bw: float = clampf(ui_size.x - 60.0, 320.0, 620.0)
+		pvp_scout_banner.offset_left = -bw * 0.5
+		pvp_scout_banner.offset_right = bw * 0.5

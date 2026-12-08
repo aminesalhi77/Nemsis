@@ -15,24 +15,56 @@ run/main_scene="uid://cnwc0xhd5ol0a"
 config/features=PackedStringArray("4.7", "Mobile")
 run/max_fps=60
 config/icon="res://icon.svg"
+; Handhelds and desktop share one landscape reference resolution (see [display]).
+config/description="Nemsis - mutant collecting & arena combat. Landscape PC + Android."
 
 [autoload]
 
-AudioManager="*uid://audiomanager01"
-AchievementManager="*uid://achievemgr0001"
+AudioManager="*uid://c6f062lpubq"
+AchievementManager="*uid://ckak72vrfsd"
 GameManager="*uid://bj5a83bjgrlmc"
-SaveManager="*uid://savemanager001"
+SaveManager="*uid://brkbdx0sdaf"
 
 [display]
 
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/size/resizable=true
+window/size/borderless=false
+; canvas_items + expand = the UI is laid out in real pixels for whatever the
+; device aspect ratio is, while keeping a 1280x720 design baseline. 4:3, 16:10,
+; 19.5:9 and 20:9 phones all get extra world space instead of black bars.
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/stretch/scale_mode="fractional"
+; Touch-first: keep landscape on phones/tablets. 4 = SCREEN_SENSOR_LANDSCAPE
+window/handheld/orientation=4
+
+[input_devices]
+
+; Mouse, touch and gamepad all drive the same Controls.
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
 
 [physics]
 
 3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
 
 [rendering]
 
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+; Vulkan-first on Android, D3D12-first on Windows desktops.
+rendering_device/driver.android="vulkan"
+textures/default_filters/use_nearest_mipmap_filter=false
+textures/canvas_textures/default_texture_filter=1
+environment/defaults/default_clear_color=Color(0.03, 0.04, 0.08, 1)
+anti_aliasing/quality/msaa_2d=1
+
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=true

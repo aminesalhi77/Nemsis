@@ -1,0 +1,4 @@
+{
+ "_comment": "Optional per-mutant animation nudges. Keys are sheet prefixes (Assets/Mutants/Sheets/<prefix>_*.png). 'ground_offset' shifts the ground line in source pixels (negative raises the character, positive sinks it) and is only needed if a mutant is drawn squatting or cropped at the cell edge.",
+ "_example": { "MagmaGolem": { "ground_offset": -4.0 } }
+}

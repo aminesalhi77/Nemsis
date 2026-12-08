@@ -1,8 +1,8 @@
-[gd_scene format=3 uid="uid://main_menu_scene1"]
+[gd_scene format=3 uid="uid://cyyov8ebncw"]
 
-[ext_resource type="Script" uid="uid://mainmenu00001" path="res://Scenes/UI/MainMenu.gd" id="1_mmgd"]
+[ext_resource type="Script" uid="uid://baefxmu7bus" path="res://Scenes/UI/MainMenu.gd" id="1_mmgd"]
 [ext_resource type="Texture2D" path="res://Assets/UI/MainMenuBG.png" id="2_mmbg"]
-[ext_resource type="Theme" uid="uid://nemsis_ui_theme1" path="res://Assets/UI/FantasyTheme.tres" id="3_thm"]
+[ext_resource type="Theme" uid="uid://b0je4ihggj0" path="res://Assets/UI/FantasyTheme.tres" id="3_thm"]
 
 [node name="MainMenu" type="Control" unique_id=6600101]
 layout_mode = 3

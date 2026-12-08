@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://achievements_ui1"]
+[gd_scene format=3 uid="uid://deyydjguw38"]
 
-[ext_resource type="Script" uid="uid://achieveui00001" path="res://Scenes/UI/AchievementsUI.gd" id="1_ach"]
+[ext_resource type="Script" uid="uid://ccocqryp56w" path="res://Scenes/UI/AchievementsUI.gd" id="1_ach"]
 
 [node name="AchievementsUI" type="CanvasLayer" unique_id=7700301]
 layer = 16
