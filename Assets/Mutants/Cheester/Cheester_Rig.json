@@ -1,0 +1,317 @@
+{
+  "name": "Cheester",
+  "master": "Cheester_Keyed.png",
+  "master_size": [
+    2624,
+    1536
+  ],
+  "z_order_note": "draw ascending",
+  "parts": {
+    "head": {
+      "image": "Parts/cheester_head.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        643,
+        361
+      ],
+      "pivot": [
+        311,
+        107
+      ],
+      "joint_in_master": [
+        1311,
+        107
+      ]
+    },
+    "torso": {
+      "image": "Parts/cheester_torso.png",
+      "parent": "root",
+      "z": 20,
+      "size": [
+        715,
+        449
+      ],
+      "pivot": [
+        357,
+        253
+      ],
+      "joint_in_master": [
+        1311,
+        614
+      ]
+    },
+    "hip": {
+      "image": "Parts/cheester_hip.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        333,
+        470
+      ],
+      "pivot": [
+        166,
+        195
+      ],
+      "joint_in_master": [
+        1311,
+        1005
+      ]
+    },
+    "shoulder_l": {
+      "image": "Parts/cheester_shoulder_l.png",
+      "parent": "torso",
+      "z": 15,
+      "size": [
+        599,
+        691
+      ],
+      "pivot": [
+        257,
+        181
+      ],
+      "joint_in_master": [
+        865,
+        345
+      ]
+    },
+    "upper_arm_l": {
+      "image": "Parts/cheester_upper_arm_l.png",
+      "parent": "shoulder_l",
+      "z": 50,
+      "size": [
+        439,
+        435
+      ],
+      "pivot": [
+        221,
+        184
+      ],
+      "joint_in_master": [
+        629,
+        544
+      ]
+    },
+    "forearm_l": {
+      "image": "Parts/cheester_forearm_l.png",
+      "parent": "upper_arm_l",
+      "z": 60,
+      "size": [
+        468,
+        665
+      ],
+      "pivot": [
+        189,
+        248
+      ],
+      "joint_in_master": [
+        406,
+        821
+      ]
+    },
+    "fist_l": {
+      "image": "Parts/cheester_fist_l.png",
+      "parent": "forearm_l",
+      "z": 70,
+      "size": [
+        386,
+        535
+      ],
+      "pivot": [
+        196,
+        235
+      ],
+      "joint_in_master": [
+        196,
+        990
+      ]
+    },
+    "shoulder_r": {
+      "image": "Parts/cheester_shoulder_r.png",
+      "parent": "torso",
+      "z": 15,
+      "size": [
+        584,
+        651
+      ],
+      "pivot": [
+        341,
+        198
+      ],
+      "joint_in_master": [
+        1757,
+        345
+      ]
+    },
+    "upper_arm_r": {
+      "image": "Parts/cheester_upper_arm_r.png",
+      "parent": "shoulder_r",
+      "z": 50,
+      "size": [
+        428,
+        433
+      ],
+      "pivot": [
+        217,
+        183
+      ],
+      "joint_in_master": [
+        1993,
+        544
+      ]
+    },
+    "forearm_r": {
+      "image": "Parts/cheester_forearm_r.png",
+      "parent": "upper_arm_r",
+      "z": 60,
+      "size": [
+        480,
+        654
+      ],
+      "pivot": [
+        290,
+        237
+      ],
+      "joint_in_master": [
+        2216,
+        821
+      ]
+    },
+    "fist_r": {
+      "image": "Parts/cheester_fist_r.png",
+      "parent": "forearm_r",
+      "z": 70,
+      "size": [
+        387,
+        534
+      ],
+      "pivot": [
+        189,
+        234
+      ],
+      "joint_in_master": [
+        2426,
+        990
+      ]
+    },
+    "thigh_l": {
+      "image": "Parts/cheester_thigh_l.png",
+      "parent": "hip",
+      "z": 30,
+      "size": [
+        623,
+        469
+      ],
+      "pivot": [
+        456,
+        361
+      ],
+      "joint_in_master": [
+        1101,
+        1128
+      ]
+    },
+    "shin_l": {
+      "image": "Parts/cheester_shin_l.png",
+      "parent": "thigh_l",
+      "z": 30,
+      "size": [
+        601,
+        227
+      ],
+      "pivot": [
+        341,
+        136
+      ],
+      "joint_in_master": [
+        1062,
+        1304
+      ]
+    },
+    "boot_l": {
+      "image": "Parts/cheester_boot_l.png",
+      "parent": "shin_l",
+      "z": 30,
+      "size": [
+        345,
+        154
+      ],
+      "pivot": [
+        192,
+        91
+      ],
+      "joint_in_master": [
+        1049,
+        1473
+      ]
+    },
+    "thigh_r": {
+      "image": "Parts/cheester_thigh_r.png",
+      "parent": "hip",
+      "z": 31,
+      "size": [
+        362,
+        477
+      ],
+      "pivot": [
+        166,
+        361
+      ],
+      "joint_in_master": [
+        1521,
+        1128
+      ]
+    },
+    "shin_r": {
+      "image": "Parts/cheester_shin_r.png",
+      "parent": "thigh_r",
+      "z": 31,
+      "size": [
+        290,
+        198
+      ],
+      "pivot": [
+        104,
+        107
+      ],
+      "joint_in_master": [
+        1560,
+        1304
+      ]
+    },
+    "boot_r": {
+      "image": "Parts/cheester_boot_r.png",
+      "parent": "shin_r",
+      "z": 31,
+      "size": [
+        347,
+        150
+      ],
+      "pivot": [
+        113,
+        91
+      ],
+      "joint_in_master": [
+        1573,
+        1473
+      ]
+    },
+    "cape": {
+      "image": "Parts/cheester_cape.png",
+      "parent": "torso",
+      "z": 10,
+      "size": [
+        321,
+        434
+      ],
+      "pivot": [
+        160,
+        0
+      ],
+      "joint_in_master": [
+        888,
+        953
+      ]
+    }
+  }
+}
