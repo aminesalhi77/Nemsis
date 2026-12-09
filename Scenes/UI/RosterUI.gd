@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name RosterUI
 
 const UIManagerScript = preload("res://UIManager.gd")
+const CollectionArt = preload("res://Scripts/UI/CollectionCollectionArt.gd")
 const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 const MUTANT_DETAIL_SCENE_PATH: String = "res://Scenes/UI/MutantDetailUI.tscn"
@@ -60,21 +61,13 @@ func _ready() -> void:
 	hide_all()
 
 func _build_ui() -> void:
-	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
-
-	# Beast-pen background art under the roster grid.
-	bg_tex = TextureRect.new()
+	bg_tex = CollectionArt.image(UIManagerScript.ROSTER_BG_PATH)
 	bg_tex.name = "RosterBackdrop"
 	bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(UIManagerScript.ROSTER_BG_PATH):
-		bg_tex.texture = load(UIManagerScript.ROSTER_BG_PATH) as Texture2D
 	add_child(bg_tex)
-
 	backdrop = ColorRect.new()
-	backdrop.color = Color(0.02, 0.04, 0.10, 0.55)
+	backdrop.color = Color(0.02, 0.04, 0.10, 0.68)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.gui_input.connect(func(ev: InputEvent):
@@ -83,230 +76,145 @@ func _build_ui() -> void:
 			backdrop.accept_event()
 	)
 	add_child(backdrop)
-
 	panel = PanelContainer.new()
-	panel.theme = ui_theme
-	panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(18.0, 14.0))
+	panel.theme = UIManagerScript.create_mobile_theme()
+	panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(24, 22))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
-	var init_vp: Vector2 = UIResponsiveScript.viewport_size()
-	var init_desired: Vector2 = Vector2(560, 760) if init_vp.x < 620.0 else Vector2(930, 610)
-	UIResponsiveScript.fit_panel(panel, init_desired, 14.0)
-
-	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 10)
-	panel.add_child(root_vbox)
-
-	# Header
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 16)
+	panel.add_child(root)
 	var header := HBoxContainer.new()
-	root_vbox.add_child(header)
-
-	var title := Label.new()
-	title.text = "Mutant Roster — Select Portrait to Level Up, Feed & Merge"
+	root.add_child(header)
+	var title: Label = CollectionArt.label("MUTANT COLLECTION", 28, Color("ffda84"), true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.clip_text = true
-	title.add_theme_font_size_override("font_size", 16 if init_vp.x < 620.0 else 20)
-	title.add_theme_color_override("font_color", Color("ffd86b"))
 	header.add_child(title)
-
-	var close_btn := Button.new()
-	UIManagerScript.style_close_button(close_btn, Vector2(40, 40))
-	close_btn.tooltip_text = "Close Roster"
-	close_btn.pressed.connect(close_roster)
-	header.add_child(close_btn)
-
-	# Split: Left/Top = Scrollable Avatar Portrait Grid, Right/Bottom = Selected Mutant Inspector
+	var close := Button.new()
+	UIManagerScript.style_close_button(close, Vector2(44, 44))
+	close.pressed.connect(close_roster)
+	header.add_child(close)
 	var split := BoxContainer.new()
-	split.vertical = init_vp.x < 620.0
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_theme_constant_override("separation", 14)
-	root_vbox.add_child(split)
-
+	split.add_theme_constant_override("separation", 24)
+	root.add_child(split)
 	var scroll := ScrollContainer.new()
 	scroll.name = "AvatarScroll"
-	scroll.custom_minimum_size = Vector2(0, 210.0) if split.vertical else Vector2(minf(395.0, panel.size.x * 0.44), 0)
-	scroll.size_flags_vertical = Control.SIZE_FILL if split.vertical else Control.SIZE_EXPAND_FILL
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL if split.vertical else Control.SIZE_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	split.add_child(scroll)
-
 	avatar_grid = GridContainer.new()
-	avatar_grid.columns = 3 if (panel.size.x < 760.0 and not split.vertical) or panel.size.x < 420.0 else 4
 	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	avatar_grid.add_theme_constant_override("h_separation", 10)
-	avatar_grid.add_theme_constant_override("v_separation", 10)
+	avatar_grid.add_theme_constant_override("v_separation", 12)
 	scroll.add_child(avatar_grid)
-
 	var right_scroll := ScrollContainer.new()
 	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	split.add_child(right_scroll)
-
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_col.add_theme_constant_override("separation", 8)
+	right_col.add_theme_constant_override("separation", 12)
 	right_scroll.add_child(right_col)
-
-	get_viewport().size_changed.connect(func():
-		if panel:
-			var vp_now: Vector2 = UIResponsiveScript.viewport_size()
-			var vert: bool = vp_now.x < 620.0
-			var des: Vector2 = Vector2(560, 760) if vert else Vector2(930, 610)
-			var fitted: Vector2 = UIResponsiveScript.fit_panel(panel, des, 14.0)
-			split.vertical = vert
-			title.add_theme_font_size_override("font_size", 15 if vert else 20)
-			if vert:
-				scroll.custom_minimum_size = Vector2(0, clampf(fitted.y * 0.32, 160.0, 230.0))
-				scroll.size_flags_vertical = Control.SIZE_FILL
-				scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				avatar_grid.columns = 3 if fitted.x < 420.0 else 4
-			else:
-				scroll.custom_minimum_size = Vector2(minf(395.0, fitted.x * 0.44), 0)
-				scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-				scroll.size_flags_horizontal = Control.SIZE_FILL
-				avatar_grid.columns = 3 if fitted.x < 760.0 else 4
-	)
-
-	# Inspector Header with Large Cropped Avatar TextureRect + Name/Rarity
-	var inspector_top := HBoxContainer.new()
-	inspector_top.add_theme_constant_override("separation", 14)
-	right_col.add_child(inspector_top)
-
+	var portrait_center := CenterContainer.new()
+	right_col.add_child(portrait_center)
 	var portrait_frame := PanelContainer.new()
-	portrait_frame.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(6.0, 6.0))
-	inspector_top.add_child(portrait_frame)
-
+	portrait_frame.add_theme_stylebox_override("panel", CollectionArt.slate(12))
+	portrait_center.add_child(portrait_frame)
 	inspector_avatar = TextureRect.new()
-	inspector_avatar.custom_minimum_size = Vector2(96, 96)
 	inspector_avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	inspector_avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if _black_key_mat:
-		inspector_avatar.material = _black_key_mat
+	inspector_avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	inspector_avatar.material = _black_key_mat
 	portrait_frame.add_child(inspector_avatar)
-
-	var header_info_col := VBoxContainer.new()
-	header_info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header_info_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	header_info_col.add_theme_constant_override("separation", 4)
-	inspector_top.add_child(header_info_col)
-
-	detail_title = Label.new()
-	detail_title.add_theme_font_size_override("font_size", 19)
-	detail_title.add_theme_color_override("font_color", Color("ffffff"))
+	detail_title = CollectionArt.label("", 26, Color("ffda84"), true)
+	detail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	header_info_col.add_child(detail_title)
-
-	detail_rarity_lbl = Label.new()
-	detail_rarity_lbl.add_theme_font_size_override("font_size", 14)
+	right_col.add_child(detail_title)
+	detail_rarity_lbl = CollectionArt.label("", 16)
+	detail_rarity_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail_rarity_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	header_info_col.add_child(detail_rarity_lbl)
-
-	detail_stats_lbl = Label.new()
+	right_col.add_child(detail_rarity_lbl)
+	var stats_panel := PanelContainer.new()
+	stats_panel.add_theme_stylebox_override("panel", CollectionArt.slate(14))
+	right_col.add_child(stats_panel)
+	var stats_body := VBoxContainer.new()
+	stats_body.add_theme_constant_override("separation", 10)
+	stats_panel.add_child(stats_body)
+	detail_stats_lbl = CollectionArt.label("", 16)
 	detail_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail_stats_lbl.add_theme_font_size_override("font_size", 14)
-	right_col.add_child(detail_stats_lbl)
-
-	var bars_row := HBoxContainer.new()
-	bars_row.add_theme_constant_override("separation", 10)
-	right_col.add_child(bars_row)
-
-	var hp_col := VBoxContainer.new()
-	hp_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hp_col.add_theme_constant_override("separation", 2)
-	bars_row.add_child(hp_col)
-
-	var hp_cap := Label.new()
-	hp_cap.text = "MAX VITALITY (HP)"
-	hp_cap.add_theme_font_size_override("font_size", 11)
-	hp_cap.add_theme_color_override("font_color", Color("7dff9b"))
-	hp_col.add_child(hp_cap)
-
-	inspector_hp_bar = UIManagerScript.create_texture_progress_bar(
-		UIManagerScript.UI_HP_BAR_BG_PATH,
-		UIManagerScript.UI_HP_BAR_FILL_PATH,
-		Vector2(0, 14),
-		600.0,
-		240.0
-	)
-	hp_col.add_child(inspector_hp_bar)
-
-	var xp_col := VBoxContainer.new()
-	xp_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	xp_col.add_theme_constant_override("separation", 2)
-	bars_row.add_child(xp_col)
-
-	var xp_cap := Label.new()
-	xp_cap.text = "XP / MANA PROGRESS"
-	xp_cap.add_theme_font_size_override("font_size", 11)
-	xp_cap.add_theme_color_override("font_color", Color("9ef7ff"))
-	xp_col.add_child(xp_cap)
-
-	inspector_mana_bar = UIManagerScript.create_texture_progress_bar(
-		UIManagerScript.UI_MANA_BAR_BG_PATH,
-		UIManagerScript.UI_MANA_BAR_FILL_PATH,
-		Vector2(0, 14),
-		100.0,
-		0.0
-	)
-	xp_col.add_child(inspector_mana_bar)
-
-	level_up_btn = Button.new()
-	level_up_btn.custom_minimum_size = Vector2(0, 40)
+	stats_body.add_child(detail_stats_lbl)
+	var gauges := HBoxContainer.new()
+	gauges.add_theme_constant_override("separation", 12)
+	stats_body.add_child(gauges)
+	for caption in ["BASE HEALTH", "EXPERIENCE"]:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gauges.add_child(col)
+		col.add_child(CollectionArt.label(caption, 12, Color("adc8da"), true))
+		var hp: bool = caption == "BASE HEALTH"
+		var bar: TextureProgressBar = UIManagerScript.create_texture_progress_bar(
+			UIManagerScript.UI_HP_BAR_BG_PATH if hp else UIManagerScript.UI_MANA_BAR_BG_PATH,
+			UIManagerScript.UI_HP_BAR_FILL_PATH if hp else UIManagerScript.UI_MANA_BAR_FILL_PATH,
+			Vector2(0, 20), 100, 0)
+		col.add_child(bar)
+		if hp:
+			inspector_hp_bar = bar
+		else:
+			inspector_mana_bar = bar
+	level_up_btn = CollectionArt.button("LEVEL UP", true)
 	level_up_btn.pressed.connect(_on_level_up_pressed)
 	right_col.add_child(level_up_btn)
-
-	codex_detail_btn = Button.new()
-	codex_detail_btn.text = "📖 Open Mutant Detail & Lore Codex"
-	codex_detail_btn.custom_minimum_size = Vector2(0, 38)
+	codex_detail_btn = CollectionArt.button("OPEN CODEX")
 	codex_detail_btn.pressed.connect(_open_selected_mutant_detail)
 	right_col.add_child(codex_detail_btn)
-
-	# Feeding Section
-	var feed_hdr := Label.new()
-	feed_hdr.text = "FEEDING: Consume Excess Mutant for Massive XP"
-	feed_hdr.add_theme_color_override("font_color", Color("8ef5a2"))
-	feed_hdr.add_theme_font_size_override("font_size", 13)
-	right_col.add_child(feed_hdr)
-
-	var feed_row := HBoxContainer.new()
-	feed_row.add_theme_constant_override("separation", 8)
-	right_col.add_child(feed_row)
-
+	var feed_panel: VBoxContainer = _action_section("FEED · CONSUME ONE MUTANT FOR XP", right_col)
 	feed_option = OptionButton.new()
-	feed_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	feed_row.add_child(feed_option)
-
-	feed_btn = Button.new()
-	feed_btn.text = "Feed (+XP)"
+	feed_option.fit_to_longest_item = false
+	feed_option.clip_text = true
+	feed_option.custom_minimum_size.y = 44
+	feed_panel.add_child(feed_option)
+	feed_btn = CollectionArt.button("FEED SELECTED FODDER")
 	feed_btn.pressed.connect(_on_feed_pressed)
-	feed_row.add_child(feed_btn)
-
-	# Sacrifice / Merge Section (3 Identical Tier 1 -> 1 Random Tier 2)
-	var merge_hdr := Label.new()
-	merge_hdr.text = "SACRIFICE MERGE: 3 Identical Tier 1 -> 1 Random Tier 2"
-	merge_hdr.add_theme_color_override("font_color", Color("d59cff"))
-	merge_hdr.add_theme_font_size_override("font_size", 13)
-	right_col.add_child(merge_hdr)
-
-	var merge_row := HBoxContainer.new()
-	merge_row.add_theme_constant_override("separation", 8)
-	right_col.add_child(merge_row)
-
+	feed_panel.add_child(feed_btn)
+	var merge_panel: VBoxContainer = _action_section("MERGE · THREE IDENTICAL TIER 1", right_col)
 	merge_option = OptionButton.new()
-	merge_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	merge_row.add_child(merge_option)
-
-	merge_btn = Button.new()
-	merge_btn.text = "Merge 3 -> T2"
+	merge_option.fit_to_longest_item = false
+	merge_option.clip_text = true
+	merge_option.custom_minimum_size.y = 44
+	merge_panel.add_child(merge_option)
+	merge_btn = CollectionArt.button("MERGE THREE → TIER 2")
 	merge_btn.pressed.connect(_on_merge_pressed)
-	merge_row.add_child(merge_btn)
-
-	feedback_label = Label.new()
+	merge_panel.add_child(merge_btn)
+	feedback_label = CollectionArt.label("", 15, Color("ffda84"))
 	feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	feedback_label.add_theme_color_override("font_color", Color("ffd86b"))
-	feedback_label.add_theme_font_size_override("font_size", 13)
 	right_col.add_child(feedback_label)
+	var relayout: Callable = func() -> void:
+		var vp: Vector2 = UIResponsiveScript.viewport_size()
+		var stacked: bool = vp.x < 900
+		var fitted: Vector2 = UIResponsiveScript.fit_panel(panel, Vector2(minf(1320, vp.x * 0.92), minf(880, vp.y * 0.92)), 12)
+		split.vertical = stacked
+		split.add_theme_constant_override("separation", 14 if stacked else 24)
+		title.add_theme_font_size_override("font_size", 20 if stacked else 28)
+		var grid_width: float = fitted.x - 66 if stacked else fitted.x * 0.47
+		scroll.custom_minimum_size = Vector2(0, clampf(fitted.y * 0.30, 100, 250)) if stacked else Vector2(grid_width, 0)
+		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL if stacked else Control.SIZE_FILL
+		scroll.size_flags_vertical = Control.SIZE_FILL if stacked else Control.SIZE_EXPAND_FILL
+		avatar_grid.columns = maxi(1, mini(5, int((grid_width + 10) / 106)))
+		inspector_avatar.custom_minimum_size = Vector2(180, 190) if stacked else Vector2(240, 270)
+	relayout.call()
+	get_viewport().size_changed.connect(relayout)
+
+func _action_section(title: String, parent: VBoxContainer) -> VBoxContainer:
+	var section := PanelContainer.new()
+	section.add_theme_stylebox_override("panel", CollectionArt.slate(14))
+	parent.add_child(section)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 8)
+	section.add_child(body)
+	var heading: Label = CollectionArt.label(title, 14, Color("b9d7e5"), true)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(heading)
+	return body
 
 func _get_cropped_mutant_avatar(mutant_data: Dictionary) -> AtlasTexture:
 	var m_name: String = str(mutant_data.get("name", "Magma Golem"))
@@ -326,15 +234,7 @@ func _get_cropped_mutant_avatar(mutant_data: Dictionary) -> AtlasTexture:
 	if not sheet_tex:
 		return null
 
-	# Crop the top-left frame (Column 0, Row 0) of the 4x2 HD sprite sheet (512x512 cell)
-	var frame_w: float = float(sheet_tex.get_width()) / 4.0
-	var frame_h: float = float(sheet_tex.get_height()) / 2.0
-	var crop_region := Rect2(
-		frame_w * 0.14,
-		frame_h * 0.06,
-		frame_w * 0.72,
-		frame_h * 0.62
-	)
+	var crop_region: Rect2 = CollectionArt.idle_bounds(sheet_tex)
 
 	var atlas := AtlasTexture.new()
 	atlas.atlas = sheet_tex
@@ -380,43 +280,44 @@ func _rebuild_roster_list() -> void:
 		var is_selected: bool = (i == selected_inv_index)
 
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(84, 98)
-		card.tooltip_text = "%s (Lv.%d %s %s)" % [
-			str(m.get("name", "Mutant")),
-			int(m.get("level", 1)),
-			rarity,
-			str(m.get("element", "Pyro"))
-		]
-		var card_tint: Color = Color(1.16, 1.10, 0.96, 1.0) if is_selected else Color(0.80, 0.84, 0.94, 0.94)
-		var card_sb: StyleBox = UIManagerScript.create_card_stylebox(card_tint)
-		card.add_theme_stylebox_override("panel", card_sb if card_sb else UIManagerScript.create_panel_stylebox(6.0, 6.0, card_tint))
-
-		var vbox := VBoxContainer.new()
-		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_theme_constant_override("separation", 2)
-		card.add_child(vbox)
-
-		# TextureRect Avatar cropped via AtlasTexture.region (top-left frame head/chest)
+		card.custom_minimum_size = Vector2(96, 136)
+		card.tooltip_text = "%s (Lv.%d %s %s)" % [str(m.get("name", "Mutant")), int(m.get("level", 1)), rarity, str(m.get("element", "Pyro"))]
+		var selection := StyleBoxFlat.new()
+		selection.bg_color = Color("19243d")
+		selection.border_color = Color("8cffff") if is_selected else Color("111827")
+		selection.set_border_width_all(3 if is_selected else 1)
+		selection.set_content_margin_all(4)
+		card.add_theme_stylebox_override("panel", selection)
+		var canvas := Control.new()
+		canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(canvas)
 		var avatar_rect := TextureRect.new()
-		avatar_rect.custom_minimum_size = Vector2(72, 70)
+		avatar_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		avatar_rect.offset_left = 12
+		avatar_rect.offset_right = -12
+		avatar_rect.offset_top = 14
+		avatar_rect.offset_bottom = -28
 		avatar_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		avatar_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		avatar_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		avatar_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if _black_key_mat:
-			avatar_rect.material = _black_key_mat
+		avatar_rect.material = _black_key_mat
 		avatar_rect.texture = _get_cropped_mutant_avatar(m)
-		vbox.add_child(avatar_rect)
-
-		if is_selected:
-			card.self_modulate = r_col.lerp(Color.WHITE, 0.55)
-
-		var badge_lbl := Label.new()
-		badge_lbl.text = "Lv.%d %s" % [int(m.get("level", 1)), ("T2" if int(m.get("tier", 1)) > 1 else "")]
+		canvas.add_child(avatar_rect)
+		var rim := TextureRect.new()
+		rim.texture = CollectionArt.frame(rarity)
+		rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		rim.stretch_mode = TextureRect.STRETCH_SCALE
+		rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		canvas.add_child(rim)
+		var badge_lbl: Label = CollectionArt.label("Lv.%d%s" % [int(m.get("level", 1)), " · T2" if int(m.get("tier", 1)) > 1 else ""], 12, r_col.lightened(0.4), true)
+		badge_lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		badge_lbl.offset_top = -28
+		badge_lbl.offset_bottom = -5
 		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badge_lbl.add_theme_font_size_override("font_size", 11)
-		badge_lbl.add_theme_color_override("font_color", Color("ffd86b") if is_selected else r_col.lightened(0.2))
-		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_child(badge_lbl)
+		badge_lbl.add_theme_color_override("font_outline_color", Color("09101e"))
+		badge_lbl.add_theme_constant_override("outline_size", 4)
+		canvas.add_child(badge_lbl)
 
 		var idx_capture: int = i
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -486,7 +387,7 @@ func _refresh_inspector() -> void:
 		level_up_btn.disabled = true
 	else:
 		var cost: int = GameManager.get_level_up_gold_cost(lvl)
-		level_up_btn.text = "Level Up to Lv.%d (%d Gold -> +16 HP, +4 ATK, +2 SPD)" % [lvl + 1, cost]
+		level_up_btn.text = "LEVEL UP · Lv.%d · %d Gold\n+16 HP · +4 ATK · +2 SPD" % [lvl + 1, cost]
 		level_up_btn.disabled = GameManager.current_gold < cost
 
 	# Populate Feed dropdown

@@ -4,6 +4,11 @@ class_name WorldMap
 const FLOATING_ISLAND_TEX_PATH: String = "res://Assets/Environment/FloatingIsland_CoC.png"
 const FLOATING_ISLAND_FALLBACK_PATH: String = "res://Assets/Environment/FloatingIsland.png"
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
+const EdgeDecor = preload("res://Scripts/UI/IslandEdgeDecor.gd")
+# Measured flat-grass footprint in the 1254px CoC island source, excluding cliffs.
+const GRASS_CENTER := Vector2(632.0, 520.0)
+const GRASS_HALF_SIZE := Vector2(552.0, 380.0)
+
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
 @export_group("Grid Settings")
@@ -21,7 +26,7 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 		_update_camera_limits()
 		queue_redraw()
 
-@export var tile_height: float = 32.0:
+@export var tile_height: float = 64.0 * 380.0 / 552.0:
 	set(value):
 		tile_height = maxf(4.0, value)
 		_update_island_base_sprite()
@@ -37,9 +42,9 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 @export var max_starting_obstacles: int = 10
 
 @export_group("Visuals & Colors")
-@export var grass_color: Color = Color(0.28, 0.56, 0.24, 0.10)
-@export var grass_alt_color: Color = Color(0.23, 0.48, 0.20, 0.16)
-@export var grass_border_color: Color = Color(0.14, 0.34, 0.12, 0.32)
+@export var grass_color: Color = Color(0.28, 0.56, 0.24, 0.035)
+@export var grass_alt_color: Color = Color(0.23, 0.48, 0.20, 0.055)
+@export var grass_border_color: Color = Color(0.14, 0.34, 0.12, 0.12)
 @export var hover_outline_color: Color = Color.WHITE
 @export var hover_outline_width: float = 2.0
 @export var hover_fill_color: Color = Color(1.0, 1.0, 1.0, 0.18)
@@ -160,13 +165,26 @@ func _update_island_base_sprite() -> void:
 	if not island_base_image.texture:
 		return
 
-	var outer_radius: int = map_radius + 2
-	var grid_span_width: float = float(2 * outer_radius + 2) * tile_width
-	var desired_width: float = grid_span_width * 1.24
-	var tex_w: float = maxf(1.0, float(island_base_image.texture.get_width()))
-	var s: float = desired_width / tex_w
-	island_base_image.scale = Vector2(s, s)
-	island_base_image.position = Vector2(0.0, float(outer_radius) * tile_height * 0.22)
+	# Fit the cell OUTER vertices, not the grid cell centres, to the grass diamond.
+	# Independent X/Y fitting also honours inspector tile-aspect overrides.
+	var half_grid := Vector2(tile_width, tile_height) * (float(map_radius) + 0.5)
+	var fit: Vector2 = half_grid / GRASS_HALF_SIZE
+	island_base_image.scale = fit
+	var texture_center: Vector2 = island_base_image.texture.get_size() * 0.5
+	island_base_image.position = (texture_center - GRASS_CENTER) * fit
+	_update_cosmetic_border()
+
+func _update_cosmetic_border() -> void:
+	if not is_inside_tree():
+		return
+	var decor: EdgeDecor = get_node_or_null("CosmeticIslandEdge") as EdgeDecor
+	if not decor:
+		decor = EdgeDecor.new()
+		decor.name = "CosmeticIslandEdge"
+		decor.z_index = -1
+		decor.z_as_relative = false
+		add_child(decor)
+	decor.rebuild(map_radius, Vector2(tile_width, tile_height))
 
 func _connect_style_score_signals() -> void:
 	if not GameManager.buildings_updated.is_connected(recalculate_style_score):
@@ -553,14 +571,14 @@ func _draw() -> void:
 					continue
 				_draw_grass_tile(Vector2i(x, y))
 
-		# Crisp Clash-of-Clans outer buildable perimeter diamond border
+		# Quiet perimeter beneath the cosmetic forest/rock ring.
 		var top_pt: Vector2 = map_to_world(Vector2i(-map_radius, -map_radius)) + Vector2(0.0, -tile_height * 0.5)
 		var right_pt: Vector2 = map_to_world(Vector2i(map_radius, -map_radius)) + Vector2(tile_width * 0.5, 0.0)
 		var bottom_pt: Vector2 = map_to_world(Vector2i(map_radius, map_radius)) + Vector2(0.0, tile_height * 0.5)
 		var left_pt: Vector2 = map_to_world(Vector2i(-map_radius, map_radius)) + Vector2(-tile_width * 0.5, 0.0)
 		draw_polyline(
 			PackedVector2Array([top_pt, right_pt, bottom_pt, left_pt, top_pt]),
-			Color(0.55, 0.88, 0.45, 0.48),
+			Color(0.55, 0.88, 0.45, 0.10),
 			2.0,
 			true
 		)

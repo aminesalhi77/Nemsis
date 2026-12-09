@@ -32,14 +32,14 @@ enabled = true
 [node name="ArenaFloor" type="Sprite2D" parent="." unique_id=199260506]
 z_index = -5
 z_as_relative = false
-position = Vector2(640, 330)
+position = Vector2(640, 450)
 texture = ExtResource("7_flr1")
 
 [node name="RefereeSprite" type="Sprite2D" parent="." unique_id=199260507]
 z_index = -4
 z_as_relative = false
-position = Vector2(640, 150)
-scale = Vector2(0.68, 0.68)
+position = Vector2(640, 100)
+scale = Vector2(0.544, 0.544)
 texture = ExtResource("8_refsh")
 hframes = 8
 vframes = 4
