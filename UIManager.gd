@@ -15,6 +15,9 @@ const UI_PANEL_BG_PATH: String = "res://Assets/UI/Theme/UI_Panel_Clean.png"
 const UI_CLOSE_X_PATH: String = "res://Assets/UI/Theme/UI_CloseX_Clean.png"
 const UI_CARD_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Card_Clean.png"
 const UI_BUTTON_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Button_Clean.png"
+## Gold twin of UI_BUTTON_FRAME_PATH: identical pill silhouette, gold fill. Used
+## for the one primary action on a screen (main menu PLAY).
+const UI_BUTTON_GOLD_PATH: String = "res://Assets/UI/Theme/UI_Button_Gold_Pill.png"
 const UI_BAR_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Strip_Clean.png"
 const UI_LOGO_PATH: String = "res://Assets/UI/Theme/NEMSIS_Logo.png"
 const CODEX_BG_PATH: String = "res://Assets/UI/Theme/MutantCodex_BG.png"
@@ -408,6 +411,85 @@ static func style_themed_button(btn: Button) -> void:
 		sbt.content_margin_top = 8.0
 		sbt.content_margin_bottom = 8.0
 		btn.add_theme_stylebox_override(state_name, sbt)
+	btn.add_theme_color_override("font_color", Color("f3e6c4"))
+	btn.add_theme_color_override("font_hover_color", Color("fff4d6"))
+	btn.add_theme_color_override("font_pressed_color", Color("d9c9a3"))
+	btn.add_theme_color_override("font_disabled_color", Color(0.68, 0.68, 0.74, 0.85))
+
+## Gold twin of `style_themed_button`: same pill silhouette and same 9-slice
+## corner maths, but the plate is gold so it reads as the screen's primary
+## action. Dark text, because cream-on-gold has no contrast.
+static func style_gold_button(btn: Button) -> void:
+	if not btn or not ResourceLoader.exists(UI_BUTTON_GOLD_PATH):
+		return
+	var tex: Texture2D = load(UI_BUTTON_GOLD_PATH) as Texture2D
+	if tex == null:
+		return
+	var states: Dictionary = {
+		"normal": Color.WHITE,
+		"hover": Color(1.10, 1.08, 0.98, 1.0),
+		"pressed": Color(0.86, 0.82, 0.74, 1.0),
+		"focus": Color(1.06, 1.04, 0.95, 1.0),
+		"disabled": Color(0.56, 0.54, 0.50, 0.95),
+	}
+	# The plate's corners are ~14% of its height (measured off the PNG, not
+	# guessed). Insets are TEXTURE pixels while the drawn button is far shorter
+	# than the 256px texture, so a proportional inset would be larger than the
+	# button itself (2*36 > a 70px plate) and Godot would squash the 9-slice.
+	# A fixed 24px cap keeps the corner round without ever collapsing the middle.
+	var corner: float = 24.0
+	for state_name in states.keys():
+		var sbt := StyleBoxTexture.new()
+		sbt.texture = tex
+		sbt.texture_margin_left = corner
+		sbt.texture_margin_right = corner
+		sbt.texture_margin_top = corner
+		sbt.texture_margin_bottom = corner
+		sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+		sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+		sbt.modulate_color = states[state_name]
+		# Content margins drive the button's minimum size; keep them modest so a
+		# short button does not get pushed taller than its allotted band.
+		sbt.content_margin_left = 22.0
+		sbt.content_margin_right = 22.0
+		sbt.content_margin_top = 6.0
+		sbt.content_margin_bottom = 6.0
+		btn.add_theme_stylebox_override(state_name, sbt)
+	# Deep bronze text with a light halo: readable over every gold band.
+	btn.add_theme_color_override("font_color", Color("2b1c07"))
+	btn.add_theme_color_override("font_hover_color", Color("1a1003"))
+	btn.add_theme_color_override("font_pressed_color", Color("3d2a0c"))
+	btn.add_theme_color_override("font_focus_color", Color("2b1c07"))
+	btn.add_theme_color_override("font_disabled_color", Color(0.30, 0.26, 0.20, 0.75))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.84, 0.65))
+	btn.add_theme_constant_override("outline_size", 0)
+
+## Small chrome button (top-bar utility cluster). Deliberately a flat stylebox
+## rather than the 9-slice plate: these are 40-odd pixels tall, where a texture
+## corner big enough to look rounded would exceed the button and get squashed, and
+## the menu stacks them over the arena's floodlights, so they need an opaque
+## backing to stay legible.
+static func style_small_chrome_button(btn: Button) -> void:
+	if not btn:
+		return
+	var states: Dictionary = {
+		"normal": Color(0.086, 0.078, 0.180, 0.92),
+		"hover": Color(0.150, 0.137, 0.290, 0.96),
+		"pressed": Color(0.060, 0.054, 0.130, 0.96),
+		"focus": Color(0.150, 0.137, 0.290, 0.96),
+		"disabled": Color(0.060, 0.056, 0.100, 0.70),
+	}
+	for state_name in states.keys():
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = states[state_name]
+		sb.border_color = Color("c9a227")
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 12.0
+		sb.content_margin_right = 12.0
+		sb.content_margin_top = 6.0
+		sb.content_margin_bottom = 6.0
+		btn.add_theme_stylebox_override(state_name, sb)
 	btn.add_theme_color_override("font_color", Color("f3e6c4"))
 	btn.add_theme_color_override("font_hover_color", Color("fff4d6"))
 	btn.add_theme_color_override("font_pressed_color", Color("d9c9a3"))
@@ -1203,6 +1285,14 @@ func _on_settings_gear_pressed() -> void:
 	var scene: PackedScene = load(SETTINGS_SCENE_PATH) as PackedScene
 	if scene:
 		add_child(scene.instantiate())
+
+## Public entry points for callers that are not the HUD's own buttons (the main
+## menu hands these over when it routes into the hub with a panel pre-selected).
+func open_shop_panel() -> void:
+	_on_shop_pressed()
+
+func open_roster_panel() -> void:
+	_on_roster_pressed()
 
 func _on_shop_pressed() -> void:
 	var shop_ui: Node = get_parent().get_node_or_null("ShopUI")

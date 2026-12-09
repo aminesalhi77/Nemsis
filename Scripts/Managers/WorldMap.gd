@@ -78,6 +78,29 @@ func _ready() -> void:
 	_connect_style_score_signals()
 	call_deferred("_initialize_sanctuary_entities")
 	queue_redraw()
+	call_deferred("_consume_menu_handoff")
+
+## The main menu can ask the hub to raise one of its overlay panels on arrival
+## (ROSTER in the menu's nav strip). The request is a static on the menu script
+## because the menu scene is freed before this one exists; it is cleared here so
+## a later plain "go to base" does not reopen the panel.
+func _consume_menu_handoff() -> void:
+	var menu_script: Script = load("res://Scenes/UI/MainMenu.gd") as Script
+	if menu_script == null:
+		return
+	var requested: String = str(menu_script.get("pending_panel"))
+	if requested.is_empty():
+		return
+	menu_script.set("pending_panel", "")
+	# One more frame so the UI manager has finished building its overlay host.
+	await get_tree().process_frame
+	var ui: Node = get_node_or_null("CanvasLayer")
+	if ui == null:
+		return
+	if requested == "roster" and ui.has_method("open_roster_panel"):
+		ui.call("open_roster_panel")
+	elif requested == "shop" and ui.has_method("open_shop_panel"):
+		ui.call("open_shop_panel")
 
 func _cleanup_legacy_border_containers() -> void:
 	# Cleanly strip any legacy MountainContainer or WaterfallContainer nodes if present
