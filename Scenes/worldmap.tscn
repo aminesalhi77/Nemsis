@@ -33,10 +33,19 @@ script = ExtResource("2_pt32d")
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1947005256]
 script = ExtResource("3_a6mtw")
 
+[node name="HudRoot" type="Control" parent="CanvasLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
 [node name="BuildingInfoPanel" parent="CanvasLayer" unique_id=1947005999 instance=ExtResource("6_bip1a")]
 visible = false
 
 [node name="HBoxContainer" type="HBoxContainer" parent="CanvasLayer" unique_id=1318106964]
+visible = false
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0

@@ -1048,210 +1048,241 @@ static func create_mobile_theme() -> Theme:
 
 	return theme
 
-func _make_pill(border_col: Color, font_col: Color) -> Array:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("0a172b")
-	sb.bg_color.a = 0.92
-	sb.border_color = border_col
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(16)
-	sb.content_margin_left = 11.0
-	sb.content_margin_right = 11.0
-	sb.content_margin_top = 5.0
-	sb.content_margin_bottom = 5.0
+# World-map HUD only. Shared theme helpers above are intentionally unchanged.
+var _profile_panel: PanelContainer
+var _resource_center: HBoxContainer
+var _utility_row: HBoxContainer
+var _hud_details: PanelContainer
+var _mail_alert: PanelContainer
+var _shards_label: Label
+var _resource_pills: Array[PanelContainer] = []
 
+func _make_pill(border_col: Color, font_col: Color) -> Array:
 	var badge := PanelContainer.new()
-	badge.add_theme_stylebox_override("panel", sb)
+	badge.add_theme_stylebox_override("panel", create_flat_plate_stylebox(
+		PALETTE_SLATE_DEEP, border_col, 2, 6, 12, 8))
 	var lbl := Label.new()
 	lbl.add_theme_color_override("font_color", font_col)
 	lbl.add_theme_font_size_override("font_size", 13)
 	badge.add_child(lbl)
 	return [badge, lbl]
 
-# --- UNIFIED TOP HUD BAR (Responsive PRESET_TOP_WIDE for 16:9 & 18:9 Mobile) ---
+## Explicit margins keep container content clear of the 2px plate rims.
+func _hud_margin(parent: Node, padding: int = 12) -> MarginContainer:
+	var margin := MarginContainer.new()
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, padding)
+	parent.add_child(margin)
+	return margin
+
+func _hud_icon(path: String, extent: int = 32) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = load(path) as Texture2D
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(extent, extent)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
+
+func _hud_resource(title: String, icon_path: String, accent: Color) -> Array:
+	var pill := PanelContainer.new()
+	pill.name = title + "Pill"
+	pill.tooltip_text = title
+	pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pill.add_theme_stylebox_override("panel", create_flat_plate_stylebox(
+		PALETTE_SLATE_DEEP, accent, 2, 6, 0, 0))
+	var margins: MarginContainer = _hud_margin(pill, 6)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	margins.add_child(row)
+	row.add_child(_hud_icon(icon_path, 28))
+	var value := Label.new()
+	value.name = "Balance"
+	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	value.add_theme_font_size_override("font_size", 17)
+	value.add_theme_color_override("font_color", accent.lightened(0.25))
+	row.add_child(value)
+	var plus := Button.new()
+	plus.name = "AddCurrency"
+	plus.text = "+"
+	plus.custom_minimum_size = Vector2(44, 44)
+	plus.add_theme_font_size_override("font_size", 22)
+	style_small_chrome_button(plus)
+	plus.tooltip_text = "Open shop — " + title
+	plus.pressed.connect(_on_shop_pressed)
+	row.add_child(plus)
+	_resource_pills.append(pill)
+	_resource_center.add_child(pill)
+	return [pill, value, plus]
 
 func _setup_unified_top_hud() -> void:
+	# A transparent, non-blocking full-width anchor band, not one giant HBox.
 	top_hud_bar = PanelContainer.new()
 	top_hud_bar.name = "TopHUDBar"
 	top_hud_bar.theme = ui_theme
-	top_hud_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top_hud_bar.offset_left = 10.0
-	top_hud_bar.offset_right = -10.0
-	top_hud_bar.offset_top = 8.0
-	top_hud_bar.offset_bottom = 66.0
-
-	var bar_sb: StyleBox = create_bar_stylebox(UI_TOPBAR_BG_PATH)
-	if bar_sb == null:
-		bar_sb = create_frame_stylebox(Color(0.86, 0.90, 1.0, 1.0), 12.0, 5.0)
-	if bar_sb == null:
-		var fallback_bar := StyleBoxFlat.new()
-		fallback_bar.bg_color = Color(0.04, 0.09, 0.18, 0.88)
-		fallback_bar.border_color = Color("d9a838")
-		fallback_bar.set_border_width_all(2)
-		fallback_bar.set_corner_radius_all(14)
-		fallback_bar.content_margin_left = 12.0
-		fallback_bar.content_margin_right = 12.0
-		fallback_bar.content_margin_top = 5.0
-		fallback_bar.content_margin_bottom = 5.0
-		bar_sb = fallback_bar
-	top_hud_bar.add_theme_stylebox_override("panel", bar_sb)
+	top_hud_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_hud_bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_ensure_hud_root().add_child(top_hud_bar)
+	var band := Control.new()
+	band.name = "AnchorBand"
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_hud_bar.add_child(band)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	top_hud_bar.add_child(row)
-
-	# --- LEFT: commander profile block, mirroring the reference top-left corner.
-	var profile_box := HBoxContainer.new()
-	profile_box.name = "ProfileBlock"
-	profile_box.add_theme_constant_override("separation", 8)
-	row.add_child(profile_box)
-
-	var portrait_frame := PanelContainer.new()
-	portrait_frame.name = "CommanderPortraitFrame"
-	portrait_frame.custom_minimum_size = Vector2(42, 42)
-	portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pframe_sb: StyleBox = create_portrait_frame_stylebox()
-	if pframe_sb != null:
-		portrait_frame.add_theme_stylebox_override("panel", pframe_sb)
-	profile_box.add_child(portrait_frame)
-
-	var portrait := TextureRect.new()
-	portrait.name = "CommanderPortrait"
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait.texture = _build_commander_portrait_texture()
-	portrait_frame.add_child(portrait)
-
+	_profile_panel = PanelContainer.new()
+	_profile_panel.name = "ProfileBlock"
+	_profile_panel.add_theme_stylebox_override("panel", create_flat_plate_stylebox(
+		PALETTE_SLATE_BG, PALETTE_GOLD_BORDER, 2, 10, 0, 0))
+	band.add_child(_profile_panel)
+	var profile_row := HBoxContainer.new()
+	profile_row.add_theme_constant_override("separation", 8)
+	_hud_margin(_profile_panel, 8).add_child(profile_row)
+	profile_row.add_child(_hud_icon(UI_COMMANDER_MEDALLION_PATH, 48))
 	var profile_text := VBoxContainer.new()
+	profile_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	profile_text.alignment = BoxContainer.ALIGNMENT_CENTER
 	profile_text.add_theme_constant_override("separation", 0)
-	profile_box.add_child(profile_text)
-
+	profile_row.add_child(profile_text)
 	commander_label = Label.new()
-	commander_label.name = "CommanderName"
 	commander_label.text = "COMMANDER"
-	commander_label.add_theme_font_size_override("font_size", 12)
-	commander_label.add_theme_color_override("font_color", Color("f3e6c4"))
+	commander_label.add_theme_font_size_override("font_size", 14)
 	profile_text.add_child(commander_label)
-
 	commander_level_label = Label.new()
-	commander_level_label.name = "CommanderLevel"
-	commander_level_label.text = "Town Hall Lv.1"
-	commander_level_label.add_theme_font_size_override("font_size", 10)
-	commander_level_label.add_theme_color_override("font_color", Color("9fb4d4"))
+	commander_level_label.add_theme_font_size_override("font_size", 11)
+	commander_level_label.add_theme_color_override("font_color", PALETTE_GOLD_BRIGHT)
 	profile_text.add_child(commander_level_label)
+	var details_btn := Button.new()
+	details_btn.text = "..."
+	details_btn.tooltip_text = "Sanctuary status, faction, ranks, trophies and inventory"
+	details_btn.custom_minimum_size = Vector2(44, 44)
+	_tune_hud_button(details_btn, 10, 6)
+	details_btn.pressed.connect(func(): _hud_details.visible = not _hud_details.visible)
+	profile_row.add_child(details_btn)
 
-	# --- CENTRE: the three currencies, which is the only thing a player scans.
-	var center_box := HBoxContainer.new()
-	center_box.name = "ResourceCenter"
-	center_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	center_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center_box.add_theme_constant_override("separation", 10)
-	row.add_child(center_box)
-
-	var gold_pair: Array = _make_pill(Color("f2c14e"), Color("ffd86b"))
+	_resource_center = HBoxContainer.new()
+	_resource_center.name = "ResourceCenter"
+	_resource_center.alignment = BoxContainer.ALIGNMENT_CENTER
+	_resource_center.add_theme_constant_override("separation", 10)
+	band.add_child(_resource_center)
+	var gold_pair: Array = _hud_resource("Gold", "res://Assets/UI/Icons/Icon_Coin_Gold.png", PALETTE_GOLD_BORDER)
 	gold_pill = gold_pair[0]
 	gold_label = gold_pair[1]
-	center_box.add_child(gold_pill)
+	var gems_pair: Array = _hud_resource("Gems", "res://Assets/UI/Icons/Icon_Gem_Purple.png", Color("C58AFF"))
+	gems_label = gems_pair[1]
+	var shards_pair: Array = _hud_resource("Shards", "res://Assets/UI/Icons/Icon_Shard_Cyan.png", PALETTE_CYAN_ACCENT)
+	_shards_label = shards_pair[1]
+	_shards_label.text = "--"
+	(shards_pair[0] as Control).tooltip_text = "Shards — not available in this build"
+	(shards_pair[2] as Button).disabled = true
+	(shards_pair[2] as Button).tooltip_text = "Shards are not available in this build"
 
-	var gem_pair: Array = _make_pill(Color("5ce1e6"), Color("9ef7ff"))
-	gems_label = gem_pair[1]
-	center_box.add_child(gem_pair[0])
-
-	var style_pair: Array = _make_pill(Color("c58aff"), Color("ebd1ff"))
-	style_label = style_pair[1]
-	center_box.add_child(style_pair[0])
-
-	# --- RIGHT: status pills + utility buttons.
-	var right_box := HBoxContainer.new()
-	right_box.name = "TopBarUtilities"
-	right_box.add_theme_constant_override("separation", 6)
-	row.add_child(right_box)
-
-	var clock_pair: Array = _make_pill(Color("ffd257"), Color("fff2c4"))
-	day_clock_label = clock_pair[1]
-	day_clock_pill = clock_pair[0] as Control
-	right_box.add_child(clock_pair[0])
-
-	var bld_pair: Array = _make_pill(Color("7dff9b"), Color("b8ffca"))
-	builders_label = bld_pair[1]
-	right_box.add_child(bld_pair[0])
-
-	var lg_pair: Array = _make_pill(Color("ff9e57"), Color("ffd1a8"))
-	league_label = lg_pair[1]
-	right_box.add_child(lg_pair[0])
-
-	# Task 4: Interactive Faction Selector Button on Top HUD
-	faction_button = Button.new()
-	faction_button.name = "FactionButton"
-	faction_button.text = "Faction: Pyro"
-	faction_button.tooltip_text = "Click to switch Sanctuary Faction & Town Hall Banner Tint"
-	faction_button.custom_minimum_size = Vector2(114, 36)
-	style_small_chrome_button(faction_button)
-	faction_button.pressed.connect(func(): GameManager.cycle_selected_faction())
-	right_box.add_child(faction_button)
-
-	# Task 14: Arena Leaderboard Button
-	var lb_btn := Button.new()
-	lb_btn.name = "TopLeaderboardButton"
-	lb_btn.text = "Ranks"
-	lb_btn.tooltip_text = "Open Colosseum Arena Leaderboard"
-	lb_btn.custom_minimum_size = Vector2(76, 36)
-	style_small_chrome_button(lb_btn)
-	lb_btn.pressed.connect(_on_leaderboard_pressed)
-	right_box.add_child(lb_btn)
-
-	# Task 15: Notification Mailbox Icon Button with Red Badge Support
-	var mail_btn := Button.new()
-	mail_btn.name = "TopMailboxButton"
-	mail_btn.text = ""
-	mail_btn.tooltip_text = "Sanctuary Mailbox & Unclaimed Rewards"
-	mail_btn.custom_minimum_size = Vector2(44, 38)
-	style_small_chrome_button(mail_btn)
-	mail_btn.pressed.connect(_on_mailbox_pressed)
-	right_box.add_child(mail_btn)
-
-	mailbox_icon_rect = TextureRect.new()
+	_utility_row = HBoxContainer.new()
+	_utility_row.name = "TopBarUtilities"
+	_utility_row.alignment = BoxContainer.ALIGNMENT_END
+	_utility_row.add_theme_constant_override("separation", 8)
+	band.add_child(_utility_row)
+	settings_gear_button = _hud_utility("SettingsGearButton", "SETTINGS",
+		"res://Assets/UI/Icons/Icon_Settings_Gear.png", _on_settings_gear_pressed)
+	var mail_btn: Button = _hud_utility("TopMailboxButton", "MAIL", "", _on_mailbox_pressed)
+	mailbox_icon_rect = _hud_icon("res://Assets/UI/Icons/Icon_Mail_Envelope.png", 28)
 	mailbox_icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mailbox_icon_rect.offset_left = 4.0
-	mailbox_icon_rect.offset_right = -4.0
-	mailbox_icon_rect.offset_top = 2.0
-	mailbox_icon_rect.offset_bottom = -2.0
-	mailbox_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	mailbox_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	mailbox_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if _black_key_mat:
-		mailbox_icon_rect.material = _black_key_mat
+	mailbox_icon_rect.offset_left = 8
+	mailbox_icon_rect.offset_right = -8
+	mailbox_icon_rect.offset_top = 8
+	mailbox_icon_rect.offset_bottom = -8
+	mailbox_icon_rect.custom_minimum_size = Vector2.ZERO
 	mail_btn.add_child(mailbox_icon_rect)
+	_mail_alert = PanelContainer.new()
+	_mail_alert.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mail_alert.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_mail_alert.offset_left = -14
+	_mail_alert.offset_right = 4
+	_mail_alert.offset_top = -4
+	_mail_alert.offset_bottom = 14
+	_mail_alert.add_theme_stylebox_override("panel", create_flat_plate_stylebox(
+		Color("B42332"), PALETTE_GOLD_BRIGHT, 1, 8, 2, 0))
+	var alert_label := Label.new()
+	alert_label.text = "!"
+	alert_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	alert_label.add_theme_font_size_override("font_size", 12)
+	_mail_alert.add_child(alert_label)
+	mail_btn.add_child(_mail_alert)
+	_hud_utility("TopQuestsButton", "QUESTS", "res://Assets/UI/Icons/Icon_Credits_Scroll.png", _on_left_quests_pressed)
+	_setup_hud_details()
 
-	var ach_btn := Button.new()
-	ach_btn.name = "TopAchievementsButton"
-	ach_btn.text = "Trophies"
-	ach_btn.tooltip_text = "Open Sanctuary Trophies & Achievements"
-	ach_btn.custom_minimum_size = Vector2(98, 36)
-	style_small_chrome_button(ach_btn)
-	ach_btn.pressed.connect(_on_achievements_pressed)
-	right_box.add_child(ach_btn)
+func _hud_utility(node_name: String, caption: String, icon_path: String, action: Callable) -> Button:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 2)
+	_utility_row.add_child(column)
+	var button := Button.new()
+	button.name = node_name
+	button.custom_minimum_size = Vector2(44, 44)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.tooltip_text = caption.capitalize()
+	style_square_icon_button(button, icon_path)
+	button.add_theme_constant_override("icon_max_width", 28)
+	button.pressed.connect(action)
+	column.add_child(button)
+	var label := Label.new()
+	label.text = caption
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 9)
+	column.add_child(label)
+	return button
 
-	settings_gear_button = Button.new()
-	settings_gear_button.name = "SettingsGearButton"
-	settings_gear_button.text = "⚙ Settings"
-	settings_gear_button.tooltip_text = "Open Audio & Game Settings"
-	settings_gear_button.custom_minimum_size = Vector2(108, 36)
-	style_small_chrome_button(settings_gear_button)
-	settings_gear_button.pressed.connect(_on_settings_gear_pressed)
-	right_box.add_child(settings_gear_button)
+## Secondary controls stay reachable without crowding the primary resource scan.
+func _setup_hud_details() -> void:
+	_hud_details = PanelContainer.new()
+	_hud_details.name = "SanctuaryDetails"
+	_hud_details.theme = ui_theme
+	_hud_details.visible = false
+	_ensure_hud_root().add_child(_hud_details)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hud_details.add_child(scroll)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(column)
+	_hud_details.z_index = 5
+	for kind in ["clock", "builders", "style", "league"]:
+		var pair: Array = _make_pill(PALETTE_GOLD_BORDER, PALETTE_CREAM_TEXT)
+		column.add_child(pair[0])
+		match kind:
+			"clock":
+				day_clock_pill = pair[0]
+				day_clock_label = pair[1]
+			"builders": builders_label = pair[1]
+			"style": style_label = pair[1]
+			"league": league_label = pair[1]
+	faction_button = Button.new()
+	faction_button.custom_minimum_size.y = 44
+	faction_button.pressed.connect(func(): GameManager.cycle_selected_faction())
+	column.add_child(faction_button)
+	for entry in [["RANKS", _on_leaderboard_pressed], ["TROPHIES", _on_achievements_pressed],
+		["INVENTORY", _on_inventory_nav_pressed], ["CLOSE", func(): _hud_details.hide()]]:
+		var button := Button.new()
+		button.text = entry[0]
+		button.custom_minimum_size.y = 44
+		var action: Callable = entry[1]
+		button.pressed.connect(func():
+			_hud_details.hide()
+			action.call()
+		)
+		column.add_child(button)
 
 ## Left-edge vertical action stack (BUILD / SHIELD / QUESTS), hovering over the map
 ## just below the top bar. BUILD opens the build shop; SHIELD recentres on the
-## sanctuary; QUESTS scrolls the quest tracker into view.
+## sanctuary; QUESTS highlights the visible quest tracker.
 var _left_action_stack: VBoxContainer
 
 func _setup_left_action_stack() -> void:
 	_left_action_stack = VBoxContainer.new()
 	_left_action_stack.name = "LeftActionStack"
+	_left_action_stack.theme = ui_theme
 	_left_action_stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_left_action_stack.offset_left = 12.0
 	_left_action_stack.offset_top = 74.0
@@ -1262,39 +1293,28 @@ func _setup_left_action_stack() -> void:
 	_left_action_stack.add_theme_constant_override("separation", 8)
 	_ensure_hud_root().add_child(_left_action_stack)
 
-	_left_action_stack.add_child(_make_side_action("BUILD", Color("ffd257"), _on_shop_pressed))
-	_left_action_stack.add_child(_make_side_action("SHIELD", Color("8fd6ff"), _on_base_tab_pressed))
-	_left_action_stack.add_child(_make_side_action("QUESTS", Color("c58aff"), _on_left_quests_pressed))
+	_left_action_stack.add_child(_make_side_action("BUILD", PALETTE_GOLD_BORDER, _on_shop_pressed))
+	_left_action_stack.add_child(_make_side_action("SHIELD", PALETTE_GOLD_BORDER, _on_base_tab_pressed))
+	_left_action_stack.add_child(_make_side_action("QUESTS", PALETTE_GOLD_BORDER, _on_left_quests_pressed))
 
 ## Large label plate used by the left action stack.
 func _make_side_action(label_text: String, accent: Color, action: Callable) -> Button:
 	var btn := Button.new()
 	btn.name = "SideAction" + label_text.capitalize()
 	btn.text = label_text
-	btn.tooltip_text = label_text.capitalize()
-	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.custom_minimum_size = Vector2(156, 52)
-	btn.add_theme_font_size_override("font_size", 15)
-	btn.add_theme_color_override("font_color", Color("eef3fb"))
-	btn.add_theme_color_override("font_hover_color", Color("ffffff"))
-	var states: Dictionary = {
-		"normal": Color(0.06, 0.10, 0.19, 0.92),
-		"hover": Color(0.10, 0.17, 0.30, 0.96),
-		"pressed": Color(0.04, 0.07, 0.14, 0.98),
-		"focus": Color(0.08, 0.14, 0.25, 0.94),
+	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	style_themed_button(btn)
+	var icons: Dictionary = {
+		"BUILD": "Icon_Build_Hammer", "SHIELD": "Icon_Shield_Gold", "QUESTS": "Icon_Credits_Scroll"
 	}
-	for state_name in states.keys():
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = states[state_name]
-		sb.border_color = accent * Color(1, 1, 1, 0.9)
-		sb.set_border_width_all(2)
-		sb.border_width_left = 6
-		sb.set_corner_radius_all(10)
-		sb.content_margin_left = 14.0
-		sb.content_margin_right = 10.0
-		sb.content_margin_top = 6.0
-		sb.content_margin_bottom = 6.0
-		btn.add_theme_stylebox_override(state_name, sb)
+	style_button_icon(btn, "res://Assets/UI/Icons/%s.png" % icons[label_text])
+	btn.add_theme_constant_override("icon_max_width", 30)
+	btn.add_theme_constant_override("h_separation", 8)
+	btn.add_theme_color_override("font_color", accent.lightened(0.4))
+	btn.tooltip_text = "Open build shop" if label_text == "BUILD" else "Show current quest"
+	if label_text == "SHIELD":
+		btn.tooltip_text = "Recenter sanctuary — timed shields are not available in this build"
 	btn.pressed.connect(action)
 	return btn
 
@@ -1319,18 +1339,8 @@ func _setup_quest_tracker_hud() -> void:
 	quest_card.offset_top = 64.0
 	quest_card.offset_bottom = 138.0
 
-	var q_sb := StyleBoxFlat.new()
-	q_sb.bg_color = Color("0c1e3b")
-	q_sb.bg_color.a = 0.92
-	q_sb.border_color = Color("ffd257")
-	q_sb.set_border_width_all(2)
-	q_sb.set_corner_radius_all(12)
-	q_sb.content_margin_left = 12.0
-	q_sb.content_margin_right = 12.0
-	q_sb.content_margin_top = 6.0
-	q_sb.content_margin_bottom = 6.0
-	var framed_q: StyleBox = create_frame_stylebox(Color(0.94, 0.92, 1.0, 1.0), 12.0, 6.0)
-	quest_card.add_theme_stylebox_override("panel", framed_q if framed_q else q_sb)
+	quest_card.add_theme_stylebox_override("panel", create_flat_plate_stylebox(
+		PALETTE_SLATE_DEEP, PALETTE_GOLD_BORDER, 2, 8, 14, 12))
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 2)
@@ -1344,98 +1354,60 @@ func _setup_quest_tracker_hud() -> void:
 
 	quest_progress_label = Label.new()
 	quest_progress_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quest_progress_label.max_lines_visible = 3
+	quest_progress_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	quest_progress_label.add_theme_font_size_override("font_size", 12)
 	vbox.add_child(quest_progress_label)
 
 	_ensure_hud_root().add_child(quest_card)
 
-# --- STANDARDIZED BOTTOM NAVIGATION BAR ("Shop", "Army/Roster", "Attack/Battle", "Base") ---
+# --- WORLD MAP DESTINATIONS: BASE / ROSTER / ARENA / SHOP ---
 
 func _setup_standardized_bottom_nav() -> void:
-	# Hide legacy HBoxContainer buttons so the standardized Bottom Nav Bar cleanly replaces them
 	var legacy_hbox: HBoxContainer = get_node_or_null("HBoxContainer") as HBoxContainer
 	if legacy_hbox:
-		legacy_hbox.visible = false
-
+		legacy_hbox.hide()
 	bottom_nav_panel = PanelContainer.new()
 	bottom_nav_panel.name = "BottomNavBar"
-	bottom_nav_panel.theme = fantasy_theme if fantasy_theme else ui_theme
-	bottom_nav_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom_nav_panel.offset_left = 110.0
-	bottom_nav_panel.offset_right = -110.0
-	bottom_nav_panel.offset_top = -80.0
-	bottom_nav_panel.offset_bottom = -10.0
-	var nav_sb: StyleBox = create_nav_stylebox()
-	if nav_sb == null:
-		nav_sb = create_panel_stylebox(14.0, 8.0)
-	bottom_nav_panel.add_theme_stylebox_override("panel", nav_sb)
+	bottom_nav_panel.theme = ui_theme
+	bottom_nav_panel.add_theme_stylebox_override("panel", create_flat_plate_stylebox(
+		PALETTE_SLATE_DEEP, PALETTE_GOLD_BORDER, 2, 10, 0, 0))
 	_ensure_hud_root().add_child(bottom_nav_panel)
-
-	nav_scroll = ScrollContainer.new()
-	nav_scroll.name = "NavScroll"
-	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	nav_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	bottom_nav_panel.add_child(nav_scroll)
-
+	var margins: MarginContainer = _hud_margin(bottom_nav_panel, 8)
 	bottom_nav_row = HBoxContainer.new()
 	bottom_nav_row.name = "NavRow"
-	bottom_nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom_nav_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bottom_nav_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bottom_nav_row.add_theme_constant_override("separation", 10)
-	nav_scroll.add_child(bottom_nav_row)
+	margins.add_child(bottom_nav_row)
+	bottom_nav_row.add_child(_make_nav_tab("NavBaseButton", "BASE", _on_base_tab_pressed,
+		"res://Assets/Buildings/Town Hall.png"))
+	bottom_nav_row.add_child(_make_nav_tab("NavRosterButton", "ROSTER", _on_roster_pressed,
+		"res://Assets/UI/Icons/Icon_Roster_Helmet.png"))
+	bottom_nav_row.add_child(_make_nav_tab("NavBattleButton", "ARENA", _on_attack_menu_pressed,
+		"res://Assets/UI/Icons/Icon_Arena_Swords.png"))
+	bottom_nav_row.add_child(_make_nav_tab("NavShopButton", "SHOP", _on_shop_pressed,
+		"res://Assets/UI/Icons/Icon_Coin_Gold.png"))
 
-	# Four large labelled tabs, matching the reference bottom bar. Each one keeps
-	# its existing handler -- this is a layout change, not a behaviour change.
-	# Only ⚔ and ⚙ are verified to exist in the project font; everything else is
-	# plain text so no tab can render as a missing-glyph box.
-	var shop_tab: Button = _make_nav_tab("NavShopButton", "SHOP", _on_shop_pressed)
-	bottom_nav_row.add_child(shop_tab)
-
-	var roster_tab: Button = _make_nav_tab("NavRosterButton", "ROSTER", _on_roster_pressed)
-	bottom_nav_row.add_child(roster_tab)
-
-	var battle_tab: Button = _make_nav_tab("NavBattleButton", "ARENA", _on_attack_menu_pressed, "⚔")
-	bottom_nav_row.add_child(battle_tab)
-
-	var inv_tab: Button = _make_nav_tab("NavInventoryButton", "BAG", _on_inventory_nav_pressed)
-	bottom_nav_row.add_child(inv_tab)
-
-	var base_tab: Button = _make_nav_tab("NavBaseButton", "BASE", _on_base_tab_pressed)
-	bottom_nav_row.add_child(base_tab)
-
-## One large bottom-nav tab. The optional glyph must be a character the project
-## font actually contains -- unknown emoji render as empty boxes in Godot.
-func _make_nav_tab(tab_name: String, label_text: String, action: Callable, glyph: String = "") -> Button:
+func _make_nav_tab(tab_name: String, label_text: String, action: Callable, icon_path: String = "") -> Button:
 	var tab := Button.new()
 	tab.name = tab_name
-	tab.text = label_text if glyph.is_empty() else "%s  %s" % [glyph, label_text]
+	tab.text = label_text
 	tab.tooltip_text = label_text.capitalize()
 	tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab.custom_minimum_size = Vector2(0, 54)
-	tab.add_theme_font_size_override("font_size", 13)
-	tab.add_theme_color_override("font_color", Color("cfd9ea"))
-	tab.add_theme_color_override("font_hover_color", Color("ffe9a8"))
-	tab.add_theme_color_override("font_pressed_color", Color("ffd257"))
-	# Flat translucent plate so the tabs read as pressable without adding more art.
-	var states: Dictionary = {
-		"normal": Color(1, 1, 1, 0.10),
-		"hover": Color(1.0, 0.90, 0.62, 0.26),
-		"pressed": Color(1.0, 0.82, 0.35, 0.34),
-		"focus": Color(1.0, 0.90, 0.62, 0.22),
-	}
-	for state_name in states.keys():
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = states[state_name]
-		sb.set_corner_radius_all(10)
-		# The nav strip gives 62px of inner height (70 - 2x4 stylebox margin).
-		# A 54px tab plus 2x4 padding lands exactly there; 6px each side overflowed.
-		sb.content_margin_top = 4.0
-		sb.content_margin_bottom = 4.0
-		tab.add_theme_stylebox_override(state_name, sb)
-	tab.pressed.connect(action)
+	style_themed_button(tab)
+	style_button_icon(tab, icon_path)
+	tab.add_theme_constant_override("icon_max_width", 32)
+	tab.add_theme_constant_override("h_separation", 10)
+	tab.add_theme_stylebox_override("pressed", create_flat_plate_stylebox(
+		PALETTE_SLATE_HOVER, PALETTE_CYAN_ACCENT, 2, 6, 12, 4))
+	tab.toggle_mode = true
+	tab.button_pressed = tab_name == "NavBaseButton"
+	tab.pressed.connect(func():
+		# BASE is the current screen; modal destinations do not leave a stale
+		# selected tab after they close. Focus still gets the keyboard highlight.
+		tab.button_pressed = tab_name == "NavBaseButton"
+		action.call()
+	)
 	return tab
 
 # --- AUTO-HIDE HUD ON MAP PANNING (20% while dragging, 100% when stopped) ---
@@ -1509,19 +1481,13 @@ func _show_toast(msg: String, col: Color) -> void:
 	toast_label.add_theme_color_override("font_color", col)
 	toast_panel.visible = true
 	toast_panel.modulate.a = 1.0
-	toast_panel.offset_top = 12.0
-	toast_panel.offset_bottom = 62.0
-
 	if _toast_tween and _toast_tween.is_valid():
 		_toast_tween.kill()
-
+	toast_panel.modulate.a = 0.0
 	_toast_tween = create_tween()
-	_toast_tween.tween_property(toast_panel, "offset_top", -138.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_toast_tween.parallel().tween_property(toast_panel, "offset_bottom", -88.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_toast_tween.tween_property(toast_panel, "modulate:a", 1.0, 0.20)
 	_toast_tween.tween_interval(2.0)
-	_toast_tween.tween_property(toast_panel, "offset_top", 12.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_toast_tween.parallel().tween_property(toast_panel, "offset_bottom", 62.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_toast_tween.parallel().tween_property(toast_panel, "modulate:a", 0.0, 0.22)
+	_toast_tween.tween_property(toast_panel, "modulate:a", 0.0, 0.22)
 	_toast_tween.tween_callback(func():
 		if is_instance_valid(toast_panel):
 			toast_panel.visible = false
@@ -1529,13 +1495,30 @@ func _show_toast(msg: String, col: Color) -> void:
 
 # --- UI SIGNAL HANDLERS ---
 
+func _hud_amount(amount: int) -> String:
+	# Four-character compact balances keep every + target 44px wide even on
+	# short landscape screens. Exact balances/capacity remain in tooltips.
+	if amount >= 1000000000:
+		return "%dB" % mini(999, int(amount / 1000000000.0))
+	if amount >= 10000000:
+		return "%dM" % int(amount / 1000000.0)
+	if amount >= 1000000:
+		return "%.1fM" % (floorf(amount / 100000.0) / 10.0)
+	if amount >= 10000:
+		return "%dK" % int(amount / 1000.0)
+	if amount >= 1000:
+		return "%.1fK" % (floorf(amount / 100.0) / 10.0)
+	return str(amount)
+
 func _refresh_gold_pill() -> void:
 	if gold_label:
-		gold_label.text = "Gold: %d / %d" % [GameManager.current_gold, GameManager.max_gold_capacity]
+		gold_label.text = _hud_amount(GameManager.current_gold)
+		gold_pill.tooltip_text = "Gold: %d / %d capacity" % [GameManager.current_gold, GameManager.max_gold_capacity]
 
 func _on_gems_changed(new_gems: int) -> void:
 	if gems_label:
-		gems_label.text = "Gems: %d" % new_gems
+		gems_label.text = _hud_amount(new_gems)
+		gems_label.tooltip_text = "Gems: %d" % new_gems
 
 func _on_builders_changed(avail: int, total: int) -> void:
 	if builders_label:
@@ -1559,12 +1542,14 @@ func _on_quest_updated(quest: Dictionary) -> void:
 	else:
 		var reward: int = int(quest.get("reward", 500))
 		var gems: int = int(quest.get("gem_reward", 5))
-		quest_title_label.text = "QUEST #%d  |  +%dG +%d Gems" % [GameManager._quest_index + 1, reward, gems]
+		quest_title_label.text = "QUEST #%d  •  +%dG / %d Gems" % [GameManager._quest_index + 1, reward, gems]
 		quest_progress_label.text = "%s  [%d / %d]" % [
 			str(quest.get("desc", "Complete Objective")),
 			int(quest.get("progress", 0)),
 			int(quest.get("target", 1))
 		]
+
+	quest_card.tooltip_text = quest_title_label.text + "\n" + quest_progress_label.text
 
 func _on_quest_completed(quest: Dictionary, reward_gold: int) -> void:
 	_show_toast("Quest Complete: %s (+%d Gold!)" % [str(quest.get("desc", "")), reward_gold], Color("6bff95"))
@@ -1581,6 +1566,8 @@ func _on_purchase_failed(reason: String) -> void:
 	_show_toast(reason, Color("ff8585"))
 
 func _on_settings_gear_pressed() -> void:
+	if is_instance_valid(_hud_details):
+		_hud_details.hide()
 	if not ResourceLoader.exists(SETTINGS_SCENE_PATH):
 		return
 	var scene: PackedScene = load(SETTINGS_SCENE_PATH) as PackedScene
@@ -1596,11 +1583,15 @@ func open_roster_panel() -> void:
 	_on_roster_pressed()
 
 func _on_shop_pressed() -> void:
+	if is_instance_valid(_hud_details):
+		_hud_details.hide()
 	var shop_ui: Node = get_parent().get_node_or_null("ShopUI")
 	if shop_ui and shop_ui.has_method("open_shop"):
 		shop_ui.open_shop()
 
 func _on_roster_pressed() -> void:
+	if is_instance_valid(_hud_details):
+		_hud_details.hide()
 	var r_ui: Node = get_parent().get_node_or_null("RosterUI")
 	if r_ui and r_ui.has_method("open_roster"):
 		r_ui.open_roster()
@@ -1611,6 +1602,8 @@ func _on_achievements_pressed() -> void:
 		a_ui.open_panel()
 
 func _on_base_tab_pressed() -> void:
+	if is_instance_valid(_hud_details):
+		_hud_details.hide()
 	var parent_map: Node = get_parent()
 	if not parent_map:
 		return
@@ -1757,14 +1750,12 @@ func _setup_mailbox_popup() -> void:
 	btn_row.add_child(close_btn)
 
 func _refresh_mailbox_badge() -> void:
-	if not mailbox_icon_rect:
-		return
-	var has_alert: bool = GameManager.has_unclaimed_mail_or_rewards()
-	var tex_path: String = MAILBOX_BADGE_TEX_PATH if has_alert else MAILBOX_TEX_PATH
-	if ResourceLoader.exists(tex_path):
-		mailbox_icon_rect.texture = load(tex_path) as Texture2D
+	if is_instance_valid(_mail_alert):
+		_mail_alert.visible = GameManager.has_unclaimed_mail_or_rewards()
 
 func _on_mailbox_pressed() -> void:
+	if is_instance_valid(_hud_details):
+		_hud_details.hide()
 	if not mailbox_popup:
 		return
 	_rebuild_mailbox_list()
@@ -1849,8 +1840,8 @@ func _setup_attack_and_pvp_ui() -> void:
 	pvp_scout_banner.anchor_bottom = 0.0
 	pvp_scout_banner.offset_left = -310.0
 	pvp_scout_banner.offset_right = 310.0
-	pvp_scout_banner.offset_top = 66.0
-	pvp_scout_banner.offset_bottom = 172.0
+	pvp_scout_banner.offset_top = 96.0
+	pvp_scout_banner.offset_bottom = 202.0
 	pvp_scout_banner.visible = false
 	_ensure_hud_root().add_child(pvp_scout_banner)
 
@@ -1892,6 +1883,8 @@ func _setup_attack_and_pvp_ui() -> void:
 	shb.add_child(home_btn)
 
 func _on_attack_menu_pressed() -> void:
+	if is_instance_valid(_hud_details):
+		_hud_details.hide()
 	if attack_menu_popup:
 		attack_menu_popup.visible = not attack_menu_popup.visible
 
@@ -1938,7 +1931,6 @@ func _exit_pvp_scouting() -> void:
 
 var hud_root: Control
 var day_clock_pill: Control
-var nav_scroll: ScrollContainer
 var _last_viewport: Vector2 = Vector2.ZERO
 ## Set once the HUD root has been laid out at least once for the current viewport.
 var _hud_root_ready: bool = false
@@ -1979,6 +1971,7 @@ func apply_responsive_hud() -> void:
 
 	# Identity transform: unscaled, edge-to-edge. `_ensure_hud_root()` already sets
 	# PRESET_FULL_RECT; the offsets are cleared so nothing inherited can shrink it.
+	root.size = vp
 	root.scale = Vector2.ONE
 	root.position = Vector2.ZERO
 	root.offset_left = 0.0
@@ -1992,100 +1985,109 @@ func apply_responsive_hud() -> void:
 ## Native anchor presets, one group per HUD panel. Only the intrinsic widths are
 ## clamped to the viewport; nothing is scaled or offset by a synthetic factor.
 func _apply_hud_anchors(ui_size: Vector2) -> void:
-	var margin: float = 10.0
-	# Phones in portrait run out of room in the top strip, so the wide extras hide.
-	var compact: bool = ui_size.x < 1100.0
-
-	# --- Top HUD Bar: full-width strip hugging the top edge (PRESET_TOP_WIDE).
-	if top_hud_bar != null and is_instance_valid(top_hud_bar):
-		top_hud_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		top_hud_bar.offset_left = margin
-		top_hud_bar.offset_right = -margin
-		top_hud_bar.offset_top = 8.0
-		top_hud_bar.offset_bottom = 66.0
-
-	if day_clock_pill != null and is_instance_valid(day_clock_pill):
-		day_clock_pill.visible = not compact
-	if league_label != null and is_instance_valid(league_label):
-		var pill: Node = league_label.get_parent()
-		if pill is Control:
-			(pill as Control).visible = not compact
-	if faction_button != null and is_instance_valid(faction_button):
-		faction_button.visible = not compact
-	var very_compact: bool = ui_size.x < 880.0
+	var margin: float = 12.0
 	var ultra_narrow: bool = ui_size.x < 640.0
-	if style_label != null and is_instance_valid(style_label):
-		var s_pill: Node = style_label.get_parent()
-		if s_pill is Control:
-			(s_pill as Control).visible = not very_compact
-	if builders_label != null and is_instance_valid(builders_label):
-		var b_pill: Node = builders_label.get_parent()
-		if b_pill is Control:
-			(b_pill as Control).visible = not ultra_narrow
-	if commander_label != null and is_instance_valid(commander_label):
-		var p_txt: Node = commander_label.get_parent()
-		if p_txt is Control:
-			(p_txt as Control).visible = not ultra_narrow
-	if settings_gear_button != null and is_instance_valid(settings_gear_button):
-		settings_gear_button.text = "⚙" if ultra_narrow else "⚙ Settings"
-		settings_gear_button.custom_minimum_size = Vector2(44 if ultra_narrow else 108, 36)
-	if top_hud_bar != null and is_instance_valid(top_hud_bar):
-		var lb_b: Control = top_hud_bar.find_child("TopLeaderboardButton", true, false) as Control
-		var ach_b: Control = top_hud_bar.find_child("TopAchievementsButton", true, false) as Control
-		if lb_b:
-			lb_b.visible = not very_compact
-		if ach_b:
-			ach_b.visible = not very_compact
+	var short_screen: bool = ui_size.y < 500.0
+	var tight_landscape: bool = short_screen and ui_size.x >= 740.0
+	var compact_header: bool = ultra_narrow or tight_landscape
+	var stacked: bool = ui_size.x < 1180.0 and not tight_landscape
+	var top_height: float = (128.0 if short_screen else 140.0) if stacked else 76.0
+	var resource_width: float = minf(345.0 if tight_landscape else 540.0, ui_size.x - 24.0)
+	var profile_width: float = (176.0 if ui_size.x < 390.0 or tight_landscape else 190.0) if compact_header else 280.0
+	var utility_width: float = 148.0 if compact_header else 176.0
+	top_hud_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_hud_bar.offset_left = margin
+	top_hud_bar.offset_right = -margin
+	top_hud_bar.offset_top = margin
+	top_hud_bar.offset_bottom = margin + top_height
+	_profile_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_profile_panel.offset_right = profile_width
+	_profile_panel.offset_bottom = 64 if short_screen else 68
+	# Profile portrait and status button remain touchable on narrow phones.
+	commander_label.add_theme_font_size_override("font_size", 9 if ui_size.x < 390 or tight_landscape else (10 if ultra_narrow else 14))
+	commander_level_label.add_theme_font_size_override("font_size", 9 if compact_header else 11)
+	var profile_row: HBoxContainer = _profile_panel.get_child(0).get_child(0) as HBoxContainer
+	(profile_row.get_child(0) as TextureRect).custom_minimum_size = Vector2(24 if ui_size.x < 390 or tight_landscape else 32, 44) if compact_header else Vector2(48, 48)
+	_profile_panel.tooltip_text = "Commander level reflects Town Hall level"
+	_utility_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_utility_row.offset_left = -utility_width
+	_utility_row.offset_bottom = 68
+	_utility_row.add_theme_constant_override("separation", 6 if compact_header else 8)
+	for column in _utility_row.get_children():
+		(column.get_child(0) as Button).add_theme_constant_override("icon_max_width", 24 if compact_header else 28)
+		(column.get_child(1) as Label).add_theme_font_size_override("font_size", 8 if compact_header else 9)
+	_resource_center.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_resource_center.offset_left = -resource_width * 0.5
+	_resource_center.offset_right = resource_width * 0.5
+	_resource_center.offset_top = (70 if short_screen else 78) if stacked else 4
+	_resource_center.offset_bottom = (126 if short_screen else 138) if stacked else 64
+	_resource_center.add_theme_constant_override("separation", 6 if compact_header else 10)
+	for pill in _resource_pills:
+		pill.custom_minimum_size.x = (resource_width - (12 if compact_header else 20)) / 3.0
+		var row: HBoxContainer = pill.get_child(0).get_child(0) as HBoxContainer
+		(row.get_child(0) as TextureRect).custom_minimum_size = Vector2(16 if tight_landscape or ui_size.x < 390 else 18, 24) if compact_header else Vector2(28, 28)
+		(row.get_child(1) as Label).add_theme_font_size_override("font_size", 10 if ui_size.x < 390 else (11 if tight_landscape else (12 if ultra_narrow else 17)))
+		row.add_theme_constant_override("separation", 2 if compact_header else 6)
 
-	# --- Left action stack: tuck slightly on very short viewports so it never touches bottom nav.
-	if _left_action_stack != null and is_instance_valid(_left_action_stack):
-		var btn_h: float = 42.0 if (ui_size.y < 460.0 or ultra_narrow) else 52.0
-		var side_w: float = 112.0 if ultra_narrow else (136.0 if very_compact else 156.0)
-		for child in _left_action_stack.get_children():
-			if child is Button:
-				var sb_btn: Button = child as Button
-				sb_btn.custom_minimum_size = Vector2(side_w, btn_h)
-				sb_btn.add_theme_font_size_override("font_size", 11 if ultra_narrow else 13)
-		_left_action_stack.offset_left = 10.0 if ultra_narrow else 12.0
-		_left_action_stack.offset_top = 74.0
-		_left_action_stack.offset_right = (10.0 if ultra_narrow else 12.0) + side_w
-		_left_action_stack.offset_bottom = 74.0 + 3.0 * btn_h + 2.0 * 8.0
+	var stack_top: float = margin + top_height + (8 if short_screen else 16)
+	var side_w: float = 112.0 if ultra_narrow else 156.0
+	var action_h: float = 44.0 if short_screen or ultra_narrow else 56.0
+	_left_action_stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_left_action_stack.offset_left = margin
+	_left_action_stack.offset_right = margin + side_w
+	_left_action_stack.offset_top = stack_top
+	_left_action_stack.offset_bottom = stack_top + 3 * action_h + 16
+	for child in _left_action_stack.get_children():
+		var button: Button = child as Button
+		button.custom_minimum_size = Vector2(side_w, action_h)
+		button.add_theme_font_size_override("font_size", 11 if ultra_narrow else 15)
+		button.add_theme_constant_override("icon_max_width", 20 if ultra_narrow else 30)
+		_tune_hud_button(button, 12, 6)
 
-	# --- Quest tracker: pinned to the top-right corner (PRESET_TOP_RIGHT).
-	if quest_card != null and is_instance_valid(quest_card):
-		var max_qw: float = maxf(180.0, ui_size.x - (136.0 if ultra_narrow else 170.0) - margin * 2.0)
-		var card_w: float = minf(clampf(ui_size.x * 0.24, 210.0 if ultra_narrow else 250.0, 330.0), max_qw)
-		quest_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		quest_card.offset_left = -card_w - margin
-		quest_card.offset_right = -margin
-		quest_card.offset_top = 74.0 if ultra_narrow else 76.0
-		quest_card.offset_bottom = 148.0 if ultra_narrow else 150.0
+	# Tracker on the opposite edge. Its entire rectangle clears both action rail
+	# and bottom dock, including stacked-resource layouts and portrait phones.
+	var quest_width: float = minf(320, ui_size.x - side_w - 3 * margin)
+	quest_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	quest_card.offset_left = -quest_width - margin
+	quest_card.offset_right = -margin
+	quest_card.offset_top = stack_top
+	quest_card.offset_bottom = stack_top + (104 if ultra_narrow else 112)
+	quest_title_label.add_theme_font_size_override("font_size", 10 if ultra_narrow else 12)
+	quest_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	quest_progress_label.add_theme_font_size_override("font_size", 11 if ultra_narrow else 13)
 
-	# --- Bottom nav bar: full-width strip hugging the bottom edge (PRESET_BOTTOM_WIDE).
-	if bottom_nav_panel != null and is_instance_valid(bottom_nav_panel):
-		# Cap width on 1080p / ultrawide so the 5 tabs stay punchy and centred.
-		var max_nav_w: float = 1140.0
-		var min_inset: float = 6.0 if ultra_narrow else 12.0
-		var inset: float = maxf(clampf(ui_size.x * 0.08, min_inset, 110.0), (ui_size.x - max_nav_w) * 0.5)
-		bottom_nav_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		bottom_nav_panel.offset_left = inset
-		bottom_nav_panel.offset_right = -inset
-		bottom_nav_panel.offset_top = -78.0
-		bottom_nav_panel.offset_bottom = -8.0
-	if bottom_nav_row != null and is_instance_valid(bottom_nav_row):
-		bottom_nav_row.add_theme_constant_override("separation", 4 if ultra_narrow else 10)
-		for child in bottom_nav_row.get_children():
-			if child is Button:
-				(child as Button).add_theme_font_size_override("font_size", 11 if ultra_narrow else 13)
+	var nav_width: float = minf(1060, ui_size.x - 24)
+	var nav_height: float = (72.0 if short_screen else 80.0) if not ultra_narrow else 90.0
+	bottom_nav_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_nav_panel.offset_left = (ui_size.x - nav_width) * 0.5
+	bottom_nav_panel.offset_right = -(ui_size.x - nav_width) * 0.5
+	bottom_nav_panel.offset_top = -nav_height - 12
+	bottom_nav_panel.offset_bottom = -12
+	bottom_nav_row.add_theme_constant_override("separation", 6 if ultra_narrow else 10)
+	for child in bottom_nav_row.get_children():
+		var tab: Button = child as Button
+		tab.custom_minimum_size = Vector2((nav_width - 16 - (18 if ultra_narrow else 30)) / 4.0, 54)
+		tab.add_theme_font_size_override("font_size", 11 if ultra_narrow else 18)
+		tab.add_theme_constant_override("icon_max_width", 26 if ultra_narrow else 36)
+		tab.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if ultra_narrow else VERTICAL_ALIGNMENT_CENTER
+		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if ultra_narrow else HORIZONTAL_ALIGNMENT_LEFT
+		_tune_hud_button(tab, 12, 4)
+
+	# Details is a scrollable overlay so no existing status/action disappears.
+	_hud_details.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_hud_details.offset_left = margin
+	_hud_details.offset_right = minf(ui_size.x - margin, 340)
+	_hud_details.offset_top = margin + 72
+	_hud_details.offset_bottom = ui_size.y - nav_height - 32
 
 	# --- Toast banner: centred above the nav bar (PRESET_CENTER_BOTTOM).
 	if toast_panel != null and is_instance_valid(toast_panel):
-		var toast_w: float = clampf(ui_size.x * 0.36, 280.0, 440.0)
+		var toast_w: float = minf(ui_size.x - 24, clampf(ui_size.x * 0.36, 280.0, 440.0))
 		toast_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 		toast_panel.offset_left = -toast_w * 0.5
 		toast_panel.offset_right = toast_w * 0.5
-		toast_panel.offset_top = -136.0
-		toast_panel.offset_bottom = -88.0
+		toast_panel.offset_top = -nav_height - 72
+		toast_panel.offset_bottom = -nav_height - 24
 
 	# --- Mailbox / attack menus: centred popups (PRESET_CENTER).
 	if mailbox_popup != null and is_instance_valid(mailbox_popup):
@@ -2111,8 +2113,8 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 		pvp_scout_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 		pvp_scout_banner.offset_left = -bw * 0.5
 		pvp_scout_banner.offset_right = bw * 0.5
-		pvp_scout_banner.offset_top = 66.0
-		pvp_scout_banner.offset_bottom = 172.0
+		pvp_scout_banner.offset_top = top_height + 20
+		pvp_scout_banner.offset_bottom = top_height + 126
 
 	# --- Building / Obstacle inspector: dock cleanly on the right edge (below quest card)
 	# so it never covers the left BUILD/SHIELD/QUESTS stack or clips on short phones.
@@ -2127,3 +2129,18 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 		bip.offset_right = -margin
 		bip.offset_top = bip_top
 		bip.offset_bottom = bip_top + bip_h
+
+## Per-instance content tuning only; the global theme/Main Menu are untouched.
+func _tune_hud_button(button: Button, pad_h: float, pad_v: float) -> void:
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var plate: StyleBox = button.get_theme_stylebox(state).duplicate() as StyleBox
+		plate.content_margin_left = pad_h
+		plate.content_margin_right = pad_h
+		plate.content_margin_top = pad_v
+		plate.content_margin_bottom = pad_v
+		button.add_theme_stylebox_override(state, plate)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and is_instance_valid(_hud_details) and _hud_details.visible:
+		_hud_details.hide()
+		get_viewport().set_input_as_handled()
