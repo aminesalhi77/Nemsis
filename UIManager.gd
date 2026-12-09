@@ -1333,24 +1333,49 @@ func _ensure_hud_root() -> Control:
 	return hud_root
 
 ## Scale/limit the whole HUD for the current viewport. Safe to call repeatedly.
+##
+## The HUD root is anchored to PRESET_FULL_RECT, so assigning `.size` directly on
+## it fights the anchor solver ("nodes with non-equal opposite anchors will have
+## their size overridden") and the resulting resize feedback can re-enter this
+## function indefinitely. Instead the size is expressed as offsets, which is what
+## an anchored node actually honours, and a re-entrancy guard plus a
+## same-viewport short-circuit stop any feedback loop.
 func apply_responsive_hud() -> void:
+	if _hud_relayout_queued:
+		return
 	if not is_inside_tree():
 		return
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	if vp.x <= 0.0 or vp.y <= 0.0:
 		return
+	if vp == _last_viewport and _hud_root_ready:
+		return
+	_hud_relayout_queued = true
 	_last_viewport = vp
 	var root: Control = _ensure_hud_root()
+	if root == null:
+		_hud_relayout_queued = false
+		return
 	# Reference layout is 1280x720. Clamp so a 1280 laptop shows the designed HUD
 	# and a 4K screen does not produce comically large buttons.
 	var scale_factor: float = clampf(minf(vp.x / 1280.0, vp.y / 720.0), 0.80, 1.45)
 	root.scale = Vector2(scale_factor, scale_factor)
-	root.size = vp / scale_factor
+	# Offsets, not `.size`: the root is anchored edge-to-edge, so its rect is
+	# (anchors + offsets). Setting the offsets keeps the anchor solver happy and
+	# gives the children the unscaled design-space box.
+	root.offset_right = root.offset_left + vp.x / scale_factor
+	root.offset_bottom = root.offset_top + vp.y / scale_factor
 	_font_scale = clampf(scale_factor, 0.90, 1.25)
 	_apply_font_scale(root)
-	_apply_hud_anchors(root.size)
+	_apply_hud_anchors(Vector2(vp.x, vp.y) / scale_factor)
+	_hud_root_ready = true
+	_hud_relayout_queued = false
 
 var _font_scale: float = 1.0
+## Re-entrancy guard for apply_responsive_hud(): resizing a Control can emit
+## another resize, which would otherwise recurse.
+var _hud_relayout_queued: bool = false
+var _hud_root_ready: bool = false
 
 ## One font-size pass over the HUD. Scaling a Control does not scale text metrics,
 ## so this keeps labels crisp and readable at 720p and 4K alike.

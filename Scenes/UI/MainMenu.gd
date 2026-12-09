@@ -116,11 +116,12 @@ func _fit_background() -> void:
 		return
 	var vp: Vector2 = UIResponsiveScript.viewport_size()
 	var cover: float = maxf(vp.x / _art_size.x, vp.y / _art_size.y)
-	var draw: Vector2 = _art_size * cover
+	# `draw_size`, not `draw`: a local named `draw` shadows Control._draw().
+	var draw_size: Vector2 = _art_size * cover
 	# Vertical bias: 0.5 keeps the middle, >0.5 keeps more of the bottom.
-	var vertical_bias: float = 0.62 if draw.y > vp.y else 0.5
-	_bg_home = Vector2((vp.x - draw.x) * 0.5, (vp.y - draw.y) * vertical_bias)
-	background_rect.size = draw
+	var vertical_bias: float = 0.62 if draw_size.y > vp.y else 0.5
+	_bg_home = Vector2((vp.x - draw_size.x) * 0.5, (vp.y - draw_size.y) * vertical_bias)
+	background_rect.size = draw_size
 	background_rect.position = _bg_home
 
 ## A soft left-edge scrim keeps the button rail readable over the painted crowd
