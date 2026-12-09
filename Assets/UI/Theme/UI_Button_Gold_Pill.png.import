@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://vwawc61f542g"
-path="res://.godot/imported/UI_Button_Gold_Pill.png-80204d2262865f9169d36ea3f15e30e3.ctex"
+path="res://.godot/imported/UI_Button_Gold_Pill.png-49fcf41cffc133d9d99bdec0a834d074.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/UI_Button_Gold_Pill.png"
-dest_files=["res://.godot/imported/UI_Button_Gold_Pill.png-80204d2262865f9169d36ea3f15e30e3.ctex"]
+dest_files=["res://.godot/imported/UI_Button_Gold_Pill.png-49fcf41cffc133d9d99bdec0a834d074.ctex"]
 
 [params]
 

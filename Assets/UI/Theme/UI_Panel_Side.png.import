@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2dor917jv2do"
-path="res://.godot/imported/UI_Panel_Side.png-caa08e0ded22b3bc0ed190e97b1c805a.ctex"
+uid="uid://2dosa17jv2do"
+path="res://.godot/imported/UI_Panel_Side.png-de08c240bc1f8c7577d742e7e265e1cd.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/UI_Panel_Side.png"
-dest_files=["res://.godot/imported/UI_Panel_Side.png-caa08e0ded22b3bc0ed190e97b1c805a.ctex"]
+dest_files=["res://.godot/imported/UI_Panel_Side.png-de08c240bc1f8c7577d742e7e265e1cd.ctex"]
 
 [params]
 

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ws1x6uepa7egp"
-path="res://.godot/imported/BurnedCity_BG.png-abba425cc3305f06f84c15b0dd020b86.ctex"
+uid="uid://dh0l8ksgg60nv"
+path="res://.godot/imported/BurnedCity_BG.png-df5daf0711d1e9ba6669fc40ba69a8b2.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/Environment/World/BurnedCity_BG.png"
-dest_files=["res://.godot/imported/BurnedCity_BG.png-abba425cc3305f06f84c15b0dd020b86.ctex"]
+dest_files=["res://.godot/imported/BurnedCity_BG.png-df5daf0711d1e9ba6669fc40ba69a8b2.ctex"]
 
 [params]
 

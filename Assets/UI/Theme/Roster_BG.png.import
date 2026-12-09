@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kvm3d2yexickk"
-path="res://.godot/imported/Roster_BG.png-091c27821c3ed7ec682a4790c18d22bf.ctex"
+uid="uid://c5tc6x4vs3k11"
+path="res://.godot/imported/Roster_BG.png-6d015bd85f6b3516bb5abd7c71588fb5.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/Roster_BG.png"
-dest_files=["res://.godot/imported/Roster_BG.png-091c27821c3ed7ec682a4790c18d22bf.ctex"]
+dest_files=["res://.godot/imported/Roster_BG.png-6d015bd85f6b3516bb5abd7c71588fb5.ctex"]
 
 [params]
 

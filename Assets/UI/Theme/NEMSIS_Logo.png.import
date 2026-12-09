@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ylcm73r7wxsoj"
-path="res://.godot/imported/NEMSIS_Logo.png-4f2fc82c44cc8a20613e35601a23545a.ctex"
+uid="uid://bevforapjqj4x"
+path="res://.godot/imported/NEMSIS_Logo.png-3c25702f7ffddcc0dff34fcaef775a11.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/NEMSIS_Logo.png"
-dest_files=["res://.godot/imported/NEMSIS_Logo.png-4f2fc82c44cc8a20613e35601a23545a.ctex"]
+dest_files=["res://.godot/imported/NEMSIS_Logo.png-3c25702f7ffddcc0dff34fcaef775a11.ctex"]
 
 [params]
 

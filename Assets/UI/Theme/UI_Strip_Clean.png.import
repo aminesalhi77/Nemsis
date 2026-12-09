@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://a04bj7uxweaht"
-path="res://.godot/imported/UI_Strip_Clean.png-fe34231dbb5834d33a4afa0f91268c25.ctex"
+uid="uid://04bj7uxweaht"
+path="res://.godot/imported/UI_Strip_Clean.png-7588667ec91a918b6d32f478af2684a5.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/UI_Strip_Clean.png"
-dest_files=["res://.godot/imported/UI_Strip_Clean.png-fe34231dbb5834d33a4afa0f91268c25.ctex"]
+dest_files=["res://.godot/imported/UI_Strip_Clean.png-7588667ec91a918b6d32f478af2684a5.ctex"]
 
 [params]
 

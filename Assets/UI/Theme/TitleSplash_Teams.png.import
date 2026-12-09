@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bruw7a0jrpeq5"
-path="res://.godot/imported/TitleSplash_Teams.png-83a25452abbd6967eda639e511c06278.ctex"
+path="res://.godot/imported/TitleSplash_Teams.png-909fbc4af4bd4da5d7192d5a322b8afa.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/TitleSplash_Teams.png"
-dest_files=["res://.godot/imported/TitleSplash_Teams.png-83a25452abbd6967eda639e511c06278.ctex"]
+dest_files=["res://.godot/imported/TitleSplash_Teams.png-909fbc4af4bd4da5d7192d5a322b8afa.ctex"]
 
 [params]
 

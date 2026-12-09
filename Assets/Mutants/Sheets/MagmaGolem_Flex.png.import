@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6ugj5j717hmtu"
-path="res://.godot/imported/MagmaGolem_Flex.png-9ed8fe45a4ff5e508d2fb2e446deff85.ctex"
+uid="uid://w6lf3u1oumrq"
+path="res://.godot/imported/MagmaGolem_Flex.png-0c41190ccd8d10a43d0ccc5d09e03f93.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/Mutants/Sheets/MagmaGolem_Flex.png"
-dest_files=["res://.godot/imported/MagmaGolem_Flex.png-9ed8fe45a4ff5e508d2fb2e446deff85.ctex"]
+dest_files=["res://.godot/imported/MagmaGolem_Flex.png-0c41190ccd8d10a43d0ccc5d09e03f93.ctex"]
 
 [params]
 

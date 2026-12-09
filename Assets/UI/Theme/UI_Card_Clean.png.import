@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tc3ihcshuq21e"
-path="res://.godot/imported/UI_Card_Clean.png-839e3bc1ca90d263739aad76ea4bdf29.ctex"
+uid="uid://dvg0334hlxk0c"
+path="res://.godot/imported/UI_Card_Clean.png-85cb089ae830890865bd8722d3f66851.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/UI_Card_Clean.png"
-dest_files=["res://.godot/imported/UI_Card_Clean.png-839e3bc1ca90d263739aad76ea4bdf29.ctex"]
+dest_files=["res://.godot/imported/UI_Card_Clean.png-85cb089ae830890865bd8722d3f66851.ctex"]
 
 [params]
 
