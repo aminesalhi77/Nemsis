@@ -53,6 +53,10 @@ func _build_ui() -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
 	UIResponsiveScript.fit_panel(panel, Vector2(680, 480), 20.0)
+	get_viewport().size_changed.connect(func():
+		if is_instance_valid(panel):
+			UIResponsiveScript.fit_panel(panel, Vector2(680, 480), 20.0)
+	)
 
 	var outer_vbox := VBoxContainer.new()
 	outer_vbox.add_theme_constant_override("separation", 12)
@@ -61,21 +65,28 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "🏆 COLOSSEUM ARENA LEADERBOARD 🏆"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 24)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color("ffd86b"))
 	outer_vbox.add_child(title)
 
 	var sub := Label.new()
 	sub.text = "Win Arena & PvP Skirmishes to earn Trophies and climb the Sanctuary Rankings!"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.add_theme_font_size_override("font_size", 13)
 	sub.add_theme_color_override("font_color", Color("9ef7ff"))
 	outer_vbox.add_child(sub)
 
 	rows_vbox = VBoxContainer.new()
-	rows_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rows_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows_vbox.add_theme_constant_override("separation", 6)
-	outer_vbox.add_child(rows_vbox)
+
+	var lb_scroll := ScrollContainer.new()
+	lb_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lb_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lb_scroll.add_child(rows_vbox)
+	outer_vbox.add_child(lb_scroll)
 
 	var close_btn := Button.new()
 	UIManagerScript.style_close_button(close_btn, Vector2(210, 46), "Close Leaderboard")

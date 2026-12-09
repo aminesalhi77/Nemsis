@@ -61,7 +61,27 @@ func _ready() -> void:
 		UIManagerScript.style_close_button(close_x, Vector2(40, 40), "")
 		close_x.pressed.connect(_on_back_pressed)
 
-	UIResponsiveScript.fit_panel(panel, Vector2(680, 540), 20.0)
+	var relayout_settings: Callable = func() -> void:
+		if not panel:
+			return
+		var fitted: Vector2 = UIResponsiveScript.fit_panel(panel, Vector2(680, 540), 14.0)
+		var narrow: bool = fitted.x < 460.0
+		var margin_node: MarginContainer = get_node_or_null("CenterContainer/PanelContainer/Margin") as MarginContainer
+		if margin_node:
+			var pad: int = 12 if narrow else 22
+			margin_node.add_theme_constant_override("margin_left", pad)
+			margin_node.add_theme_constant_override("margin_right", pad)
+		var half_btn: float = clampf((fitted.x - 44.0) * 0.46, 120.0, 170.0)
+		if tab_audio_button:
+			tab_audio_button.custom_minimum_size = Vector2(minf(150.0, half_btn), 40.0)
+		if tab_gameplay_button:
+			tab_gameplay_button.custom_minimum_size = Vector2(minf(150.0, half_btn), 40.0)
+		if reset_button:
+			reset_button.custom_minimum_size = Vector2(half_btn, 44.0 if narrow else 46.0)
+		if back_button:
+			back_button.custom_minimum_size = Vector2(half_btn, 44.0 if narrow else 46.0)
+	relayout_settings.call()
+	get_viewport().size_changed.connect(relayout_settings)
 	_select_tab(TAB_AUDIO)
 
 # --- pages --------------------------------------------------------------------
@@ -105,10 +125,10 @@ func _build_gameplay_page() -> void:
 ## Row of widgets: [label][control][value]
 func _add_row(parent: Node, label_text: String, control: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 10)
 	var lbl := Label.new()
 	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(170, 0)
+	lbl.custom_minimum_size = Vector2(115, 0)
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(lbl)
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -138,10 +158,11 @@ func _add_slider(parent: Node, label_text: String, value: float, handler: Callab
 
 func _add_toggle(parent: Node, label_text: String, value: bool, handler: Callable) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 10)
 	var lbl := Label.new()
 	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(170, 0)
+	lbl.custom_minimum_size = Vector2(115, 0)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(lbl)
 
@@ -160,7 +181,7 @@ func _add_toggle(parent: Node, label_text: String, value: bool, handler: Callabl
 
 func _add_speed_row(parent: Node, speed: float) -> void:
 	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 8)
+	buttons.add_theme_constant_override("separation", 6)
 	var group := ButtonGroup.new()
 	var index: int = SPEED_CHOICES.find(speed)
 	if index < 0:
@@ -172,7 +193,8 @@ func _add_speed_row(parent: Node, speed: float) -> void:
 		btn.toggle_mode = true
 		btn.button_group = group
 		btn.button_pressed = (i == index)
-		btn.custom_minimum_size = Vector2(64, 38)
+		btn.custom_minimum_size = Vector2(46, 36)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var captured: float = choice
 		btn.toggled.connect(func(on: bool):

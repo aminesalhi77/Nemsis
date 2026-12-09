@@ -97,7 +97,6 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="ShopUI/PanelContainer" unique_id=707767808]
-custom_minimum_size = Vector2(780, 560)
 layout_mode = 2
 
 [node name="HeaderBar" type="HBoxContainer" parent="ShopUI/PanelContainer/VBoxContainer" unique_id=199201105]

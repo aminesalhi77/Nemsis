@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name DNASplicerUI
 
 const UIManagerScript = preload("res://UIManager.gd")
+const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 const SPLICE_COST: int = 1000
 
@@ -26,6 +27,32 @@ func _ready() -> void:
 		panel.theme = ui_theme
 		panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(18.0, 14.0))
 		panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var relayout_splicer: Callable = func() -> void:
+		if not panel:
+			return
+		var vp_now: Vector2 = UIResponsiveScript.viewport_size()
+		var stacked: bool = vp_now.x < 560.0
+		var des: Vector2 = Vector2(520, 620) if stacked else Vector2(760, 500)
+		var fitted: Vector2 = UIResponsiveScript.fit_panel(panel, des, 14.0)
+		var title_lbl: Label = get_node_or_null("PanelContainer/VBoxContainer/HeaderBar/TitleLabel") as Label
+		if title_lbl:
+			title_lbl.clip_text = true
+			title_lbl.add_theme_font_size_override("font_size", 16 if stacked else 24)
+		var slots_row: BoxContainer = get_node_or_null("PanelContainer/VBoxContainer/SlotsRow") as BoxContainer
+		if slots_row:
+			slots_row.vertical = stacked
+			slots_row.add_theme_constant_override("separation", 10 if stacked else 20)
+		var action_row: BoxContainer = get_node_or_null("PanelContainer/VBoxContainer/ActionRow") as BoxContainer
+		if action_row:
+			action_row.vertical = stacked
+			action_row.add_theme_constant_override("separation", 8 if stacked else 16)
+		var full_w: float = maxf(180.0, fitted.x - 48.0)
+		if splice_button:
+			splice_button.custom_minimum_size = Vector2(full_w if stacked else 260.0, 46.0 if stacked else 52.0)
+		if manage_building_button:
+			manage_building_button.custom_minimum_size = Vector2(full_w if stacked else 200.0, 46.0 if stacked else 52.0)
+	relayout_splicer.call()
+	get_viewport().size_changed.connect(relayout_splicer)
 	var preview_pnl: PanelContainer = get_node_or_null("PanelContainer/VBoxContainer/PreviewPanel") as PanelContainer
 	if preview_pnl:
 		preview_pnl.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(12.0, 10.0))

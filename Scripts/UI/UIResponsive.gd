@@ -27,11 +27,13 @@ static func fit_panel(panel: Control, desired: Vector2, margin: float = 24.0) ->
 	var size: Vector2 = Vector2(minf(desired.x, avail.x), minf(desired.y, avail.y))
 	panel.custom_minimum_size = size
 	panel.size = size
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.offset_left = -size.x * 0.5
-	panel.offset_right = size.x * 0.5
-	panel.offset_top = -size.y * 0.5
-	panel.offset_bottom = size.y * 0.5
+	var parent_node: Node = panel.get_parent()
+	if not (parent_node is Container):
+		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		panel.offset_left = -size.x * 0.5
+		panel.offset_right = size.x * 0.5
+		panel.offset_top = -size.y * 0.5
+		panel.offset_bottom = size.y * 0.5
 	return size
 
 ## True when the panel is wide enough for a two-column layout.

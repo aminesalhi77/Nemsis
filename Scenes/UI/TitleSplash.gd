@@ -47,6 +47,7 @@ func _ready() -> void:
 	if prompt:
 		prompt.modulate.a = 0.0
 	resized.connect(_fit_art)
+	get_viewport().size_changed.connect(_fit_art)
 	_fit_art()
 
 ## Cover-fit with the horizon held: a wide phone crops the sky and the floor,
@@ -54,9 +55,9 @@ func _ready() -> void:
 func _fit_art() -> void:
 	if art == null or _art_size.x <= 0.0:
 		return
-	var vp: Vector2 = size
-	if vp.x <= 0.0 or vp.y <= 0.0:
-		vp = UIResponsiveScript.viewport_size()
+	var vp: Vector2 = UIResponsiveScript.viewport_size()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	size = vp
 	var cover: float = maxf(vp.x / _art_size.x, vp.y / _art_size.y)
 	# `draw_size`, not `draw`: a local named `draw` shadows Control._draw().
 	var draw_size: Vector2 = _art_size * cover
@@ -69,17 +70,25 @@ func _fit_art() -> void:
 func _place_text(vp: Vector2) -> void:
 	# Logo sits in the dark band above the two front ranks, sized by the width of
 	# the gap between them rather than the whole screen.
+	var short_y: bool = vp.y < 440.0
+	var narrow_x: bool = vp.x < 560.0
 	if logo:
-		var lw: float = clampf(vp.x * 0.34, 220.0, 560.0)
+		var lw: float = clampf(vp.x * (0.64 if narrow_x else 0.34), 190.0, 560.0)
 		var lh: float = lw * (_art_logo_aspect())
+		var max_lh: float = vp.y * (0.20 if short_y else 0.24)
+		if lh > max_lh:
+			lh = max_lh
+			lw = lh / maxf(0.1, _art_logo_aspect())
 		logo.size = Vector2(lw, lh)
-		logo.position = Vector2((vp.x - lw) * 0.5, vp.y * 0.12)
+		logo.position = Vector2((vp.x - lw) * 0.5, vp.y * (0.08 if short_y else 0.12))
 	if tagline:
-		tagline.size = Vector2(vp.x * 0.8, 30.0)
-		tagline.position = Vector2(vp.x * 0.1, vp.y * 0.12 + (logo.size.y if logo else 0.0) + 6.0)
+		tagline.add_theme_font_size_override("font_size", 13 if narrow_x or short_y else 16)
+		tagline.size = Vector2(vp.x * 0.88, 28.0)
+		tagline.position = Vector2(vp.x * 0.06, (logo.position.y + logo.size.y + 4.0) if logo else vp.y * 0.26)
 	if prompt:
-		prompt.size = Vector2(vp.x * 0.8, 26.0)
-		prompt.position = Vector2(vp.x * 0.1, vp.y - 56.0)
+		prompt.add_theme_font_size_override("font_size", 13 if narrow_x or short_y else 15)
+		prompt.size = Vector2(vp.x * 0.88, 26.0)
+		prompt.position = Vector2(vp.x * 0.06, vp.y - (38.0 if short_y else 56.0))
 	if flash:
 		flash.size = vp
 

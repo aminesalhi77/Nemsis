@@ -359,6 +359,9 @@ func _apply_end_modal_layout() -> void:
 ## scale is uniform the fighters are never distorted; the extra area on ultra-wide
 ## or 4:3 screens simply shows more arena.
 func _apply_responsive_layout() -> void:
+	var live_vp: Vector2 = get_viewport().get_visible_rect().size
+	if live_vp.x > 0.0 and live_vp.y > 0.0:
+		_viewport_size = live_vp
 	if _viewport_size == Vector2.ZERO:
 		return
 	_stage_scale = minf(_viewport_size.x / DESIGN_SIZE.x, _viewport_size.y / DESIGN_SIZE.y)
@@ -366,15 +369,65 @@ func _apply_responsive_layout() -> void:
 	if _stage:
 		_stage.scale = Vector2(_stage_scale, _stage_scale)
 		_stage.position = (_viewport_size - DESIGN_SIZE * _stage_scale) * 0.5
-	# The HUD is drawn in real pixels; grow it slightly on large displays and pull
-	# it in a touch on small ones, clamped so text stays legible on phones.
-	_ui_scale = clampf(_viewport_size.x / DESIGN_SIZE.x, 0.82, 1.6)
+	if combat_camera and not _is_animating_turn:
+		combat_camera.position = _viewport_size * 0.5
+	# Scale HUD uniformly using the smaller viewport axis so neither ultra-wide
+	# phones (e.g. 2400x1080) nor short screens ever clip the 3-card side columns
+	# or collide the bottom action bar with UTIL / RETREAT.
+	var fit_scale: float = minf(_viewport_size.x / DESIGN_SIZE.x, _viewport_size.y / DESIGN_SIZE.y)
+	_ui_scale = clampf(fit_scale, 0.55, 1.50)
 	if _ui_root:
-		# Scale about the top-left corner: the root covers the viewport, so any
-		# other pivot would push the HUD anchors outside the screen.
 		_ui_root.pivot_offset = Vector2.ZERO
 		_ui_root.scale = Vector2(_ui_scale, _ui_scale)
-		_ui_root.size = _viewport_size / _ui_scale
+		var ui_size: Vector2 = _viewport_size / _ui_scale
+		_ui_root.size = ui_size
+		_layout_combat_hud_regions(ui_size)
+
+func _layout_combat_hud_regions(ui_size: Vector2) -> void:
+	if _ui_root == null:
+		return
+	var narrow_hud: bool = ui_size.x < 980.0
+	var action_center: Control = _ui_root.get_node_or_null("BottomCenterActions") as Control
+	var util_row: Control = _ui_root.get_node_or_null("BottomLeftUtils") as Control
+	var retreat_row: Control = _ui_root.get_node_or_null("BottomRightRetreat") as Control
+	var top_center: Control = _ui_root.get_node_or_null("TurnOrderCenter") as Control
+	var p_cards: Control = _ui_root.get_node_or_null("PlayerCards") as Control
+	var e_cards: Control = _ui_root.get_node_or_null("EnemyCards") as Control
+
+	# On narrow portrait phones (`ui_size.x < 980`), stack the primary STRIKE / FLEX /
+	# SPECIAL row cleanly above the bottom-left speed/auto row and bottom-right RETREAT.
+	if action_center:
+		action_center.offset_top = -126.0 if narrow_hud else -72.0
+		action_center.offset_bottom = -64.0 if narrow_hud else -10.0
+	if attack_button:
+		attack_button.custom_minimum_size = Vector2(184.0 if narrow_hud else 226.0, 50.0 if narrow_hud else 54.0)
+	if flex_button:
+		flex_button.custom_minimum_size = Vector2(88.0 if narrow_hud else 104.0, 50.0 if narrow_hud else 54.0)
+	if special_button:
+		special_button.custom_minimum_size = Vector2(184.0 if narrow_hud else 226.0, 50.0 if narrow_hud else 54.0)
+	if util_row:
+		util_row.offset_top = -54.0
+		util_row.offset_bottom = -12.0
+	if retreat_row:
+		retreat_row.offset_top = -58.0 if narrow_hud else -62.0
+		retreat_row.offset_bottom = -12.0
+
+	# Keep TurnOrderCenter below ExitDoorButton on narrow screens so they never collide.
+	if top_center:
+		top_center.offset_top = 60.0 if ui_size.x < 760.0 else 6.0
+		top_center.offset_bottom = 162.0 if ui_size.x < 760.0 else 108.0
+	var card_top: float = 170.0 if ui_size.x < 760.0 else 150.0
+	var card_w: float = 176.0 if narrow_hud else SIDE_CARD_W
+	if p_cards:
+		p_cards.offset_top = card_top
+		p_cards.offset_right = 10.0 + card_w
+	if e_cards:
+		e_cards.offset_top = card_top
+		e_cards.offset_left = -card_w - 10.0
+	for entry in _side_card_panels:
+		var pnl: PanelContainer = entry.get("panel", null) as PanelContainer
+		if pnl:
+			pnl.custom_minimum_size = Vector2(card_w, 76.0 if narrow_hud else SIDE_CARD_H)
 
 func _process(delta: float) -> void:
 	# Wall-clock watchdog (Time.get_ticks_msec()): never allow hit-stop to hold Engine.time_scale < 1.0 beyond 120ms!
@@ -695,7 +748,7 @@ func _create_ember_particle_texture() -> GradientTexture2D:
 # --- TASK 4: CAMERA2D, HIT-STOP, BOUNCING TURN ARROW & CINEMATIC ULTIMATES ---
 
 func _setup_camera_and_vfx() -> void:
-	var vp_size: Vector2 = DESIGN_SIZE
+	var vp_size: Vector2 = _viewport_size if _viewport_size.x > 0.0 else DESIGN_SIZE
 
 	combat_camera = get_node_or_null("CombatCamera") as Camera2D
 	if not combat_camera:
@@ -965,14 +1018,12 @@ func _play_cinematic_ultimate_intro(attacker: CharacterStats) -> void:
 	if not combat_camera or not visual_controller or not attacker:
 		return
 	var atk_anim: CombatSpriteAnimator = visual_controller.get_animator_for(attacker)
-	# The camera sees stage space, so the neutral point is the centre of the design
-	# rectangle and the focus point must be the fighter's stage-local position.
-	var vp_center: Vector2 = DESIGN_SIZE * 0.5
+	# CombatCamera is a world-space sibling of `_stage`, so its neutral home is the
+	# live viewport centre and the focus point is the fighter's global position.
+	var vp_center: Vector2 = _viewport_size * 0.5
 	var focus_pos: Vector2 = vp_center
 	if atk_anim and is_instance_valid(atk_anim):
 		focus_pos = atk_anim.global_position
-		if _stage and is_instance_valid(_stage):
-			focus_pos = _stage.to_local(atk_anim.global_position)
 
 	var zoom_dur: float = 0.22 / maxf(1.0, _presentation_scale())
 	var hold_dur: float = 0.50 / maxf(1.0, _presentation_scale())
@@ -1569,6 +1620,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	exit_button.offset_right = 118.0
 	exit_button.offset_bottom = 54.0
 	exit_button.custom_minimum_size = Vector2(104.0, 42.0)
+	UIManagerScript.style_small_chrome_button(exit_button)
 	exit_button.pressed.connect(_on_retreat_pressed)
 	_ui_root.add_child(exit_button)
 
@@ -1664,6 +1716,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	speed_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	speed_button.custom_minimum_size = Vector2(108.0, 42.0)
 	speed_button.add_theme_font_size_override("font_size", 13)
+	UIManagerScript.style_small_chrome_button(speed_button)
 	speed_button.pressed.connect(_on_speed_toggle_pressed)
 	util_row.add_child(speed_button)
 
@@ -1675,6 +1728,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	auto_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	auto_button.custom_minimum_size = Vector2(118.0, 42.0)
 	auto_button.add_theme_font_size_override("font_size", 13)
+	UIManagerScript.style_small_chrome_button(auto_button)
 	auto_button.pressed.connect(_on_auto_toggle_pressed)
 	util_row.add_child(auto_button)
 
@@ -1751,12 +1805,15 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	retreat_button.custom_minimum_size = Vector2(132.0, 46.0)
 	retreat_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	retreat_button.add_theme_font_size_override("font_size", 14)
+	UIManagerScript.style_small_chrome_button(retreat_button)
 	retreat_button.pressed.connect(_on_retreat_pressed)
 	retreat_row.add_child(retreat_button)
 
 	_build_fighter_side_cards(_p_team, _e_team)
 
 	_build_end_modal(_ui_root, ui_theme)
+	_apply_responsive_layout()
+	_apply_end_modal_layout()
 
 # --- SIDE FIGHTER CARDS -------------------------------------------------------
 # Fixed left (player) and right (enemy) columns of portrait cards, matching the

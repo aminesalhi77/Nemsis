@@ -18,6 +18,7 @@ signal replay_requested()
 func _ready() -> void:
 	layer = 35
 	_fit_results_panel()
+	get_viewport().size_changed.connect(_fit_results_panel)
 	if center_container:
 		center_container.theme = UIManagerScript.create_mobile_theme()
 		center_container.mouse_filter = Control.MOUSE_FILTER_STOP

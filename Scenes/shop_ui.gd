@@ -70,6 +70,7 @@ func _ready() -> void:
 	_ensure_extra_shop_buttons()
 	_style_tabs_and_cards()
 	_connect_shop_buttons()
+	get_viewport().size_changed.connect(_on_shop_viewport_resized)
 
 	GameManager.town_hall_level_changed.connect(func(_lv: int): _refresh_shop_states())
 	GameManager.buildings_updated.connect(_refresh_shop_states)
@@ -83,6 +84,29 @@ func _ready() -> void:
 	panel.hide()
 	if backdrop:
 		backdrop.hide()
+
+func _on_shop_viewport_resized() -> void:
+	if not panel:
+		return
+	var fitted: Vector2 = UIResponsiveScript.fit_panel(panel, Vector2(840, 590), 14.0)
+	var single_col: bool = fitted.x < 560.0
+	if title_label:
+		title_label.clip_text = true
+		title_label.add_theme_font_size_override("font_size", 15 if single_col else 20)
+	if tab_container:
+		var tab_bar: TabBar = tab_container.get_tab_bar()
+		if tab_bar:
+			tab_bar.clip_tabs = true
+		for i in range(tab_container.get_tab_count()):
+			var page: Control = tab_container.get_tab_control(i)
+			var grid: GridContainer = page as GridContainer
+			if not grid and page is ScrollContainer and page.get_child_count() > 0:
+				grid = page.get_child(0) as GridContainer
+			if grid:
+				grid.columns = 1 if single_col else 2
+				for child in grid.get_children():
+					if child is Button:
+						(child as Button).custom_minimum_size = Vector2(maxf(180.0, fitted.x - 64.0) if single_col else 220.0, 74.0 if single_col else 82.0)
 
 func _process(_delta: float) -> void:
 	if panel and panel.visible and daily_deal_timer_label:
@@ -303,12 +327,26 @@ func _style_tabs_and_cards() -> void:
 	}
 
 	for i in range(tab_container.get_tab_count()):
-		var grid: GridContainer = tab_container.get_tab_control(i) as GridContainer
+		var ctrl: Control = tab_container.get_tab_control(i)
+		var grid: GridContainer = ctrl as GridContainer
 		if not grid:
 			continue
 
-		if tab_names.has(grid.name):
-			tab_container.set_tab_title(i, tab_names[grid.name])
+		var tab_title: String = str(tab_names.get(grid.name, grid.name))
+		var sc := ScrollContainer.new()
+		sc.name = grid.name
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var idx: int = grid.get_index()
+		tab_container.remove_child(grid)
+		tab_container.add_child(sc)
+		tab_container.move_child(sc, idx)
+		grid.name = "Grid"
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(grid)
+		tab_container.set_tab_title(idx, tab_title)
 
 		grid.columns = 2
 		grid.add_theme_constant_override("h_separation", 16)
@@ -318,15 +356,26 @@ func _style_tabs_and_cards() -> void:
 			if child is Button:
 				var btn: Button = child as Button
 				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				btn.custom_minimum_size = Vector2(250, 82)
+				btn.custom_minimum_size = Vector2(220, 82)
 				if button_labels.has(btn.name):
 					btn.set_meta("base_label", button_labels[btn.name])
 					btn.text = button_labels[btn.name]
+	_on_shop_viewport_resized()
+
+func _get_shop_grid(tab_name: String) -> GridContainer:
+	if not tab_container:
+		return null
+	var node: Node = tab_container.get_node_or_null(tab_name)
+	if node is GridContainer:
+		return node as GridContainer
+	if node is ScrollContainer:
+		return node.get_node_or_null("Grid") as GridContainer
+	return null
 
 func _connect_shop_buttons() -> void:
 	_shop_button_entries.clear()
 
-	var economy: GridContainer = tab_container.get_node_or_null("Economy") as GridContainer
+	var economy: GridContainer = _get_shop_grid("Economy")
 	if economy:
 		_bind_spawn_btn(economy, "GoldMineButton", "GoldMine")
 		_bind_spawn_btn(economy, "GoldVaultButton", "GoldVault")
@@ -334,20 +383,20 @@ func _connect_shop_buttons() -> void:
 		_bind_spawn_btn(economy, "ManaWellButton", "ManaWell")
 		_bind_spawn_btn(economy, "BuilderHutButton", "BuilderHut")
 
-	var military: GridContainer = tab_container.get_node_or_null("Military") as GridContainer
+	var military: GridContainer = _get_shop_grid("Military")
 	if military:
 		_bind_spawn_btn(military, "BarracksButton", "MilitaryBarracks", true)
 		_bind_spawn_btn(military, "DefenseTowerButton", "DefenseTower", true)
 		_bind_spawn_btn(military, "BlacksmithButton", "Blacksmith", true)
 
-	var core: GridContainer = tab_container.get_node_or_null("Core") as GridContainer
+	var core: GridContainer = _get_shop_grid("Core")
 	if core:
 		_bind_spawn_btn(core, "TownHallButton", "TownHall")
 		_bind_spawn_btn(core, "AviaryButton", "Aviary")
 		_bind_spawn_btn(core, "LavaLairButton", "LavaDragonLair")
 		_bind_spawn_btn(core, "DNASplicerButton", "DNASplicer", true)
 
-	var decor: GridContainer = tab_container.get_node_or_null("Decorations") as GridContainer
+	var decor: GridContainer = _get_shop_grid("Decorations")
 	if decor:
 		_bind_spawn_btn(decor, "StatueButton", "ImperialStatue")
 		_bind_spawn_btn(decor, "FountainButton", "CrystalFont")

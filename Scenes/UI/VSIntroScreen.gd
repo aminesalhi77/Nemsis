@@ -29,6 +29,7 @@ var _side_of_node: Dictionary = {}
 func _ready() -> void:
 	layer = 40
 	_build_layout()
+	get_viewport().size_changed.connect(_layout_sides)
 
 func _build_layout() -> void:
 	if root_control:
@@ -194,18 +195,20 @@ func _layout_sides() -> void:
 		side.set_meta("sprite_px", sprite_px)
 
 	if vs_label:
+		vs_label.add_theme_font_size_override("font_size", 56 if vp.x < 560.0 or vp.y < 440.0 else 96)
 		vs_label.size = Vector2(vp.x * 0.22, vp.y * 0.24)
 		vs_label.position = Vector2(vp.x * 0.39, vp.y * 0.44)
 	if subtitle_label:
-		subtitle_label.size = Vector2(vp.x, 30.0)
-		subtitle_label.position = Vector2(0.0, vp.y * 0.30)
+		subtitle_label.add_theme_font_size_override("font_size", 14 if vp.x < 560.0 else 20)
+		subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		subtitle_label.size = Vector2(vp.x * 0.92, 44.0)
+		subtitle_label.position = Vector2(vp.x * 0.04, vp.y * 0.28)
 
 func _populate_side(container: Control, team: Array[CharacterStats], flip_x: bool) -> void:
 	if container == null:
 		return
 	for child in container.get_children():
 		child.queue_free()
-	_fighter_nodes.clear()
 
 	var side_nodes: Array[Control] = []
 	var shown: Array[CharacterStats] = []

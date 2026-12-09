@@ -212,13 +212,25 @@ func _style_menu_chrome() -> void:
 		if plate_sb != null:
 			player_plate.add_theme_stylebox_override("panel", plate_sb)
 	if avatar_rect:
-		# The commander portrait is optional art; a flat gem disc reads fine when
-		# the painted frame is the only thing shipped.
-		var portrait_path: String = "res://Assets/UI/Theme/UI_Portrait_Frame.png"
-		if ResourceLoader.exists(portrait_path):
-			avatar_rect.texture = load(portrait_path) as Texture2D
+		var avatar_tex: Texture2D = _build_commander_avatar_texture()
+		if avatar_tex:
+			avatar_rect.texture = avatar_tex
 		avatar_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		avatar_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		avatar_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var avatar_parent: Node = avatar_rect.get_parent()
+		if avatar_parent and not (avatar_parent is PanelContainer):
+			var frame := PanelContainer.new()
+			frame.name = "AvatarFrame"
+			frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var frame_sb: StyleBox = UIManagerScript.create_portrait_frame_stylebox()
+			if frame_sb != null:
+				frame.add_theme_stylebox_override("panel", frame_sb)
+			var idx: int = avatar_rect.get_index()
+			avatar_parent.remove_child(avatar_rect)
+			avatar_parent.add_child(frame)
+			avatar_parent.move_child(frame, idx)
+			frame.add_child(avatar_rect)
 	if commander_label:
 		commander_label.text = "COMMANDER"
 	if level_label:
@@ -226,6 +238,30 @@ func _style_menu_chrome() -> void:
 		if GameManager.has_method("get_town_hall_level"):
 			th = maxi(1, int(GameManager.get_town_hall_level()))
 		level_label.text = "Town Hall Lv.%d" % th
+
+func _build_commander_avatar_texture() -> Texture2D:
+	var sheet_path: String = "res://Assets/Mutants/Sheets/MagmaGolem_Idle.png"
+	if GameManager and not GameManager.owned_mutants.is_empty():
+		var first_m: Dictionary = GameManager.owned_mutants[0]
+		var prefix: String = CharacterStats.resolve_sheet_prefix(
+			str(first_m.get("name", "Magma Golem")),
+			str(first_m.get("id", "")),
+			str(first_m.get("sheet_prefix", ""))
+		)
+		var candidate: String = "res://Assets/Mutants/Sheets/%s_Idle.png" % prefix
+		if ResourceLoader.exists(candidate):
+			sheet_path = candidate
+	if not ResourceLoader.exists(sheet_path):
+		return null
+	var sheet_tex: Texture2D = load(sheet_path) as Texture2D
+	if not sheet_tex:
+		return null
+	var fw: float = float(sheet_tex.get_width()) / 4.0
+	var fh: float = float(sheet_tex.get_height()) / 2.0
+	var atlas := AtlasTexture.new()
+	atlas.atlas = sheet_tex
+	atlas.region = Rect2(fw * 0.16, fh * 0.06, fw * 0.68, fh * 0.60)
+	return atlas
 
 ## Painted NEMSIS wordmark when available, plain text label otherwise.
 func _apply_logo() -> void:
@@ -251,10 +287,10 @@ func _apply_logo() -> void:
 	var wide: bool = UIResponsiveScript.is_wide(vp)
 	# The wordmark is centred and horizontal now, so its width is bounded by the
 	# screen and its height by how much room the PLAY rail leaves above it.
-	var ceiling: float = minf(vp.x * 0.52, 430.0)
-	var width: float = clampf(vp.x * 0.42, 220.0, ceiling) if wide else clampf(vp.x * 0.62, 200.0, ceiling)
+	var ceiling: float = minf(vp.x * (0.72 if vp.x < 560.0 else 0.48), 560.0)
+	var width: float = clampf(vp.x * 0.36, 220.0, ceiling) if wide else clampf(vp.x * (0.68 if vp.x < 560.0 else 0.56), 170.0, ceiling)
 	var aspect: float = float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
-	var max_logo_h: float = vp.y * (0.20 if wide else 0.17)
+	var max_logo_h: float = vp.y * (0.19 if wide else (0.14 if vp.y < 440.0 else 0.16))
 	width = minf(width, max_logo_h * aspect)
 	logo_art.custom_minimum_size = Vector2(width, width * float(tex.get_height()) / maxf(1.0, float(tex.get_width())))
 	# Gentle breathing glow so the title is not a static sticker.
@@ -361,6 +397,11 @@ func _start_slow_pan_tween() -> void:
 
 func _layout_for_viewport() -> void:
 	var vp: Vector2 = UIResponsiveScript.viewport_size()
+	# Pin the MainMenu Control itself to the live viewport rect so anchor math on
+	# `Hand`, `TopBar`, `TitleBlock`, and `BottomRail` never falls back to a 0x0
+	# parent rect on initial boot or window resize.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	size = vp
 	var wide: bool = UIResponsiveScript.is_wide(vp)
 	_fit_background()
 	if SettingsManager == null or SettingsManager.menu_fx:
@@ -370,9 +411,13 @@ func _layout_for_viewport() -> void:
 		left_scrim.visible = false
 	if bottom_scrim:
 		bottom_scrim.visible = true
-		bottom_scrim.offset_top = -minf(vp.y * 0.62, 430.0)
+		bottom_scrim.offset_top = -minf(vp.y * 0.58, 520.0)
 	if version_label:
 		version_label.visible = wide
+	if credits_overlay:
+		var credits_panel: Control = credits_overlay.get_node_or_null("CenterContainer/PanelContainer") as Control
+		if credits_panel:
+			UIResponsiveScript.fit_panel(credits_panel, Vector2(620, 420), 18.0)
 	if hand == null:
 		return
 	hand.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -382,45 +427,59 @@ func _layout_for_viewport() -> void:
 	_layout_bottom_rail(vp, wide)
 
 ## Player plate hugs the top-left corner, utility cluster the top-right.
-func _layout_top_bar(vp: Vector2, wide: bool) -> void:
-	var compact: bool = vp.y < 420.0
-	var plate_h: float = 46.0 if compact else 58.0
+func _layout_top_bar(vp: Vector2, _wide: bool) -> void:
+	var compact: bool = vp.y < 440.0 or vp.x < 760.0
+	var ultra_narrow: bool = vp.x < 560.0
+	var s: float = clampf(vp.y / 720.0, 0.80, 1.35)
+	var plate_h: float = roundf(42.0 if ultra_narrow else (46.0 if compact else 58.0 * s))
+	var side_pad: float = 8.0 if ultra_narrow else 14.0
+	var top_bar: Control = get_node_or_null("Hand/TopBar") as Control
+	if top_bar:
+		top_bar.offset_top = roundf(8.0 if compact else 10.0 * s)
+		top_bar.offset_bottom = roundf((8.0 if compact else 10.0 * s) + plate_h + 4.0)
 	if player_plate:
-		player_plate.offset_left = 14.0
-		player_plate.offset_right = 14.0 + clampf(vp.x * 0.26, 190.0, 236.0)
+		var plate_w: float = clampf(vp.x * (0.37 if ultra_narrow else 0.24), 128.0 if ultra_narrow else 190.0, 290.0)
+		player_plate.offset_left = side_pad
+		player_plate.offset_right = side_pad + plate_w
 		player_plate.offset_top = -plate_h * 0.5
 		player_plate.offset_bottom = plate_h * 0.5
 	if avatar_rect:
-		var av: float = plate_h - 12.0
+		var av: float = maxf(26.0 if ultra_narrow else 30.0, plate_h - 14.0)
 		avatar_rect.custom_minimum_size = Vector2(av, av)
+		var av_parent: Control = avatar_rect.get_parent() as Control
+		if av_parent and av_parent.name == "AvatarFrame":
+			av_parent.custom_minimum_size = Vector2(av + 4.0, av + 4.0)
 	if commander_label:
-		commander_label.add_theme_font_size_override("font_size", 13 if compact else 15)
+		commander_label.visible = not (vp.x < 400.0)
+		commander_label.add_theme_font_size_override("font_size", 11 if ultra_narrow else (13 if compact else int(roundf(15.0 * s))))
 	if level_label:
-		level_label.add_theme_font_size_override("font_size", 11 if compact else 12)
+		level_label.add_theme_font_size_override("font_size", 10 if ultra_narrow else (11 if compact else int(roundf(12.0 * s))))
 
-	var utility_h: float = 38.0 if compact else 42.0
+	var utility_h: float = roundf(34.0 if ultra_narrow else (38.0 if compact else 42.0 * s))
+	var row: HBoxContainer = get_node_or_null("Hand/TopBar/UtilityRow") as HBoxContainer
+	var sep: float = 5.0 if ultra_narrow else 10.0
+	if row:
+		row.add_theme_constant_override("separation", int(sep))
 	var utility_w: float = 0.0
 	for b in [settings_button, credits_button, quit_button]:
 		if b == null:
 			continue
 		b.custom_minimum_size.y = utility_h
-		# Fit the plate to the label using the theme's own font metrics, so the
-		# text can never overflow the 1px gold rim. `get_theme_font` needs the
-		# button in the tree, which _ready guarantees.
-		var label_px: int = 13 if compact else 14
+		var label_px: int = 11 if ultra_narrow else (13 if compact else int(roundf(14.0 * s)))
 		b.add_theme_font_size_override("font_size", label_px)
-		var text_w: float = b.text.length() * label_px * 0.62  # only if no font
+		var text_w: float = b.text.length() * label_px * 0.62
 		var f: Font = b.get_theme_font("font")
 		if f:
 			text_w = f.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_px).x
-		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, ceilf(text_w) + 30.0)
-		utility_w += b.custom_minimum_size.x + 10.0
+		var pad_x: float = 16.0 if ultra_narrow else 30.0
+		var min_w: float = 48.0 if ultra_narrow else 70.0 * s
+		b.custom_minimum_size.x = maxf(ceilf(text_w) + pad_x, min_w)
+		utility_w += b.custom_minimum_size.x + sep
 	if not settings_button and not credits_button and not quit_button:
 		return
-	var row: HBoxContainer = get_node_or_null("Hand/TopBar/UtilityRow") as HBoxContainer
 	if row:
-		row.offset_right = -14.0
-		row.offset_left = -14.0 - maxf(utility_w - 10.0, 0.0)
+		row.offset_right = -side_pad
+		row.offset_left = -side_pad - maxf(utility_w - sep, 0.0)
 		row.offset_top = -utility_h * 0.5
 		row.offset_bottom = utility_h * 0.5
 
@@ -429,56 +488,74 @@ func _layout_top_bar(vp: Vector2, wide: bool) -> void:
 func _layout_title(vp: Vector2, wide: bool) -> void:
 	if title_block == null:
 		return
-	var top: float = 74.0 if vp.y >= 420.0 else 62.0
-	var max_h: float = vp.y * (0.30 if wide else 0.26)
-	title_block.offset_left = -minf(vp.x * 0.44, 430.0)
-	title_block.offset_right = minf(vp.x * 0.44, 430.0)
+	var s: float = clampf(vp.y / 720.0, 0.80, 1.35)
+	var top: float = 48.0 if vp.y < 440.0 else roundf(72.0 * s)
+	var max_h: float = vp.y * (0.28 if wide else (0.22 if vp.y < 440.0 else 0.25))
+	var half_w: float = minf(vp.x * 0.45, 540.0)
+	title_block.offset_left = -half_w
+	title_block.offset_right = half_w
 	title_block.offset_top = top
 	title_block.offset_bottom = top + max_h
 	if subtitle_label:
-		subtitle_label.add_theme_font_size_override("font_size", 15 if wide else 12)
+		subtitle_label.add_theme_font_size_override("font_size", int(roundf(15.0 * s)) if wide else (11 if vp.y < 440.0 or vp.x < 500.0 else 12))
 
 ## PLAY is a wide hero plate centred above the worn nav strip, exactly like the
 ## reference: the primary action floats, the three destinations sit in the bar.
-func _layout_bottom_rail(vp: Vector2, wide: bool) -> void:
+func _layout_bottom_rail(vp: Vector2, _wide: bool) -> void:
 	if bottom_rail == null:
 		return
-	var edge: float = 12.0 if vp.y < 460.0 else 16.0
-	var play_h: float = clampf(vp.y * 0.095, 54.0, 70.0)
-	var nav_h: float = clampf(vp.y * 0.115, 62.0, 88.0)
-	var gap: float = 10.0
+	var short_landscape: bool = vp.y < 440.0
+	var ultra_narrow: bool = vp.x < 560.0
+	var s: float = clampf(vp.y / 720.0, 0.80, 1.35)
+	var edge: float = 8.0 if short_landscape else roundf(16.0 * s)
+	var play_h: float = 46.0 if short_landscape else clampf(vp.y * 0.095, 52.0, 92.0)
+	var nav_h: float = 56.0 if short_landscape else clampf(vp.y * 0.115, 62.0, 108.0)
+	var gap: float = 6.0 if short_landscape else roundf(10.0 * s)
 	bottom_rail.offset_bottom = -edge
-	bottom_rail.offset_top = -(play_h + gap + nav_h)
+	bottom_rail.offset_top = -(edge + play_h + gap + nav_h)
 	bottom_rail.offset_left = 0.0
 	bottom_rail.offset_right = 0.0
 
 	if play_button:
-		var play_w: float = minf(vp.x * 0.52, 400.0)
+		var play_w: float = clampf(vp.x * (0.58 if ultra_narrow else 0.32), 210.0, minf(vp.x - 32.0, 520.0))
 		play_button.offset_left = -play_w * 0.5
 		play_button.offset_right = play_w * 0.5
 		play_button.offset_top = 0.0
 		play_button.offset_bottom = play_h
-		# Cap height, not font size, has to sit inside the plate: at 0.46*H the
-		# ascenders touch the gold rim.
-		play_button.add_theme_font_size_override("font_size", int(clampf(play_h * 0.40, 18.0, 27.0)))
+		play_button.add_theme_font_size_override("font_size", int(clampf(play_h * 0.40, 17.0, 34.0)))
 
-	# The strip art is 9-sliced with a 14px vertical inset and 4px content
-	# margins, so its usable inner band is nav_h - 2*(14+4). Buttons are sized to
-	# that band and centred inside it, never to nav_h itself.
-	var nav_inner_h: float = nav_h - 2.0 * (14.0 + 4.0)
+	# The strip art is 9-sliced with a 14px vertical inset and 2px content
+	# margins, so its usable inner band is nav_h - 2*(14+2). Sizing buttons to
+	# nav_h - 2*(14+3) keeps a clean breathing gap inside the gold rim.
+	var nav_inner_h: float = maxf(36.0, nav_h - 2.0 * (14.0 + 3.0))
+	var nav_row: HBoxContainer = get_node_or_null("Hand/BottomRail/NavStrip/NavRow") as HBoxContainer
+	if nav_row:
+		nav_row.add_theme_constant_override("separation", 6 if ultra_narrow else 12)
 	if nav_strip:
-		var side: float = clampf(vp.x * 0.055, 14.0, 64.0)
+		# Cap the nav strip width on 1080p/ultrawide so the three destination
+		# buttons stay centred and proportional instead of stretching 1700px wide.
+		var desired_strip_w: float = clampf(vp.x * (0.94 if ultra_narrow else 0.78), minf(vp.x - 16.0, 560.0), 1080.0)
+		var side: float = maxf(8.0 if ultra_narrow else 12.0, (vp.x - desired_strip_w) * 0.5)
 		nav_strip.offset_left = side
 		nav_strip.offset_right = -side
 		nav_strip.offset_top = -nav_h
 		nav_strip.offset_bottom = 0.0
 	if nav_row_is_usable():
-		var nav_font: int = int(clampf(nav_inner_h * 0.42, 13.0, 21.0))
+		var nav_font: int = int(clampf(nav_inner_h * (0.36 if ultra_narrow else 0.42), 11.0, 24.0))
+		var min_btn_w: float = clampf(vp.x * 0.12, 72.0 if ultra_narrow else 96.0, 190.0)
 		for b in [campaign_button, arena_button, roster_button]:
 			if b == null:
 				continue
-			b.custom_minimum_size = Vector2(140.0, nav_inner_h)
+			b.custom_minimum_size = Vector2(min_btn_w, nav_inner_h)
 			b.add_theme_font_size_override("font_size", nav_font)
+			if ultra_narrow:
+				for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+					var sb_orig: StyleBox = b.get_theme_stylebox(st)
+					if sb_orig:
+						var sb_copy: StyleBox = sb_orig.duplicate() as StyleBox
+						sb_copy.content_margin_left = 8.0
+						sb_copy.content_margin_right = 8.0
+						b.add_theme_stylebox_override(st, sb_copy)
 
 func nav_row_is_usable() -> bool:
 	return campaign_button != null or arena_button != null or roster_button != null
