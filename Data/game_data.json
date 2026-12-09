@@ -316,6 +316,24 @@
       "trait": "Stoic",
       "lore": "A Epic Sylvan gladiator bound to the ancient root-shrines of the Primeval Canopy. Channeling pure Terra energy, Ancient Behemoth enters the Nemsis Colosseum as a prized genetic champion. Unshakeable under fire, it anchors the frontline like living bastion stone.",
       "sheet_prefix": "AncientBehemoth"
+    },
+    {
+      "id": "mutant_011",
+      "name": "Cheester",
+      "family": "Mechatron",
+      "attack_type": "Melee",
+      "tier": 1,
+      "rarity": "Epic",
+      "level": 1,
+      "xp": 0,
+      "hp": 470,
+      "attack": 52,
+      "defense": 27,
+      "speed": 19,
+      "element": "Mecha",
+      "trait": "Juggernaut",
+      "lore": "An Epic Mechatron gladiator, Cheester was grown from a spliced cheese culture fused to salvaged colosseum plating. His armour still bears the scorch marks of the arena forge, and the cyan core in his chest runs on the same reactor coolant that keeps the arena floodlights burning. He absorbs punishment with the patience of something that knows it cannot be eaten.",
+      "sheet_prefix": "Cheester"
     }
   ],
   "traits": {
@@ -613,5 +631,18 @@
         25
       ]
     }
-  ]
+  ],
+  "rigged_mutants": {
+    "Cheester": {
+      "rig": "Assets/Mutants/Cheester/Cheester_Rig.json",
+      "master": "Assets/Mutants/Cheester/Cheester_Keyed.png",
+      "animations": [
+        "idle",
+        "attack",
+        "hurt",
+        "defeat",
+        "flex"
+      ]
+    }
+  }
 }
