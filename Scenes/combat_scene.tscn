@@ -108,3 +108,14 @@ color = Color(1, 1, 1, 0)
 [node name="VisualController" type="Node" parent="." unique_id=874683297 node_paths=PackedStringArray("turn_manager")]
 script = ExtResource("4_m6gpj")
 turn_manager = NodePath("../TurnManager")
+
+[node name="CombatUI" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="CombatHudRoot" type="Control" parent="CombatUI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

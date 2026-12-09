@@ -37,6 +37,15 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 const VICTORY_SCREEN_SCENE_PATH: String = "res://Scenes/UI/VictoryScreen.tscn"
 const DEFEAT_SCREEN_SCENE_PATH: String = "res://Scenes/UI/DefeatScreen.tscn"
 const UIManagerScript = preload("res://UIManager.gd")
+# Combat-only art: never overwrite the shared World Map/Main Menu skins.
+const COMBAT_PANEL_PATH: String = "res://Assets/UI/Combat/UI_Combat_Panel.png"
+const COMBAT_BANNER_PATH: String = "res://Assets/UI/Combat/UI_Combat_Banner.png"
+const COMBAT_STRIKE_PATH: String = "res://Assets/UI/Combat/UI_Button_Strike.png"
+const COMBAT_SPECIAL_PATH: String = "res://Assets/UI/Combat/UI_Button_Special.png"
+const COMBAT_PORTRAIT_PATH: String = "res://Assets/UI/Combat/UI_Portrait_Frame.png"
+var _combat_textures: Dictionary = {}
+var _retreat_button: Button
+
 
 # Strict Z-Index / Canvas Layer Hierarchy:
 # 1. Stadium Flipbook (Bottom): BackgroundCanvas (layer = -10) -> AnimatedBackground (8 frames @ 10 FPS)
@@ -345,12 +354,12 @@ func _apply_end_modal_layout() -> void:
 	end_modal.offset_right = width * 0.5
 	end_modal.offset_top = -height * 0.5
 	end_modal.offset_bottom = height * 0.5
-	# Two 195px buttons side by side need ~400px; stack them on narrow screens.
+	# Result actions stack vertically at native phone scale; only their minimum width adapts.
 	var narrow: bool = width < 420.0
 	if replay_button and return_base_button:
 		var row: Node = replay_button.get_parent()
-		if row is HBoxContainer:
-			(row as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+		if row is BoxContainer:
+			(row as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 		var btn_w: float = 195.0 if not narrow else width - 60.0
 		replay_button.custom_minimum_size = Vector2(btn_w, 44.0)
 		return_base_button.custom_minimum_size = Vector2(btn_w, 44.0)
@@ -371,63 +380,104 @@ func _apply_responsive_layout() -> void:
 		_stage.position = (_viewport_size - DESIGN_SIZE * _stage_scale) * 0.5
 	if combat_camera and not _is_animating_turn:
 		combat_camera.position = _viewport_size * 0.5
-	# Scale HUD uniformly using the smaller viewport axis so neither ultra-wide
-	# phones (e.g. 2400x1080) nor short screens ever clip the 3-card side columns
-	# or collide the bottom action bar with UTIL / RETREAT.
-	var fit_scale: float = minf(_viewport_size.x / DESIGN_SIZE.x, _viewport_size.y / DESIGN_SIZE.y)
-	_ui_scale = clampf(fit_scale, 0.55, 1.50)
+	# Stage fitting is unchanged; the HUD itself stays at native viewport scale.
+	# Anchors, not a scaled canvas, keep mobile touch targets at least 44px.
+	_ui_scale = 1.0
 	if _ui_root:
-		_ui_root.pivot_offset = Vector2.ZERO
-		_ui_root.scale = Vector2(_ui_scale, _ui_scale)
-		var ui_size: Vector2 = _viewport_size / _ui_scale
-		_ui_root.size = ui_size
-		_layout_combat_hud_regions(ui_size)
+		_ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_ui_root.scale = Vector2.ONE
+		_ui_root.size = _viewport_size
+		_layout_combat_hud_regions(_viewport_size)
 
 func _layout_combat_hud_regions(ui_size: Vector2) -> void:
 	if _ui_root == null:
 		return
-	var narrow_hud: bool = ui_size.x < 980.0
-	var action_center: Control = _ui_root.get_node_or_null("BottomCenterActions") as Control
-	var util_row: Control = _ui_root.get_node_or_null("BottomLeftUtils") as Control
-	var retreat_row: Control = _ui_root.get_node_or_null("BottomRightRetreat") as Control
-	var top_center: Control = _ui_root.get_node_or_null("TurnOrderCenter") as Control
-	var p_cards: Control = _ui_root.get_node_or_null("PlayerCards") as Control
-	var e_cards: Control = _ui_root.get_node_or_null("EnemyCards") as Control
+	var portrait: bool = ui_size.x < 640 and ui_size.y > ui_size.x
+	var short_screen: bool = ui_size.y < 500
+	var large: bool = ui_size.x >= 1600 and ui_size.y >= 900
+	var edge: float = 12
+	var banner_w: float = minf(620, ui_size.x * 0.46) if not portrait else ui_size.x - 24
+	var banner_h: float = 40 if short_screen else (64 if large else 56)
+	var title_top: float = 68 if portrait else (8 if short_screen else 16)
+	var top_center: Control = _ui_root.get_node("TurnOrderCenter") as Control
+	top_center.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	top_center.offset_left = -banner_w * 0.5
+	top_center.offset_right = banner_w * 0.5
+	top_center.offset_top = title_top
+	top_center.offset_bottom = title_top + banner_h + (78 if not short_screen else 18)
+	var banner: Control = top_center.get_node("LeagueBanner") as Control
+	banner.custom_minimum_size.y = banner_h
+	league_banner_label.add_theme_font_size_override("font_size", 14 if portrait or short_screen else (23 if large else 19))
+	round_badge_label.add_theme_font_size_override("font_size", 9 if short_screen else (10 if portrait else 12))
+	turn_order_hbox.visible = not short_screen and not portrait
+	turn_order_hbox.add_theme_constant_override("separation", 6)
+	exit_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	exit_button.offset_left = edge
+	exit_button.offset_top = edge
+	exit_button.offset_right = edge + 76
+	exit_button.offset_bottom = edge + 44
+	flex_button.custom_minimum_size = Vector2(64, 44)
+	var flex_wrap: Control = _ui_root.get_node("TopLeftFlex") as Control
+	flex_wrap.offset_left = edge + 84
+	flex_wrap.offset_right = edge + 148
+	flex_wrap.offset_top = edge
+	flex_wrap.offset_bottom = edge + 44
+	speed_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	speed_button.offset_left = -edge - 104
+	speed_button.offset_right = -edge
+	speed_button.offset_top = edge
+	speed_button.offset_bottom = edge + 44
 
-	# On narrow portrait phones (`ui_size.x < 980`), stack the primary STRIKE / FLEX /
-	# SPECIAL row cleanly above the bottom-left speed/auto row and bottom-right RETREAT.
-	if action_center:
-		action_center.offset_top = -126.0 if narrow_hud else -72.0
-		action_center.offset_bottom = -64.0 if narrow_hud else -10.0
-	if attack_button:
-		attack_button.custom_minimum_size = Vector2(184.0 if narrow_hud else 226.0, 50.0 if narrow_hud else 54.0)
-	if flex_button:
-		flex_button.custom_minimum_size = Vector2(88.0 if narrow_hud else 104.0, 50.0 if narrow_hud else 54.0)
-	if special_button:
-		special_button.custom_minimum_size = Vector2(184.0 if narrow_hud else 226.0, 50.0 if narrow_hud else 54.0)
-	if util_row:
-		util_row.offset_top = -54.0
-		util_row.offset_bottom = -12.0
-	if retreat_row:
-		retreat_row.offset_top = -58.0 if narrow_hud else -62.0
-		retreat_row.offset_bottom = -12.0
+	var action_h: float = 64 if short_screen else (96 if large else 80)
+	var stack_actions: bool = ui_size.x < 600
+	var actions_w: float = minf(620 if large else 520, ui_size.x - 24)
+	if short_screen:
+		actions_w = minf(420, ui_size.x - 264)
+	var action_center: Control = _ui_root.get_node("BottomCenterActions") as Control
+	action_center.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	action_center.offset_right = -edge
+	action_center.offset_left = -edge - actions_w
+	var action_bottom: float = -68 if stack_actions else -edge
+	action_center.offset_bottom = action_bottom
+	action_center.offset_top = action_bottom - action_h
+	var action_width: float = (actions_w - 12) * 0.5
+	for button in [attack_button, special_button]:
+		button.custom_minimum_size = Vector2(action_width, action_h)
+		button.add_theme_font_size_override("font_size", 16 if short_screen or ui_size.x < 390 else (17 if portrait else (25 if large else 21)))
+		button.add_theme_constant_override("icon_max_width", 22 if portrait or short_screen else 32)
+		button.add_theme_constant_override("h_separation", 8)
+	var util_row: Control = _ui_root.get_node("BottomLeftUtils") as Control
+	util_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	util_row.offset_left = edge
+	util_row.offset_right = edge + 236
+	util_row.offset_top = -56 if stack_actions else -56 - maxf(0, (action_h - 44) * 0.5)
+	util_row.offset_bottom = util_row.offset_top + 44
 
-	# Keep TurnOrderCenter below ExitDoorButton on narrow screens so they never collide.
-	if top_center:
-		top_center.offset_top = 60.0 if ui_size.x < 760.0 else 6.0
-		top_center.offset_bottom = 162.0 if ui_size.x < 760.0 else 108.0
-	var card_top: float = 170.0 if ui_size.x < 760.0 else 150.0
-	var card_w: float = 176.0 if narrow_hud else SIDE_CARD_W
-	if p_cards:
-		p_cards.offset_top = card_top
-		p_cards.offset_right = 10.0 + card_w
-	if e_cards:
-		e_cards.offset_top = card_top
-		e_cards.offset_left = -card_w - 10.0
+	var card_w: float = clampf(ui_size.x * 0.23, 260, 352)
+	var card_h: float = 148 if large else SIDE_CARD_H
+	var card_top: float = clampf(ui_size.y * 0.21, 140, 210)
+	var gap: int = 10
+	if short_screen:
+		card_w = clampf(ui_size.x * 0.24, 176, 218)
+		card_top = 72 if ui_size.y < 380 else 80
+		gap = 6
+		card_h = minf(76, floorf((ui_size.y - action_h - 12 - 10 - card_top - 2 * gap) / 3.0))
+	if portrait:
+		card_w = clampf(ui_size.x * 0.29, 100, 128)
+		card_h = 128
+		card_top = 164
+		gap = 8
+	for col_name in ["PlayerCards", "EnemyCards"]:
+		var column: VBoxContainer = _ui_root.get_node(col_name) as VBoxContainer
+		var is_left: bool = col_name == "PlayerCards"
+		column.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT if is_left else Control.PRESET_TOP_RIGHT)
+		column.offset_left = edge if is_left else -edge - card_w
+		column.offset_right = edge + card_w if is_left else -edge
+		column.offset_top = card_top
+		column.offset_bottom = card_top + card_h * 3 + gap * 2
+		column.add_theme_constant_override("separation", gap)
 	for entry in _side_card_panels:
-		var pnl: PanelContainer = entry.get("panel", null) as PanelContainer
-		if pnl:
-			pnl.custom_minimum_size = Vector2(card_w, 76.0 if narrow_hud else SIDE_CARD_H)
+		_layout_fighter_card(entry, Vector2(card_w, card_h), portrait, short_screen, large)
 
 func _process(delta: float) -> void:
 	# Wall-clock watchdog (Time.get_ticks_msec()): never allow hit-stop to hold Engine.time_scale < 1.0 beyond 120ms!
@@ -1436,7 +1486,7 @@ func _apply_fighter_scale(anim: CombatSpriteAnimator, fighter: CharacterStats) -
 func _cache_fighter_portrait(fighter: CharacterStats, anim: CombatSpriteAnimator) -> void:
 	if fighter == null or anim == null:
 		return
-	var atlas: AtlasTexture = CombatVisualController._make_portrait(anim.idle_sheet)
+	var atlas: AtlasTexture = CombatVisualController._make_portrait(anim.idle_sheet, anim.sheet_prefix)
 	_portrait_cache[fighter] = atlas
 	anim.set_meta("portrait", atlas)
 
@@ -1500,7 +1550,7 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 	card.custom_minimum_size = Vector2(bar_w, 40.0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var card_sb: StyleBox = UIManagerScript.create_panel_stylebox(6.0, 4.0)
+	var card_sb: StyleBox = _combat_plate(COMBAT_PANEL_PATH, 64, Vector2(7, 7), Vector2(4, 3))
 	card.add_theme_stylebox_override("panel", card_sb)
 	holder.add_child(card)
 
@@ -1547,6 +1597,7 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 	)
 	if not is_player:
 		hp_bar.tint_progress = Color(1.0, 0.36, 0.36, 1.0)
+	_skin_combat_meter(hp_bar, Color("39C969"))
 	vb.add_child(hp_bar)
 
 	var hp_txt := Label.new()
@@ -1568,6 +1619,7 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 		float(CharacterStats.MAX_MANA),
 		float(fighter.current_mana)
 	)
+	_skin_combat_meter(mana_bar, Color("28BDE8"))
 	vb.add_child(mana_bar)
 
 	floating_bars[fighter] = {
@@ -1586,377 +1638,361 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 
 # --- TOPMOST MGG-STYLE COMBAT UI (CanvasLayer layer = 20) ---
 
-func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterStats]) -> void:
+## Downsample once before slicing: all insets below are texture pixels at these
+## target heights, and every pair stays below the smallest displayed rectangle.
+func _combat_texture(path: String, height: int) -> Texture2D:
+	var key: String = "%s@%d" % [path, height]
+	if _combat_textures.has(key):
+		return _combat_textures[key] as Texture2D
+	var source: Texture2D = load(path) as Texture2D
+	if source == null:
+		return null
+	var image: Image = source.get_image()
+	if image == null or image.is_empty():
+		return source
+	if image.is_compressed():
+		image.decompress()
+	image.resize(maxi(1, int(round(float(image.get_width()) * height / image.get_height()))), height, Image.INTERPOLATE_LANCZOS)
+	var texture: ImageTexture = ImageTexture.create_from_image(image)
+	_combat_textures[key] = texture
+	return texture
+
+func _combat_plate(path: String, height: int, inset: Vector2, pad: Vector2 = Vector2(12, 8), tint: Color = Color.WHITE) -> StyleBoxTexture:
+	var plate := StyleBoxTexture.new()
+	plate.texture = _combat_texture(path, height)
+	plate.texture_margin_left = inset.x
+	plate.texture_margin_right = inset.x
+	plate.texture_margin_top = inset.y
+	plate.texture_margin_bottom = inset.y
+	plate.content_margin_left = pad.x
+	plate.content_margin_right = pad.x
+	plate.content_margin_top = pad.y
+	plate.content_margin_bottom = pad.y
+	plate.modulate_color = tint
+	return plate
+
+func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStats]) -> void:
 	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
-
-	var ui_layer := CanvasLayer.new()
-	ui_layer.name = "CombatUI"
-	ui_layer.layer = 20
-	add_child(ui_layer)
-
-	# Every HUD element lives under a single scaled root so the whole overlay
-	# adapts together (anchors + scale) instead of fighting fixed pixel offsets.
-	_ui_root = Control.new()
-	_ui_root.name = "CombatHudRoot"
+	var ui_layer: CanvasLayer = get_node_or_null("CombatUI") as CanvasLayer
+	if ui_layer == null:
+		ui_layer = CanvasLayer.new()
+		ui_layer.name = "CombatUI"
+		ui_layer.layer = 20
+		add_child(ui_layer)
+	_ui_root = ui_layer.get_node_or_null("CombatHudRoot") as Control
+	if _ui_root == null:
+		_ui_root = Control.new()
+		_ui_root.name = "CombatHudRoot"
+		ui_layer.add_child(_ui_root)
 	_ui_root.theme = ui_theme
 	_ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui_layer.add_child(_ui_root)
 
-	# 1. TOP LEFT: Clean Wooden Door Exit Button (Icon_Exit.png + Exit text, anchored top-left for mobile!)
+	# Keep the existing quick-exit behavior. Bottom-left RETREAT is the labelled twin.
 	exit_button = Button.new()
 	exit_button.name = "ExitDoorButton"
-	exit_button.theme = ui_theme
-	exit_button.text = " Exit"
-	exit_button.icon = _load_combat_hud_icon(ICON_EXIT_PATH)
-	exit_button.expand_icon = true
-	exit_button.tooltip_text = "Leave Arena & Return to Sanctuary"
-	exit_button.anchor_left = 0.0
-	exit_button.anchor_right = 0.0
-	exit_button.anchor_top = 0.0
-	exit_button.anchor_bottom = 0.0
-	exit_button.offset_left = 14.0
-	exit_button.offset_top = 12.0
-	exit_button.offset_right = 118.0
-	exit_button.offset_bottom = 54.0
-	exit_button.custom_minimum_size = Vector2(104.0, 42.0)
-	UIManagerScript.style_small_chrome_button(exit_button)
+	exit_button.text = "EXIT"
+	exit_button.custom_minimum_size = Vector2(76, 44)
+	exit_button.add_theme_font_size_override("font_size", 13)
+	exit_button.tooltip_text = "Leave arena — opens the existing retreat confirmation"
 	exit_button.pressed.connect(_on_retreat_pressed)
+	UIManagerScript.style_small_chrome_button(exit_button)
 	_ui_root.add_child(exit_button)
-
-	# 2. TOP CENTER: Turn Order Portrait Strip (exact turn_queue order, active unit highlighted!)
-	var top_center_wrap := CenterContainer.new()
-	top_center_wrap.name = "TurnOrderCenter"
-	top_center_wrap.theme = ui_theme
-	top_center_wrap.anchor_left = 0.0
-	top_center_wrap.anchor_right = 1.0
-	top_center_wrap.anchor_top = 0.0
-	top_center_wrap.anchor_bottom = 0.0
-	top_center_wrap.offset_top = 6.0
-	# Holds the league banner *and* the portrait strip: 2x20 banner lines plus a
-	# 48px active portrait slot, with the panel's own padding on top.
-	top_center_wrap.offset_bottom = 108.0
-	top_center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui_root.add_child(top_center_wrap)
-
-	var queue_panel := PanelContainer.new()
-	queue_panel.name = "TurnOrderPanel"
-	queue_panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(12.0, 4.0))
-	top_center_wrap.add_child(queue_panel)
-
-	# A PanelContainer lays all of its children in the same rect, so the banner and
-	# the portrait strip need a single column between them or they would draw on
-	# top of each other.
-	var queue_col := VBoxContainer.new()
-	queue_col.name = "TurnOrderColumn"
-	queue_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	queue_col.add_theme_constant_override("separation", 2)
-	queue_panel.add_child(queue_col)
-
-	var queue_outer_hb := HBoxContainer.new()
-	queue_outer_hb.name = "TurnOrderRow"
-	queue_outer_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	queue_outer_hb.add_theme_constant_override("separation", 10)
-
-	# League banner: the bold centred strip from the reference, with the round line
-	# directly beneath it.
-	var banner_col := VBoxContainer.new()
-	banner_col.name = "LeagueBanner"
-	banner_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	banner_col.add_theme_constant_override("separation", 0)
-	queue_col.add_child(banner_col)
-
-	league_banner_label = Label.new()
-	league_banner_label.name = "LeagueBannerLabel"
-	league_banner_label.text = "ARENA LEAGUE"
-	league_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	league_banner_label.add_theme_font_size_override("font_size", 14)
-	league_banner_label.add_theme_color_override("font_color", Color("ffd86b"))
-	league_banner_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	league_banner_label.add_theme_constant_override("shadow_offset_x", 1)
-	league_banner_label.add_theme_constant_override("shadow_offset_y", 2)
-	banner_col.add_child(league_banner_label)
-
-	round_badge_label = Label.new()
-	round_badge_label.name = "RoundBadgeLabel"
-	round_badge_label.text = "ROUND 1/3"
-	round_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	round_badge_label.add_theme_font_size_override("font_size", 10)
-	round_badge_label.add_theme_color_override("font_color", Color("93C5FD"))
-	banner_col.add_child(round_badge_label)
-
-	queue_col.add_child(queue_outer_hb)
-
-	turn_order_hbox = HBoxContainer.new()
-	turn_order_hbox.name = "TurnOrderGrid"
-	turn_order_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	turn_order_hbox.add_theme_constant_override("separation", 6)
-	queue_outer_hb.add_child(turn_order_hbox)
-
-	# 3. BOTTOM LEFT: Responsive Speed (Icon_Speed.png) & Auto-Battle (Icon_Auto.png) Toggle Buttons
-	var util_row := HBoxContainer.new()
-	util_row.name = "BottomLeftUtils"
-	util_row.theme = ui_theme
-	util_row.anchor_left = 0.0
-	util_row.anchor_right = 0.0
-	util_row.anchor_top = 1.0
-	util_row.anchor_bottom = 1.0
-	util_row.offset_left = 14.0
-	util_row.offset_right = 248.0
-	util_row.offset_top = -54.0
-	util_row.offset_bottom = -12.0
-	util_row.add_theme_constant_override("separation", 8)
-	_ui_root.add_child(util_row)
-
-	speed_button = Button.new()
-	speed_button.text = " 1x"
-	speed_button.icon = _load_combat_hud_icon(ICON_SPEED_PATH)
-	speed_button.expand_icon = true
-	speed_button.clip_text = true
-	speed_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	speed_button.custom_minimum_size = Vector2(108.0, 42.0)
-	speed_button.add_theme_font_size_override("font_size", 13)
-	UIManagerScript.style_small_chrome_button(speed_button)
-	speed_button.pressed.connect(_on_speed_toggle_pressed)
-	util_row.add_child(speed_button)
-
-	auto_button = Button.new()
-	auto_button.text = " Auto: OFF"
-	auto_button.icon = _load_combat_hud_icon(ICON_AUTO_PATH)
-	auto_button.expand_icon = true
-	auto_button.clip_text = true
-	auto_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	auto_button.custom_minimum_size = Vector2(118.0, 42.0)
-	auto_button.add_theme_font_size_override("font_size", 13)
-	UIManagerScript.style_small_chrome_button(auto_button)
-	auto_button.pressed.connect(_on_auto_toggle_pressed)
-	util_row.add_child(auto_button)
-
-	# 4. BOTTOM CENTER: Large, Clean Mobile Action Buttons (Icon_Strike.png & Icon_Special.png)
-	var action_center := CenterContainer.new()
-	action_center.name = "BottomCenterActions"
-	action_center.theme = ui_theme
-	action_center.anchor_left = 0.0
-	action_center.anchor_right = 1.0
-	action_center.anchor_top = 1.0
-	action_center.anchor_bottom = 1.0
-	action_center.offset_top = -72.0
-	action_center.offset_bottom = -10.0
-	action_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui_root.add_child(action_center)
-
-	var strike_row := HBoxContainer.new()
-	strike_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	strike_row.add_theme_constant_override("separation", 12)
-	action_center.add_child(strike_row)
-
-	attack_button = Button.new()
-	attack_button.text = "⚔ STRIKE (+25 Mana)"
-	attack_button.icon = _load_combat_hud_icon(ICON_STRIKE_PATH)
-	attack_button.expand_icon = true
-	attack_button.clip_text = true
-	attack_button.custom_minimum_size = Vector2(226.0, 54.0)
-	attack_button.add_theme_font_size_override("font_size", 15)
-	attack_button.pressed.connect(_on_attack_button_pressed)
-	_style_action_button(attack_button, UIManagerScript.UI_BTN_STRIKE_PATH)
-	strike_row.add_child(attack_button)
-
-	# Signature taunt. Costs no mana and cannot lose the match: it is a flourish
-	# shown during the player's own turn.
+	var flex_wrap := HBoxContainer.new()
+	flex_wrap.name = "TopLeftFlex"
+	flex_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	flex_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(flex_wrap)
 	flex_button = Button.new()
 	flex_button.name = "FlexButton"
 	flex_button.text = "FLEX"
-	flex_button.clip_text = true
-	flex_button.custom_minimum_size = Vector2(104.0, 54.0)
-	flex_button.add_theme_font_size_override("font_size", 15)
+	flex_button.add_theme_font_size_override("font_size", 11)
 	flex_button.tooltip_text = "Your champion shows off its signature pose"
 	flex_button.pressed.connect(_on_flex_pressed)
-	strike_row.add_child(flex_button)
+	UIManagerScript.style_small_chrome_button(flex_button)
+	flex_wrap.add_child(flex_button)
 
+	var top_center_wrap := VBoxContainer.new()
+	top_center_wrap.name = "TurnOrderCenter"
+	top_center_wrap.add_theme_constant_override("separation", 4)
+	top_center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(top_center_wrap)
+	var banner := PanelContainer.new()
+	banner.name = "LeagueBanner"
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_theme_stylebox_override("panel", _combat_plate(COMBAT_BANNER_PATH, 64, Vector2(58, 18), Vector2(40, 6)))
+	top_center_wrap.add_child(banner)
+	league_banner_label = Label.new()
+	league_banner_label.name = "LeagueBannerLabel"
+	var league: Dictionary = GameManager.get_current_league()
+	league_banner_label.text = "%s • %d WINS" % [str(league.get("name", "Bronze League")).to_upper(), GameManager.arena_wins]
+	league_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	league_banner_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	league_banner_label.add_theme_color_override("font_color", Color("FFE082"))
+	banner.add_child(league_banner_label)
+	round_badge_label = Label.new()
+	round_badge_label.name = "RoundBadgeLabel"
+	round_badge_label.text = "ROUND 1"
+	round_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	round_badge_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	round_badge_label.add_theme_color_override("font_color", Color("BAF5FF"))
+	top_center_wrap.add_child(round_badge_label)
+	turn_order_hbox = HBoxContainer.new()
+	turn_order_hbox.name = "TurnOrderGrid"
+	turn_order_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_center_wrap.add_child(turn_order_hbox)
+
+	speed_button = Button.new()
+	speed_button.name = "SpeedButton"
+	speed_button.text = "SPEED 1x"
+	speed_button.custom_minimum_size = Vector2(104, 44)
+	speed_button.add_theme_font_size_override("font_size", 12)
+	speed_button.pressed.connect(_on_speed_toggle_pressed)
+	UIManagerScript.style_small_chrome_button(speed_button)
+	_ui_root.add_child(speed_button)
+	var util_row := HBoxContainer.new()
+	util_row.name = "BottomLeftUtils"
+	util_row.add_theme_constant_override("separation", 8)
+	_ui_root.add_child(util_row)
+	auto_button = Button.new()
+	auto_button.name = "AutoButton"
+	auto_button.text = "AUTO: OFF"
+	auto_button.custom_minimum_size = Vector2(116, 44)
+	auto_button.add_theme_font_size_override("font_size", 12)
+	auto_button.pressed.connect(_on_auto_toggle_pressed)
+	UIManagerScript.style_small_chrome_button(auto_button)
+	util_row.add_child(auto_button)
+	_retreat_button = Button.new()
+	_retreat_button.name = "RetreatButton"
+	_retreat_button.text = "RETREAT"
+	_retreat_button.custom_minimum_size = Vector2(112, 44)
+	_retreat_button.add_theme_font_size_override("font_size", 12)
+	_retreat_button.tooltip_text = "Forfeit the match and return to sanctuary"
+	_retreat_button.pressed.connect(_on_retreat_pressed)
+	UIManagerScript.style_small_chrome_button(_retreat_button)
+	util_row.add_child(_retreat_button)
+	var strike_row := HBoxContainer.new()
+	strike_row.name = "BottomCenterActions"
+	strike_row.add_theme_constant_override("separation", 12)
+	_ui_root.add_child(strike_row)
+	attack_button = Button.new()
+	attack_button.name = "StrikeButton"
+	attack_button.text = "STRIKE\n+25 MANA"
+	attack_button.tooltip_text = "Basic strike — generates 25 mana"
+	attack_button.icon = _load_combat_hud_icon(ICON_STRIKE_PATH)
+	attack_button.expand_icon = true
+	attack_button.pressed.connect(_on_attack_button_pressed)
+	_style_action_button(attack_button, COMBAT_STRIKE_PATH)
 	special_button = Button.new()
-	special_button.text = "SPECIAL (100 Mana)"
-	special_button.icon = _load_combat_hud_icon(ICON_SPECIAL_PATH)
+	special_button.name = "SpecialButton"
+	special_button.text = "SPECIAL\n100 MANA"
+	special_button.tooltip_text = "Special strike — costs 100 mana, deals 2.5x damage"
+	special_button.icon = _load_combat_hud_icon("res://Assets/UI/Icons/Icon_Shard_Cyan.png")
 	special_button.expand_icon = true
-	special_button.clip_text = true
-	special_button.custom_minimum_size = Vector2(226.0, 54.0)
-	special_button.add_theme_font_size_override("font_size", 15)
 	special_button.disabled = true
 	special_button.pressed.connect(_on_special_button_pressed)
 	_style_special_button(special_button)
+	# SPECIAL immediately precedes STRIKE, matching the reference hierarchy.
 	strike_row.add_child(special_button)
-
-	# 5. BOTTOM RIGHT: explicit RETREAT button (the top-left icon stays as the
-	# quick exit; the reference puts a labelled retreat next to the action row).
-	var retreat_row := HBoxContainer.new()
-	retreat_row.name = "BottomRightRetreat"
-	retreat_row.theme = ui_theme
-	retreat_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	retreat_row.offset_left = -150.0
-	retreat_row.offset_right = -12.0
-	retreat_row.offset_top = -62.0
-	retreat_row.offset_bottom = -12.0
-	retreat_row.alignment = BoxContainer.ALIGNMENT_END
-	_ui_root.add_child(retreat_row)
-
-	var retreat_button := Button.new()
-	retreat_button.name = "RetreatButton"
-	retreat_button.text = "RETREAT"
-	retreat_button.tooltip_text = "Forfeit the match and return to your sanctuary"
-	retreat_button.custom_minimum_size = Vector2(132.0, 46.0)
-	retreat_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	retreat_button.add_theme_font_size_override("font_size", 14)
-	UIManagerScript.style_small_chrome_button(retreat_button)
-	retreat_button.pressed.connect(_on_retreat_pressed)
-	retreat_row.add_child(retreat_button)
-
-	_build_fighter_side_cards(_p_team, _e_team)
-
+	strike_row.add_child(attack_button)
+	_build_fighter_side_cards(p_team, e_team)
+	# No battle-log Control is created: the arena and action affordances own this band.
 	_build_end_modal(_ui_root, ui_theme)
 	_apply_responsive_layout()
 	_apply_end_modal_layout()
 
 # --- SIDE FIGHTER CARDS -------------------------------------------------------
-# Fixed left (player) and right (enemy) columns of portrait cards, matching the
-# reference. They complement the small floating bars above each fighter: the
-# floating bars stay for in-world readability, the side cards give the full
-# name / level / HP / mana / stat readout without covering the arena.
-var _side_card_panels: Array = []      # [{fighter, panel, hp_bar, hp_text, mana_bar}]
+var _side_card_panels: Array = []
+const SIDE_CARD_W: float = 286.0
+const SIDE_CARD_H: float = 124.0
 
 func _build_fighter_side_cards(p_team: Array[CharacterStats], e_team: Array[CharacterStats]) -> void:
 	_side_card_panels.clear()
-
-	var player_col := _make_side_column("PlayerCards", Control.PRESET_TOP_LEFT)
-	var enemy_col := _make_side_column("EnemyCards", Control.PRESET_TOP_RIGHT)
-
-	for i in range(p_team.size()):
-		_side_card_panels.append(_make_fighter_card(p_team[i], true, player_col))
-	for i in range(e_team.size()):
-		_side_card_panels.append(_make_fighter_card(e_team[i], false, enemy_col))
+	var player_col: VBoxContainer = _make_side_column("PlayerCards", Control.PRESET_TOP_LEFT)
+	var enemy_col: VBoxContainer = _make_side_column("EnemyCards", Control.PRESET_TOP_RIGHT)
+	for fighter in p_team:
+		_side_card_panels.append(_make_fighter_card(fighter, true, player_col))
+	for fighter in e_team:
+		_side_card_panels.append(_make_fighter_card(fighter, false, enemy_col))
 
 func _make_side_column(col_name: String, preset: int) -> VBoxContainer:
-	var col := VBoxContainer.new()
-	col.name = col_name
-	col.set_anchors_and_offsets_preset(preset)
-	col.add_theme_constant_override("separation", 8)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var is_left: bool = preset == Control.PRESET_TOP_LEFT
-	var x: float = 10.0
-	if is_left:
-		col.offset_left = x
-		col.offset_right = x + SIDE_CARD_W
-	else:
-		col.offset_left = -SIDE_CARD_W - x
-		col.offset_right = -x
-	col.offset_top = 150.0
-	_ui_root.add_child(col)
-	return col
+	var column := VBoxContainer.new()
+	column.name = col_name
+	column.set_anchors_and_offsets_preset(preset)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(column)
+	return column
 
-const SIDE_CARD_W: float = 196.0
-const SIDE_CARD_H: float = 84.0
+## Tiny opaque meter textures avoid oversized legacy texture rims in 5px Mana bars.
+## Keep TextureProgressBar so all existing refresh/presentation code stays unchanged.
+func _skin_combat_meter(bar: TextureProgressBar, color: Color) -> void:
+	for is_fill in [false, true]:
+		var key: String = "meter_" + (color.to_html() if is_fill else "under")
+		if not _combat_textures.has(key):
+			var image := Image.create(6, 6, false, Image.FORMAT_RGBA8)
+			image.fill(color if is_fill else Color("07111F"))
+			for x in range(6):
+				image.set_pixel(x, 0, color.lightened(0.22) if is_fill else Color("334155"))
+				image.set_pixel(x, 5, color.darkened(0.2) if is_fill else Color("334155"))
+			_combat_textures[key] = ImageTexture.create_from_image(image)
+		if is_fill:
+			bar.texture_progress = _combat_textures[key] as Texture2D
+		else:
+			bar.texture_under = _combat_textures[key] as Texture2D
+	bar.stretch_margin_left = 1
+	bar.stretch_margin_right = 1
+	bar.stretch_margin_top = 1
+	bar.stretch_margin_bottom = 1
+
+func _combat_card_label(body: Control, text: String, color: Color = Color.WHITE) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.add_theme_color_override("font_color", color)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(label)
+	return label
 
 func _make_fighter_card(fighter: CharacterStats, is_player: bool, parent: VBoxContainer) -> Dictionary:
 	var card := PanelContainer.new()
-	card.name = "Card_" + fighter.character_name
-	card.custom_minimum_size = Vector2(SIDE_CARD_W, SIDE_CARD_H)
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var panel_sb: StyleBox = UIManagerScript.create_side_panel_stylebox()
-	card.add_theme_stylebox_override("panel", panel_sb)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(row)
-
-	# Portrait, framed in the generated gold square.
-	var frame := PanelContainer.new()
-	frame.custom_minimum_size = Vector2(52, 52)
-	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	card.name = "Card_" + str(parent.get_child_count())
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.tooltip_text = "%s • Lv.%d • %s • SPD %d • ATK %d" % [fighter.character_name, fighter.mutant_level, fighter.rarity, fighter.speed, fighter.attack]
+	if not is_player:
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.gui_input.connect(func(event: InputEvent):
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				select_enemy_target(fighter)
+				card.accept_event()
+		)
+	card.add_theme_stylebox_override("panel", _combat_plate(COMBAT_PANEL_PATH, 128, Vector2(14, 14), Vector2(12, 10)))
+	var body := Control.new()
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(body)
+	var frame := Control.new()
+	frame.name = "PortraitFrame"
+	frame.clip_contents = true
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var frame_sb: StyleBox = UIManagerScript.create_portrait_frame_stylebox()
-	if frame_sb != null:
-		frame.add_theme_stylebox_override("panel", frame_sb)
-	row.add_child(frame)
-
+	body.add_child(frame)
 	var portrait := TextureRect.new()
+	portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	portrait.offset_left = 5
+	portrait.offset_right = -5
+	portrait.offset_top = 5
+	portrait.offset_bottom = -5
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	portrait.flip_h = not is_player
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait.texture = _portrait_cache.get(fighter, null) as Texture2D
 	if _black_key_material:
 		portrait.material = _black_key_material
-	portrait.texture = _portrait_cache.get(fighter, null) as Texture2D
 	frame.add_child(portrait)
-
-	var stack := VBoxContainer.new()
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.add_theme_constant_override("separation", 1)
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(stack)
-
-	var name_lbl := Label.new()
-	name_lbl.text = fighter.character_name
-	name_lbl.clip_text = true
-	name_lbl.add_theme_font_size_override("font_size", 11)
-	name_lbl.add_theme_color_override("font_color", Color("eef3fb"))
-	stack.add_child(name_lbl)
-
-	var lvl_lbl := Label.new()
-	lvl_lbl.text = "Lv.%d" % maxi(1, fighter.mutant_level)
-	lvl_lbl.add_theme_font_size_override("font_size", 9)
-	lvl_lbl.add_theme_color_override("font_color", Color("9fb4d4"))
-	stack.add_child(lvl_lbl)
-
-	# HP bar: green for allies, red for enemies, using the canonical bar factory so
-	# the underlay + nine-patch stretch match every other bar in the game.
+	var frame_art := TextureRect.new()
+	frame_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame_art.texture = load(COMBAT_PORTRAIT_PATH) as Texture2D
+	frame_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(frame_art)
+	var name_label: Label = _combat_card_label(body, fighter.character_name.to_upper())
+	var rarity_colors: Dictionary = {"Common": Color("CBD5E1"), "Rare": Color("38E8FF"), "Epic": Color("C58AFF"), "Legendary": Color("FFE082")}
+	var rarity_color: Color = rarity_colors.get(fighter.rarity, Color.WHITE)
+	var meta_label: Label = _combat_card_label(body, "Lv.%d • %s" % [fighter.mutant_level, fighter.rarity], rarity_color)
 	var hp_bar: TextureProgressBar = UIManagerScript.create_texture_progress_bar(
-		UI_HP_BAR_BG_PATH,
-		UI_HP_BAR_FILL_PATH,
-		Vector2(0.0, 12.0),
-		float(fighter.max_health),
-		float(fighter.current_health)
-	)
-	# The fill art is already green, so an enemy tint has to be a *multiply* that
-	# shifts green -> red. A plain red tint would crush it to near-black.
-	if not is_player:
-		hp_bar.tint_progress = Color(1.0, 0.36, 0.36, 1.0)
-	stack.add_child(hp_bar)
-
-	var hp_txt := Label.new()
-	hp_txt.text = "%d/%d" % [fighter.current_health, fighter.max_health]
-	hp_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hp_txt.add_theme_font_size_override("font_size", 8)
-	hp_txt.add_theme_color_override("font_color", Color.WHITE)
-	hp_txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hp_bar.add_child(hp_txt)
-
+		UI_HP_BAR_BG_PATH, UI_HP_BAR_FILL_PATH, Vector2(0, 12), float(fighter.max_health), float(fighter.current_health))
+	# Fill is green for BOTH sides; target allegiance uses the selection rim, not HP tint.
+	_skin_combat_meter(hp_bar, Color("39C969"))
+	body.add_child(hp_bar)
+	var hp_text := Label.new()
+	hp_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hp_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hp_bar.add_child(hp_text)
 	var mana_bar: TextureProgressBar = UIManagerScript.create_texture_progress_bar(
-		UI_MANA_BAR_BG_PATH,
-		UI_MANA_BAR_FILL_PATH,
-		Vector2(0.0, 6.0),
-		float(CharacterStats.MAX_MANA),
-		float(fighter.current_mana)
-	)
-	stack.add_child(mana_bar)
-
-	var stat_lbl := Label.new()
-	stat_lbl.text = "SPD %d   ATK %d" % [fighter.speed, fighter.attack]
-	stat_lbl.add_theme_font_size_override("font_size", 8)
-	stat_lbl.add_theme_color_override("font_color", Color("b8c4d8"))
-	stat_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(stat_lbl)
-
+		UI_MANA_BAR_BG_PATH, UI_MANA_BAR_FILL_PATH, Vector2(0, 5), float(CharacterStats.MAX_MANA), float(fighter.current_mana))
+	_skin_combat_meter(mana_bar, Color("28BDE8"))
+	body.add_child(mana_bar)
+	var stats_label: Label = _combat_card_label(body, "SPD %d   ATK %d" % [fighter.speed, fighter.attack], Color("B8C7DE"))
+	var ring := Panel.new()
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.offset_left = -4
+	ring.offset_right = 4
+	ring.offset_top = -4
+	ring.offset_bottom = 4
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ring_style := StyleBoxFlat.new()
+	ring_style.bg_color = Color.TRANSPARENT
+	ring_style.border_color = Color.TRANSPARENT
+	ring_style.set_border_width_all(2)
+	ring_style.set_corner_radius_all(5)
+	ring.add_theme_stylebox_override("panel", ring_style)
+	body.add_child(ring)
 	parent.add_child(card)
-	return {
-		"fighter": fighter,
-		"panel": card,
-		"hp_bar": hp_bar,
-		"hp_text": hp_txt,
-		"mana_bar": mana_bar,
-	}
+	return {"fighter": fighter, "selection": ring_style, "panel": card, "body": body, "frame": frame,
+		"name": name_label, "meta": meta_label, "hp_bar": hp_bar, "hp_text": hp_text,
+		"mana_bar": mana_bar, "stats": stats_label, "is_player": is_player}
+
+func _card_rect(control: Control, pos: Vector2, extent: Vector2) -> void:
+	control.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	control.position = pos
+	control.size = extent
+
+func _layout_fighter_card(entry: Dictionary, extent: Vector2, portrait: bool, short_screen: bool, large: bool) -> void:
+	var panel: PanelContainer = entry["panel"] as PanelContainer
+	panel.custom_minimum_size = extent
+	var pad: Vector2 = Vector2(8, 6) if portrait or short_screen else Vector2(12, 10)
+	var style: StyleBox = panel.get_theme_stylebox("panel").duplicate() as StyleBox
+	style.content_margin_left = pad.x
+	style.content_margin_right = pad.x
+	style.content_margin_top = pad.y
+	style.content_margin_bottom = pad.y
+	panel.add_theme_stylebox_override("panel", style)
+	var inner: Vector2 = extent - 2 * pad
+	var frame_size: float = 44 if short_screen or portrait else (90 if large else 72)
+	var name_label: Label = entry["name"] as Label
+	var meta_label: Label = entry["meta"] as Label
+	var hp_text: Label = entry["hp_text"] as Label
+	var stats_label: Label = entry["stats"] as Label
+	var frame: Control = entry["frame"] as Control
+	var hp: Control = entry["hp_bar"] as Control
+	var mana: Control = entry["mana_bar"] as Control
+	name_label.add_theme_font_size_override("font_size", 9 if portrait else (10 if short_screen else (16 if large else 14)))
+	meta_label.add_theme_font_size_override("font_size", 8 if portrait or short_screen else 11)
+	hp_text.add_theme_font_size_override("font_size", 8 if portrait or short_screen else 10)
+	stats_label.add_theme_font_size_override("font_size", 11 if large else 10)
+	stats_label.visible = not portrait and not short_screen
+	if portrait:
+		_card_rect(frame, Vector2((inner.x - frame_size) * 0.5, 0), Vector2.ONE * frame_size)
+		_card_rect(name_label, Vector2(0, 48), Vector2(inner.x, 14))
+		_card_rect(meta_label, Vector2(0, 63), Vector2(inner.x, 12))
+		_card_rect(hp, Vector2(0, 80), Vector2(inner.x, 14))
+		_card_rect(mana, Vector2(0, 99), Vector2(inner.x, 6))
+	else:
+		var text_start: float = frame_size + (8 if short_screen else 10)
+		var tw: float = inner.x - text_start
+		# Long actual mutant names get a bounded fit before ellipsis; never let
+		# Label minimum sizes push the adjacent portrait or resource bars out.
+		var name_px: int = 10 if short_screen else (16 if large else 14)
+		var minimum_px: int = 9 if short_screen else 11
+		var font: Font = name_label.get_theme_font("font")
+		while name_px > minimum_px and font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_px).x > tw:
+			name_px -= 1
+		name_label.add_theme_font_size_override("font_size", name_px)
+		var is_player: bool = bool(entry.get("is_player", true))
+		var tx: float = text_start if is_player else 0
+		_card_rect(frame, Vector2(0 if is_player else inner.x - frame_size, maxf(0, (inner.y - frame_size) * 0.5)), Vector2.ONE * frame_size)
+		_card_rect(name_label, Vector2(tx, 0), Vector2(tw, 13 if short_screen else 22))
+		_card_rect(meta_label, Vector2(tx, 14 if short_screen else 24), Vector2(tw, 11 if short_screen else 16))
+		_card_rect(hp, Vector2(tx, 27 if short_screen else 46), Vector2(tw, 12 if short_screen else 18))
+		_card_rect(mana, Vector2(tx, 43 if short_screen else 69), Vector2(tw, 5 if short_screen else 8))
+		_card_rect(stats_label, Vector2(tx, 84), Vector2(tw, 16))
 
 ## Pushes live values into the side cards. Called from _refresh_all_fighter_cards.
 func _refresh_side_cards() -> void:
+	var active_actor: CharacterStats = turn_manager.get_current_actor() if turn_manager else null
 	for entry in _side_card_panels:
 		var c: CharacterStats = entry.get("fighter") as CharacterStats
 		if c == null:
@@ -1964,10 +2000,14 @@ func _refresh_side_cards() -> void:
 		var panel: PanelContainer = entry.get("panel") as PanelContainer
 		if panel == null or not is_instance_valid(panel):
 			continue
-		if not c.is_alive() and not _pending_defeats.has(c):
-			panel.visible = false
-			continue
+		# Preserve all three slots; defeated units dim only after their death beat.
 		panel.visible = true
+		panel.modulate = Color(0.48, 0.50, 0.55, 0.8) if not c.is_alive() and not _pending_defeats.has(c) else Color.WHITE
+		var ring: StyleBoxFlat = entry.get("selection") as StyleBoxFlat
+		if ring:
+			ring.border_color = Color("FFE082") if c == active_actor else Color.TRANSPARENT
+			if not bool(entry.get("is_player", true)) and c == current_target and _has_manual_target_click:
+				ring.border_color = Color("FF6B72")
 		var shown_hp: int = c.current_health
 		if _presentation_busy and _presentation_hp.has(c):
 			shown_hp = clampi(int(_presentation_hp[c]), 0, c.max_health)
@@ -1981,6 +2021,7 @@ func _refresh_side_cards() -> void:
 			hp_txt.text = "%d/%d" % [shown_hp, c.max_health]
 		if mana_bar:
 			mana_bar.value = float(c.current_mana)
+		panel.tooltip_text = "%s • Lv.%d • %s\nHP %d/%d • MANA %d/%d\nSPD %d • ATK %d" % [c.character_name, c.mutant_level, c.rarity, shown_hp, c.max_health, c.current_mana, CharacterStats.MAX_MANA, c.speed, c.attack]
 
 func _load_combat_hud_icon(icon_path: String) -> Texture2D:
 	if ResourceLoader.exists(icon_path):
@@ -1992,7 +2033,9 @@ func _refresh_turn_order_bar() -> void:
 		return
 
 	if round_badge_label:
-		round_badge_label.text = "ROUND %d/3" % clampi(turn_manager.current_round, 1, 3)
+		var actor: CharacterStats = turn_manager.get_current_actor()
+		round_badge_label.text = "ROUND %d • %s" % [turn_manager.current_round,
+			actor.character_name.to_upper() if actor else "AWAITING TURN"]
 
 	for child in turn_order_hbox.get_children():
 		child.queue_free()
@@ -2023,7 +2066,7 @@ func _refresh_turn_order_bar() -> void:
 		var is_ally: bool = turn_manager.is_player_combatant(unit)
 
 		var slot := PanelContainer.new()
-		var icon_sz: float = 48.0 if is_active else 38.0
+		var icon_sz: float = 38.0 if is_active else 30.0
 		slot.custom_minimum_size = Vector2(icon_sz, icon_sz)
 		slot.tooltip_text = "%s (%s | SPD %d | HP %d/%d)" % [
 			unit.character_name,
@@ -2042,7 +2085,7 @@ func _refresh_turn_order_bar() -> void:
 			sb.border_color = Color("EF4444")
 			sb.set_border_width_all(2)
 		else:
-			sb.border_color = Color("3B82F6") if is_ally else Color("F87171")
+			sb.border_color = Color("38E8FF") if is_ally else Color("F87171")
 			sb.set_border_width_all(2)
 		sb.set_corner_radius_all(8)
 		sb.content_margin_left = 2.0
@@ -2073,49 +2116,23 @@ func _refresh_turn_order_bar() -> void:
 
 		turn_order_hbox.add_child(slot)
 
-## Skins an action button with one of the generated 9-slice plates, keeping the
-## flat look as a fallback. `tint` darkens the disabled state.
+## Combat-only 9-slice action skins with readable hover/pressed/disabled states.
 func _style_action_button(btn: Button, path: String) -> void:
-	var normal: StyleBox = UIManagerScript.create_action_button_stylebox(path)
-	if normal == null:
-		return
-	var hover_tex: StyleBox = UIManagerScript.create_action_button_stylebox(path, Color(1.12, 1.10, 1.0, 1.0))
-	var press_tex: StyleBox = UIManagerScript.create_action_button_stylebox(path, Color(0.82, 0.80, 0.78, 1.0))
-	var disabled_tex: StyleBox = UIManagerScript.create_action_button_stylebox(path, Color(0.46, 0.46, 0.52, 1.0))
-	for pair in [["normal", normal], ["hover", hover_tex], ["focus", hover_tex],
-			["pressed", press_tex], ["disabled", disabled_tex]]:
-		var sb: StyleBox = pair[1]
-		if sb != null:
-			btn.add_theme_stylebox_override(pair[0], sb)
-	btn.add_theme_color_override("font_color", Color("fff6e0"))
-	btn.add_theme_color_override("font_hover_color", Color.WHITE)
-	btn.add_theme_color_override("font_disabled_color", Color(0.72, 0.74, 0.80, 0.9))
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var tint := Color.WHITE
+		match state:
+			"hover", "focus": tint = Color(1.12, 1.12, 1.06)
+			"pressed": tint = Color(0.82, 0.84, 0.88)
+			"disabled": tint = Color(0.48, 0.52, 0.60)
+		btn.add_theme_stylebox_override(state, _combat_plate(path, 80, Vector2(18, 18), Vector2(16, 6), tint))
+	btn.add_theme_color_override("font_color", Color("FFF9E5"))
+	btn.add_theme_color_override("font_outline_color", Color("241A0B"))
+	btn.add_theme_constant_override("outline_size", 3)
+	btn.add_theme_color_override("font_disabled_color", Color("CBD5E1"))
 
 func _style_special_button(btn: Button) -> void:
-	var special_sb: StyleBox = UIManagerScript.create_action_button_stylebox(UIManagerScript.UI_BTN_SPECIAL_PATH)
-	if special_sb != null:
-		_style_action_button(btn, UIManagerScript.UI_BTN_SPECIAL_PATH)
-		return
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("1E1B4B")
-	sb.border_color = Color("3B82F6")
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 6.0
-	var sb_hover := sb.duplicate() as StyleBoxFlat
-	sb_hover.bg_color = Color("3B82F6")
-	sb_hover.border_color = Color("93C5FD")
-	var sb_disabled := sb.duplicate() as StyleBoxFlat
-	sb_disabled.bg_color = Color(0.0588, 0.0902, 0.1647, 0.85)
-	sb_disabled.border_color = Color("334155")
-	sb_disabled.set_border_width_all(1)
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_stylebox_override("hover", sb_hover)
-	btn.add_theme_stylebox_override("focus", sb_hover)
-	btn.add_theme_stylebox_override("disabled", sb_disabled)
+	_style_action_button(btn, COMBAT_SPECIAL_PATH)
+	btn.add_theme_color_override("font_outline_color", Color("031A27"))
 
 func _build_end_modal(ui_parent: Control, ui_theme: Theme) -> void:
 	end_modal = PanelContainer.new()
@@ -2140,7 +2157,7 @@ func _build_end_modal(ui_parent: Control, ui_theme: Theme) -> void:
 	end_summary_label.add_theme_font_size_override("font_size", 15)
 	vbox.add_child(end_summary_label)
 
-	var btn_row := HBoxContainer.new()
+	var btn_row := VBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	btn_row.add_theme_constant_override("separation", 12)
 	vbox.add_child(btn_row)
@@ -2274,9 +2291,9 @@ func _update_action_buttons() -> void:
 	if not actor_is_player:
 		# Enemies act automatically — never show an "Enemy Turn" button!
 		attack_button.disabled = true
-		attack_button.text = "⚔ STRIKE (+25 Mana)"
+		attack_button.text = "STRIKE\n+25 MANA"
 		special_button.disabled = true
-		special_button.text = "SPECIAL (100 Mana)"
+		special_button.text = "SPECIAL\n100 MANA"
 		if flex_button:
 			flex_button.disabled = true
 		return
@@ -2287,14 +2304,14 @@ func _update_action_buttons() -> void:
 		# sheet, so it never looks broken on the others.
 		flex_button.visible = visual_controller != null and visual_controller.has_flex(actor)
 		flex_button.disabled = is_auto_battle or not flex_button.visible
-	attack_button.text = "⚔ STRIKE (+25 Mana)"
+	attack_button.text = "STRIKE\n+25 MANA"
 
 	if actor.can_use_special() and not is_auto_battle:
 		special_button.disabled = false
-		special_button.text = "SPECIAL (2.5x!)"
+		special_button.text = "SPECIAL\nREADY"
 	else:
 		special_button.disabled = true
-		special_button.text = "SPECIAL (%d/100)" % actor.current_mana
+		special_button.text = "SPECIAL\n%d/100" % actor.current_mana
 
 # --- SPEED, AUTO-BATTLE, AUTOMATIC ENEMY TURNS & COMBAT EXECUTION ---
 
@@ -2310,7 +2327,7 @@ func _presentation_scale() -> float:
 
 func _on_speed_toggle_pressed() -> void:
 	is_double_speed = not is_double_speed
-	speed_button.text = " 2x" if is_double_speed else " 1x"
+	speed_button.text = "SPEED 2x" if is_double_speed else "SPEED 1x"
 	if visual_controller:
 		visual_controller.set_combat_speed_scale(_presentation_scale())
 	if referee_sprite:
@@ -2322,14 +2339,14 @@ func _apply_auto_battle_setting() -> void:
 	if SettingsManager and SettingsManager.auto_battle and not is_auto_battle:
 		is_auto_battle = true
 		if auto_button:
-			auto_button.text = " Auto: ON"
+			auto_button.text = "AUTO: ON"
 		_update_action_buttons()
 		if turn_manager and turn_manager.combat_active and not _is_animating_turn:
 			_schedule_next_automated_turn()
 
 func _on_auto_toggle_pressed() -> void:
 	is_auto_battle = not is_auto_battle
-	auto_button.text = " Auto: ON" if is_auto_battle else " Auto: OFF"
+	auto_button.text = "AUTO: ON" if is_auto_battle else "AUTO: OFF"
 	_update_action_buttons()
 	if is_auto_battle and turn_manager and turn_manager.combat_active and not _is_animating_turn:
 		_schedule_next_automated_turn()
