@@ -343,6 +343,10 @@ func _notify_hud_panning(panning: bool) -> void:
 		hud.set_map_panning_active(panning)
 
 func _unhandled_input(event: InputEvent) -> void:
+	# The camera is built in _setup_camera(); if a stray event arrives before that
+	# (or the node was freed) every branch below would dereference null.
+	if camera == null or not is_instance_valid(camera):
+		return
 	if is_ui_modal_open():
 		if is_dragging:
 			is_dragging = false
