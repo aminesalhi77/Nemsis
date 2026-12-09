@@ -8,8 +8,7 @@ const STADIUM_FRAME_COUNT: int = 8
 const STADIUM_FLIPBOOK_FPS: float = 10.0
 const ARENA_FLOOR_PATH: String = "res://Assets/Environment/ArenaFloor.png"
 const REFEREE_SHEET_PATH: String = "res://Assets/Environment/RefereeSheet.png"
-const FG_PILLAR_PATH: String = "res://Assets/Environment/Foreground/BrokenStonePillar.png"
-const FG_FENCE_PATH: String = "res://Assets/Environment/Foreground/NeonSciFiFence.png"
+const FG_PILLAR_PATH: String = "res://Assets/Environment/Foreground/Arena_Dark_Pillar.png"
 const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 const ICON_BURN_PATH: String = "res://Assets/UI/icon_burn.png"
 const ICON_FREEZE_PATH: String = "res://Assets/UI/icon_freeze.png"
@@ -582,10 +581,12 @@ func _setup_arena_floor_referee_and_lights() -> void:
 
 	# 1. 2D Perspective Arena Floor (z_index = -5)
 	arena_floor_sprite = get_node_or_null("ArenaFloor") as Sprite2D
+	if not arena_floor_sprite and _stage:
+		arena_floor_sprite = _stage.get_node_or_null("ArenaFloor") as Sprite2D
 	if not arena_floor_sprite:
 		arena_floor_sprite = Sprite2D.new()
 		arena_floor_sprite.name = "ArenaFloor"
-		add_child(arena_floor_sprite)
+		(_stage if _stage else self).add_child(arena_floor_sprite)
 
 	arena_floor_sprite.z_index = -5
 	arena_floor_sprite.z_as_relative = false
@@ -598,11 +599,13 @@ func _setup_arena_floor_referee_and_lights() -> void:
 			var f_scale: float = target_w / maxf(1.0, float(floor_tex.get_width()))
 			arena_floor_sprite.scale = Vector2(f_scale, f_scale * 0.92)
 			# Sprite origin is the floor texture's centre; keep the horizon band behind
-			# the referee (y≈150) and the front row feet (y≈424-492).
-			arena_floor_sprite.position = Vector2(center_x, 330.0)
+			# the referee; floor and every slot shift down exactly 120 design pixels.
+			arena_floor_sprite.position = Vector2(center_x, 330.0 + 120.0)
 
 	# 2. Animated 8x4 Fantasy Referee / Announcer (RefereeSheet.png, hframes=8, vframes=4, z_index = -4)
 	var existing_ref: Node = get_node_or_null("RefereeSprite")
+	if not existing_ref and _stage:
+		existing_ref = _stage.get_node_or_null("RefereeSprite")
 	if existing_ref and not (existing_ref is RefereeAnimator):
 		existing_ref.free()
 		existing_ref = null
@@ -611,14 +614,14 @@ func _setup_arena_floor_referee_and_lights() -> void:
 	if not referee_sprite:
 		referee_sprite = RefereeAnimatorScript.new()
 		referee_sprite.name = "RefereeSprite"
-		add_child(referee_sprite)
+		(_stage if _stage else self).add_child(referee_sprite)
 
 	referee_sprite.z_index = -4
 	referee_sprite.z_as_relative = false
 	referee_sprite.hframes = 8
 	referee_sprite.vframes = 4
 
-	var ref_base_y: float = 150.0
+	var ref_base_y: float = 150.0 - 50.0
 	if ResourceLoader.exists(REFEREE_SHEET_PATH):
 		var ref_sheet: Texture2D = load(REFEREE_SHEET_PATH) as Texture2D
 		if ref_sheet:
@@ -626,7 +629,7 @@ func _setup_arena_floor_referee_and_lights() -> void:
 			referee_sprite.texture = ref_sheet
 			var frame_h: float = maxf(1.0, float(ref_sheet.get_height()) / 4.0)
 			var desired_ref_h: float = 132.0
-			var r_scale: float = desired_ref_h / frame_h
+			var r_scale: float = (desired_ref_h / frame_h) * 0.8
 			referee_sprite.scale = Vector2(r_scale, r_scale)
 	referee_sprite.position = Vector2(center_x, ref_base_y)
 
@@ -640,10 +643,12 @@ func _setup_arena_floor_referee_and_lights() -> void:
 	var light_tex: GradientTexture2D = _create_radial_light_texture()
 
 	stadium_light_left = get_node_or_null("StadiumLightLeft") as PointLight2D
+	if not stadium_light_left and _stage:
+		stadium_light_left = _stage.get_node_or_null("StadiumLightLeft") as PointLight2D
 	if not stadium_light_left:
 		stadium_light_left = PointLight2D.new()
 		stadium_light_left.name = "StadiumLightLeft"
-		add_child(stadium_light_left)
+		(_stage if _stage else self).add_child(stadium_light_left)
 	stadium_light_left.texture = light_tex
 	stadium_light_left.texture_scale = 4.2
 	stadium_light_left.color = Color(0.42, 0.88, 1.0, 1.0)
@@ -653,10 +658,12 @@ func _setup_arena_floor_referee_and_lights() -> void:
 	stadium_light_left.range_layer_max = 12
 
 	stadium_light_right = get_node_or_null("StadiumLightRight") as PointLight2D
+	if not stadium_light_right and _stage:
+		stadium_light_right = _stage.get_node_or_null("StadiumLightRight") as PointLight2D
 	if not stadium_light_right:
 		stadium_light_right = PointLight2D.new()
 		stadium_light_right.name = "StadiumLightRight"
-		add_child(stadium_light_right)
+		(_stage if _stage else self).add_child(stadium_light_right)
 	stadium_light_right.texture = light_tex
 	stadium_light_right.texture_scale = 4.2
 	stadium_light_right.color = Color(0.88, 0.45, 1.0, 1.0)
@@ -696,11 +703,7 @@ func _setup_static_foreground_and_particles() -> void:
 	var vp_w: float = DESIGN_SIZE.x
 	var vp_h: float = DESIGN_SIZE.y
 
-	foreground_environment = get_node_or_null("ForegroundEnvironment") as Node2D
-	if not foreground_environment:
-		foreground_environment = Node2D.new()
-		foreground_environment.name = "ForegroundEnvironment"
-		add_child(foreground_environment)
+	foreground_environment = _ensure_stage_child("ForegroundEnvironment")
 
 	foreground_environment.z_index = 10
 	foreground_environment.z_as_relative = false
@@ -708,43 +711,27 @@ func _setup_static_foreground_and_particles() -> void:
 	for child in foreground_environment.get_children():
 		child.queue_free()
 
-	# Far-Left Static Prop: Broken Stone Pillar (z_index = 10)
-	if ResourceLoader.exists(FG_PILLAR_PATH):
-		var pillar_tex: Texture2D = load(FG_PILLAR_PATH) as Texture2D
-		if pillar_tex:
-			var left_pillar := Sprite2D.new()
-			left_pillar.name = "LeftBrokenPillar"
-			left_pillar.texture = pillar_tex
-			if _black_key_material:
-				left_pillar.material = _black_key_material
-			var p_scale: float = 250.0 / maxf(1.0, float(pillar_tex.get_height()))
-			left_pillar.scale = Vector2(p_scale, p_scale)
-			left_pillar.position = Vector2(68.0, vp_h - 145.0)
-			left_pillar.modulate = Color(0.86, 0.90, 0.98, 0.95)
-			foreground_environment.add_child(left_pillar)
-
-	# Far-Right Static Prop: Neon Sci-Fi Fence (z_index = 10)
-	if ResourceLoader.exists(FG_FENCE_PATH):
-		var fence_tex: Texture2D = load(FG_FENCE_PATH) as Texture2D
-		if fence_tex:
-			var right_fence := Sprite2D.new()
-			right_fence.name = "RightNeonFence"
-			right_fence.texture = fence_tex
-			if _black_key_material:
-				right_fence.material = _black_key_material
-			var f_scale: float = 225.0 / maxf(1.0, float(fence_tex.get_width()))
-			right_fence.scale = Vector2(f_scale, f_scale)
-			right_fence.flip_h = true
-			right_fence.position = Vector2(vp_w - 92.0, vp_h - 125.0)
-			right_fence.modulate = Color(0.90, 0.90, 1.0, 0.95)
-			foreground_environment.add_child(right_fence)
+	# Dark, alpha-baked matched framing props; never key away their dark stone.
+	var pillar_tex: Texture2D = load(FG_PILLAR_PATH) as Texture2D
+	if pillar_tex:
+		for side in range(2):
+			var pillar := Sprite2D.new()
+			pillar.name = "ForegroundPillarLeft" if side == 0 else "ForegroundPillarRight"
+			pillar.texture = pillar_tex
+			var fit: float = 310.0 / pillar_tex.get_height()
+			pillar.scale = Vector2.ONE * fit
+			pillar.flip_h = side == 1
+			pillar.position = Vector2(42.0 if side == 0 else vp_w - 42.0, vp_h - 115.0)
+			foreground_environment.add_child(pillar)
 
 	# Top-of-Screen GPUParticles2D: Slow-Falling Glowing Embers & Arena Sparks
 	arena_particles = get_node_or_null("ArenaParticles") as GPUParticles2D
+	if not arena_particles and _stage:
+		arena_particles = _stage.get_node_or_null("ArenaParticles") as GPUParticles2D
 	if not arena_particles:
 		arena_particles = GPUParticles2D.new()
 		arena_particles.name = "ArenaParticles"
-		add_child(arena_particles)
+		(_stage if _stage else self).add_child(arena_particles)
 
 	arena_particles.z_index = 12
 	arena_particles.z_as_relative = false
@@ -1374,13 +1361,11 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		for child in container.get_children():
 			child.free()
 
-	# Staggered side-view formation. Front row feet at y=384, back row at y=456;
-	# tighter than before so the back flank stays inside the 720 design height.
+	# Staggered side-view formation; keep spacing and apply the requested +120px offset.
 	var columns: Array[float] = [0.0, 1.0, 2.0]
 	var rows: Array[float] = [0.0, 1.0, 2.0]
-	# Feet sit this far above the design-space floor line so the back row never
-	# walks below y=720 (the HUD bar) on a 16:9 screen.
-	var front_y: float = 424.0
+	# Feet now land at y=544/578/612, retaining clearance above the bottom HUD.
+	var front_y: float = 424.0 + 120.0
 	var row_step: float = 34.0
 	var column_step: float = 86.0
 	var player_center_x: float = DESIGN_SIZE.x * 0.5 - 186.0

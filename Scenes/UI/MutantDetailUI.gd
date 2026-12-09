@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name MutantDetailUI
 
 const UIManagerScript = preload("res://UIManager.gd")
+const CollectionArt = preload("res://Scripts/UI/CollectionCollectionArt.gd")
 const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
@@ -10,10 +11,14 @@ const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 var root_control: Control
 var anim_sprite: AnimatedSprite2D
 var name_label: Label
-var stats_label: Label
+var _stat_values: Array[Label] = []
+var _portrait_stage: Control
+var _portrait_frame_size: Vector2 = Vector2.ZERO
 var rarity_label: Label
 var subtitle_label: Label
 var evolve_btn: Button
+var _hp_value: Label
+var _mana_value: Label
 var detail_hp_bar: TextureProgressBar
 var detail_mana_bar: TextureProgressBar
 var traits_label: Label
@@ -35,276 +40,205 @@ func _ready() -> void:
 func _build_ui() -> void:
 	if root_control:
 		return
-
 	root_control = Control.new()
 	root_control.name = "RootControl"
 	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
 	root_control.theme = UIManagerScript.create_mobile_theme()
+	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root_control)
-
-	# Cosmic crystal cathedral behind the card, so the codex does not read as a
-	# plain rectangle floating on a flat colour.
-	var backdrop_tex: TextureRect = TextureRect.new()
-	backdrop_tex.name = "CodexBackdrop"
-	backdrop_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	backdrop_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	backdrop_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(UIManagerScript.CODEX_BG_PATH):
-		backdrop_tex.texture = load(UIManagerScript.CODEX_BG_PATH) as Texture2D
-	root_control.add_child(backdrop_tex)
-
+	var background: TextureRect = CollectionArt.image(UIManagerScript.CODEX_BG_PATH)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	root_control.add_child(background)
 	var dimmer := ColorRect.new()
 	dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dimmer.color = Color(0.02, 0.03, 0.09, 0.55)
-	dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
+	dimmer.color = Color(0.015, 0.025, 0.06, 0.64)
 	dimmer.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			hide_detail()
 			dimmer.accept_event()
 	)
 	root_control.add_child(dimmer)
-
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_control.add_child(center)
-
-	var panel := PanelContainer.new()
-	# Size is decided below by fit_panel(), which knows both the layout mode and
-	# the real viewport.
-	panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(20.0, 16.0))
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	center.add_child(panel)
-
-	# Narrow screens stack the portrait above the stats instead of squeezing
-	# both columns until the lore text wraps to one word per line.
-	var stacked: bool = not UIResponsiveScript.is_wide()
-
-	# Wide uses a side-by-side card; stacked needs more height because the portrait
-	# sits above the stat column rather than beside it. fit_panel then clamps both
-	# to the viewport so a 4:3 tablet or a phone never clips.
-	var desired: Vector2 = Vector2(560, 700) if stacked else Vector2(780, 520)
-	UIResponsiveScript.fit_panel(panel, desired, 14.0)
-
-	var panel_scroll := ScrollContainer.new()
-	panel_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel.add_child(panel_scroll)
-
-	var hbox := BoxContainer.new()
-	hbox.vertical = stacked
-	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hbox.add_theme_constant_override("separation", 12 if stacked else 24)
-	panel_scroll.add_child(hbox)
-
-	# Left Column: AnimatedSprite2D Portrait Box
-	var portrait_box := PanelContainer.new()
-	portrait_box.custom_minimum_size = Vector2(240, 320) if not stacked else Vector2(0, 175)
-	var card_sb: StyleBox = UIManagerScript.create_card_stylebox()
-	if card_sb:
-		portrait_box.add_theme_stylebox_override("panel", card_sb)
-	else:
-		portrait_box.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(10.0, 10.0))
-	hbox.add_child(portrait_box)
-
-	var left_vbox := VBoxContainer.new()
-	left_vbox.add_theme_constant_override("separation", 6)
-	portrait_box.add_child(left_vbox)
-
-	var stage_ctrl := Control.new()
-	stage_ctrl.custom_minimum_size = Vector2(220, 300) if not stacked else Vector2(200, 155)
-	left_vbox.add_child(stage_ctrl)
-
+	var modal := PanelContainer.new()
+	modal.name = "CodexModal"
+	modal.add_theme_stylebox_override("panel", CollectionArt.slate(24))
+	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	center.add_child(modal)
+	# Only the overflow scrolls on small/short screens; no scaled Control trees.
+	var overflow := ScrollContainer.new()
+	overflow.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	overflow.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	modal.add_child(overflow)
+	var columns := BoxContainer.new()
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", 24)
+	overflow.add_child(columns)
+	var identity := VBoxContainer.new()
+	identity.name = "PortraitAndIdentity"
+	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity.size_flags_stretch_ratio = 0.78
+	identity.add_theme_constant_override("separation", 10)
+	columns.add_child(identity)
+	var portrait := PanelContainer.new()
+	portrait.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(20, 20))
+	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	identity.add_child(portrait)
+	_portrait_stage = Control.new()
+	_portrait_stage.name = "PortraitStage"
+	_portrait_stage.clip_contents = true
+	portrait.add_child(_portrait_stage)
 	anim_sprite = AnimatedSprite2D.new()
 	anim_sprite.name = "AnimatedPortrait"
-	anim_sprite.position = Vector2(115, 160) if not stacked else Vector2(115, 92)
-	stage_ctrl.add_child(anim_sprite)
+	anim_sprite.material = _black_key_mat
+	_portrait_stage.add_child(anim_sprite)
+	_portrait_stage.resized.connect(_fit_portrait)
+	name_label = CollectionArt.label("", 30, Color("ffda84"), true)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	identity.add_child(name_label)
+	subtitle_label = CollectionArt.label("", 16)
+	subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	identity.add_child(subtitle_label)
+	var badge_center := CenterContainer.new()
+	identity.add_child(badge_center)
+	var badge := PanelContainer.new()
+	badge.add_theme_stylebox_override("panel", CollectionArt.slate(10))
+	badge_center.add_child(badge)
+	rarity_label = CollectionArt.label("COMMON", 18, Color.WHITE, true)
+	badge.add_child(rarity_label)
 
-	# Rarity banner under the portrait, as in the reference.
-	rarity_label = Label.new()
-	rarity_label.name = "RarityLabel"
-	rarity_label.text = "COMMON"
-	rarity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rarity_label.add_theme_font_size_override("font_size", 14)
-	rarity_label.add_theme_color_override("font_color", Color("b8c4d8"))
-	left_vbox.add_child(rarity_label)
-
-	# Right Column: VBox with Header + UI_CloseX, Stats, HP/Mana Bars, Traits, Lore & Action Buttons
-	var right_vbox := VBoxContainer.new()
-	right_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_vbox.add_theme_constant_override("separation", 8)
-	hbox.add_child(right_vbox)
-
-	var title_block := VBoxContainer.new()
-	title_block.add_theme_constant_override("separation", 0)
-	right_vbox.add_child(title_block)
-
-	var top_hdr := HBoxContainer.new()
-	top_hdr.add_theme_constant_override("separation", 10)
-	title_block.add_child(top_hdr)
-
-	name_label = Label.new()
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.add_theme_font_size_override("font_size", 24)
-	name_label.add_theme_color_override("font_color", Color("ffd86b"))
-	top_hdr.add_child(name_label)
-
-	subtitle_label = Label.new()
-	subtitle_label.name = "SubtitleLabel"
-	subtitle_label.add_theme_font_size_override("font_size", 12)
-	subtitle_label.add_theme_color_override("font_color", Color("9fb4d4"))
-	title_block.add_child(subtitle_label)
-
-	var top_close_x := Button.new()
-	UIManagerScript.style_close_button(top_close_x, Vector2(40, 40))
-	top_close_x.tooltip_text = "Close Codex"
-	top_close_x.pressed.connect(hide_detail)
-	top_hdr.add_child(top_close_x)
-
-	# CORE ATTRIBUTES panel
-	var stats_section: VBoxContainer = _make_section("CORE ATTRIBUTES", right_vbox)
-	stats_label = Label.new()
-	stats_label.add_theme_font_size_override("font_size", 15)
-	stats_label.add_theme_color_override("font_color", Color("9ef7ff"))
-	stats_section.add_child(stats_label)
-
-	var gauges_row := HBoxContainer.new()
-	gauges_row.add_theme_constant_override("separation", 12)
-	stats_section.add_child(gauges_row)
-
-	var hp_col := VBoxContainer.new()
-	hp_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hp_col.add_theme_constant_override("separation", 2)
-	gauges_row.add_child(hp_col)
-
-	var hp_lbl := Label.new()
-	hp_lbl.text = "HEALTH CAPACITY"
-	hp_lbl.add_theme_font_size_override("font_size", 11)
-	hp_lbl.add_theme_color_override("font_color", Color("7dff9b"))
-	hp_col.add_child(hp_lbl)
-
-	detail_hp_bar = UIManagerScript.create_texture_progress_bar(
-		UIManagerScript.UI_HP_BAR_BG_PATH,
-		UIManagerScript.UI_HP_BAR_FILL_PATH,
-		Vector2(0, 14),
-		800.0,
-		240.0
-	)
-	hp_col.add_child(detail_hp_bar)
-
-	var mana_col := VBoxContainer.new()
-	mana_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mana_col.add_theme_constant_override("separation", 2)
-	gauges_row.add_child(mana_col)
-
-	var mana_lbl := Label.new()
-	mana_lbl.text = "SPECIAL MANA POOL (100)"
-	mana_lbl.add_theme_font_size_override("font_size", 11)
-	mana_lbl.add_theme_color_override("font_color", Color("9ef7ff"))
-	mana_col.add_child(mana_lbl)
-
-	detail_mana_bar = UIManagerScript.create_texture_progress_bar(
-		UIManagerScript.UI_MANA_BAR_BG_PATH,
-		UIManagerScript.UI_MANA_BAR_FILL_PATH,
-		Vector2(0, 14),
-		100.0,
-		100.0
-	)
-	mana_col.add_child(detail_mana_bar)
-
-	# MUTATION / ABILITIES panel
-	var traits_section: VBoxContainer = _make_section("MUTATION TRAIT", right_vbox)
-	traits_label = Label.new()
-	traits_label.add_theme_font_size_override("font_size", 14)
-	traits_label.add_theme_color_override("font_color", Color("7dff9b"))
+	var right := VBoxContainer.new()
+	right.name = "CodexSections"
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 12)
+	columns.add_child(right)
+	var stats: VBoxContainer = _make_section("CORE ATTRIBUTES", right)
+	var gauges := HBoxContainer.new()
+	gauges.add_theme_constant_override("separation", 16)
+	stats.add_child(gauges)
+	var gauge_titles: Array[Label] = []
+	for kind in ["HEALTH CAPACITY", "SPECIAL MANA"]:
+		var gauge := VBoxContainer.new()
+		gauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gauges.add_child(gauge)
+		var gauge_title: Label = CollectionArt.label(kind, 13, Color("b7ccde"), true)
+		gauge.add_child(gauge_title)
+		gauge_titles.append(gauge_title)
+		var hp: bool = kind == "HEALTH CAPACITY"
+		var bar: TextureProgressBar = UIManagerScript.create_texture_progress_bar(
+			UIManagerScript.UI_HP_BAR_BG_PATH if hp else UIManagerScript.UI_MANA_BAR_BG_PATH,
+			UIManagerScript.UI_HP_BAR_FILL_PATH if hp else UIManagerScript.UI_MANA_BAR_FILL_PATH,
+			Vector2(0, 22), 100, 100)
+		gauge.add_child(bar)
+		var amount: Label = CollectionArt.label("", 12, Color.WHITE, true)
+		amount.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		amount.add_theme_color_override("font_outline_color", Color("101829"))
+		amount.add_theme_constant_override("outline_size", 2)
+		bar.add_child(amount)
+		if hp:
+			_hp_value = amount
+			detail_hp_bar = bar
+		else:
+			_mana_value = amount
+			detail_mana_bar = bar
+	var stat_row := GridContainer.new()
+	stat_row.columns = 4
+	stat_row.add_theme_constant_override("h_separation", 12)
+	stat_row.add_theme_constant_override("v_separation", 10)
+	stats.add_child(stat_row)
+	for key in ["HP", "ATK", "DEF", "SPD"]:
+		var item := VBoxContainer.new()
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stat_row.add_child(item)
+		item.add_child(CollectionArt.image(CollectionArt.ART + "UI_Stat_%s.png" % key, Vector2(32, 32)))
+		var caption: Label = CollectionArt.label(key, 12, Color("a8bed3"), true)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		item.add_child(caption)
+		var value: Label = CollectionArt.label("0", 22, Color.WHITE, true)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		item.add_child(value)
+		_stat_values.append(value)
+	var trait_section: VBoxContainer = _make_section("COMBAT TRAIT", right)
+	traits_label = CollectionArt.label("", 16, Color("99e6ad"))
 	traits_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	traits_section.add_child(traits_label)
-
-	# ARCHIVAL CODEX panel
-	var lore_section: VBoxContainer = _make_section("ARCHIVAL CODEX", right_vbox)
-	lore_section.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lore_label = Label.new()
-	lore_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	trait_section.add_child(traits_label)
+	var lore: VBoxContainer = _make_section("ARCHIVAL CODEX", right)
+	var lore_panel: Control = lore.get_parent() as Control
+	lore_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var lore_scroll := ScrollContainer.new()
+	lore_scroll.custom_minimum_size = Vector2(0, 96)
+	lore_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lore_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lore.add_child(lore_scroll)
+	lore_label = CollectionArt.label("", 17, Color("ced8e5"))
+	lore_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lore_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lore_label.add_theme_font_size_override("font_size", 13)
-	lore_section.add_child(lore_label)
-
-	var btn_row := BoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_END
-	btn_row.add_theme_constant_override("separation", 10)
-	right_vbox.add_child(btn_row)
-
-	level_up_btn = Button.new()
-	level_up_btn.name = "LevelUpButton"
-	level_up_btn.text = "LEVEL UP"
-	level_up_btn.custom_minimum_size = Vector2(150, 44)
-	level_up_btn.add_theme_font_size_override("font_size", 14)
+	lore_scroll.add_child(lore_label)
+	var actions := HBoxContainer.new()
+	actions.name = "CodexActions"
+	actions.add_theme_constant_override("separation", 8)
+	right.add_child(actions)
+	level_up_btn = CollectionArt.button("LEVEL UP", true)
 	level_up_btn.pressed.connect(_on_detail_level_up_pressed)
-	btn_row.add_child(level_up_btn)
+	actions.add_child(level_up_btn)
+	evolve_btn = CollectionArt.button("EVOLVE")
+	evolve_btn.tooltip_text = "Evolution is not available; this is a goal indicator."
+	actions.add_child(evolve_btn)
+	var close: Button = CollectionArt.button("CLOSE")
+	close.pressed.connect(hide_detail)
+	actions.add_child(close)
+	var relayout: Callable = func() -> void:
+		var vp: Vector2 = UIResponsiveScript.viewport_size()
+		var stacked: bool = vp.x < 900
+		var desired := Vector2(minf(1440, vp.x * 0.88), minf(860, vp.y * 0.88))
+		if stacked:
+			desired = vp - Vector2(24, 24)
+		var fitted: Vector2 = UIResponsiveScript.fit_panel(modal, desired, 12)
+		modal.add_theme_stylebox_override("panel", CollectionArt.slate(16 if fitted.x < 400 else 24))
+		columns.vertical = stacked
+		var content_width: float = fitted.x - 48 - 24
+		identity.custom_minimum_size.x = 0 if stacked else floorf(content_width * 0.4)
+		right.custom_minimum_size.x = 0 if stacked else floorf(content_width * 0.6)
+		for gauge_title in gauge_titles:
+			gauge_title.add_theme_font_size_override("font_size", 12 if fitted.x < 430 else 13)
+		columns.add_theme_constant_override("separation", 14 if stacked else 24)
+		_portrait_stage.custom_minimum_size = Vector2(0, clampf(fitted.y * (0.34 if stacked else 0.60), 200, 540))
+		stat_row.columns = 2 if fitted.x < 400 else 4
+		for btn in [level_up_btn, evolve_btn, close]:
+			btn.add_theme_font_size_override("font_size", 12 if fitted.x < 430 else 15)
+		_fit_portrait.call_deferred()
+	relayout.call()
+	get_viewport().size_changed.connect(relayout)
 
-	# EVOLVE is a goal indicator, not a new mechanic: the game has no evolution
-	# rule-set, so wiring this to something would invent a feature. It stays
-	# disabled and explains what unlocks it.
-	evolve_btn = Button.new()
-	evolve_btn.name = "EvolveButton"
-	evolve_btn.text = "EVOLVE"
-	evolve_btn.custom_minimum_size = Vector2(130, 44)
-	evolve_btn.add_theme_font_size_override("font_size", 14)
-	evolve_btn.tooltip_text = "Evolution unlocks once this mutant reaches max level"
-	btn_row.add_child(evolve_btn)
+func _fit_portrait() -> void:
+	if not anim_sprite or not _portrait_stage or _portrait_frame_size == Vector2.ZERO:
+		return
+	var available: Vector2 = _portrait_stage.size - Vector2(20, 20)
+	var fit: float = minf(available.x / _portrait_frame_size.x, available.y / _portrait_frame_size.y)
+	anim_sprite.scale = Vector2.ONE * maxf(0.01, fit)
+	anim_sprite.position = _portrait_stage.size * 0.5
 
-	var close_btn := Button.new()
-	UIManagerScript.style_close_button(close_btn, Vector2(160, 44), "Close Codex")
-	close_btn.pressed.connect(hide_detail)
-	btn_row.add_child(close_btn)
-
-	var relayout_detail: Callable = func() -> void:
-		if not is_instance_valid(panel):
-			return
-		var now_stacked: bool = not UIResponsiveScript.is_wide()
-		var des_now: Vector2 = Vector2(560, 700) if now_stacked else Vector2(780, 520)
-		var fitted: Vector2 = UIResponsiveScript.fit_panel(panel, des_now, 14.0)
-		hbox.vertical = now_stacked
-		hbox.add_theme_constant_override("separation", 12 if now_stacked else 24)
-		portrait_box.custom_minimum_size = Vector2(240, 320) if not now_stacked else Vector2(0, 175)
-		stage_ctrl.custom_minimum_size = Vector2(220, 300) if not now_stacked else Vector2(200, 155)
-		if anim_sprite:
-			anim_sprite.position = Vector2(115, 160) if not now_stacked else Vector2(115, 92)
-		var narrow_btns: bool = fitted.x < 500.0
-		btn_row.vertical = narrow_btns
-		btn_row.alignment = BoxContainer.ALIGNMENT_CENTER if narrow_btns else BoxContainer.ALIGNMENT_END
-		var full_w: float = maxf(180.0, fitted.x - 56.0)
-		level_up_btn.custom_minimum_size = Vector2(full_w if narrow_btns else 150.0, 42.0 if narrow_btns else 44.0)
-		evolve_btn.custom_minimum_size = Vector2(full_w if narrow_btns else 130.0, 42.0 if narrow_btns else 44.0)
-		close_btn.custom_minimum_size = Vector2(full_w if narrow_btns else 160.0, 42.0 if narrow_btns else 44.0)
-	relayout_detail.call()
-	get_viewport().size_changed.connect(relayout_detail)
-
-## Titled section card: a small gold heading over a dark framed body. Keeps the
-## right column readable without inventing a lot of new chrome.
-##
-## Returns the body container, so callers append their content *inside* the frame
-## directly beneath the heading.
 func _make_section(title: String, parent: VBoxContainer) -> VBoxContainer:
 	var section := PanelContainer.new()
-	var sb: StyleBox = UIManagerScript.create_side_panel_stylebox()
-	if sb != null:
-		section.add_theme_stylebox_override("panel", sb)
+	section.name = title.to_pascal_case()
+	section.add_theme_stylebox_override("panel", CollectionArt.slate(12))
 	parent.add_child(section)
-
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 4)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
 	section.add_child(body)
-
-	var head := Label.new()
-	head.text = title
-	head.add_theme_font_size_override("font_size", 11)
-	head.add_theme_color_override("font_color", Color("ffd257"))
-	body.add_child(head)
+	var heading: Label = CollectionArt.label(title, 18, Color("b8dbe9"), true)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(heading)
 	return body
 
 ## Rarity -> text colour, matching the palette used by the roster grid.
@@ -332,24 +266,24 @@ func show_mutant_detail(mutant_dict: Dictionary) -> void:
 		rarity_label.text = m_rarity.to_upper()
 		rarity_label.add_theme_color_override("font_color", _rarity_color(m_rarity))
 	if subtitle_label:
-		subtitle_label.text = "Lv.%d   •   %s   •   %s Element" % [m_lvl, m_fam, m_elem]
-	stats_label.text = "HP   %d\nATK  %d\nDEF  %d\nSPD  %d\nTier %d" % [
-		cur_hp,
-		int(mutant_dict.get("attack", 30)),
-		int(mutant_dict.get("defense", 10)),
-		int(mutant_dict.get("speed", 50)),
-		m_tier
-	]
+		subtitle_label.text = "Lv.%d · Tier %d · %s · %s" % [m_lvl, m_tier, m_fam, m_elem]
+	var values: Array[int] = [cur_hp, int(mutant_dict.get("attack", 30)), int(mutant_dict.get("defense", 10)), int(mutant_dict.get("speed", 50))]
+	for i in range(_stat_values.size()):
+		_stat_values[i].text = str(values[i])
 	if detail_hp_bar:
-		detail_hp_bar.max_value = maxf(float(cur_hp), 900.0)
+		detail_hp_bar.max_value = maxf(float(cur_hp), 1.0)
 		detail_hp_bar.value = float(cur_hp)
+		_hp_value.text = "%d HP" % cur_hp
+		detail_hp_bar.tooltip_text = "Base health capacity: %d" % cur_hp
 	if detail_mana_bar:
 		detail_mana_bar.max_value = 100.0
 		detail_mana_bar.value = 100.0
+		_mana_value.text = "100 / 100"
+		detail_mana_bar.tooltip_text = "Special mana pool: 100"
 
 	var traits_db: Dictionary = GameManager.game_data.get("traits", {}) if GameManager else {}
 	var t_desc: String = str((traits_db.get(m_trait, {}) as Dictionary).get("desc", "Combat Specialist"))
-	traits_label.text = "Combat Trait: %s (%s)" % [m_trait, t_desc]
+	traits_label.text = "%s — %s" % [m_trait, t_desc]
 	lore_label.text = GameManager.get_mutant_lore(mutant_dict) if GameManager else ""
 
 	if level_up_btn and GameManager:
@@ -358,14 +292,14 @@ func show_mutant_detail(mutant_dict: Dictionary) -> void:
 			level_up_btn.disabled = true
 		else:
 			var cost: int = GameManager.get_mutant_level_up_gold_cost(m_lvl)
-			level_up_btn.text = "LEVEL UP · %d Gold" % cost
+			level_up_btn.text = "LEVEL UP\n%d Gold" % cost
 			level_up_btn.disabled = GameManager.current_gold < cost or _current_mutant_uid.is_empty()
 
 	# Stays disabled: it shows the requirement rather than pretending to act.
 	if evolve_btn and GameManager:
 		var maxed: bool = m_lvl >= GameManager.MAX_MUTANT_LEVEL
 		evolve_btn.disabled = true
-		evolve_btn.text = "EVOLVE" if maxed else "EVOLVE · Lv.%d" % GameManager.MAX_MUTANT_LEVEL
+		evolve_btn.text = "EVOLVE" if maxed else "EVOLVE\nLv.%d" % GameManager.MAX_MUTANT_LEVEL
 
 	_bind_animated_portrait(mutant_dict)
 	root_control.visible = true
@@ -405,20 +339,17 @@ func _bind_animated_portrait(mutant_dict: Dictionary) -> void:
 	# 4x2 HD Grid (4 columns x 2 rows = 8 frames of 512x512)
 	var fw: float = float(sheet.get_width()) / 4.0
 	var fh: float = float(sheet.get_height()) / 2.0
+	var visible_region: Rect2 = CollectionArt.idle_bounds(sheet)
+	_portrait_frame_size = visible_region.size
 	for row in range(2):
 		for col in range(4):
 			var atlas := AtlasTexture.new()
 			atlas.atlas = sheet
-			atlas.region = Rect2(float(col) * fw, float(row) * fh, fw, fh)
+			atlas.region = Rect2(Vector2(float(col) * fw, float(row) * fh) + visible_region.position, visible_region.size)
 			sf.add_frame("idle", atlas)
 
 	anim_sprite.sprite_frames = sf
-	# 210px in the tall two-column layout, ~120px when stacked on a phone.
-	var target_px: float = 210.0
-	if root_control:
-		target_px = 120.0 if root_control.size.x < 900.0 else 210.0
-	var s: float = target_px / maxf(1.0, fh)
-	anim_sprite.scale = Vector2(s, s)
+	_fit_portrait()
 	anim_sprite.play("idle")
 
 func hide_detail() -> void:
