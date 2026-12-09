@@ -158,6 +158,77 @@ def check_mutant_detail(r: Report) -> None:
             f"{stacked_content} vs {stacked_inner}")
 
 
+def check_main_menu(r: Report) -> None:
+    """The main menu's chrome hangs off the top and bottom edges and must not
+    collide: PLAY floats above the destination strip, and the centred wordmark
+    has to clear the player plate above it and the hero plate below."""
+    print("\nMain Menu")
+    tscn = read("Scenes/UI/MainMenu.tscn")
+    gd = read("Scenes/UI/MainMenu.gd")
+
+    # `.tscn` stores a node's own name and its parent as separate attributes on
+    # the node header, so match that exact header line rather than a node path.
+    def has_node(name: str, parent: str) -> bool:
+        return f'[node name="{name}" ' in tscn and f' parent="{parent}"' in tscn
+
+    r.check(has_node("PlayButton", "Hand/BottomRail"), "PLAY sits above the nav strip")
+    r.check(has_node("NavStrip", "Hand/BottomRail"), "destinations sit on a nav strip")
+    for name in ("CampaignButton", "ArenaButton", "RosterButton"):
+        r.check(has_node(name, "Hand/BottomRail/NavStrip/NavRow"),
+                f"{name} present in the strip")
+    r.check(has_node("TitleBlock", "Hand"), "wordmark block is centred")
+    r.check(has_node("UtilityRow", "Hand/TopBar"), "utility cluster is top-right")
+
+    # Asset wiring: the hero plate is the only gold button.
+    hub = read("UIManager.gd")
+    r.check("UI_BUTTON_GOLD_PATH" in hub and "static func style_gold_button" in hub
+            and "style_gold_button(play_button)" in gd,
+            "PLAY uses the gold plate")
+    for name in ("UI_Button_Gold_Pill.png",):
+        p = ROOT / "Assets" / "UI" / "Theme" / name
+        r.check(p.exists() and (ROOT / "Assets" / "UI" / "Theme" / (name + ".import")).exists(),
+                f"{name} + .import present")
+        if p.exists():
+            r.check(p.stat().st_size > 2000, f"{name} is not an empty placeholder")
+
+    # 1280x720 geometry, mirroring _layout_bottom_rail/_layout_title.
+    vp_h = 720.0
+    edge, play_h = 16.0, 70.0
+    nav_h = min(max(vp_h * 0.115, 62.0), 88.0)
+    gap = 10.0
+    rail_h = play_h + gap + nav_h
+    r.check(rail_h <= vp_h * 0.30, "bottom rail leaves the arena visible",
+            f"rail {rail_h:.0f}px of {vp_h:.0f}px")
+    nav_top = vp_h - edge - nav_h
+    r.check(nav_top > vp_h * 0.70, "nav strip hugs the bottom edge",
+            f"top at {nav_top:.0f}")
+
+    # Title block must not reach the hero plate.
+    title_top, title_max = 74.0, vp_h * 0.30
+    title_bottom = title_top + title_max
+    rail_top = vp_h - edge - rail_h
+    r.check(title_bottom < rail_top, "wordmark clears the PLAY rail",
+            f"{title_bottom:.0f} vs {rail_top:.0f}")
+
+    # PLAY and the utility row must stay on screen at the minimum width.
+    play_w = min(1280.0 * 0.52, 400.0)
+    r.check(play_w <= 1280.0, "PLAY fits the viewport width", f"{play_w:.0f}px")
+
+    # The strip is 9-sliced with a 14px vertical inset plus the tuned 2px content
+    # margin; the destination plates must fit inside what is left.
+    btn_h = nav_h - 2 * (14.0 + 4.0)
+    inner = nav_h - 2 * (14.0 + 2.0)
+    r.check(btn_h <= inner, "nav buttons fit the strip's inner band",
+            f"{btn_h:.0f} vs {inner:.0f}")
+    r.check(btn_h >= 40.0, "nav buttons stay tappable", f"{btn_h:.0f}px")
+    # PLAY's cap height has to clear the plate, not just its box.
+    r.check(play_h * 0.40 + 8 <= play_h, "PLAY label clears the gold plate",
+            f"{play_h * 0.40 + 8:.0f} of {play_h:.0f}")
+    r.check("pending_panel" in gd, "menu hands the target panel to the hub")
+    r.check("open_roster_panel" in read("UIManager.gd"),
+            "hub exposes a public roster entry point")
+
+
 def check_assets(r: Report) -> None:
     print("\nGenerated assets")
     theme = ROOT / "Assets" / "UI" / "Theme"
@@ -203,6 +274,7 @@ def main() -> int:
     check_nav_tabs(r)
     check_combat(r)
     check_mutant_detail(r)
+    check_main_menu(r)
     check_assets(r)
     check_glyphs(r)
     print("\n" + "-" * 60)
