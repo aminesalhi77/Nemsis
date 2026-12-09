@@ -34,9 +34,18 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.02, 0.015, 0.06, 0.12)
+color = Color(0.02, 0.015, 0.06, 0.14)
+
+[node name="TopScrim" type="TextureRect" parent="." unique_id=6600127]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 250.0
+grow_horizontal = 2
+mouse_filter = 2
 
 [node name="LeftScrim" type="TextureRect" parent="." unique_id=6600121]
+visible = false
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
@@ -50,7 +59,7 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -420.0
+offset_top = -440.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -78,8 +87,8 @@ mouse_filter = 2
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 10.0
-offset_bottom = 72.0
+offset_top = 12.0
+offset_bottom = 96.0
 grow_horizontal = 2
 mouse_filter = 2
 
@@ -88,42 +97,94 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 16.0
-offset_top = -29.0
-offset_right = 250.0
-offset_bottom = 29.0
+offset_left = 48.0
+offset_top = -34.0
+offset_right = 310.0
+offset_bottom = 34.0
 grow_vertical = 2
 
 [node name="PlayerRow" type="HBoxContainer" parent="Hand/TopBar/PlayerPlate" unique_id=6600132]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Avatar" type="TextureRect" parent="Hand/TopBar/PlayerPlate/PlayerRow" unique_id=6600133]
-custom_minimum_size = Vector2(46, 46)
+[node name="AvatarSpacer" type="Control" parent="Hand/TopBar/PlayerPlate/PlayerRow" unique_id=6600148]
+custom_minimum_size = Vector2(36, 1)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PlayerInfo" type="VBoxContainer" parent="Hand/TopBar/PlayerPlate/PlayerRow" unique_id=6600134]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="CommanderLabel" type="Label" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo" unique_id=6600135]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.96, 0.9, 1)
+theme_override_font_sizes/font_size = 15
+text = "Lv.1 COMMANDER"
+
+[node name="XPBar" type="ProgressBar" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo" unique_id=6600149]
+custom_minimum_size = Vector2(120, 7)
+layout_mode = 2
+mouse_filter = 2
+value = 65.0
+show_percentage = false
+
+[node name="CurrencyMiniRow" type="HBoxContainer" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo" unique_id=6600150]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="GoldMiniBox" type="HBoxContainer" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo/CurrencyMiniRow" unique_id=6600151]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="GoldIcon" type="TextureRect" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo/CurrencyMiniRow/GoldMiniBox" unique_id=6600152]
+custom_minimum_size = Vector2(16, 16)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="PlayerInfo" type="VBoxContainer" parent="Hand/TopBar/PlayerPlate/PlayerRow" unique_id=6600134]
+[node name="LevelLabel" type="Label" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo/CurrencyMiniRow/GoldMiniBox" unique_id=6600136]
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_override_constants/separation = 0
-alignment = 1
-
-[node name="CommanderLabel" type="Label" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo" unique_id=6600135]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.42, 1)
-theme_override_font_sizes/font_size = 15
-text = "COMMANDER"
-
-[node name="LevelLabel" type="Label" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo" unique_id=6600136]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.66, 0.84, 1, 1)
+theme_override_colors/font_color = Color(1, 0.87, 0.45, 1)
 theme_override_font_sizes/font_size = 12
-text = "Town Hall Lv.1"
+text = "2,565"
+
+[node name="GemMiniBox" type="HBoxContainer" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo/CurrencyMiniRow" unique_id=6600153]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="GemIcon" type="TextureRect" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo/CurrencyMiniRow/GemMiniBox" unique_id=6600154]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GemMiniLabel" type="Label" parent="Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo/CurrencyMiniRow/GemMiniBox" unique_id=6600155]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.72, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "46"
+
+[node name="Avatar" type="TextureRect" parent="Hand/TopBar" unique_id=6600133]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 14.0
+offset_top = -39.0
+offset_right = 92.0
+offset_bottom = 39.0
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="UtilityRow" type="HBoxContainer" parent="Hand/TopBar" unique_id=6600137]
 layout_mode = 1
@@ -132,45 +193,79 @@ anchor_left = 1.0
 anchor_right = 1.0
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = -336.0
-offset_top = -21.0
+offset_left = -260.0
+offset_top = -36.0
 offset_right = -16.0
-offset_bottom = 21.0
+offset_bottom = 36.0
 grow_horizontal = 0
 grow_vertical = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 alignment = 2
 
-[node name="SettingsButton" type="Button" parent="Hand/TopBar/UtilityRow" unique_id=6600110]
-custom_minimum_size = Vector2(96, 42)
+[node name="SettingsCol" type="VBoxContainer" parent="Hand/TopBar/UtilityRow" unique_id=6600156]
 layout_mode = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="SettingsButton" type="Button" parent="Hand/TopBar/UtilityRow/SettingsCol" unique_id=6600110]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="SettingsCaption" type="Label" parent="Hand/TopBar/UtilityRow/SettingsCol" unique_id=6600157]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
 text = "SETTINGS"
+horizontal_alignment = 1
 
-[node name="CreditsButton" type="Button" parent="Hand/TopBar/UtilityRow" unique_id=6600111]
-custom_minimum_size = Vector2(90, 42)
+[node name="CreditsCol" type="VBoxContainer" parent="Hand/TopBar/UtilityRow" unique_id=6600158]
 layout_mode = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="CreditsButton" type="Button" parent="Hand/TopBar/UtilityRow/CreditsCol" unique_id=6600111]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="CreditsCaption" type="Label" parent="Hand/TopBar/UtilityRow/CreditsCol" unique_id=6600159]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
 text = "CREDITS"
+horizontal_alignment = 1
 
-[node name="QuitButton" type="Button" parent="Hand/TopBar/UtilityRow" unique_id=6600112]
-custom_minimum_size = Vector2(70, 42)
+[node name="QuitCol" type="VBoxContainer" parent="Hand/TopBar/UtilityRow" unique_id=6600160]
 layout_mode = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="QuitButton" type="Button" parent="Hand/TopBar/UtilityRow/QuitCol" unique_id=6600112]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="QuitCaption" type="Label" parent="Hand/TopBar/UtilityRow/QuitCol" unique_id=6600161]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
 text = "QUIT"
+horizontal_alignment = 1
 
 [node name="TitleBlock" type="VBoxContainer" parent="Hand" unique_id=6600138]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -230.0
-offset_top = 78.0
-offset_right = 230.0
-offset_bottom = 214.0
+offset_left = -280.0
+offset_top = 24.0
+offset_right = 280.0
+offset_bottom = 224.0
 grow_horizontal = 2
+mouse_filter = 2
 theme_override_constants/separation = 2
 alignment = 1
 
 [node name="LogoArt" type="TextureRect" parent="Hand/TitleBlock" unique_id=6600199]
-custom_minimum_size = Vector2(300, 0)
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -186,9 +281,9 @@ horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="Hand/TitleBlock" unique_id=6600108]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.66, 0.84, 1, 1)
+theme_override_colors/font_color = Color(0.84, 0.93, 1, 1)
 theme_override_font_sizes/font_size = 15
-text = "3V3 ARENA  ·  ISOMETRIC STRATEGY"
+text = "3V3 ARENA  •  ISOMETRIC STRATEGY"
 horizontal_alignment = 1
 
 [node name="BottomRail" type="Control" parent="Hand" unique_id=6600139]
@@ -197,24 +292,11 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -170.0
-offset_bottom = -12.0
+offset_top = -180.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-
-[node name="PlayButton" type="Button" parent="Hand/BottomRail" unique_id=6600109]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -190.0
-offset_top = 0.0
-offset_right = 190.0
-offset_bottom = 68.0
-grow_horizontal = 2
-theme_override_font_sizes/font_size = 30
-text = "PLAY"
 
 [node name="NavStrip" type="PanelContainer" parent="Hand/BottomRail" unique_id=6600140]
 layout_mode = 1
@@ -222,16 +304,16 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 40.0
-offset_top = -88.0
-offset_right = -40.0
+offset_left = 180.0
+offset_top = -94.0
+offset_right = -180.0
 offset_bottom = 0.0
 grow_horizontal = 2
 grow_vertical = 0
 
 [node name="NavRow" type="HBoxContainer" parent="Hand/BottomRail/NavStrip" unique_id=6600141]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="CampaignButton" type="Button" parent="Hand/BottomRail/NavStrip/NavRow" unique_id=6600142]
@@ -255,19 +337,55 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
 text = "ROSTER"
 
-[node name="VersionLabel" type="Label" parent="." unique_id=6600125]
+[node name="PlayButton" type="Button" parent="Hand/BottomRail" unique_id=6600109]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 0.0
+offset_right = 200.0
+offset_bottom = 78.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 30
+text = "PLAY"
+
+[node name="SeasonPill" type="PanelContainer" parent="." unique_id=6600162]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 18.0
-offset_top = -34.0
-offset_right = 300.0
-offset_bottom = -10.0
+offset_top = -44.0
+offset_right = 340.0
+offset_bottom = -14.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="SeasonLabel" type="Label" parent="SeasonPill" unique_id=6600163]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.89, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "SEASON 1: RISE OF THE MUTANTS • LIVE NOW"
+horizontal_alignment = 1
+
+[node name="VersionLabel" type="Label" parent="." unique_id=6600125]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -46.0
+offset_right = -18.0
+offset_bottom = -12.0
+grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 13
-text = "v0.9 • Colosseum Build"
+text = "v1.0 • COLOSSEUM BUILD"
+horizontal_alignment = 2
 
 [node name="CreditsOverlay" type="Control" parent="." unique_id=6600113]
 visible = false
@@ -285,7 +403,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.65)
+color = Color(0, 0, 0, 0.72)
 
 [node name="CenterContainer" type="CenterContainer" parent="CreditsOverlay" unique_id=6600115]
 layout_mode = 1
@@ -296,17 +414,17 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="PanelContainer" type="PanelContainer" parent="CreditsOverlay/CenterContainer" unique_id=6600116]
-custom_minimum_size = Vector2(520, 310)
+custom_minimum_size = Vector2(540, 320)
 layout_mode = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CreditsOverlay/CenterContainer/PanelContainer" unique_id=6600117]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="CreditsTitle" type="Label" parent="CreditsOverlay/CenterContainer/PanelContainer/VBoxContainer" unique_id=6600118]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.42, 1)
+theme_override_colors/font_color = Color(1, 0.88, 0.5, 1)
 theme_override_font_sizes/font_size = 28
 text = "NEMSIS — CREDITS"
 horizontal_alignment = 1
@@ -321,4 +439,4 @@ autowrap_mode = 3
 custom_minimum_size = Vector2(210, 50)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Back"
+text = "BACK"

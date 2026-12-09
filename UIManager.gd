@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const FANTASY_THEME_PATH: String = "res://Assets/UI/FantasyTheme.tres"
+const GAME_FONT_BOLD_PATH: String = "res://Assets/UI/Fonts/GameFont_Bold.ttf"
 const SETTINGS_SCENE_PATH: String = "res://Scenes/UI/SettingsMenu.tscn"
 const LEADERBOARD_SCENE_PATH: String = "res://Scenes/UI/LeaderboardUI.tscn"
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
@@ -8,18 +9,24 @@ const TUTORIAL_ARROW_PATH: String = "res://Assets/UI/tutorial_arrow.png"
 const MAILBOX_TEX_PATH: String = "res://Assets/UI/mailbox.png"
 const MAILBOX_BADGE_TEX_PATH: String = "res://Assets/UI/mailbox_badge.png"
 
-# Cosmic-crystal skin (generated, deliberately restrained). Falls back to the flat
-# StyleBoxFlat look if a texture is missing, so the game still runs.
+# Cosmic-crystal & Chamfered Slate-Gold UI Kit (with graceful StyleBoxFlat fallbacks).
 const THEME_DIR: String = "res://Assets/UI/Theme"
 const UI_PANEL_BG_PATH: String = "res://Assets/UI/Theme/UI_Panel_Clean.png"
+const UI_PANEL_CHAMFER_PATH: String = "res://Assets/UI/Theme/UI_Panel_Chamfer.png"
 const UI_CLOSE_X_PATH: String = "res://Assets/UI/Theme/UI_CloseX_Clean.png"
+const UI_CLOSE_RED_SQUARE_PATH: String = "res://Assets/UI/Theme/UI_Close_Red_Square.png"
 const UI_CARD_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Card_Clean.png"
 const UI_BUTTON_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Button_Clean.png"
-## Gold twin of UI_BUTTON_FRAME_PATH: identical pill silhouette, gold fill. Used
-## for the one primary action on a screen (main menu PLAY).
+const UI_CHAMFER_BTN_DARK_PATH: String = "res://Assets/UI/Theme/UI_Chamfer_Btn_Dark.png"
+## Gold hero CTA plates (hexagonal diamond-tipped hero plaque + classic gold pill).
+const UI_HERO_PLAY_GOLD_PATH: String = "res://Assets/UI/Theme/UI_Hero_Play_Gold.png"
 const UI_BUTTON_GOLD_PATH: String = "res://Assets/UI/Theme/UI_Button_Gold_Pill.png"
+const UI_MENU_DOCK_BG_PATH: String = "res://Assets/UI/Theme/UI_Menu_Dock_BG.png"
+const UI_SQUARE_SLOT_PATH: String = "res://Assets/UI/Theme/UI_Square_Slot.png"
+const UI_COMMANDER_MEDALLION_PATH: String = "res://Assets/UI/Theme/Commander_Avatar_Medallion.png"
 const UI_BAR_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Strip_Clean.png"
 const UI_LOGO_PATH: String = "res://Assets/UI/Theme/NEMSIS_Logo.png"
+const UI_LOGO_WINGED_PATH: String = "res://Assets/UI/Theme/NEMSIS_Logo_Winged.png"
 const CODEX_BG_PATH: String = "res://Assets/UI/Theme/MutantCodex_BG.png"
 const ROSTER_BG_PATH: String = "res://Assets/UI/Theme/Roster_BG.png"
 const LOADING_BG_PATH: String = "res://Assets/UI/Theme/Loading_BG.png"
@@ -36,6 +43,18 @@ const UI_BTN_STRIKE_PATH: String = "res://Assets/UI/Theme/UI_Button_Strike.png"
 const UI_BTN_SPECIAL_PATH: String = "res://Assets/UI/Theme/UI_Button_Special.png"
 const UI_PANEL_SIDE_PATH: String = "res://Assets/UI/Theme/UI_Panel_Side.png"
 const UI_PORTRAIT_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Portrait_Frame.png"
+
+# Palette constants matching the premium slate-navy + burnished-gold + cyan reference kit.
+const PALETTE_SLATE_DEEP := Color("111827")
+const PALETTE_SLATE_BG := Color("182235")
+const PALETTE_SLATE_HOVER := Color("23324D")
+const PALETTE_SLATE_PRESSED := Color("101726")
+const PALETTE_GOLD_BORDER := Color("D9A84E")
+const PALETTE_GOLD_BRIGHT := Color("FFE082")
+const PALETTE_GOLD_DEEP := Color("9E6F1E")
+const PALETTE_CYAN_ACCENT := Color("38E8FF")
+const PALETTE_CREAM_TEXT := Color("F7EED7")
+const PALETTE_MUTED_TEXT := Color("94A8C6")
 
 # 9-slice insets in TEXTURE pixels, measured off each generated asset's gold rim by
 # Scripts/tools/measure_ui_rims.py -- not eyeballed. Two hard constraints, both
@@ -54,6 +73,49 @@ const INSET_PORTRAIT: float = 20.0
 const INSET_BTN_X: float = 25.0
 const INSET_BTN_Y: float = 22.0
 static var _scaled_tex_cache: Dictionary = {}
+static var _cached_bold_font: Font = null
+
+## Loads the licensed, bundled bold sans-serif once for consistent mobile typography.
+static func get_game_font() -> Font:
+	if _cached_bold_font != null:
+		return _cached_bold_font
+	if ResourceLoader.exists(GAME_FONT_BOLD_PATH):
+		var loaded: Font = load(GAME_FONT_BOLD_PATH) as Font
+		if loaded != null:
+			_cached_bold_font = loaded
+			return _cached_bold_font
+	var sys := SystemFont.new()
+	sys.font_names = PackedStringArray(["DejaVu Sans", "Liberation Sans", "Noto Sans", "Arial", "sans-serif"])
+	sys.font_weight = 700
+	_cached_bold_font = sys
+	return _cached_bold_font
+
+## Builds a crisp, high-contrast StyleBoxFlat matching the slate-navy + 2px gold/cyan
+## beveled aesthetic of the UI reference kit, with generous >=12px horizontal padding.
+static func create_flat_plate_stylebox(
+	bg: Color = PALETTE_SLATE_BG,
+	border: Color = PALETTE_GOLD_BORDER,
+	border_px: int = 2,
+	radius: int = 6,
+	pad_h: float = 14.0,
+	pad_v: float = 10.0,
+	corner_detail: int = 1
+) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_px)
+	sb.set_corner_radius_all(radius)
+	# corner_detail = 1 turns rounded corners into crisp 45-degree octagonal chamfers!
+	sb.corner_detail = corner_detail
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.52)
+	sb.shadow_size = 3
+	sb.shadow_offset = Vector2(0, 2)
+	sb.content_margin_left = pad_h
+	sb.content_margin_right = pad_h
+	sb.content_margin_top = pad_v
+	sb.content_margin_bottom = pad_v
+	return sb
 
 ## Downsamples oversized button plates once at runtime so Godot's unscaled 9-slice
 ## corner margins stay proportional to actual on-screen button heights (44-80px)
@@ -295,40 +357,55 @@ func _ensure_sub_modals() -> void:
 			parent_map.add_child.call_deferred(lb_scene.instantiate())
 
 static func create_panel_stylebox(
-	content_h: float = 16.0,
-	content_v: float = 14.0,
+	content_h: float = 20.0,
+	content_v: float = 16.0,
 	modulate: Color = Color.WHITE
 ) -> StyleBox:
+	if ResourceLoader.exists(UI_PANEL_CHAMFER_PATH):
+		var ctex: Texture2D = _load_scaled_ui_tex(UI_PANEL_CHAMFER_PATH, 256)
+		if ctex:
+			var sbt := StyleBoxTexture.new()
+			sbt.texture = ctex
+			sbt.texture_margin_left = 24.0
+			sbt.texture_margin_top = 24.0
+			sbt.texture_margin_right = 24.0
+			sbt.texture_margin_bottom = 24.0
+			sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+			sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+			sbt.content_margin_left = maxf(16.0, content_h)
+			sbt.content_margin_right = maxf(16.0, content_h)
+			sbt.content_margin_top = maxf(14.0, content_v)
+			sbt.content_margin_bottom = maxf(14.0, content_v)
+			sbt.modulate_color = modulate
+			return sbt
 	if ResourceLoader.exists(UI_PANEL_BG_PATH):
 		var tex: Texture2D = load(UI_PANEL_BG_PATH) as Texture2D
 		if tex:
 			var sbt := StyleBoxTexture.new()
 			sbt.texture = tex
-			# Corner size of the ornate frame, in texture pixels. Keeps the gold
-			# filigree and gemstones intact at every panel size.
-			var corner: float = minf(tex.get_width(), tex.get_height()) * 0.082
+			var corner: float = minf(tex.get_width(), tex.get_height()) * 0.095
 			sbt.texture_margin_left = corner
 			sbt.texture_margin_top = corner
 			sbt.texture_margin_right = corner
 			sbt.texture_margin_bottom = corner
 			sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 			sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-			sbt.content_margin_left = content_h
-			sbt.content_margin_right = content_h
-			sbt.content_margin_top = content_v
-			sbt.content_margin_bottom = content_v
+			sbt.content_margin_left = maxf(22.0, content_h)
+			sbt.content_margin_right = maxf(22.0, content_h)
+			sbt.content_margin_top = maxf(20.0, content_v)
+			sbt.content_margin_bottom = maxf(20.0, content_v)
 			sbt.modulate_color = modulate
 			return sbt
 
-	var panel_sb := StyleBoxFlat.new()
-	panel_sb.bg_color = Color("0F1B33") * modulate
-	panel_sb.border_color = Color("F2C14E")
-	panel_sb.set_border_width_all(2)
-	panel_sb.set_corner_radius_all(12)
-	panel_sb.content_margin_left = content_h
-	panel_sb.content_margin_right = content_h
-	panel_sb.content_margin_top = content_v
-	panel_sb.content_margin_bottom = content_v
+	var panel_sb: StyleBoxFlat = create_flat_plate_stylebox(
+		PALETTE_SLATE_DEEP * modulate,
+		PALETTE_GOLD_BORDER,
+		2,
+		8,
+		maxf(14.0, content_h),
+		maxf(14.0, content_v),
+		1
+	)
 	return panel_sb
 
 ## 9-slice skin built from one of the generated HUD textures.
@@ -418,12 +495,13 @@ static func create_action_button_stylebox(path: String, modulate: Color = Color.
 	return sbt
 
 
-static func style_close_button(btn: Button, btn_size: Vector2 = Vector2(40, 40), label_text: String = "") -> void:
+static func style_close_button(btn: Button, btn_size: Vector2 = Vector2(42, 42), label_text: String = "") -> void:
 	if not btn:
 		return
 	btn.custom_minimum_size = btn_size
-	if ResourceLoader.exists(UI_CLOSE_X_PATH):
-		var x_tex: Texture2D = load(UI_CLOSE_X_PATH) as Texture2D
+	var close_path: String = UI_CLOSE_RED_SQUARE_PATH if ResourceLoader.exists(UI_CLOSE_RED_SQUARE_PATH) else UI_CLOSE_X_PATH
+	if ResourceLoader.exists(close_path):
+		var x_tex: Texture2D = load(close_path) as Texture2D
 		if x_tex:
 			btn.icon = x_tex
 			btn.expand_icon = true
@@ -451,27 +529,33 @@ static func style_button_icon(btn: Button, icon_path: String) -> void:
 		btn.icon = tex
 		btn.expand_icon = true
 
-## 9-slice button skin. Falls back silently if the texture is missing.
+## Chamfered slate-navy + burnished-gold 9-slice button skin matching `ref_ui_kit_and_icons.png`.
 static func style_themed_button(btn: Button) -> void:
-	if not btn or not ResourceLoader.exists(UI_BUTTON_FRAME_PATH):
+	if not btn:
 		return
-	var tex: Texture2D = _load_scaled_ui_tex(UI_BUTTON_FRAME_PATH, 56)
+	var use_chamfer: bool = ResourceLoader.exists(UI_CHAMFER_BTN_DARK_PATH)
+	var path: String = UI_CHAMFER_BTN_DARK_PATH if use_chamfer else UI_BUTTON_FRAME_PATH
+	if not ResourceLoader.exists(path):
+		return
+	var tex: Texture2D = _load_scaled_ui_tex(path, 56)
 	if tex == null:
 		return
+	var mx: float = 14.0 if use_chamfer else INSET_BTN_X
+	var my: float = 12.0 if use_chamfer else INSET_BTN_Y
 	var states: Dictionary = {
 		"normal": Color.WHITE,
-		"hover": Color(1.10, 1.06, 0.96, 1.0),
-		"pressed": Color(0.80, 0.76, 0.72, 1.0),
-		"focus": Color(1.06, 1.02, 0.92, 1.0),
-		"disabled": Color(0.52, 0.52, 0.60, 1.0),
+		"hover": Color(1.14, 1.12, 1.04, 1.0),
+		"pressed": Color(0.80, 0.78, 0.74, 1.0),
+		"focus": Color(1.10, 1.08, 1.02, 1.0),
+		"disabled": Color(0.52, 0.54, 0.60, 0.90),
 	}
 	for state_name in states.keys():
 		var sbt := StyleBoxTexture.new()
 		sbt.texture = tex
-		sbt.texture_margin_left = INSET_BTN_X
-		sbt.texture_margin_right = INSET_BTN_X
-		sbt.texture_margin_top = INSET_BTN_Y
-		sbt.texture_margin_bottom = INSET_BTN_Y
+		sbt.texture_margin_left = mx
+		sbt.texture_margin_right = mx
+		sbt.texture_margin_top = my
+		sbt.texture_margin_bottom = my
 		sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 		sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 		sbt.modulate_color = states[state_name]
@@ -480,29 +564,36 @@ static func style_themed_button(btn: Button) -> void:
 		sbt.content_margin_top = 8.0
 		sbt.content_margin_bottom = 8.0
 		btn.add_theme_stylebox_override(state_name, sbt)
-	btn.add_theme_color_override("font_color", Color("f3e6c4"))
-	btn.add_theme_color_override("font_hover_color", Color("fff4d6"))
-	btn.add_theme_color_override("font_pressed_color", Color("d9c9a3"))
-	btn.add_theme_color_override("font_disabled_color", Color(0.68, 0.68, 0.74, 0.85))
+	btn.add_theme_color_override("font_color", PALETTE_CREAM_TEXT)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", Color("D9C9A3"))
+	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.66, 0.74, 0.85))
+	btn.add_theme_color_override("font_outline_color", Color(0.03, 0.05, 0.10, 0.95))
+	btn.add_theme_constant_override("outline_size", 3)
 
-## Gold twin of `style_themed_button`: same pill silhouette and same 9-slice
-## corner maths, but the plate is gold so it reads as the screen's primary
-## action. Dark text, because cream-on-gold has no contrast.
+## Hexagonal cyan-gemmed gold hero plaque (`UI_Hero_Play_Gold.png`) for the primary
+## CTA on a screen (Main Menu PLAY), falling back to `UI_Button_Gold_Pill.png`.
 static func style_gold_button(btn: Button) -> void:
-	if not btn or not ResourceLoader.exists(UI_BUTTON_GOLD_PATH):
+	if not btn:
 		return
-	var tex: Texture2D = _load_scaled_ui_tex(UI_BUTTON_GOLD_PATH, 80)
+	var use_hero: bool = ResourceLoader.exists(UI_HERO_PLAY_GOLD_PATH)
+	var path: String = UI_HERO_PLAY_GOLD_PATH if use_hero else UI_BUTTON_GOLD_PATH
+	if not ResourceLoader.exists(path):
+		return
+	var tex: Texture2D = _load_scaled_ui_tex(path, 84 if use_hero else 80)
 	if tex == null:
 		return
 	var states: Dictionary = {
 		"normal": Color.WHITE,
 		"hover": Color(1.10, 1.08, 0.98, 1.0),
 		"pressed": Color(0.86, 0.82, 0.74, 1.0),
-		"focus": Color(1.06, 1.04, 0.95, 1.0),
+		"focus": Color(1.06, 1.04, 0.96, 1.0),
 		"disabled": Color(0.56, 0.54, 0.50, 0.95),
 	}
-	var corner_x: float = 18.0
-	var corner_y: float = 18.0
+	# For the hero plate scaled to 212x84, measured 44px tips and 14px rims
+	# preserve the silhouette without oversize source-pixel corners.
+	var corner_x: float = 44.0 if use_hero else 18.0
+	var corner_y: float = 14.0 if use_hero else 18.0
 	for state_name in states.keys():
 		var sbt := StyleBoxTexture.new()
 		sbt.texture = tex
@@ -513,52 +604,112 @@ static func style_gold_button(btn: Button) -> void:
 		sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 		sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 		sbt.modulate_color = states[state_name]
-		# Content margins drive the button's minimum size; keep them modest so a
-		# short button does not get pushed taller than its allotted band.
-		sbt.content_margin_left = 22.0
-		sbt.content_margin_right = 22.0
-		sbt.content_margin_top = 6.0
-		sbt.content_margin_bottom = 6.0
+		sbt.content_margin_left = 34.0 if use_hero else 22.0
+		sbt.content_margin_right = 34.0 if use_hero else 22.0
+		sbt.content_margin_top = 8.0
+		sbt.content_margin_bottom = 8.0
 		btn.add_theme_stylebox_override(state_name, sbt)
-	# Deep bronze text with a light halo: readable over every gold band.
-	btn.add_theme_color_override("font_color", Color("2b1c07"))
-	btn.add_theme_color_override("font_hover_color", Color("1a1003"))
-	btn.add_theme_color_override("font_pressed_color", Color("3d2a0c"))
-	btn.add_theme_color_override("font_focus_color", Color("2b1c07"))
-	btn.add_theme_color_override("font_disabled_color", Color(0.30, 0.26, 0.20, 0.75))
-	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.84, 0.65))
-	btn.add_theme_constant_override("outline_size", 0)
+	# Crisp white uppercase label with a deep bronze-black outline & shadow, matching Reference 3!
+	btn.add_theme_color_override("font_color", Color("FFFDF5"))
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", Color("FFE8A3"))
+	btn.add_theme_color_override("font_focus_color", Color.WHITE)
+	btn.add_theme_color_override("font_disabled_color", Color(0.75, 0.72, 0.65, 0.75))
+	btn.add_theme_color_override("font_outline_color", Color(0.18, 0.10, 0.02, 0.98))
+	btn.add_theme_constant_override("outline_size", 5)
 
-## Small chrome button (top-bar utility cluster). Deliberately a flat stylebox
-## rather than the 9-slice plate: these are 40-odd pixels tall, where a texture
-## corner big enough to look rounded would exceed the button and get squashed, and
-## the menu stacks them over the arena's floodlights, so they need an opaque
-## backing to stay legible.
+## Square chamfered icon-slot button (`UI_Square_Slot.png`) for top-bar utility
+## icons (Settings, Credits, Quit) with crisp 45-degree gold bevels.
+static func style_square_icon_button(btn: Button, icon_path: String = "") -> void:
+	if not btn:
+		return
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		btn.icon = load(icon_path) as Texture2D
+		btn.expand_icon = true
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if ResourceLoader.exists(UI_SQUARE_SLOT_PATH):
+		var tex: Texture2D = _load_scaled_ui_tex(UI_SQUARE_SLOT_PATH, 64)
+		if tex:
+			var mods: Dictionary = {
+				"normal": Color.WHITE,
+				"hover": Color(1.15, 1.12, 1.02, 1.0),
+				"pressed": Color(0.80, 0.78, 0.74, 1.0),
+				"focus": Color(1.10, 1.08, 1.0, 1.0),
+				"disabled": Color(0.55, 0.55, 0.62, 0.85),
+			}
+			for st in mods.keys():
+				var sbt := StyleBoxTexture.new()
+				sbt.texture = tex
+				sbt.texture_margin_left = 10.0
+				sbt.texture_margin_right = 10.0
+				sbt.texture_margin_top = 10.0
+				sbt.texture_margin_bottom = 10.0
+				sbt.modulate_color = mods[st]
+				sbt.content_margin_left = 9.0
+				sbt.content_margin_right = 9.0
+				sbt.content_margin_top = 9.0
+				sbt.content_margin_bottom = 9.0
+				btn.add_theme_stylebox_override(st, sbt)
+			return
+	style_small_chrome_button(btn)
+
+## Stepped architectural bottom dock plate (`UI_Menu_Dock_BG.png`) for MainMenu.
+static func create_menu_dock_stylebox(modulate: Color = Color.WHITE) -> StyleBox:
+	if ResourceLoader.exists(UI_MENU_DOCK_BG_PATH):
+		var tex: Texture2D = _load_scaled_ui_tex(UI_MENU_DOCK_BG_PATH, 96)
+		if tex:
+			var sbt := StyleBoxTexture.new()
+			sbt.texture = tex
+			sbt.texture_margin_left = 54.0
+			sbt.texture_margin_right = 54.0
+			sbt.texture_margin_top = 45.0
+			sbt.texture_margin_bottom = 16.0
+			sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+			sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+			sbt.content_margin_left = 26.0
+			sbt.content_margin_right = 26.0
+			sbt.content_margin_top = 10.0
+			sbt.content_margin_bottom = 8.0
+			sbt.modulate_color = modulate
+			return sbt
+	return create_nav_stylebox(modulate)
+
+## Small chrome button (top-bar utility cluster). Uses crisp 2px chamfered gold-on-slate
+## StyleBoxFlat with >=12px horizontal padding.
 static func style_small_chrome_button(btn: Button) -> void:
 	if not btn:
 		return
-	var states: Dictionary = {
-		"normal": Color(0.086, 0.078, 0.180, 0.92),
-		"hover": Color(0.150, 0.137, 0.290, 0.96),
-		"pressed": Color(0.060, 0.054, 0.130, 0.96),
-		"focus": Color(0.150, 0.137, 0.290, 0.96),
-		"disabled": Color(0.060, 0.056, 0.100, 0.70),
+	var bg_states: Dictionary = {
+		"normal": Color(0.094, 0.133, 0.208, 0.95),
+		"hover": Color(0.145, 0.204, 0.314, 0.98),
+		"pressed": Color(0.063, 0.090, 0.149, 0.98),
+		"focus": Color(0.145, 0.204, 0.314, 0.98),
+		"disabled": Color(0.063, 0.082, 0.125, 0.72),
 	}
-	for state_name in states.keys():
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = states[state_name]
-		sb.border_color = Color("c9a227")
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 12.0
-		sb.content_margin_right = 12.0
-		sb.content_margin_top = 6.0
-		sb.content_margin_bottom = 6.0
+	var border_states: Dictionary = {
+		"normal": PALETTE_GOLD_BORDER,
+		"hover": PALETTE_GOLD_BRIGHT,
+		"pressed": PALETTE_GOLD_DEEP,
+		"focus": PALETTE_CYAN_ACCENT,
+		"disabled": Color("475569"),
+	}
+	for state_name in bg_states.keys():
+		var sb: StyleBoxFlat = create_flat_plate_stylebox(
+			bg_states[state_name],
+			border_states[state_name],
+			2,
+			6,
+			12.0,
+			6.0,
+			1
+		)
 		btn.add_theme_stylebox_override(state_name, sb)
-	btn.add_theme_color_override("font_color", Color("f3e6c4"))
-	btn.add_theme_color_override("font_hover_color", Color("fff4d6"))
-	btn.add_theme_color_override("font_pressed_color", Color("d9c9a3"))
-	btn.add_theme_color_override("font_disabled_color", Color(0.68, 0.68, 0.74, 0.85))
+	btn.add_theme_color_override("font_color", PALETTE_CREAM_TEXT)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", Color("D9C9A3"))
+	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.66, 0.74, 0.85))
+	btn.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.09, 0.95))
+	btn.add_theme_constant_override("outline_size", 2)
 
 ## Thin ornamental frame (the ornate panel art sliced down to a bar). Returns null
 ## when the art is missing so callers can fall back to a flat stylebox.
@@ -640,11 +791,37 @@ static func create_texture_progress_bar(
 static func create_mobile_theme() -> Theme:
 	var theme := Theme.new()
 
-	# Clean Flat Mobile-First 9-Slice Panel (UI_Panel_BG.png: Dark Blue + Thin Gold Border + Bold Black Outline)
-	var panel_sb: StyleBox = create_panel_stylebox(16.0, 14.0)
-	theme.set_stylebox("panel", "PanelContainer", panel_sb)
+	# 1. Global Bold Sans-Serif Game Typography + Crisp Dark Outlines & Shadows
+	var game_font: Font = get_game_font()
+	if game_font != null:
+		theme.default_font = game_font
+	theme.default_font_size = 15
 
-	# Default ProgressBar StyleBoxTexture bindings (UI_HP_Bar_BG.png & UI_HP_Bar_Fill.png)
+	# 2. Premium Chamfered Dark Slate-Navy + 2px Gold StyleBoxFlat Foundation (>=12px padding)
+	var flat_panel: StyleBoxFlat = create_flat_plate_stylebox(
+		Color(0.071, 0.102, 0.169, 0.96), # #121A2B deep slate-navy
+		PALETTE_GOLD_BORDER,              # #D9A84E burnished gold 2px border
+		2,
+		8,
+		16.0,
+		14.0,
+		1                                 # 45-degree octagonal chamfered corners
+	)
+	theme.set_stylebox("panel", "PanelContainer", flat_panel)
+	theme.set_stylebox("panel", "Panel", flat_panel)
+	theme.set_stylebox("panel", "PopupPanel", flat_panel)
+	theme.set_stylebox("panel", "PopupMenu", flat_panel)
+
+	# 3. Default ProgressBar StyleBoxFlat + Texture bindings
+	var pb_bg_flat: StyleBoxFlat = create_flat_plate_stylebox(
+		Color("0B111E"), Color("475569"), 2, 5, 4.0, 2.0, 1
+	)
+	var pb_fill_flat: StyleBoxFlat = create_flat_plate_stylebox(
+		Color("22C55E"), Color("86EFAC"), 1, 4, 2.0, 2.0, 1
+	)
+	pb_fill_flat.shadow_size = 0
+	theme.set_stylebox("background", "ProgressBar", pb_bg_flat)
+	theme.set_stylebox("fill", "ProgressBar", pb_fill_flat)
 	if ResourceLoader.exists(UI_HP_BAR_BG_PATH) and ResourceLoader.exists(UI_HP_BAR_FILL_PATH):
 		var pb_bg_tex: Texture2D = load(UI_HP_BAR_BG_PATH) as Texture2D
 		var pb_fill_tex: Texture2D = load(UI_HP_BAR_FILL_PATH) as Texture2D
@@ -664,163 +841,210 @@ static func create_mobile_theme() -> Theme:
 			theme.set_stylebox("background", "ProgressBar", pb_bg)
 			theme.set_stylebox("fill", "ProgressBar", pb_fill)
 
-	# Gold-framed button skin for the whole game (normal/hover/pressed/disabled).
-	var themed_btn_tex: Texture2D = _load_scaled_ui_tex(UI_BUTTON_FRAME_PATH, 56)
-	if themed_btn_tex:
-		var btn_mods: Dictionary = {
-			"normal": Color.WHITE,
-			"hover": Color(1.10, 1.06, 0.96, 1.0),
-			"pressed": Color(0.80, 0.76, 0.72, 1.0),
-			"focus": Color(1.06, 1.02, 0.92, 1.0),
-			"disabled": Color(0.50, 0.50, 0.58, 0.95),
-		}
-		for state_name in btn_mods.keys():
-			var bsbt := StyleBoxTexture.new()
-			bsbt.texture = themed_btn_tex
-			bsbt.texture_margin_left = INSET_BTN_X
-			bsbt.texture_margin_right = INSET_BTN_X
-			bsbt.texture_margin_top = INSET_BTN_Y
-			bsbt.texture_margin_bottom = INSET_BTN_Y
-			bsbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-			bsbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-			bsbt.modulate_color = btn_mods[state_name]
-			bsbt.content_margin_left = 16.0
-			bsbt.content_margin_right = 16.0
-			bsbt.content_margin_top = 6.0
-			bsbt.content_margin_bottom = 6.0
-			theme.set_stylebox(state_name, "Button", bsbt)
-		theme.set_color("font_color", "Button", Color("f3e6c4"))
-		theme.set_color("font_hover_color", "Button", Color("fff4d6"))
-		theme.set_color("font_pressed_color", "Button", Color("d9c9a3"))
-		theme.set_color("font_disabled_color", "Button", Color(0.68, 0.68, 0.74, 0.85))
+	# 4. Premium StyleBoxFlat System for Buttons, OptionButtons & Controls
+	# Dark slate-navy backgrounds, crisp 2px burnished-gold / cyan borders, >=14px padding!
+	var btn_normal: StyleBoxFlat = create_flat_plate_stylebox(
+		PALETTE_SLATE_BG,     # #182235
+		PALETTE_GOLD_BORDER,  # #D9A84E 2px gold border
+		2,
+		6,
+		14.0,
+		10.0,
+		1
+	)
+	var btn_hover: StyleBoxFlat = create_flat_plate_stylebox(
+		PALETTE_SLATE_HOVER,  # #23324D illuminated slate
+		PALETTE_GOLD_BRIGHT,  # #FFE082 bright gold highlight
+		2,
+		6,
+		14.0,
+		10.0,
+		1
+	)
+	var btn_pressed: StyleBoxFlat = create_flat_plate_stylebox(
+		PALETTE_SLATE_PRESSED,# #101726 depressed slate
+		PALETTE_CYAN_ACCENT,  # #38E8FF crisp cyan active rim
+		2,
+		6,
+		14.0,
+		11.0,
+		1
+	)
+	btn_pressed.content_margin_bottom = 9.0
+	var btn_focus: StyleBoxFlat = create_flat_plate_stylebox(
+		PALETTE_SLATE_HOVER,
+		PALETTE_CYAN_ACCENT,
+		2,
+		6,
+		14.0,
+		10.0,
+		1
+	)
+	var btn_disabled: StyleBoxFlat = create_flat_plate_stylebox(
+		Color(0.067, 0.094, 0.149, 0.82),
+		Color("3B4963"),
+		2,
+		6,
+		14.0,
+		10.0,
+		1
+	)
+	btn_disabled.shadow_size = 0
 
-	# Button Normal: Dark Slate #1E293B with 2px #3B82F6 border, 8px corner radius
-	var btn_normal := StyleBoxFlat.new()
-	btn_normal.bg_color = Color("1E293B")
-	btn_normal.border_color = Color("3B82F6")
-	btn_normal.set_border_width_all(2)
-	btn_normal.set_corner_radius_all(8)
-	btn_normal.content_margin_left = 12.0
-	btn_normal.content_margin_right = 12.0
-	btn_normal.content_margin_top = 8.0
-	btn_normal.content_margin_bottom = 8.0
-
-	# Button Hover: Bright Blue #3B82F6 background
-	var btn_hover := StyleBoxFlat.new()
-	btn_hover.bg_color = Color("3B82F6")
-	btn_hover.border_color = Color("93C5FD")
-	btn_hover.set_border_width_all(2)
-	btn_hover.set_corner_radius_all(8)
-	btn_hover.content_margin_left = 12.0
-	btn_hover.content_margin_right = 12.0
-	btn_hover.content_margin_top = 8.0
-	btn_hover.content_margin_bottom = 8.0
-
-	# Button Pressed: Slightly deeper active blue #2563EB
-	var btn_pressed := StyleBoxFlat.new()
-	btn_pressed.bg_color = Color("2563EB")
-	btn_pressed.border_color = Color("93C5FD")
-	btn_pressed.set_border_width_all(2)
-	btn_pressed.set_corner_radius_all(8)
-	btn_pressed.content_margin_left = 12.0
-	btn_pressed.content_margin_right = 12.0
-	btn_pressed.content_margin_top = 9.0
-	btn_pressed.content_margin_bottom = 7.0
-
-	# Button Disabled: Muted Slate #0F172A
-	var btn_disabled := StyleBoxFlat.new()
-	btn_disabled.bg_color = Color(0.0588, 0.0902, 0.1647, 0.85)
-	btn_disabled.border_color = Color("334155")
-	btn_disabled.set_border_width_all(1)
-	btn_disabled.set_corner_radius_all(8)
-	btn_disabled.content_margin_left = 12.0
-	btn_disabled.content_margin_right = 12.0
-	btn_disabled.content_margin_top = 8.0
-	btn_disabled.content_margin_bottom = 8.0
-
-	# OptionButton keeps the flat skin; Button was already given the ornate frame
-	# above, and this pass must not overwrite it.
-	for ctrl_type in ["OptionButton"]:
+	for ctrl_type in ["Button", "OptionButton", "MenuButton"]:
 		theme.set_stylebox("normal", ctrl_type, btn_normal)
 		theme.set_stylebox("hover", ctrl_type, btn_hover)
 		theme.set_stylebox("pressed", ctrl_type, btn_pressed)
-		theme.set_stylebox("focus", ctrl_type, btn_hover)
+		theme.set_stylebox("focus", ctrl_type, btn_focus)
 		theme.set_stylebox("disabled", ctrl_type, btn_disabled)
-		theme.set_color("font_color", ctrl_type, Color.WHITE)
+		theme.set_color("font_color", ctrl_type, PALETTE_CREAM_TEXT)
 		theme.set_color("font_hover_color", ctrl_type, Color.WHITE)
-		theme.set_color("font_pressed_color", ctrl_type, Color("E0F2FE"))
-		theme.set_color("font_disabled_color", ctrl_type, Color("64748B"))
+		theme.set_color("font_pressed_color", ctrl_type, PALETTE_GOLD_BRIGHT)
+		theme.set_color("font_focus_color", ctrl_type, Color.WHITE)
+		theme.set_color("font_disabled_color", ctrl_type, Color(0.56, 0.62, 0.72, 0.78))
+		theme.set_color("font_outline_color", ctrl_type, Color(0.02, 0.04, 0.09, 0.94))
+		theme.set_constant("outline_size", ctrl_type, 2)
+		theme.set_constant("h_separation", ctrl_type, 8)
 		theme.set_font_size("font_size", ctrl_type, 15)
-	if themed_btn_tex == null:
-		# No ornate art available: keep the old flat blue buttons everywhere.
-		for ctrl_type in ["Button"]:
-			theme.set_stylebox("normal", ctrl_type, btn_normal)
-			theme.set_stylebox("hover", ctrl_type, btn_hover)
-			theme.set_stylebox("pressed", ctrl_type, btn_pressed)
-			theme.set_stylebox("focus", ctrl_type, btn_hover)
-			theme.set_stylebox("disabled", ctrl_type, btn_disabled)
-			theme.set_color("font_color", ctrl_type, Color.WHITE)
-			theme.set_color("font_hover_color", ctrl_type, Color.WHITE)
-			theme.set_color("font_pressed_color", ctrl_type, Color("E0F2FE"))
-			theme.set_color("font_disabled_color", ctrl_type, Color("64748B"))
-			theme.set_font_size("font_size", ctrl_type, 15)
 
+	# Illustrated plates are opt-in via style_themed_button(), keeping compact
+	# shared controls on the predictable 2px StyleBoxFlat foundation.
+
+	# 5. Labels & Header Typography (Bold, shadowed, outlined for mobile readability)
 	theme.set_color("font_color", "Label", Color.WHITE)
-	theme.set_color("font_shadow_color", "Label", Color(0.0, 0.0, 0.0, 0.65))
+	theme.set_color("font_outline_color", "Label", Color(0.02, 0.04, 0.09, 0.90))
+	theme.set_constant("outline_size", "Label", 2)
+	theme.set_color("font_shadow_color", "Label", Color(0.0, 0.0, 0.0, 0.75))
 	theme.set_constant("shadow_offset_x", "Label", 1)
-	theme.set_constant("shadow_offset_y", "Label", 1)
+	theme.set_constant("shadow_offset_y", "Label", 2)
 	theme.set_font_size("font_size", "Label", 15)
 
-	var tab_panel := StyleBoxFlat.new()
-	tab_panel.bg_color = Color("0F172A")
-	tab_panel.border_color = Color("3B82F6")
-	tab_panel.set_border_width_all(2)
-	tab_panel.set_corner_radius_all(8)
-	tab_panel.content_margin_left = 14.0
-	tab_panel.content_margin_right = 14.0
-	tab_panel.content_margin_top = 14.0
-	tab_panel.content_margin_bottom = 14.0
+	for hdr_type in ["HeaderLarge", "HeaderMedium", "HeaderSmall"]:
+		theme.set_type_variation(hdr_type, "Label")
+		theme.set_color("font_color", hdr_type, PALETTE_GOLD_BRIGHT)
+		theme.set_color("font_outline_color", hdr_type, Color(0.04, 0.03, 0.01, 0.96))
+		theme.set_constant("outline_size", hdr_type, 4 if hdr_type == "HeaderLarge" else 3)
+	theme.set_font_size("font_size", "HeaderLarge", 28)
+	theme.set_font_size("font_size", "HeaderMedium", 21)
+	theme.set_font_size("font_size", "HeaderSmall", 17)
+
+	# 6. TabContainer & TabBar — Chamfered Burnished-Gold Selected Tab + Dark Slate Unselected
+	# Replaces the old #3B82F6 programmer blue with the reference Empire Shop / Settings tabs!
+	var tab_panel: StyleBoxFlat = create_flat_plate_stylebox(
+		Color(0.075, 0.106, 0.176, 0.97),
+		PALETTE_GOLD_BORDER,
+		2,
+		6,
+		16.0,
+		16.0,
+		1
+	)
 	theme.set_stylebox("panel", "TabContainer", tab_panel)
 
 	var tab_selected := StyleBoxFlat.new()
-	tab_selected.bg_color = Color("3B82F6")
-	tab_selected.border_color = Color("93C5FD")
+	tab_selected.bg_color = Color("C9922C")
+	tab_selected.border_color = PALETTE_GOLD_BRIGHT
 	tab_selected.border_width_top = 2
 	tab_selected.border_width_left = 2
 	tab_selected.border_width_right = 2
 	tab_selected.border_width_bottom = 0
-	tab_selected.corner_radius_top_left = 8
-	tab_selected.corner_radius_top_right = 8
-	tab_selected.content_margin_left = 14.0
-	tab_selected.content_margin_right = 14.0
-	tab_selected.content_margin_top = 8.0
-	tab_selected.content_margin_bottom = 8.0
+	tab_selected.corner_radius_top_left = 6
+	tab_selected.corner_radius_top_right = 6
+	tab_selected.corner_detail = 1
+	tab_selected.content_margin_left = 16.0
+	tab_selected.content_margin_right = 16.0
+	tab_selected.content_margin_top = 9.0
+	tab_selected.content_margin_bottom = 9.0
 
 	var tab_unselected := StyleBoxFlat.new()
-	tab_unselected.bg_color = Color("1E293B")
-	tab_unselected.border_color = Color("334155")
-	tab_unselected.border_width_top = 1
-	tab_unselected.border_width_left = 1
-	tab_unselected.border_width_right = 1
-	tab_unselected.corner_radius_top_left = 8
-	tab_unselected.corner_radius_top_right = 8
-	tab_unselected.content_margin_left = 14.0
-	tab_unselected.content_margin_right = 14.0
-	tab_unselected.content_margin_top = 8.0
-	tab_unselected.content_margin_bottom = 8.0
+	tab_unselected.bg_color = PALETTE_SLATE_BG
+	tab_unselected.border_color = Color("4A5B78")
+	tab_unselected.border_width_top = 2
+	tab_unselected.border_width_left = 2
+	tab_unselected.border_width_right = 2
+	tab_unselected.border_width_bottom = 0
+	tab_unselected.corner_radius_top_left = 6
+	tab_unselected.corner_radius_top_right = 6
+	tab_unselected.corner_detail = 1
+	tab_unselected.content_margin_left = 16.0
+	tab_unselected.content_margin_right = 16.0
+	tab_unselected.content_margin_top = 9.0
+	tab_unselected.content_margin_bottom = 9.0
 
 	var tab_hovered := tab_unselected.duplicate() as StyleBoxFlat
-	tab_hovered.bg_color = Color("2563EB")
-	tab_hovered.border_color = Color("3B82F6")
+	tab_hovered.bg_color = PALETTE_SLATE_HOVER
+	tab_hovered.border_color = PALETTE_GOLD_BORDER
 
 	for ctrl_type in ["TabContainer", "TabBar"]:
 		theme.set_stylebox("tab_selected", ctrl_type, tab_selected)
 		theme.set_stylebox("tab_unselected", ctrl_type, tab_unselected)
 		theme.set_stylebox("tab_hovered", ctrl_type, tab_hovered)
-		theme.set_color("font_selected_color", ctrl_type, Color.WHITE)
-		theme.set_color("font_unselected_color", ctrl_type, Color("93C5FD"))
+		theme.set_color("font_selected_color", ctrl_type, Color("FFFDF5"))
+		theme.set_color("font_unselected_color", ctrl_type, Color("B8C7DE"))
 		theme.set_color("font_hovered_color", ctrl_type, Color.WHITE)
+		theme.set_color("font_outline_color", ctrl_type, Color(0.05, 0.04, 0.02, 0.92))
+		theme.set_constant("outline_size", ctrl_type, 2)
 		theme.set_font_size("font_size", ctrl_type, 15)
+
+	# 7. Sliders & ScrollBars — Cyan energy fill + burnished gold grabbers
+	var slider_rail := StyleBoxFlat.new()
+	slider_rail.bg_color = Color("0B1220")
+	slider_rail.border_color = Color("364663")
+	slider_rail.set_border_width_all(1)
+	slider_rail.set_corner_radius_all(4)
+	slider_rail.content_margin_top = 5.0
+	slider_rail.content_margin_bottom = 5.0
+
+	var slider_fill := StyleBoxFlat.new()
+	slider_fill.bg_color = Color("26D4EC")
+	slider_fill.border_color = Color("99F6FF")
+	slider_fill.set_border_width_all(1)
+	slider_fill.set_corner_radius_all(4)
+	slider_fill.content_margin_top = 5.0
+	slider_fill.content_margin_bottom = 5.0
+
+	theme.set_stylebox("slider", "HSlider", slider_rail)
+	theme.set_stylebox("grabber_area", "HSlider", slider_fill)
+	theme.set_stylebox("grabber_area_highlight", "HSlider", slider_fill)
+
+	var scroll_bg := StyleBoxFlat.new()
+	scroll_bg.bg_color = Color(0.05, 0.08, 0.14, 0.78)
+	scroll_bg.set_corner_radius_all(4)
+	scroll_bg.content_margin_left = 4.0
+	scroll_bg.content_margin_right = 4.0
+	scroll_bg.content_margin_top = 4.0
+	scroll_bg.content_margin_bottom = 4.0
+
+	var scroll_grab := StyleBoxFlat.new()
+	scroll_grab.bg_color = PALETTE_GOLD_BORDER
+	scroll_grab.set_corner_radius_all(4)
+	var scroll_grab_hl := scroll_grab.duplicate() as StyleBoxFlat
+	scroll_grab_hl.bg_color = PALETTE_GOLD_BRIGHT
+	for sb_type in ["VScrollBar", "HScrollBar"]:
+		theme.set_stylebox("scroll", sb_type, scroll_bg)
+		theme.set_stylebox("grabber", sb_type, scroll_grab)
+		theme.set_stylebox("grabber_highlight", sb_type, scroll_grab_hl)
+		theme.set_stylebox("grabber_pressed", sb_type, scroll_grab_hl)
+
+	# Text inputs, scroll surfaces and toggles share the same interaction palette.
+	theme.set_stylebox("normal", "LineEdit", btn_normal)
+	theme.set_stylebox("focus", "LineEdit", btn_focus)
+	theme.set_stylebox("read_only", "LineEdit", btn_disabled)
+	theme.set_color("font_color", "LineEdit", PALETTE_CREAM_TEXT)
+	theme.set_color("caret_color", "LineEdit", PALETTE_CYAN_ACCENT)
+	theme.set_color("selection_color", "LineEdit", Color("315E79"))
+	theme.set_stylebox("panel", "ScrollContainer", create_flat_plate_stylebox(
+		PALETTE_SLATE_DEEP, Color("364663"), 2, 6, 12, 12))
+	for toggle_type in ["CheckBox", "CheckButton"]:
+		theme.set_stylebox("normal", toggle_type, btn_normal)
+		theme.set_stylebox("hover", toggle_type, btn_hover)
+		theme.set_stylebox("pressed", toggle_type, btn_pressed)
+		theme.set_stylebox("focus", toggle_type, btn_focus)
+		theme.set_stylebox("disabled", toggle_type, btn_disabled)
+		theme.set_color("font_color", toggle_type, PALETTE_CREAM_TEXT)
+		theme.set_color("font_pressed_color", toggle_type, PALETTE_GOLD_BRIGHT)
+		theme.set_color("font_disabled_color", toggle_type, PALETTE_MUTED_TEXT)
+		theme.set_constant("h_separation", toggle_type, 12)
 
 	return theme
 
