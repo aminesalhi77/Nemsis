@@ -86,20 +86,24 @@ func _build_ui() -> void:
 	# sits above the stat column rather than beside it. fit_panel then clamps both
 	# to the viewport so a 4:3 tablet or a phone never clips.
 	var desired: Vector2 = Vector2(560, 700) if stacked else Vector2(780, 520)
-	UIResponsiveScript.fit_panel(panel, desired, 20.0)
-	# Built with an if/else, not a ternary: both branches instantiate unrelated
-	# classes, which the compiler reports as INCOMPATIBLE_TERNARY.
-	var hbox: BoxContainer
-	if stacked:
-		hbox = VBoxContainer.new()
-	else:
-		hbox = HBoxContainer.new()
+	UIResponsiveScript.fit_panel(panel, desired, 14.0)
+
+	var panel_scroll := ScrollContainer.new()
+	panel_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(panel_scroll)
+
+	var hbox := BoxContainer.new()
+	hbox.vertical = stacked
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hbox.add_theme_constant_override("separation", 12 if stacked else 24)
-	panel.add_child(hbox)
+	panel_scroll.add_child(hbox)
 
 	# Left Column: AnimatedSprite2D Portrait Box
 	var portrait_box := PanelContainer.new()
-	portrait_box.custom_minimum_size = Vector2(240, 320) if not stacked else Vector2(0, 190)
+	portrait_box.custom_minimum_size = Vector2(240, 320) if not stacked else Vector2(0, 175)
 	var card_sb: StyleBox = UIManagerScript.create_card_stylebox()
 	if card_sb:
 		portrait_box.add_theme_stylebox_override("panel", card_sb)
@@ -112,12 +116,12 @@ func _build_ui() -> void:
 	portrait_box.add_child(left_vbox)
 
 	var stage_ctrl := Control.new()
-	stage_ctrl.custom_minimum_size = Vector2(220, 300) if not stacked else Vector2(220, 180)
+	stage_ctrl.custom_minimum_size = Vector2(220, 300) if not stacked else Vector2(200, 155)
 	left_vbox.add_child(stage_ctrl)
 
 	anim_sprite = AnimatedSprite2D.new()
 	anim_sprite.name = "AnimatedPortrait"
-	anim_sprite.position = Vector2(115, 160) if not stacked else Vector2(115, 105)
+	anim_sprite.position = Vector2(115, 160) if not stacked else Vector2(115, 92)
 	stage_ctrl.add_child(anim_sprite)
 
 	# Rarity banner under the portrait, as in the reference.
@@ -229,16 +233,16 @@ func _build_ui() -> void:
 	lore_label.add_theme_font_size_override("font_size", 13)
 	lore_section.add_child(lore_label)
 
-	var btn_row := HBoxContainer.new()
+	var btn_row := BoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
-	btn_row.add_theme_constant_override("separation", 12)
+	btn_row.add_theme_constant_override("separation", 10)
 	right_vbox.add_child(btn_row)
 
 	level_up_btn = Button.new()
 	level_up_btn.name = "LevelUpButton"
 	level_up_btn.text = "LEVEL UP"
-	level_up_btn.custom_minimum_size = Vector2(170, 46)
-	level_up_btn.add_theme_font_size_override("font_size", 15)
+	level_up_btn.custom_minimum_size = Vector2(150, 44)
+	level_up_btn.add_theme_font_size_override("font_size", 14)
 	level_up_btn.pressed.connect(_on_detail_level_up_pressed)
 	btn_row.add_child(level_up_btn)
 
@@ -248,15 +252,37 @@ func _build_ui() -> void:
 	evolve_btn = Button.new()
 	evolve_btn.name = "EvolveButton"
 	evolve_btn.text = "EVOLVE"
-	evolve_btn.custom_minimum_size = Vector2(150, 46)
-	evolve_btn.add_theme_font_size_override("font_size", 15)
+	evolve_btn.custom_minimum_size = Vector2(130, 44)
+	evolve_btn.add_theme_font_size_override("font_size", 14)
 	evolve_btn.tooltip_text = "Evolution unlocks once this mutant reaches max level"
 	btn_row.add_child(evolve_btn)
 
 	var close_btn := Button.new()
-	UIManagerScript.style_close_button(close_btn, Vector2(180, 46), "Close Codex")
+	UIManagerScript.style_close_button(close_btn, Vector2(160, 44), "Close Codex")
 	close_btn.pressed.connect(hide_detail)
 	btn_row.add_child(close_btn)
+
+	var relayout_detail: Callable = func() -> void:
+		if not is_instance_valid(panel):
+			return
+		var now_stacked: bool = not UIResponsiveScript.is_wide()
+		var des_now: Vector2 = Vector2(560, 700) if now_stacked else Vector2(780, 520)
+		var fitted: Vector2 = UIResponsiveScript.fit_panel(panel, des_now, 14.0)
+		hbox.vertical = now_stacked
+		hbox.add_theme_constant_override("separation", 12 if now_stacked else 24)
+		portrait_box.custom_minimum_size = Vector2(240, 320) if not now_stacked else Vector2(0, 175)
+		stage_ctrl.custom_minimum_size = Vector2(220, 300) if not now_stacked else Vector2(200, 155)
+		if anim_sprite:
+			anim_sprite.position = Vector2(115, 160) if not now_stacked else Vector2(115, 92)
+		var narrow_btns: bool = fitted.x < 500.0
+		btn_row.vertical = narrow_btns
+		btn_row.alignment = BoxContainer.ALIGNMENT_CENTER if narrow_btns else BoxContainer.ALIGNMENT_END
+		var full_w: float = maxf(180.0, fitted.x - 56.0)
+		level_up_btn.custom_minimum_size = Vector2(full_w if narrow_btns else 150.0, 42.0 if narrow_btns else 44.0)
+		evolve_btn.custom_minimum_size = Vector2(full_w if narrow_btns else 130.0, 42.0 if narrow_btns else 44.0)
+		close_btn.custom_minimum_size = Vector2(full_w if narrow_btns else 160.0, 42.0 if narrow_btns else 44.0)
+	relayout_detail.call()
+	get_viewport().size_changed.connect(relayout_detail)
 
 ## Titled section card: a small gold heading over a dark framed body. Keeps the
 ## right column readable without inventing a lot of new chrome.

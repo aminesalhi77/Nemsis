@@ -89,7 +89,9 @@ func _build_ui() -> void:
 	panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(18.0, 14.0))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
-	UIResponsiveScript.fit_panel(panel, Vector2(930, 610), 18.0)
+	var init_vp: Vector2 = UIResponsiveScript.viewport_size()
+	var init_desired: Vector2 = Vector2(560, 760) if init_vp.x < 620.0 else Vector2(930, 610)
+	UIResponsiveScript.fit_panel(panel, init_desired, 14.0)
 
 	var root_vbox := VBoxContainer.new()
 	root_vbox.add_theme_constant_override("separation", 10)
@@ -102,7 +104,8 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "Mutant Roster — Select Portrait to Level Up, Feed & Merge"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 20)
+	title.clip_text = true
+	title.add_theme_font_size_override("font_size", 16 if init_vp.x < 620.0 else 20)
 	title.add_theme_color_override("font_color", Color("ffd86b"))
 	header.add_child(title)
 
@@ -112,29 +115,58 @@ func _build_ui() -> void:
 	close_btn.pressed.connect(close_roster)
 	header.add_child(close_btn)
 
-	# Split: Left = Scrollable Avatar Portrait Grid, Right = Selected Mutant Inspector
-	var split := HBoxContainer.new()
+	# Split: Left/Top = Scrollable Avatar Portrait Grid, Right/Bottom = Selected Mutant Inspector
+	var split := BoxContainer.new()
+	split.vertical = init_vp.x < 620.0
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_theme_constant_override("separation", 18)
+	split.add_theme_constant_override("separation", 14)
 	root_vbox.add_child(split)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(395, 0)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.name = "AvatarScroll"
+	scroll.custom_minimum_size = Vector2(0, 210.0) if split.vertical else Vector2(minf(395.0, panel.size.x * 0.44), 0)
+	scroll.size_flags_vertical = Control.SIZE_FILL if split.vertical else Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL if split.vertical else Control.SIZE_FILL
 	split.add_child(scroll)
 
 	avatar_grid = GridContainer.new()
-	avatar_grid.columns = 4
+	avatar_grid.columns = 3 if (panel.size.x < 760.0 and not split.vertical) or panel.size.x < 420.0 else 4
 	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	avatar_grid.add_theme_constant_override("h_separation", 10)
 	avatar_grid.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(avatar_grid)
 
+	var right_scroll := ScrollContainer.new()
+	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	split.add_child(right_scroll)
+
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_col.add_theme_constant_override("separation", 8)
-	split.add_child(right_col)
+	right_scroll.add_child(right_col)
+
+	get_viewport().size_changed.connect(func():
+		if panel:
+			var vp_now: Vector2 = UIResponsiveScript.viewport_size()
+			var vert: bool = vp_now.x < 620.0
+			var des: Vector2 = Vector2(560, 760) if vert else Vector2(930, 610)
+			var fitted: Vector2 = UIResponsiveScript.fit_panel(panel, des, 14.0)
+			split.vertical = vert
+			title.add_theme_font_size_override("font_size", 15 if vert else 20)
+			if vert:
+				scroll.custom_minimum_size = Vector2(0, clampf(fitted.y * 0.32, 160.0, 230.0))
+				scroll.size_flags_vertical = Control.SIZE_FILL
+				scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				avatar_grid.columns = 3 if fitted.x < 420.0 else 4
+			else:
+				scroll.custom_minimum_size = Vector2(minf(395.0, fitted.x * 0.44), 0)
+				scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				scroll.size_flags_horizontal = Control.SIZE_FILL
+				avatar_grid.columns = 3 if fitted.x < 760.0 else 4
+	)
 
 	# Inspector Header with Large Cropped Avatar TextureRect + Name/Rarity
 	var inspector_top := HBoxContainer.new()

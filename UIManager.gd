@@ -51,6 +51,34 @@ const INSET_ACTION_Y: float = 14.0
 const INSET_CARD_X: float = 17.0
 const INSET_CARD_Y: float = 13.0
 const INSET_PORTRAIT: float = 20.0
+const INSET_BTN_X: float = 25.0
+const INSET_BTN_Y: float = 22.0
+static var _scaled_tex_cache: Dictionary = {}
+
+## Downsamples oversized button plates once at runtime so Godot's unscaled 9-slice
+## corner margins stay proportional to actual on-screen button heights (44-80px)
+## instead of pinching curved caps into almond shapes.
+static func _load_scaled_ui_tex(path: String, target_h: int) -> Texture2D:
+	var key: String = "%s@%d" % [path, target_h]
+	if _scaled_tex_cache.has(key):
+		return _scaled_tex_cache[key] as Texture2D
+	if not ResourceLoader.exists(path):
+		return null
+	var base: Texture2D = load(path) as Texture2D
+	if base == null:
+		return null
+	var img: Image = base.get_image()
+	if img == null or img.is_empty() or img.get_height() <= target_h:
+		_scaled_tex_cache[key] = base
+		return base
+	var copy_img: Image = img.duplicate() as Image
+	if copy_img.is_compressed():
+		copy_img.decompress()
+	var target_w: int = maxi(1, int(roundf(float(copy_img.get_width()) * float(target_h) / float(copy_img.get_height()))))
+	copy_img.resize(target_w, target_h, Image.INTERPOLATE_LANCZOS)
+	var scaled_tex: ImageTexture = ImageTexture.create_from_image(copy_img)
+	_scaled_tex_cache[key] = scaled_tex
+	return scaled_tex
 
 const ICON_EXIT_PATH: String = "res://Assets/UI/Icons/Icon_Exit.png"
 const ICON_STRIKE_PATH: String = "res://Assets/UI/Icons/Icon_Strike.png"
@@ -196,6 +224,30 @@ func _refresh_commander_profile() -> void:
 			th = maxi(1, int(GameManager.get_town_hall_level()))
 		commander_level_label.text = "Town Hall Lv.%d" % th
 
+func _build_commander_portrait_texture() -> Texture2D:
+	var sheet_path: String = "res://Assets/Mutants/Sheets/MagmaGolem_Idle.png"
+	if GameManager and not GameManager.owned_mutants.is_empty():
+		var first_m: Dictionary = GameManager.owned_mutants[0]
+		var prefix: String = CharacterStats.resolve_sheet_prefix(
+			str(first_m.get("name", "Magma Golem")),
+			str(first_m.get("id", "")),
+			str(first_m.get("sheet_prefix", ""))
+		)
+		var candidate: String = "res://Assets/Mutants/Sheets/%s_Idle.png" % prefix
+		if ResourceLoader.exists(candidate):
+			sheet_path = candidate
+	if not ResourceLoader.exists(sheet_path):
+		return null
+	var sheet_tex: Texture2D = load(sheet_path) as Texture2D
+	if not sheet_tex:
+		return null
+	var fw: float = float(sheet_tex.get_width()) / 4.0
+	var fh: float = float(sheet_tex.get_height()) / 2.0
+	var atlas := AtlasTexture.new()
+	atlas.atlas = sheet_tex
+	atlas.region = Rect2(fw * 0.16, fh * 0.06, fw * 0.68, fh * 0.60)
+	return atlas
+
 func _refresh_day_clock() -> void:
 	if not day_clock_label:
 		return
@@ -339,13 +391,31 @@ static func create_side_panel_stylebox(modulate: Color = Color.WHITE) -> StyleBo
 	return flat
 
 ## Gold square portrait frame. Texture 192x192.
+## 3px content padding reserves the gold bevel rim around child TextureRects so
+## portraits sit inside the frame cleanly instead of covering the gold border.
 static func create_portrait_frame_stylebox() -> StyleBox:
-	return create_texture_stylebox(UI_PORTRAIT_FRAME_PATH, INSET_PORTRAIT, INSET_PORTRAIT, 0.0, 0.0)
+	return create_texture_stylebox(UI_PORTRAIT_FRAME_PATH, INSET_PORTRAIT, INSET_PORTRAIT, 3.0, 3.0)
 
 ## One of the two big combat action buttons (gold STRIKE / cyan SPECIAL).
-## Textures 512x221 and 512x235; the single inset pair covers both.
+## Textures 512x221 and 512x235 downsampled to 64px height so 9-slice caps stay crisp.
 static func create_action_button_stylebox(path: String, modulate: Color = Color.WHITE) -> StyleBox:
-	return create_texture_stylebox(path, INSET_ACTION_X, INSET_ACTION_Y, 14.0, 4.0, modulate)
+	var tex: Texture2D = _load_scaled_ui_tex(path, 64)
+	if tex == null:
+		return create_texture_stylebox(path, INSET_ACTION_X, INSET_ACTION_Y, 14.0, 4.0, modulate)
+	var sbt := StyleBoxTexture.new()
+	sbt.texture = tex
+	sbt.texture_margin_left = INSET_ACTION_X
+	sbt.texture_margin_right = INSET_ACTION_X
+	sbt.texture_margin_top = INSET_ACTION_Y
+	sbt.texture_margin_bottom = INSET_ACTION_Y
+	sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	sbt.content_margin_left = 14.0
+	sbt.content_margin_right = 14.0
+	sbt.content_margin_top = 4.0
+	sbt.content_margin_bottom = 4.0
+	sbt.modulate_color = modulate
+	return sbt
 
 
 static func style_close_button(btn: Button, btn_size: Vector2 = Vector2(40, 40), label_text: String = "") -> void:
@@ -385,7 +455,7 @@ static func style_button_icon(btn: Button, icon_path: String) -> void:
 static func style_themed_button(btn: Button) -> void:
 	if not btn or not ResourceLoader.exists(UI_BUTTON_FRAME_PATH):
 		return
-	var tex: Texture2D = load(UI_BUTTON_FRAME_PATH) as Texture2D
+	var tex: Texture2D = _load_scaled_ui_tex(UI_BUTTON_FRAME_PATH, 56)
 	if tex == null:
 		return
 	var states: Dictionary = {
@@ -395,14 +465,13 @@ static func style_themed_button(btn: Button) -> void:
 		"focus": Color(1.06, 1.02, 0.92, 1.0),
 		"disabled": Color(0.52, 0.52, 0.60, 1.0),
 	}
-	var corner: float = minf(tex.get_height() * 0.42, tex.get_width() * 0.09)
 	for state_name in states.keys():
 		var sbt := StyleBoxTexture.new()
 		sbt.texture = tex
-		sbt.texture_margin_left = corner
-		sbt.texture_margin_right = corner
-		sbt.texture_margin_top = corner * 0.85
-		sbt.texture_margin_bottom = corner * 0.85
+		sbt.texture_margin_left = INSET_BTN_X
+		sbt.texture_margin_right = INSET_BTN_X
+		sbt.texture_margin_top = INSET_BTN_Y
+		sbt.texture_margin_bottom = INSET_BTN_Y
 		sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 		sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 		sbt.modulate_color = states[state_name]
@@ -422,7 +491,7 @@ static func style_themed_button(btn: Button) -> void:
 static func style_gold_button(btn: Button) -> void:
 	if not btn or not ResourceLoader.exists(UI_BUTTON_GOLD_PATH):
 		return
-	var tex: Texture2D = load(UI_BUTTON_GOLD_PATH) as Texture2D
+	var tex: Texture2D = _load_scaled_ui_tex(UI_BUTTON_GOLD_PATH, 80)
 	if tex == null:
 		return
 	var states: Dictionary = {
@@ -432,19 +501,15 @@ static func style_gold_button(btn: Button) -> void:
 		"focus": Color(1.06, 1.04, 0.95, 1.0),
 		"disabled": Color(0.56, 0.54, 0.50, 0.95),
 	}
-	# The plate's corners are ~14% of its height (measured off the PNG, not
-	# guessed). Insets are TEXTURE pixels while the drawn button is far shorter
-	# than the 256px texture, so a proportional inset would be larger than the
-	# button itself (2*36 > a 70px plate) and Godot would squash the 9-slice.
-	# A fixed 24px cap keeps the corner round without ever collapsing the middle.
-	var corner: float = 24.0
+	var corner_x: float = 18.0
+	var corner_y: float = 18.0
 	for state_name in states.keys():
 		var sbt := StyleBoxTexture.new()
 		sbt.texture = tex
-		sbt.texture_margin_left = corner
-		sbt.texture_margin_right = corner
-		sbt.texture_margin_top = corner
-		sbt.texture_margin_bottom = corner
+		sbt.texture_margin_left = corner_x
+		sbt.texture_margin_right = corner_x
+		sbt.texture_margin_top = corner_y
+		sbt.texture_margin_bottom = corner_y
 		sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 		sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 		sbt.modulate_color = states[state_name]
@@ -600,11 +665,8 @@ static func create_mobile_theme() -> Theme:
 			theme.set_stylebox("fill", "ProgressBar", pb_fill)
 
 	# Gold-framed button skin for the whole game (normal/hover/pressed/disabled).
-	var themed_btn_tex: Texture2D = null
-	if ResourceLoader.exists(UI_BUTTON_FRAME_PATH):
-		themed_btn_tex = load(UI_BUTTON_FRAME_PATH) as Texture2D
+	var themed_btn_tex: Texture2D = _load_scaled_ui_tex(UI_BUTTON_FRAME_PATH, 56)
 	if themed_btn_tex:
-		var bcorner: float = minf(themed_btn_tex.get_height() * 0.42, themed_btn_tex.get_width() * 0.09)
 		var btn_mods: Dictionary = {
 			"normal": Color.WHITE,
 			"hover": Color(1.10, 1.06, 0.96, 1.0),
@@ -615,15 +677,17 @@ static func create_mobile_theme() -> Theme:
 		for state_name in btn_mods.keys():
 			var bsbt := StyleBoxTexture.new()
 			bsbt.texture = themed_btn_tex
-			bsbt.texture_margin_left = bcorner
-			bsbt.texture_margin_right = bcorner
-			bsbt.texture_margin_top = bcorner * 0.85
-			bsbt.texture_margin_bottom = bcorner * 0.85
+			bsbt.texture_margin_left = INSET_BTN_X
+			bsbt.texture_margin_right = INSET_BTN_X
+			bsbt.texture_margin_top = INSET_BTN_Y
+			bsbt.texture_margin_bottom = INSET_BTN_Y
+			bsbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+			bsbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 			bsbt.modulate_color = btn_mods[state_name]
 			bsbt.content_margin_left = 16.0
 			bsbt.content_margin_right = 16.0
-			bsbt.content_margin_top = 7.0
-			bsbt.content_margin_bottom = 7.0
+			bsbt.content_margin_top = 6.0
+			bsbt.content_margin_bottom = 6.0
 			theme.set_stylebox(state_name, "Button", bsbt)
 		theme.set_color("font_color", "Button", Color("f3e6c4"))
 		theme.set_color("font_hover_color", "Button", Color("fff4d6"))
@@ -819,17 +883,23 @@ func _setup_unified_top_hud() -> void:
 	profile_box.add_theme_constant_override("separation", 8)
 	row.add_child(profile_box)
 
+	var portrait_frame := PanelContainer.new()
+	portrait_frame.name = "CommanderPortraitFrame"
+	portrait_frame.custom_minimum_size = Vector2(42, 42)
+	portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pframe_sb: StyleBox = create_portrait_frame_stylebox()
+	if pframe_sb != null:
+		portrait_frame.add_theme_stylebox_override("panel", pframe_sb)
+	profile_box.add_child(portrait_frame)
+
 	var portrait := TextureRect.new()
 	portrait.name = "CommanderPortrait"
-	portrait.custom_minimum_size = Vector2(42, 42)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(UI_PORTRAIT_FRAME_PATH):
-		portrait.texture = load(UI_PORTRAIT_FRAME_PATH) as Texture2D
-	if _black_key_mat:
-		portrait.material = _black_key_mat
-	profile_box.add_child(portrait)
+	portrait.texture = _build_commander_portrait_texture()
+	portrait_frame.add_child(portrait)
 
 	var profile_text := VBoxContainer.new()
 	profile_text.add_theme_constant_override("separation", 0)
@@ -895,6 +965,7 @@ func _setup_unified_top_hud() -> void:
 	faction_button.text = "Faction: Pyro"
 	faction_button.tooltip_text = "Click to switch Sanctuary Faction & Town Hall Banner Tint"
 	faction_button.custom_minimum_size = Vector2(114, 36)
+	style_small_chrome_button(faction_button)
 	faction_button.pressed.connect(func(): GameManager.cycle_selected_faction())
 	right_box.add_child(faction_button)
 
@@ -904,6 +975,7 @@ func _setup_unified_top_hud() -> void:
 	lb_btn.text = "Ranks"
 	lb_btn.tooltip_text = "Open Colosseum Arena Leaderboard"
 	lb_btn.custom_minimum_size = Vector2(76, 36)
+	style_small_chrome_button(lb_btn)
 	lb_btn.pressed.connect(_on_leaderboard_pressed)
 	right_box.add_child(lb_btn)
 
@@ -913,6 +985,7 @@ func _setup_unified_top_hud() -> void:
 	mail_btn.text = ""
 	mail_btn.tooltip_text = "Sanctuary Mailbox & Unclaimed Rewards"
 	mail_btn.custom_minimum_size = Vector2(44, 38)
+	style_small_chrome_button(mail_btn)
 	mail_btn.pressed.connect(_on_mailbox_pressed)
 	right_box.add_child(mail_btn)
 
@@ -934,6 +1007,7 @@ func _setup_unified_top_hud() -> void:
 	ach_btn.text = "Trophies"
 	ach_btn.tooltip_text = "Open Sanctuary Trophies & Achievements"
 	ach_btn.custom_minimum_size = Vector2(98, 36)
+	style_small_chrome_button(ach_btn)
 	ach_btn.pressed.connect(_on_achievements_pressed)
 	right_box.add_child(ach_btn)
 
@@ -942,6 +1016,7 @@ func _setup_unified_top_hud() -> void:
 	settings_gear_button.text = "⚙ Settings"
 	settings_gear_button.tooltip_text = "Open Audio & Game Settings"
 	settings_gear_button.custom_minimum_size = Vector2(108, 36)
+	style_small_chrome_button(settings_gear_button)
 	settings_gear_button.pressed.connect(_on_settings_gear_pressed)
 	right_box.add_child(settings_gear_button)
 
@@ -1083,6 +1158,8 @@ func _setup_standardized_bottom_nav() -> void:
 	bottom_nav_row = HBoxContainer.new()
 	bottom_nav_row.name = "NavRow"
 	bottom_nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	bottom_nav_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom_nav_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bottom_nav_row.add_theme_constant_override("separation", 10)
 	nav_scroll.add_child(bottom_nav_row)
 
@@ -1711,24 +1788,71 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 			(pill as Control).visible = not compact
 	if faction_button != null and is_instance_valid(faction_button):
 		faction_button.visible = not compact
+	var very_compact: bool = ui_size.x < 880.0
+	var ultra_narrow: bool = ui_size.x < 640.0
+	if style_label != null and is_instance_valid(style_label):
+		var s_pill: Node = style_label.get_parent()
+		if s_pill is Control:
+			(s_pill as Control).visible = not very_compact
+	if builders_label != null and is_instance_valid(builders_label):
+		var b_pill: Node = builders_label.get_parent()
+		if b_pill is Control:
+			(b_pill as Control).visible = not ultra_narrow
+	if commander_label != null and is_instance_valid(commander_label):
+		var p_txt: Node = commander_label.get_parent()
+		if p_txt is Control:
+			(p_txt as Control).visible = not ultra_narrow
+	if settings_gear_button != null and is_instance_valid(settings_gear_button):
+		settings_gear_button.text = "⚙" if ultra_narrow else "⚙ Settings"
+		settings_gear_button.custom_minimum_size = Vector2(44 if ultra_narrow else 108, 36)
+	if top_hud_bar != null and is_instance_valid(top_hud_bar):
+		var lb_b: Control = top_hud_bar.find_child("TopLeaderboardButton", true, false) as Control
+		var ach_b: Control = top_hud_bar.find_child("TopAchievementsButton", true, false) as Control
+		if lb_b:
+			lb_b.visible = not very_compact
+		if ach_b:
+			ach_b.visible = not very_compact
+
+	# --- Left action stack: tuck slightly on very short viewports so it never touches bottom nav.
+	if _left_action_stack != null and is_instance_valid(_left_action_stack):
+		var btn_h: float = 42.0 if (ui_size.y < 460.0 or ultra_narrow) else 52.0
+		var side_w: float = 112.0 if ultra_narrow else (136.0 if very_compact else 156.0)
+		for child in _left_action_stack.get_children():
+			if child is Button:
+				var sb_btn: Button = child as Button
+				sb_btn.custom_minimum_size = Vector2(side_w, btn_h)
+				sb_btn.add_theme_font_size_override("font_size", 11 if ultra_narrow else 13)
+		_left_action_stack.offset_left = 10.0 if ultra_narrow else 12.0
+		_left_action_stack.offset_top = 74.0
+		_left_action_stack.offset_right = (10.0 if ultra_narrow else 12.0) + side_w
+		_left_action_stack.offset_bottom = 74.0 + 3.0 * btn_h + 2.0 * 8.0
 
 	# --- Quest tracker: pinned to the top-right corner (PRESET_TOP_RIGHT).
 	if quest_card != null and is_instance_valid(quest_card):
-		var card_w: float = clampf(ui_size.x * 0.24, 250.0, 330.0)
+		var max_qw: float = maxf(180.0, ui_size.x - (136.0 if ultra_narrow else 170.0) - margin * 2.0)
+		var card_w: float = minf(clampf(ui_size.x * 0.24, 210.0 if ultra_narrow else 250.0, 330.0), max_qw)
 		quest_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		quest_card.offset_left = -card_w - margin
 		quest_card.offset_right = -margin
-		quest_card.offset_top = 76.0
-		quest_card.offset_bottom = 150.0
+		quest_card.offset_top = 74.0 if ultra_narrow else 76.0
+		quest_card.offset_bottom = 148.0 if ultra_narrow else 150.0
 
 	# --- Bottom nav bar: full-width strip hugging the bottom edge (PRESET_BOTTOM_WIDE).
 	if bottom_nav_panel != null and is_instance_valid(bottom_nav_panel):
-		var inset: float = clampf(ui_size.x * 0.08, 12.0, 110.0)
+		# Cap width on 1080p / ultrawide so the 5 tabs stay punchy and centred.
+		var max_nav_w: float = 1140.0
+		var min_inset: float = 6.0 if ultra_narrow else 12.0
+		var inset: float = maxf(clampf(ui_size.x * 0.08, min_inset, 110.0), (ui_size.x - max_nav_w) * 0.5)
 		bottom_nav_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		bottom_nav_panel.offset_left = inset
 		bottom_nav_panel.offset_right = -inset
 		bottom_nav_panel.offset_top = -78.0
 		bottom_nav_panel.offset_bottom = -8.0
+	if bottom_nav_row != null and is_instance_valid(bottom_nav_row):
+		bottom_nav_row.add_theme_constant_override("separation", 4 if ultra_narrow else 10)
+		for child in bottom_nav_row.get_children():
+			if child is Button:
+				(child as Button).add_theme_font_size_override("font_size", 11 if ultra_narrow else 13)
 
 	# --- Toast banner: centred above the nav bar (PRESET_CENTER_BOTTOM).
 	if toast_panel != null and is_instance_valid(toast_panel):
@@ -1765,3 +1889,17 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 		pvp_scout_banner.offset_right = bw * 0.5
 		pvp_scout_banner.offset_top = 66.0
 		pvp_scout_banner.offset_bottom = 172.0
+
+	# --- Building / Obstacle inspector: dock cleanly on the right edge (below quest card)
+	# so it never covers the left BUILD/SHIELD/QUESTS stack or clips on short phones.
+	var bip: Control = get_node_or_null("BuildingInfoPanel") as Control
+	if bip != null and is_instance_valid(bip):
+		var bip_w: float = clampf(ui_size.x * (0.48 if ultra_narrow else 0.24), 210.0 if ultra_narrow else 248.0, 310.0)
+		var bip_top: float = 158.0
+		var max_bip_h: float = maxf(210.0, ui_size.y - bip_top - 86.0)
+		var bip_h: float = minf(310.0, max_bip_h)
+		bip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		bip.offset_left = -bip_w - margin
+		bip.offset_right = -margin
+		bip.offset_top = bip_top
+		bip.offset_bottom = bip_top + bip_h

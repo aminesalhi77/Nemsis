@@ -27,6 +27,10 @@ func _ready() -> void:
 	panel.theme = ui_theme
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	UIResponsiveScript.fit_panel(panel, Vector2(660, 510), 18.0)
+	get_viewport().size_changed.connect(func():
+		if panel:
+			UIResponsiveScript.fit_panel(panel, Vector2(660, 510), 18.0)
+	)
 	add_child(panel)
 
 	var vbox := VBoxContainer.new()

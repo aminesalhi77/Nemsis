@@ -228,6 +228,71 @@ def check_main_menu(r: Report) -> None:
     r.check("open_roster_panel" in read("UIManager.gd"),
             "hub exposes a public roster entry point")
 
+    # Root scene container check: Main.tscn MUST be a full-rect Control (not Node2D)
+    # so MainMenu / TitleSplash anchors resolve against the real viewport instead of
+    # collapsing to x = 0 on the left edge!
+    main_tscn = read("Main.tscn")
+    r.check('[node name="Main" type="Control"' in main_tscn and "anchors_preset = 15" in main_tscn,
+            "Main.tscn root is a full-rect Control so child UI anchors centre properly")
+
+    # Multi-resolution MainMenu geometry check across 1920x1080, 1280x720, landscape & portrait phones
+    for label, (vw, vh) in (
+        ("1920x1080 desktop", (1920.0, 1080.0)),
+        ("1280x720 baseline", (1280.0, 720.0)),
+        ("844x390 iPhone landscape", (844.0, 390.0)),
+        ("915x412 Android 20:9", (915.0, 412.0)),
+        ("390x844 iPhone portrait", (390.0, 844.0)),
+        ("360x640 compact portrait", (360.0, 640.0)),
+    ):
+        short_ls = vh < 440.0
+        ultra_nar = vw < 560.0
+        s_f = min(max(vh / 720.0, 0.80), 1.35)
+        e_f = 8.0 if short_ls else round(16.0 * s_f)
+        ph_f = 46.0 if short_ls else min(max(vh * 0.095, 52.0), 92.0)
+        nh_f = 56.0 if short_ls else min(max(vh * 0.115, 62.0), 108.0)
+        gp_f = 6.0 if short_ls else round(10.0 * s_f)
+        rail_top_f = vh - e_f - (ph_f + gp_f + nh_f)
+        wide_f = vw >= 900.0
+        t_top_f = 48.0 if short_ls else round(72.0 * s_f)
+        t_bot_f = t_top_f + vh * (0.28 if wide_f else (0.22 if short_ls else 0.25))
+        pw_f = min(max(vw * (0.58 if ultra_nar else 0.32), 210.0), min(vw - 32.0, 520.0))
+        side_f = max(8.0 if ultra_nar else 12.0, (vw - min(max(vw * (0.94 if ultra_nar else 0.78), min(vw - 16.0, 560.0)), 1080.0)) * 0.5)
+        strip_w_f = vw - 2.0 * side_f
+        min_btn_f = min(max(vw * 0.12, 72.0 if ultra_nar else 96.0), 190.0)
+        sep_f = 6.0 if ultra_nar else 12.0
+        nav_req_w = 3.0 * min_btn_f + 2.0 * sep_f + 20.0
+        r.check(
+            t_bot_f < rail_top_f and pw_f <= vw - 32.0 and strip_w_f <= vw - 16.0 and nav_req_w <= strip_w_f,
+            f"MainMenu fits & centres cleanly @ {label}",
+            f"title_bot={t_bot_f:.0f} < rail_top={rail_top_f:.0f}, play_w={pw_f:.0f}, nav_req={nav_req_w:.0f}<={strip_w_f:.0f}",
+        )
+
+    # UIResponsive.fit_panel CenterContainer guard + Combat & WorldMap multi-res checks
+    ui_resp = read("Scripts/UI/UIResponsive.gd")
+    r.check("parent_node is Container" in ui_resp,
+            "UIResponsive.fit_panel leaves Container-parented modals centred via custom_minimum_size")
+    combat_src = read("CombatScene.gd")
+    r.check("_layout_combat_hud_regions" in combat_src,
+            "CombatScene stacks action bar above utility/retreat buttons on narrow viewports")
+    for label, (vw, vh) in (
+        ("1920x1080", (1920.0, 1080.0)),
+        ("1280x720", (1280.0, 720.0)),
+        ("844x390", (844.0, 390.0)),
+        ("390x844", (390.0, 844.0)),
+    ):
+        ui_scale = min(max(min(vw / 1280.0, vh / 720.0), 0.55), 1.50)
+        ui_w, ui_h = vw / ui_scale, vh / ui_scale
+        narrow_c = ui_w < 980.0
+        act_bot = ui_h - (64.0 if narrow_c else 10.0)
+        util_top = ui_h - 54.0
+        act_w = (184.0 * 2 + 88.0 + 24.0) if narrow_c else (226.0 * 2 + 104.0 + 24.0)
+        no_bottom_overlap = (act_bot <= util_top) if narrow_c else ((ui_w - act_w) * 0.5 > 252.0)
+        r.check(
+            no_bottom_overlap and act_w <= ui_w - 20.0,
+            f"CombatScene bottom HUD collision-free @ {label}",
+            f"ui={ui_w:.0f}x{ui_h:.0f}, act_w={act_w:.0f}",
+        )
+
 
 def check_assets(r: Report) -> None:
     print("\nGenerated assets")

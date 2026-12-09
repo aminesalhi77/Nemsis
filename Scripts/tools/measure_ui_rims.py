@@ -28,14 +28,15 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 THEME = ROOT / "Assets" / "UI" / "Theme"
 
-# asset -> (usage width, usage height, inset constant names in UIManager.gd)
+# asset -> (usage width, usage height, inset constant names in UIManager.gd, runtime scaled height or 0)
 ASSETS = {
-    "UI_TopBar_BG.png":      (1260, 58,  ("INSET_TOPBAR_X", "INSET_TOPBAR_Y")),
-    "UI_BottomNav_BG.png":   (1075, 70,  ("INSET_NAV_X", "INSET_NAV_Y")),
-    "UI_Button_Strike.png":  (226, 54,   ("INSET_ACTION_X", "INSET_ACTION_Y")),
-    "UI_Button_Special.png": (226, 54,   ("INSET_ACTION_X", "INSET_ACTION_Y")),
-    "UI_Panel_Side.png":     (196, 74,   ("INSET_CARD_X", "INSET_CARD_Y")),
-    "UI_Portrait_Frame.png": (52, 52,    ("INSET_PORTRAIT", "INSET_PORTRAIT")),
+    "UI_TopBar_BG.png":        (1260, 58,  ("INSET_TOPBAR_X", "INSET_TOPBAR_Y"), 0),
+    "UI_BottomNav_BG.png":     (1075, 70,  ("INSET_NAV_X", "INSET_NAV_Y"), 0),
+    "UI_Button_Strike.png":    (226, 54,   ("INSET_ACTION_X", "INSET_ACTION_Y"), 64),
+    "UI_Button_Special.png":   (226, 54,   ("INSET_ACTION_X", "INSET_ACTION_Y"), 64),
+    "UI_Button_Clean.png":     (190, 46,   ("INSET_BTN_X", "INSET_BTN_Y"), 56),
+    "UI_Panel_Side.png":       (196, 74,   ("INSET_CARD_X", "INSET_CARD_Y"), 0),
+    "UI_Portrait_Frame.png":   (52, 52,    ("INSET_PORTRAIT", "INSET_PORTRAIT"), 0),
 }
 
 
@@ -94,14 +95,18 @@ def main() -> int:
           f"{'inset x/y':>10s} {'stretch':>11s}  status")
     print("-" * 92)
 
-    for name, (use_w, use_h, (cx_name, cy_name)) in ASSETS.items():
+    for name, (use_w, use_h, (cx_name, cy_name), scaled_h) in ASSETS.items():
         path = THEME / name
         if not path.exists():
             print(f"{name:24s} MISSING")
             failures += 1
             continue
 
-        arr = np.asarray(Image.open(path).convert("RGBA")).astype(np.uint8)
+        pil_img = Image.open(path).convert("RGBA")
+        if scaled_h > 0 and pil_img.height > scaled_h:
+            scaled_w = max(1, int(round(pil_img.width * scaled_h / pil_img.height)))
+            pil_img = pil_img.resize((scaled_w, scaled_h), Image.Resampling.LANCZOS)
+        arr = np.asarray(pil_img).astype(np.uint8)
         tex_h, tex_w = arr.shape[:2]
         rim_x = rim_thickness(arr, "x")
         rim_y = rim_thickness(arr, "y")

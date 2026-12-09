@@ -30,7 +30,6 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer" unique_id=95004]
-custom_minimum_size = Vector2(720, 460)
 layout_mode = 2
 theme_override_constants/separation = 14
 
@@ -49,7 +48,7 @@ custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
 text = "X"
 
-[node name="SlotsRow" type="HBoxContainer" parent="PanelContainer/VBoxContainer" unique_id=95008]
+[node name="SlotsRow" type="BoxContainer" parent="PanelContainer/VBoxContainer" unique_id=95008]
 layout_mode = 2
 theme_override_constants/separation = 20
 
@@ -105,7 +104,7 @@ layout_mode = 2
 horizontal_alignment = 1
 text = ""
 
-[node name="ActionRow" type="HBoxContainer" parent="PanelContainer/VBoxContainer" unique_id=95020]
+[node name="ActionRow" type="BoxContainer" parent="PanelContainer/VBoxContainer" unique_id=95020]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 16

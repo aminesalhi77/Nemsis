@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name PauseMenu
 
 const UIManagerScript = preload("res://UIManager.gd")
+const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const SETTINGS_SCENE_PATH: String = "res://Scenes/UI/SettingsMenu.tscn"
 const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 
@@ -30,6 +31,13 @@ func _ready() -> void:
 		settings_button.pressed.connect(_on_settings_pressed)
 	if main_menu_button:
 		main_menu_button.pressed.connect(_on_main_menu_pressed)
+	var pause_panel: Control = get_node_or_null("CenterContainer/PanelContainer") as Control
+	if pause_panel:
+		UIResponsiveScript.fit_panel(pause_panel, Vector2(420, 320), 20.0)
+		get_viewport().size_changed.connect(func():
+			if is_instance_valid(pause_panel):
+				UIResponsiveScript.fit_panel(pause_panel, Vector2(420, 320), 20.0)
+		)
 
 func _exit_tree() -> void:
 	if get_tree() and get_tree().paused:

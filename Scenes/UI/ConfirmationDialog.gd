@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name NemsisConfirmDialog
 
 const UIManagerScript = preload("res://UIManager.gd")
+const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 
 signal confirmed()
 signal cancelled()
@@ -27,6 +28,19 @@ func _ready() -> void:
 		yes_button.pressed.connect(_on_yes_pressed)
 	if no_button:
 		no_button.pressed.connect(_on_no_pressed)
+	var dlg_panel: Control = get_node_or_null("CenterContainer/PanelContainer") as Control
+	if dlg_panel:
+		var relayout_dlg: Callable = func() -> void:
+			if not is_instance_valid(dlg_panel):
+				return
+			var fitted: Vector2 = UIResponsiveScript.fit_panel(dlg_panel, Vector2(440, 230), 14.0)
+			var btn_w: float = clampf((fitted.x - 56.0) * 0.5, 118.0, 155.0)
+			if yes_button:
+				yes_button.custom_minimum_size = Vector2(btn_w, 46.0)
+			if no_button:
+				no_button.custom_minimum_size = Vector2(btn_w, 46.0)
+		relayout_dlg.call()
+		get_viewport().size_changed.connect(relayout_dlg)
 
 const DIALOG_SCENE_PATH: String = "res://Scenes/UI/ConfirmationDialog.tscn"
 
