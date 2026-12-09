@@ -60,6 +60,9 @@ var _current_pvp_rival_name: String = ""
 var _black_key_mat: ShaderMaterial
 
 # Quest Tracker
+## The card itself is a member (not a local in _setup_quest_tracker_hud) because
+## _apply_hud_anchors() re-anchors it on every viewport change.
+var quest_card: PanelContainer
 var quest_title_label: Label
 var quest_progress_label: Label
 
@@ -704,19 +707,16 @@ func _setup_unified_top_hud() -> void:
 	row.add_child(settings_gear_button)
 
 func _setup_quest_tracker_hud() -> void:
-	var quest_card := PanelContainer.new()
-	quest_card.name = "QuestTrackerCard"
+	quest_card = PanelContainer.new()
+	quest_card.name = "QuestCard"
 	quest_card.theme = ui_theme
-	quest_card.anchor_left = 1.0
-	quest_card.anchor_right = 1.0
-	quest_card.anchor_top = 0.0
-	quest_card.anchor_bottom = 0.0
-	quest_card.offset_left = -325.0
+	quest_card.clip_contents = true
+	# Native anchor: pinned to the top-right corner, sized by offsets.
+	quest_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	quest_card.offset_left = -337.0
 	quest_card.offset_right = -12.0
 	quest_card.offset_top = 64.0
 	quest_card.offset_bottom = 138.0
-	quest_card.name = "QuestCard"
-	quest_card.clip_contents = true
 
 	var q_sb := StyleBoxFlat.new()
 	q_sb.bg_color = Color("0c1e3b")
@@ -1312,13 +1312,16 @@ func _exit_pvp_scouting() -> void:
 		wmap.exit_pvp_scout_mode(true)
 
 # --- Responsive HUD -----------------------------------------------------------
-# Every HUD element is created inside `hud_root`, which is scaled as one unit so
-# the overlay adapts to any window size / phone aspect ratio.
+# Every HUD element is created inside `hud_root`, a PRESET_FULL_RECT overlay with an
+# identity transform. Each child carries its own native anchor preset, so the
+# overlay adapts to any window size / phone aspect ratio without a global scale.
 
 var hud_root: Control
 var day_clock_pill: Control
 var nav_scroll: ScrollContainer
 var _last_viewport: Vector2 = Vector2.ZERO
+## Set once the HUD root has been laid out at least once for the current viewport.
+var _hud_root_ready: bool = false
 
 func _ensure_hud_root() -> Control:
 	if hud_root != null and is_instance_valid(hud_root):
@@ -1332,17 +1335,15 @@ func _ensure_hud_root() -> Control:
 	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return hud_root
 
-## Scale/limit the whole HUD for the current viewport. Safe to call repeatedly.
+## Re-layout the HUD for the current viewport.
 ##
-## The HUD root is anchored to PRESET_FULL_RECT, so assigning `.size` directly on
-## it fights the anchor solver ("nodes with non-equal opposite anchors will have
-## their size overridden") and the resulting resize feedback can re-enter this
-## function indefinitely. Instead the size is expressed as offsets, which is what
-## an anchored node actually honours, and a re-entrancy guard plus a
-## same-viewport short-circuit stop any feedback loop.
+## There is deliberately no custom `scale_factor` maths here any more. The HUD root
+## is a plain PRESET_FULL_RECT overlay that fills the viewport at scale 1, and every
+## panel places itself with a native anchor preset, so Godot's anchor solver owns the
+## layout. That keeps the bars glued to the real screen edges at 1280x720 on desktop
+## and at any phone aspect ratio, and it removes the scale/resize feedback loop that
+## used to drag the whole HUD off screen.
 func apply_responsive_hud() -> void:
-	if _hud_relayout_queued:
-		return
 	if not is_inside_tree():
 		return
 	var vp: Vector2 = get_viewport().get_visible_rect().size
@@ -1350,73 +1351,39 @@ func apply_responsive_hud() -> void:
 		return
 	if vp == _last_viewport and _hud_root_ready:
 		return
-	_hud_relayout_queued = true
 	_last_viewport = vp
+
 	var root: Control = _ensure_hud_root()
 	if root == null:
-		_hud_relayout_queued = false
 		return
-	# Reference layout is 1280x720. Clamp so a 1280 laptop shows the designed HUD
-	# and a 4K screen does not produce comically large buttons.
-	var scale_factor: float = clampf(minf(vp.x / 1280.0, vp.y / 720.0), 0.80, 1.45)
-	root.scale = Vector2(scale_factor, scale_factor)
-	# Offsets, not `.size`: the root is anchored edge-to-edge, so its rect is
-	# (anchors + offsets). Setting the offsets keeps the anchor solver happy and
-	# gives the children the unscaled design-space box.
-	root.offset_right = root.offset_left + vp.x / scale_factor
-	root.offset_bottom = root.offset_top + vp.y / scale_factor
-	_font_scale = clampf(scale_factor, 0.90, 1.25)
-	_apply_font_scale(root)
-	_apply_hud_anchors(Vector2(vp.x, vp.y) / scale_factor)
+
+	# Identity transform: unscaled, edge-to-edge. `_ensure_hud_root()` already sets
+	# PRESET_FULL_RECT; the offsets are cleared so nothing inherited can shrink it.
+	root.scale = Vector2.ONE
+	root.position = Vector2.ZERO
+	root.offset_left = 0.0
+	root.offset_top = 0.0
+	root.offset_right = 0.0
+	root.offset_bottom = 0.0
+
+	_apply_hud_anchors(vp)
 	_hud_root_ready = true
-	_hud_relayout_queued = false
 
-var _font_scale: float = 1.0
-## Re-entrancy guard for apply_responsive_hud(): resizing a Control can emit
-## another resize, which would otherwise recurse.
-var _hud_relayout_queued: bool = false
-var _hud_root_ready: bool = false
-
-## One font-size pass over the HUD. Scaling a Control does not scale text metrics,
-## so this keeps labels crisp and readable at 720p and 4K alike.
-func _apply_font_scale(root: Node) -> void:
-	if root == null:
-		return
-	var stack: Array[Node] = [root]
-	while not stack.is_empty():
-		var node: Node = stack.pop_back()
-		if node is Label:
-			var lbl := node as Label
-			var base: int = int(lbl.get_meta("base_font_size", 0))
-			if base <= 0:
-				base = lbl.get_theme_font_size("font_size")
-				if base <= 0:
-					base = 16
-				lbl.set_meta("base_font_size", base)
-			lbl.add_theme_font_size_override("font_size", int(round(float(base) * _font_scale)))
-		elif node is Button:
-			var btn := node as Button
-			var base: int = int(btn.get_meta("base_font_size", 0))
-			if base <= 0:
-				base = btn.get_theme_font_size("font_size")
-				if base <= 0:
-					base = 16
-				btn.set_meta("base_font_size", base)
-			btn.add_theme_font_size_override("font_size", int(round(float(base) * _font_scale)))
-		for child in node.get_children():
-			stack.append(child)
-
-## Per-element anchoring: panels hug the real screen edges inside the scaled root.
+## Native anchor presets, one group per HUD panel. Only the intrinsic widths are
+## clamped to the viewport; nothing is scaled or offset by a synthetic factor.
 func _apply_hud_anchors(ui_size: Vector2) -> void:
 	var margin: float = 10.0
+	# Phones in portrait run out of room in the top strip, so the wide extras hide.
+	var compact: bool = ui_size.x < 1100.0
+
+	# --- Top HUD Bar: full-width strip hugging the top edge (PRESET_TOP_WIDE).
 	if top_hud_bar != null and is_instance_valid(top_hud_bar):
+		top_hud_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		top_hud_bar.offset_left = margin
 		top_hud_bar.offset_right = -margin
 		top_hud_bar.offset_top = 8.0
 		top_hud_bar.offset_bottom = 58.0
-	# Compact mode: the clock pill and league pill compete for width with the
-	# currency pills on phones, so they hide below ~1100 logical pixels.
-	var compact: bool = ui_size.x < 1100.0
+
 	if day_clock_pill != null and is_instance_valid(day_clock_pill):
 		day_clock_pill.visible = not compact
 	if league_label != null and is_instance_valid(league_label):
@@ -1425,25 +1392,39 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 			(pill as Control).visible = not compact
 	if faction_button != null and is_instance_valid(faction_button):
 		faction_button.visible = not compact
+
+	# --- Quest tracker: pinned to the top-right corner (PRESET_TOP_RIGHT).
 	if quest_card != null and is_instance_valid(quest_card):
 		var card_w: float = clampf(ui_size.x * 0.24, 250.0, 330.0)
+		quest_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		quest_card.offset_left = -card_w - margin
 		quest_card.offset_right = -margin
+		quest_card.offset_top = 64.0
+		quest_card.offset_bottom = 138.0
+
+	# --- Bottom nav bar: full-width strip hugging the bottom edge (PRESET_BOTTOM_WIDE).
 	if bottom_nav_panel != null and is_instance_valid(bottom_nav_panel):
-		# Keep the nav bar centred and inset; on very narrow screens let it use
-		# the full width instead of overflowing on both sides.
 		var inset: float = clampf(ui_size.x * 0.08, 12.0, 110.0)
+		bottom_nav_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		bottom_nav_panel.offset_left = inset
 		bottom_nav_panel.offset_right = -inset
 		bottom_nav_panel.offset_top = -78.0
 		bottom_nav_panel.offset_bottom = -8.0
+
+	# --- Toast banner: centred above the nav bar (PRESET_CENTER_BOTTOM).
 	if toast_panel != null and is_instance_valid(toast_panel):
 		var toast_w: float = clampf(ui_size.x * 0.36, 280.0, 440.0)
+		toast_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 		toast_panel.offset_left = -toast_w * 0.5
 		toast_panel.offset_right = toast_w * 0.5
+		toast_panel.offset_top = -136.0
+		toast_panel.offset_bottom = -88.0
+
+	# --- Mailbox / attack menus: centred popups (PRESET_CENTER).
 	if mailbox_popup != null and is_instance_valid(mailbox_popup):
 		var mw: float = clampf(ui_size.x - 60.0, 300.0, 560.0)
 		var mh: float = clampf(ui_size.y - 80.0, 240.0, 360.0)
+		mailbox_popup.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		mailbox_popup.offset_left = -mw * 0.5
 		mailbox_popup.offset_right = mw * 0.5
 		mailbox_popup.offset_top = -mh * 0.5
@@ -1451,11 +1432,17 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 	if attack_menu_popup != null and is_instance_valid(attack_menu_popup):
 		var aw: float = clampf(ui_size.x - 60.0, 300.0, 470.0)
 		var ah: float = clampf(ui_size.y - 80.0, 260.0, 320.0)
+		attack_menu_popup.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		attack_menu_popup.offset_left = -aw * 0.5
 		attack_menu_popup.offset_right = aw * 0.5
 		attack_menu_popup.offset_top = -ah * 0.5
 		attack_menu_popup.offset_bottom = ah * 0.5
+
+	# --- PvP scout banner: centred under the top bar (PRESET_CENTER_TOP).
 	if pvp_scout_banner != null and is_instance_valid(pvp_scout_banner):
 		var bw: float = clampf(ui_size.x - 60.0, 320.0, 620.0)
+		pvp_scout_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 		pvp_scout_banner.offset_left = -bw * 0.5
 		pvp_scout_banner.offset_right = bw * 0.5
+		pvp_scout_banner.offset_top = 66.0
+		pvp_scout_banner.offset_bottom = 172.0
