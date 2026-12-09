@@ -1,0 +1,365 @@
+# Nemsis — Handoff / Continuation Brief
+
+**Last updated:** 2026-12-09
+**Repo:** `aminesalhi77/Nemsis` (Godot 4.7 mobile strategy game)
+**Current `main`:** `32d1c15` — *"Rebuild the main menu layout to match the reference"* (PR #23)
+
+> This document exists so a fresh agent session on a **different Arena account**
+> can pick up where the previous one stopped. Both accounts push to the **same
+> GitHub repo**, so the git history is the single source of truth. Read this,
+> run the verification commands at the bottom, and you are current.
+
+---
+
+## 1. What the user asked for
+
+A **UI/asset polish phase** for the game's interface, targeting the visual
+quality of **Clash of Clans / MGG** mobile strategy games. The user supplied
+**5 reference images** (AI-painted mockups) and wants the game's screens rebuilt
+to match them.
+
+### Standing instructions — do not violate
+
+These were stated explicitly by the user and still apply:
+
+| Instruction | Notes |
+|---|---|
+| **UI and assets only** | No gameplay logic changes. No new features beyond listed UI work. |
+| **Work "PART BY PART"** | One coherent chunk per turn, each ending in a **Pull Request**. Squash-merge is the established pattern. |
+| **Background = painted `BurnedCity_BG.png` only** | No procedural wavy blue canvas, no ocean, no waves/clouds/motes over the map. |
+| **HUD laid out with native anchors** | Not custom `scale_factor` scaling. |
+| **Style target: Clash of Clans / MGG** | Ornate gold + dark-blue frames, chunky readable buttons, large icons, resource counters top-centre, big bottom nav. |
+| **Never regenerate existing ornate/filigree art** | The art already in `Assets/UI/Theme/` that ships and works must not be redone. |
+| **Verify user premises against the code** | The user's diagnoses are sometimes wrong. Report the true cause instead of implementing a fiction. Two confirmed cases: they believed `_setup_background()` was commented out (it wasn't, and it was already ocean-free), and that `quest_card` was a duplicate declaration (it was an *undeclared* variable causing a compile error). |
+
+---
+
+## 2. Where things stand — all five screens rebuilt
+
+| Screen | File | Status |
+|---|---|---|
+| **World Map / base HUD** | `UIManager.gd` | ✅ Done (PR #22) |
+| **Combat / arena** | `CombatScene.gd` | ✅ Done (PR #22) |
+| **Mutant Details** | `Scenes/UI/MutantDetailUI.gd` | ✅ Done (PR #22) |
+| **Main Menu** | `Scenes/UI/MainMenu.gd` + `.tscn` | ✅ Done (PR #23) |
+| **Background bug** | `Scenes/UI/RosterUI.gd` | ✅ Fixed (PR #22) |
+
+### Merged PR history
+
+```
+#23  32d1c15  Main menu: hero PLAY + destination nav strip
+#22  4da842a  UI polish phase: background fix, UI kit, World Map / Combat / Mutant Detail
+#21  7b2ca08  Burned-city backdrop, HUD on native anchors, debugger errors
+#20  9ebcf8d  Loading-screen hang + remaining warnings
+#19  7faf28e  Two-team opener, menu key art, settings screen
+#18  dd5dc25  Burned-city sky backdrop
+#17  a02f4bb  Cosmic-crystal UI art (ornate panels, card frames, logo, codex)
+#16  c767438  Combat timing, Magma flex, screen cleanup
+```
+
+### What "done" means per screen
+
+**World Map** — top bar on `UI_TopBar_BG` (commander portrait + name + Town Hall
+level left, three currencies centred, utility right). Left-edge vertical stack
+(BUILD / SHIELD / QUESTS). Bottom nav on `UI_BottomNav_BG` with 5 tabs:
+`SHOP`, `ROSTER`, `ARENA` (⚔ icon), `BAG`, `BASE`.
+
+**Combat** — league banner (`ARENA LEAGUE` + `ROUND n/3`) in a single column above
+the turn-order portraits. Fighter cards on `UI_Panel_Side` with portrait in
+`UI_Portrait_Frame`, name, level, green HP, blue mana, SPD/ATK. Skinned
+STRIKE/SPECIAL, RETREAT bottom-right.
+
+**Mutant Details** — portrait left with rarity caption, `subtitle_label` showing
+`Lv.N • Family • Element`, three section cards (CORE ATTRIBUTES / MUTATION TRAIT
+/ ARCHIVAL CODEX), LEVEL UP + EVOLVE. EVOLVE is deliberately an **honest inert
+goal state**: always `disabled = true` with a tooltip explaining evolution
+unlocks at max level. It does not pretend to work.
+
+**Main Menu** (newest) — matches the reference's *structure*:
+
+```
+┌──────────────────────────────────────────────────────┐
+│ [portrait COMMANDER]           SETTINGS CREDITS QUIT │
+│                                                      │
+│                    N E M S I S                       │
+│            3V3 ARENA · ISOMETRIC STRATEGY            │
+│                                                      │
+│                  [ painted key art ]                 │
+│                                                      │
+│                  ▓▓▓ PLAY ▓▓▓   ← gold plaque        │
+│  ┌────────────────────────────────────────────────┐  │
+│  │  CAMPAIGN  │   ARENA   │   ROSTER              │  │
+│  └────────────────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────┘
+```
+
+`CAMPAIGN` and `ARENA` both route to the world-map hub (it is the only hub
+scene). `ROSTER` routes there *and* raises the roster overlay.
+
+---
+
+## 3. Critical technical constraints
+
+Read these before generating any art or writing any layout code. Every one of
+these cost real debugging time.
+
+### Art generation
+
+- **`generate_image` never produces true alpha.** Generate on solid **magenta
+  `#FF00FF`**, then chroma-key. Working key:
+  ```python
+  mask = (r > 110) & (g < 130) & (b > 110) & ((minimum(r,b) - g) > 40)
+  mask |= (r > 180) & (b > 180) & (g < 90)
+  # despill where (minimum(r,b) - g) > 12, then bbox-trim with 2px pad
+  ```
+- **`generate_image` ignores requested aspect ratios.** Always measure the real
+  output and downscale/normalise afterwards. Never trust the size you asked for.
+- **Baked-in icons die under 9-slicing.** Generate plain plates; supply icons via
+  Godot `Button.icon` or text.
+- **Do not regenerate art that already works.** `NEMSIS_Logo.png`,
+  `UI_Panel_Clean.png`, `UI_Card_Clean.png`, `MainMenu_KeyArt.png`,
+  `TitleSplash_Teams.png` etc. are all final. The user explicitly said the menu
+  background is fine.
+
+### 9-slice insets — the big one
+
+- **Insets are in TEXTURE pixels, not fractions.** Fraction-based insets produce
+  negative stretch boxes.
+- **Two-sided constraint:** inset must cover the drawn rim, AND `2 * inset` must
+  stay under the on-screen size. A corner that looks right on a 256px-tall
+  texture (2×36 = 72px) is *larger than a 70px button* and Godot squashes the
+  slice into a smear.
+- **Practical rule:** for small chrome (< ~60px tall), use a **`StyleBoxFlat`**,
+  not a 9-slice texture. That is what `style_small_chrome_button()` does for the
+  menu's utility cluster.
+- All current inset constants are verified by `measure_ui_rims.py`:
+
+  | Asset | Texture | Insets (x / y) |
+  |---|---|---|
+  | `UI_TopBar_BG.png` | 1024×235 | 24 / 10 |
+  | `UI_BottomNav_BG.png` | 1024×247 | 29 / 14 |
+  | `UI_Button_Strike.png` | 512×221 | 21 / 14 |
+  | `UI_Button_Special.png` | 512×235 | 21 / 14 |
+  | `UI_Panel_Side.png` | 512×183 | 17 / 13 |
+  | `UI_Portrait_Frame.png` | 192×192 | 20 / 20 |
+  | `UI_Button_Gold_Pill.png` | 576×256 | 24 (capped, see `style_gold_button`) |
+
+### Godot / GDScript gotchas
+
+- **`PanelContainer` lays ALL children in the same rect.** Two widgets added
+  directly to it overlap. Wrap them in a `VBoxContainer`.
+- **`_make_section()` returns the inner body `VBoxContainer`** — add to that, not
+  to `right_vbox`.
+- **Don't hand-build `TextureProgressBar`s** — use
+  `UIManager.create_texture_progress_bar()`.
+- **Fixed-size panels overflow when content grows** — use
+  `UIResponsiveScript.fit_panel(panel, desired, 20.0)`.
+- **`UI_HP_Bar_Fill.png` is already green.** Never tint it green again; the enemy
+  tint is `Color(1.0, 0.36, 0.36, 1.0)`.
+- **Anchor-laid-out nodes must not have `position` tweened.** A resize re-runs
+  layout mid-tween and the tween lands on a stale `home`, stranding the node
+  off-centre. Tween `modulate` / `scale` instead, and set `pivot_offset` as a
+  ratio of `size`.
+- **`.tscn` node headers** are `[node name="Foo" type="Bar" parent="Path"]` —
+  both name and parent are quoted. Values like `layout_mode` are unquoted.
+- **Multi-line `text = "..."` is invalid in `.tscn`** — emit embedded `\n`.
+- **Don't strip `uid://` or `unique_id=`.**
+- **New art files need a `.import` sidecar** — use
+  `python Scripts/tools/write_texture_import.py <path>` (new files only; its UIDs
+  differ from what Godot would generate, so never rewrite an existing sidecar).
+
+### Fonts / glyphs
+
+- **Unproven Unicode glyphs render as tofu.** Only `⚔`, `⚙`, `⬆` are proven
+  present in the shipped font. Pre-existing emoji are whitelisted in
+  `Scripts/tools/hud_glyph_baseline.txt` (`≈⚡🏟🏠🏰💎📖📬🔍`). Adding a new one fails
+  the checker — that is intentional.
+
+### Environment
+
+- **Sandbox re-provisions between turns.** `/tmp/*` and pip packages vanish.
+  Rebuild with:
+  ```bash
+  pip install --break-system-packages tree_sitter tree_sitter_gdscript pillow numpy
+  ```
+- **A stale checkout can be restored.** If `git log` shows the base commit or
+  `Scripts/tools/` is missing, the sandbox restored an old snapshot — run
+  `git fetch origin && git reset --hard origin/main` before doing anything.
+- **Godot binary is NOT available and cannot be obtained.** The 4.7.2-stable
+  release 302-redirects to `release-assets.githubusercontent.com`, which is
+  outside the network allowlist. Both the release URL and the API asset endpoint
+  fail. Building from source is impractical (hours). **Do not retry the
+  download.** Screens must be verified statically or via raster mocks.
+
+---
+
+## 4. How to verify without Godot
+
+There is **no real render**. Nothing in this project has ever been seen running
+in Godot. The current verification stack is:
+
+```bash
+# 52 layout/structure assertions — exit 1 on failure
+python Scripts/tools/check_hud_layout.py
+
+# 9-slice insets vs measured rims for all six textured assets
+python Scripts/tools/measure_ui_rims.py
+
+# GDScript syntax across the repo
+python -c "
+import tree_sitter, tree_sitter_gdscript, glob
+from tree_sitter import Language, Parser
+lang = Language(tree_sitter_gdscript.language()); p = Parser(lang)
+bad = []
+for f in glob.glob('**/*.gd', recursive=True):
+    if '/.godot/' in f: continue
+    t = p.parse(open(f,'rb').read()); acc = []
+    def w(n):
+        if n.type == 'ERROR' or n.is_missing: acc.append(n.type)
+        for c in n.children: w(c)
+    w(t.root_node)
+    if acc: bad.append(f)
+print('parse issues:', bad or 'none')
+"
+```
+
+**Current state: 52/52 checks pass, 0 parse errors, 0 missing `res://` refs.**
+
+### The raster-mock technique (important)
+
+Static checks catch geometry errors but **not** "this looks bad". During PR #23 a
+PIL mock was built from the *actual shipped assets* using the *exact constants*
+from `_layout_for_viewport()` — same 9-slice maths, same numbers, real fonts.
+
+**That mock found six real bugs the static checks had missed**, including two
+that were plainly broken:
+
+1. PLAY's text overflowed its gold plaque.
+2. The 9-slice corner would have collapsed (inset > button height).
+3. Utility labels ran past their gold rim.
+4. Utility buttons were illegible over the arena floodlights.
+5. Nav plates overflowed the strip by 5px.
+6. The entrance animation tweened `position` on anchored nodes.
+
+**Use this technique for any further visual work.** Approximate 9-slice by
+compositing three bands per axis from the real PNG, then paste real text with
+real font metrics. It is not Godot, but it is far closer than reading code.
+
+### What still needs human eyes
+
+- Godot's own text layout and font fallback.
+- Runtime container solving (`VBoxContainer` sizing after `fit_panel`).
+- Anything at aspect ratios far from 1280×720 (the project is
+  `stretch/mode="canvas_items"`, `aspect="expand"`, landscape-locked).
+
+**Always tell the user what is unverified.** Do not claim a screen "looks like
+the reference" when it has not been rendered.
+
+---
+
+## 5. Parked work — the user will return to it
+
+### Genes / traits + rarity
+
+The user wants a genetics system surfaced in the UI. Current reality:
+
+- **6 traits** exist, one per mutant: `Stoic`, `Frenzied`, `Swift`,
+  `Juggernaut`, `Ruthless`, `Vigilant`. Defined as `character_trait` in
+  `CharacterStats.gd` (~line 39), applied in `TurnManager._apply_trait_modifier()`.
+  Each mutant in `Data/game_data.json` carries its own `trait`.
+- **Rarity is a separate flat multiplier** with a **real mismatch** between code
+  and data:
+  - Code (`CharacterStats.get_rarity_stat_multiplier`): Legendary `1.30`,
+    Epic `1.18`, Rare `1.08`, else `1.00`.
+  - JSON implies: `1.00 / 1.15 / 1.32 / 1.55`.
+- All 10 mutants are **Legendary (7)** or **Epic (3)** — nothing is Common or
+  Rare, so the tiers are currently meaningless as a differentiator.
+
+**Open questions the user has not answered:**
+
+1. Should rarity be *derived* from gene count instead of hand-assigned?
+2. Does the user want a **5th "Mythic"** tier above Legendary?
+3. The user wants **gene logos/pictures** eventually — art does not exist yet.
+
+### Known loose ends
+
+- **Bottom nav has 5 tabs, the reference has 4.** The user was offered a drop to
+  4 tabs (removing `BAG`) and has not answered.
+- `CAMPAIGN` and `ARENA` on the main menu both land on the same hub. If
+  CAMPAIGN is meant to be a real separate mode, that is a **new feature**, not UI
+  work — flag it rather than building it.
+- Combat `EVOLVE` is intentionally inert. Do not "fix" it without direction.
+
+---
+
+## 6. Repo map
+
+```
+UIManager.gd                    World-map HUD + all stylebox helpers + theme
+CombatScene.gd                  ~2500 lines, arena UI + combat presentation
+Main.gd                         Scene router: go_to_main_menu / go_to_base / go_to_combat
+GameManager.gd                  Save data, town hall level, mutants pool
+CharacterStats.gd               Traits, rarity multipliers, stat application
+TurnManager.gd                  Turn resolution, _apply_trait_modifier()
+Data/game_data.json             10 mutants, traits, rarity
+
+Scenes/UI/MainMenu.gd|.tscn     Main menu (rebuilt in #23)
+Scenes/UI/RosterUI.gd           Roster grid + mutant detail modal
+Scenes/UI/MutantDetailUI.gd     Mutant details panel
+Scenes/UI/SettingsMenu.tscn     Settings overlay
+Scenes/worldmap.tscn            Hub scene; owns ShopUI + RosterUI overlays
+Scripts/Managers/WorldMap.gd    Map camera, island, _consume_menu_handoff()
+
+Assets/UI/Theme/*.png           All UI art (6 generated in #22, gold plate in #23)
+Scripts/tools/check_hud_layout.py   52 layout assertions
+Scripts/tools/measure_ui_rims.py    Rim measurement + inset verification
+Scripts/tools/write_texture_import.py   .import sidecar generator
+Scripts/tools/hud_glyph_baseline.txt    Whitelisted pre-existing glyphs
+```
+
+### Key `UIManager` helpers
+
+```
+style_themed_button(btn)             9-slice dark pill skin
+style_gold_button(btn)               gold plaque skin (primary action)
+style_small_chrome_button(btn)       flat opaque small button
+style_close_button(btn, size, text)  X close button
+create_panel_stylebox(...)           ornate panel, gold filigree
+create_nav_stylebox()                bottom nav strip
+create_side_panel_stylebox()         combat fighter card
+create_action_button_stylebox(path)  STRIKE / SPECIAL
+create_texture_progress_bar(bg, fill, min_size, max_val, cur_val)
+create_mobile_theme()                whole-game Theme
+open_roster_panel() / open_shop_panel()   public entry points for the hub
+```
+
+---
+
+## 7. Getting started on the new account
+
+```bash
+cd /home/user/Nemsis
+git fetch origin
+git reset --hard origin/main          # guard against a stale restored checkout
+git log --oneline -3                  # expect 32d1c15 at the top
+python Scripts/tools/check_hud_layout.py    # expect 52/52, exit 0
+```
+
+Then read the user's latest message and work **one part at a time**, ending in a
+PR. Squash-merge with:
+
+```bash
+gh pr merge <number> --squash
+```
+
+### Working agreements to carry forward
+
+- **Report the true cause, not the user's stated cause**, when they conflict —
+  they have been wrong twice and appreciated the correction both times.
+- **Never claim visual fidelity that has not been rendered.** State plainly what
+  is verified (geometry, structure, parse) and what is not (looks).
+- **Flag scope creep.** Several "obvious" fixes here are features (rarity tiers,
+  Campaign mode, evolution) — surface them as questions, do not build them.
+- **Keep the checker honest.** When adding a layout rule, add an assertion to
+  `check_hud_layout.py` in the same commit. It is the only regression net there
+  is.
