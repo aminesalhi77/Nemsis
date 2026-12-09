@@ -9,6 +9,9 @@ const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdsha
 const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 
 var backdrop: ColorRect
+## Full-screen beast-pen art. Must be a member, not a local in _build_ui(), so
+## hide_all() can actually hide it -- otherwise it stays over the World Map.
+var bg_tex: TextureRect
 var panel: PanelContainer
 var avatar_grid: GridContainer
 var inspector_avatar: TextureRect
@@ -60,7 +63,7 @@ func _build_ui() -> void:
 	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
 
 	# Beast-pen background art under the roster grid.
-	var bg_tex: TextureRect = TextureRect.new()
+	bg_tex = TextureRect.new()
 	bg_tex.name = "RosterBackdrop"
 	bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -313,6 +316,7 @@ func open_roster() -> void:
 	feedback_label.text = ""
 	selected_inv_index = clampi(selected_inv_index, 0, maxi(0, GameManager.owned_mutants.size() - 1))
 	_rebuild_roster_list()
+	bg_tex.show()
 	backdrop.show()
 	panel.show()
 
@@ -324,6 +328,8 @@ func close_roster() -> void:
 func hide_all() -> void:
 	panel.hide()
 	backdrop.hide()
+	if bg_tex != null and is_instance_valid(bg_tex):
+		bg_tex.hide()
 
 func _on_inventory_changed() -> void:
 	if panel.visible:

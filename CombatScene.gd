@@ -133,6 +133,7 @@ var is_auto_battle: bool = false
 # MGG-Style Minimalist Combat UI Nodes
 var turn_order_hbox: HBoxContainer
 var round_badge_label: Label
+var league_banner_label: Label
 var attack_button: Button
 var special_button: Button
 var speed_button: Button
@@ -1579,26 +1580,60 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	top_center_wrap.anchor_right = 1.0
 	top_center_wrap.anchor_top = 0.0
 	top_center_wrap.anchor_bottom = 0.0
-	top_center_wrap.offset_top = 8.0
-	top_center_wrap.offset_bottom = 82.0
+	top_center_wrap.offset_top = 6.0
+	# Holds the league banner *and* the portrait strip: 2x20 banner lines plus a
+	# 48px active portrait slot, with the panel's own padding on top.
+	top_center_wrap.offset_bottom = 108.0
 	top_center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_root.add_child(top_center_wrap)
 
 	var queue_panel := PanelContainer.new()
 	queue_panel.name = "TurnOrderPanel"
-	queue_panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(12.0, 6.0))
+	queue_panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(12.0, 4.0))
 	top_center_wrap.add_child(queue_panel)
 
+	# A PanelContainer lays all of its children in the same rect, so the banner and
+	# the portrait strip need a single column between them or they would draw on
+	# top of each other.
+	var queue_col := VBoxContainer.new()
+	queue_col.name = "TurnOrderColumn"
+	queue_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	queue_col.add_theme_constant_override("separation", 2)
+	queue_panel.add_child(queue_col)
+
 	var queue_outer_hb := HBoxContainer.new()
+	queue_outer_hb.name = "TurnOrderRow"
 	queue_outer_hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	queue_outer_hb.add_theme_constant_override("separation", 10)
-	queue_panel.add_child(queue_outer_hb)
+
+	# League banner: the bold centred strip from the reference, with the round line
+	# directly beneath it.
+	var banner_col := VBoxContainer.new()
+	banner_col.name = "LeagueBanner"
+	banner_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	banner_col.add_theme_constant_override("separation", 0)
+	queue_col.add_child(banner_col)
+
+	league_banner_label = Label.new()
+	league_banner_label.name = "LeagueBannerLabel"
+	league_banner_label.text = "ARENA LEAGUE"
+	league_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	league_banner_label.add_theme_font_size_override("font_size", 14)
+	league_banner_label.add_theme_color_override("font_color", Color("ffd86b"))
+	league_banner_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	league_banner_label.add_theme_constant_override("shadow_offset_x", 1)
+	league_banner_label.add_theme_constant_override("shadow_offset_y", 2)
+	banner_col.add_child(league_banner_label)
 
 	round_badge_label = Label.new()
-	round_badge_label.text = "R1"
-	round_badge_label.add_theme_font_size_override("font_size", 13)
+	round_badge_label.name = "RoundBadgeLabel"
+	round_badge_label.text = "ROUND 1/3"
+	round_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	round_badge_label.add_theme_font_size_override("font_size", 10)
 	round_badge_label.add_theme_color_override("font_color", Color("93C5FD"))
-	queue_outer_hb.add_child(round_badge_label)
+	banner_col.add_child(round_badge_label)
+
+	queue_col.add_child(queue_outer_hb)
 
 	turn_order_hbox = HBoxContainer.new()
 	turn_order_hbox.name = "TurnOrderGrid"
@@ -1662,13 +1697,14 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	action_center.add_child(strike_row)
 
 	attack_button = Button.new()
-	attack_button.text = " STRIKE (+25 Mana)"
+	attack_button.text = "⚔ STRIKE (+25 Mana)"
 	attack_button.icon = _load_combat_hud_icon(ICON_STRIKE_PATH)
 	attack_button.expand_icon = true
 	attack_button.clip_text = true
 	attack_button.custom_minimum_size = Vector2(226.0, 54.0)
 	attack_button.add_theme_font_size_override("font_size", 15)
 	attack_button.pressed.connect(_on_attack_button_pressed)
+	_style_action_button(attack_button, UIManagerScript.UI_BTN_STRIKE_PATH)
 	strike_row.add_child(attack_button)
 
 	# Signature taunt. Costs no mana and cannot lose the match: it is a flourish
@@ -1684,7 +1720,7 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	strike_row.add_child(flex_button)
 
 	special_button = Button.new()
-	special_button.text = " SPECIAL (100 Mana)"
+	special_button.text = "SPECIAL (100 Mana)"
 	special_button.icon = _load_combat_hud_icon(ICON_SPECIAL_PATH)
 	special_button.expand_icon = true
 	special_button.clip_text = true
@@ -1695,7 +1731,199 @@ func _setup_combat_ui(_p_team: Array[CharacterStats], _e_team: Array[CharacterSt
 	_style_special_button(special_button)
 	strike_row.add_child(special_button)
 
+	# 5. BOTTOM RIGHT: explicit RETREAT button (the top-left icon stays as the
+	# quick exit; the reference puts a labelled retreat next to the action row).
+	var retreat_row := HBoxContainer.new()
+	retreat_row.name = "BottomRightRetreat"
+	retreat_row.theme = ui_theme
+	retreat_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	retreat_row.offset_left = -150.0
+	retreat_row.offset_right = -12.0
+	retreat_row.offset_top = -62.0
+	retreat_row.offset_bottom = -12.0
+	retreat_row.alignment = BoxContainer.ALIGNMENT_END
+	_ui_root.add_child(retreat_row)
+
+	var retreat_button := Button.new()
+	retreat_button.name = "RetreatButton"
+	retreat_button.text = "RETREAT"
+	retreat_button.tooltip_text = "Forfeit the match and return to your sanctuary"
+	retreat_button.custom_minimum_size = Vector2(132.0, 46.0)
+	retreat_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	retreat_button.add_theme_font_size_override("font_size", 14)
+	retreat_button.pressed.connect(_on_retreat_pressed)
+	retreat_row.add_child(retreat_button)
+
+	_build_fighter_side_cards(_p_team, _e_team)
+
 	_build_end_modal(_ui_root, ui_theme)
+
+# --- SIDE FIGHTER CARDS -------------------------------------------------------
+# Fixed left (player) and right (enemy) columns of portrait cards, matching the
+# reference. They complement the small floating bars above each fighter: the
+# floating bars stay for in-world readability, the side cards give the full
+# name / level / HP / mana / stat readout without covering the arena.
+var _side_card_panels: Array = []      # [{fighter, panel, hp_bar, hp_text, mana_bar}]
+
+func _build_fighter_side_cards(p_team: Array[CharacterStats], e_team: Array[CharacterStats]) -> void:
+	_side_card_panels.clear()
+
+	var player_col := _make_side_column("PlayerCards", Control.PRESET_TOP_LEFT)
+	var enemy_col := _make_side_column("EnemyCards", Control.PRESET_TOP_RIGHT)
+
+	for i in range(p_team.size()):
+		_side_card_panels.append(_make_fighter_card(p_team[i], true, player_col))
+	for i in range(e_team.size()):
+		_side_card_panels.append(_make_fighter_card(e_team[i], false, enemy_col))
+
+func _make_side_column(col_name: String, preset: int) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.name = col_name
+	col.set_anchors_and_offsets_preset(preset)
+	col.add_theme_constant_override("separation", 8)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var is_left: bool = preset == Control.PRESET_TOP_LEFT
+	var x: float = 10.0
+	if is_left:
+		col.offset_left = x
+		col.offset_right = x + SIDE_CARD_W
+	else:
+		col.offset_left = -SIDE_CARD_W - x
+		col.offset_right = -x
+	col.offset_top = 150.0
+	_ui_root.add_child(col)
+	return col
+
+const SIDE_CARD_W: float = 196.0
+const SIDE_CARD_H: float = 84.0
+
+func _make_fighter_card(fighter: CharacterStats, is_player: bool, parent: VBoxContainer) -> Dictionary:
+	var card := PanelContainer.new()
+	card.name = "Card_" + fighter.character_name
+	card.custom_minimum_size = Vector2(SIDE_CARD_W, SIDE_CARD_H)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var panel_sb: StyleBox = UIManagerScript.create_side_panel_stylebox()
+	card.add_theme_stylebox_override("panel", panel_sb)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(row)
+
+	# Portrait, framed in the generated gold square.
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = Vector2(52, 52)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame_sb: StyleBox = UIManagerScript.create_portrait_frame_stylebox()
+	if frame_sb != null:
+		frame.add_theme_stylebox_override("panel", frame_sb)
+	row.add_child(frame)
+
+	var portrait := TextureRect.new()
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	portrait.flip_h = not is_player
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _black_key_material:
+		portrait.material = _black_key_material
+	portrait.texture = _portrait_cache.get(fighter, null) as Texture2D
+	frame.add_child(portrait)
+
+	var stack := VBoxContainer.new()
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation", 1)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(stack)
+
+	var name_lbl := Label.new()
+	name_lbl.text = fighter.character_name
+	name_lbl.clip_text = true
+	name_lbl.add_theme_font_size_override("font_size", 11)
+	name_lbl.add_theme_color_override("font_color", Color("eef3fb"))
+	stack.add_child(name_lbl)
+
+	var lvl_lbl := Label.new()
+	lvl_lbl.text = "Lv.%d" % maxi(1, fighter.mutant_level)
+	lvl_lbl.add_theme_font_size_override("font_size", 9)
+	lvl_lbl.add_theme_color_override("font_color", Color("9fb4d4"))
+	stack.add_child(lvl_lbl)
+
+	# HP bar: green for allies, red for enemies, using the canonical bar factory so
+	# the underlay + nine-patch stretch match every other bar in the game.
+	var hp_bar: TextureProgressBar = UIManagerScript.create_texture_progress_bar(
+		UI_HP_BAR_BG_PATH,
+		UI_HP_BAR_FILL_PATH,
+		Vector2(0.0, 12.0),
+		float(fighter.max_health),
+		float(fighter.current_health)
+	)
+	# The fill art is already green, so an enemy tint has to be a *multiply* that
+	# shifts green -> red. A plain red tint would crush it to near-black.
+	if not is_player:
+		hp_bar.tint_progress = Color(1.0, 0.36, 0.36, 1.0)
+	stack.add_child(hp_bar)
+
+	var hp_txt := Label.new()
+	hp_txt.text = "%d/%d" % [fighter.current_health, fighter.max_health]
+	hp_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_txt.add_theme_font_size_override("font_size", 8)
+	hp_txt.add_theme_color_override("font_color", Color.WHITE)
+	hp_txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_bar.add_child(hp_txt)
+
+	var mana_bar: TextureProgressBar = UIManagerScript.create_texture_progress_bar(
+		UI_MANA_BAR_BG_PATH,
+		UI_MANA_BAR_FILL_PATH,
+		Vector2(0.0, 6.0),
+		float(CharacterStats.MAX_MANA),
+		float(fighter.current_mana)
+	)
+	stack.add_child(mana_bar)
+
+	var stat_lbl := Label.new()
+	stat_lbl.text = "SPD %d   ATK %d" % [fighter.speed, fighter.attack]
+	stat_lbl.add_theme_font_size_override("font_size", 8)
+	stat_lbl.add_theme_color_override("font_color", Color("b8c4d8"))
+	stat_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(stat_lbl)
+
+	parent.add_child(card)
+	return {
+		"fighter": fighter,
+		"panel": card,
+		"hp_bar": hp_bar,
+		"hp_text": hp_txt,
+		"mana_bar": mana_bar,
+	}
+
+## Pushes live values into the side cards. Called from _refresh_all_fighter_cards.
+func _refresh_side_cards() -> void:
+	for entry in _side_card_panels:
+		var c: CharacterStats = entry.get("fighter") as CharacterStats
+		if c == null:
+			continue
+		var panel: PanelContainer = entry.get("panel") as PanelContainer
+		if panel == null or not is_instance_valid(panel):
+			continue
+		if not c.is_alive() and not _pending_defeats.has(c):
+			panel.visible = false
+			continue
+		panel.visible = true
+		var shown_hp: int = c.current_health
+		if _presentation_busy and _presentation_hp.has(c):
+			shown_hp = clampi(int(_presentation_hp[c]), 0, c.max_health)
+		var hp_bar: TextureProgressBar = entry.get("hp_bar") as TextureProgressBar
+		var hp_txt: Label = entry.get("hp_text") as Label
+		var mana_bar: TextureProgressBar = entry.get("mana_bar") as TextureProgressBar
+		if hp_bar:
+			hp_bar.max_value = float(c.max_health)
+			hp_bar.value = float(shown_hp)
+		if hp_txt:
+			hp_txt.text = "%d/%d" % [shown_hp, c.max_health]
+		if mana_bar:
+			mana_bar.value = float(c.current_mana)
 
 func _load_combat_hud_icon(icon_path: String) -> Texture2D:
 	if ResourceLoader.exists(icon_path):
@@ -1707,7 +1935,7 @@ func _refresh_turn_order_bar() -> void:
 		return
 
 	if round_badge_label:
-		round_badge_label.text = "R%d" % maxi(1, turn_manager.current_round)
+		round_badge_label.text = "ROUND %d/3" % clampi(turn_manager.current_round, 1, 3)
 
 	for child in turn_order_hbox.get_children():
 		child.queue_free()
@@ -1788,7 +2016,29 @@ func _refresh_turn_order_bar() -> void:
 
 		turn_order_hbox.add_child(slot)
 
+## Skins an action button with one of the generated 9-slice plates, keeping the
+## flat look as a fallback. `tint` darkens the disabled state.
+func _style_action_button(btn: Button, path: String) -> void:
+	var normal: StyleBox = UIManagerScript.create_action_button_stylebox(path)
+	if normal == null:
+		return
+	var hover_tex: StyleBox = UIManagerScript.create_action_button_stylebox(path, Color(1.12, 1.10, 1.0, 1.0))
+	var press_tex: StyleBox = UIManagerScript.create_action_button_stylebox(path, Color(0.82, 0.80, 0.78, 1.0))
+	var disabled_tex: StyleBox = UIManagerScript.create_action_button_stylebox(path, Color(0.46, 0.46, 0.52, 1.0))
+	for pair in [["normal", normal], ["hover", hover_tex], ["focus", hover_tex],
+			["pressed", press_tex], ["disabled", disabled_tex]]:
+		var sb: StyleBox = pair[1]
+		if sb != null:
+			btn.add_theme_stylebox_override(pair[0], sb)
+	btn.add_theme_color_override("font_color", Color("fff6e0"))
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_disabled_color", Color(0.72, 0.74, 0.80, 0.9))
+
 func _style_special_button(btn: Button) -> void:
+	var special_sb: StyleBox = UIManagerScript.create_action_button_stylebox(UIManagerScript.UI_BTN_SPECIAL_PATH)
+	if special_sb != null:
+		_style_action_button(btn, UIManagerScript.UI_BTN_SPECIAL_PATH)
+		return
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("1E1B4B")
 	sb.border_color = Color("3B82F6")
@@ -1931,6 +2181,7 @@ func _refresh_all_fighter_cards() -> void:
 			else:
 				sbt.modulate_color = Color.WHITE
 
+	_refresh_side_cards()
 	_refresh_turn_order_bar()
 	_update_action_buttons()
 
@@ -1966,9 +2217,9 @@ func _update_action_buttons() -> void:
 	if not actor_is_player:
 		# Enemies act automatically — never show an "Enemy Turn" button!
 		attack_button.disabled = true
-		attack_button.text = " STRIKE (+25 Mana)"
+		attack_button.text = "⚔ STRIKE (+25 Mana)"
 		special_button.disabled = true
-		special_button.text = " SPECIAL (100 Mana)"
+		special_button.text = "SPECIAL (100 Mana)"
 		if flex_button:
 			flex_button.disabled = true
 		return
@@ -1979,14 +2230,14 @@ func _update_action_buttons() -> void:
 		# sheet, so it never looks broken on the others.
 		flex_button.visible = visual_controller != null and visual_controller.has_flex(actor)
 		flex_button.disabled = is_auto_battle or not flex_button.visible
-	attack_button.text = " STRIKE (+25 Mana)"
+	attack_button.text = "⚔ STRIKE (+25 Mana)"
 
 	if actor.can_use_special() and not is_auto_battle:
 		special_button.disabled = false
-		special_button.text = " SPECIAL (2.5x!)"
+		special_button.text = "SPECIAL (2.5x!)"
 	else:
 		special_button.disabled = true
-		special_button.text = " SPECIAL (%d/100)" % actor.current_mana
+		special_button.text = "SPECIAL (%d/100)" % actor.current_mana
 
 # --- SPEED, AUTO-BATTLE, AUTOMATIC ENEMY TURNS & COMBAT EXECUTION ---
 
