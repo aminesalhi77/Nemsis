@@ -24,6 +24,31 @@ const UI_HP_BAR_BG_PATH: String = "res://Assets/UI/UI_HP_Bar_BG.png"
 const UI_HP_BAR_FILL_PATH: String = "res://Assets/UI/UI_HP_Bar_Fill.png"
 const UI_MANA_BAR_BG_PATH: String = "res://Assets/UI/UI_Mana_Bar_BG.png"
 const UI_MANA_BAR_FILL_PATH: String = "res://Assets/UI/UI_Mana_Bar_Fill.png"
+# HUD skin (generated to match the reference layout). Deliberately restrained:
+# navy fill, thin gold rim, no filigree. Every helper below falls back to the
+# plain StyleBoxFlat look when a texture is absent, so the game always runs.
+const UI_TOPBAR_BG_PATH: String = "res://Assets/UI/Theme/UI_TopBar_BG.png"
+const UI_BOTTOMNAV_BG_PATH: String = "res://Assets/UI/Theme/UI_BottomNav_BG.png"
+const UI_BTN_STRIKE_PATH: String = "res://Assets/UI/Theme/UI_Button_Strike.png"
+const UI_BTN_SPECIAL_PATH: String = "res://Assets/UI/Theme/UI_Button_Special.png"
+const UI_PANEL_SIDE_PATH: String = "res://Assets/UI/Theme/UI_Panel_Side.png"
+const UI_PORTRAIT_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Portrait_Frame.png"
+
+# 9-slice insets in TEXTURE pixels, measured off each generated asset's gold rim by
+# Scripts/tools/measure_ui_rims.py -- not eyeballed. Two hard constraints, both
+# checked by that script: the inset must clear the drawn rim (or the border gets
+# stretched into the middle) and 2*inset must stay under the on-screen size (or the
+# stretchable middle collapses to nothing).
+const INSET_TOPBAR_X: float = 24.0
+const INSET_TOPBAR_Y: float = 10.0
+const INSET_NAV_X: float = 29.0
+const INSET_NAV_Y: float = 14.0
+const INSET_ACTION_X: float = 21.0
+const INSET_ACTION_Y: float = 14.0
+const INSET_CARD_X: float = 17.0
+const INSET_CARD_Y: float = 13.0
+const INSET_PORTRAIT: float = 20.0
+
 const ICON_EXIT_PATH: String = "res://Assets/UI/Icons/Icon_Exit.png"
 const ICON_STRIKE_PATH: String = "res://Assets/UI/Icons/Icon_Strike.png"
 const ICON_SPECIAL_PATH: String = "res://Assets/UI/Icons/Icon_Special.png"
@@ -38,6 +63,8 @@ var fantasy_theme: Theme
 
 # Unified Top HUD Bar
 var top_hud_bar: PanelContainer
+var commander_label: Label
+var commander_level_label: Label
 var gold_pill: PanelContainer
 var gold_label: Label
 var gems_label: Label
@@ -99,6 +126,7 @@ func _ready() -> void:
 			_black_key_mat.shader = shd
 
 	_setup_unified_top_hud()
+	_setup_left_action_stack()
 	_setup_quest_tracker_hud()
 	_ensure_sub_modals()
 	_setup_standardized_bottom_nav()
@@ -133,6 +161,7 @@ func _ready() -> void:
 	_on_arena_league_changed(GameManager.arena_wins, GameManager.get_current_league())
 	_on_quest_updated(GameManager.current_quest)
 	_on_faction_changed(GameManager.selected_faction)
+	_refresh_commander_profile()
 	_refresh_mailbox_badge()
 	_refresh_tutorial_arrow_state()
 	_refresh_day_clock()
@@ -152,6 +181,17 @@ func _process(delta: float) -> void:
 	var vp_now: Vector2 = get_viewport().get_visible_rect().size
 	if vp_now != _last_viewport and vp_now.x > 0.0 and vp_now.y > 0.0:
 		apply_responsive_hud()
+
+## Commander name / Town Hall level shown in the top-left profile block. Level is
+## the real town hall level: there is no separate player-level stat to invent.
+func _refresh_commander_profile() -> void:
+	if commander_label != null and is_instance_valid(commander_label):
+		commander_label.text = "COMMANDER"
+	if commander_level_label != null and is_instance_valid(commander_level_label):
+		var th: int = 1
+		if GameManager.has_method("get_town_hall_level"):
+			th = maxi(1, int(GameManager.get_town_hall_level()))
+		commander_level_label.text = "Town Hall Lv.%d" % th
 
 func _refresh_day_clock() -> void:
 	if not day_clock_label:
@@ -235,6 +275,75 @@ static func create_panel_stylebox(
 	panel_sb.content_margin_top = content_v
 	panel_sb.content_margin_bottom = content_v
 	return panel_sb
+
+## 9-slice skin built from one of the generated HUD textures.
+##
+## Insets are in TEXTURE pixels and must clear the drawn gold rim, otherwise the
+## border gets squashed into the stretched middle. The constants below were
+## measured off each asset with Scripts/tools/measure_ui_rims.py -- they are not
+## eyeballed guesses. Returns null when the art is missing, so callers keep their
+## flat fallback and the game still runs.
+static func create_texture_stylebox(
+	path: String,
+	inset_x: float,
+	inset_y: float,
+	content_h: float = 12.0,
+	content_v: float = 6.0,
+	modulate: Color = Color.WHITE
+) -> StyleBox:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	var tex: Texture2D = load(path) as Texture2D
+	if tex == null:
+		return null
+	var sbt := StyleBoxTexture.new()
+	sbt.texture = tex
+	sbt.texture_margin_left = inset_x
+	sbt.texture_margin_right = inset_x
+	sbt.texture_margin_top = inset_y
+	sbt.texture_margin_bottom = inset_y
+	sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	sbt.content_margin_left = content_h
+	sbt.content_margin_right = content_h
+	sbt.content_margin_top = content_v
+	sbt.content_margin_bottom = content_v
+	sbt.modulate_color = modulate
+	return sbt
+
+## Wide gold-rimmed HUD strip (top bar). Texture 1024x235.
+static func create_bar_stylebox(path: String, modulate: Color = Color.WHITE) -> StyleBox:
+	return create_texture_stylebox(path, INSET_TOPBAR_X, INSET_TOPBAR_Y, 14.0, 2.0, modulate)
+
+## Taller bottom navigation strip. Texture 1024x247.
+static func create_nav_stylebox(modulate: Color = Color.WHITE) -> StyleBox:
+	return create_texture_stylebox(UI_BOTTOMNAV_BG_PATH, INSET_NAV_X, INSET_NAV_Y, 14.0, 4.0, modulate)
+
+## Flat dark card behind the combat HP rows. Texture 512x183.
+static func create_side_panel_stylebox(modulate: Color = Color.WHITE) -> StyleBox:
+	var sbt: StyleBox = create_texture_stylebox(UI_PANEL_SIDE_PATH, INSET_CARD_X, INSET_CARD_Y, 8.0, 6.0, modulate)
+	if sbt != null:
+		return sbt
+	var flat := StyleBoxFlat.new()
+	flat.bg_color = Color(0.06, 0.09, 0.16, 0.92) * modulate
+	flat.border_color = Color("c9a227")
+	flat.set_border_width_all(1)
+	flat.set_corner_radius_all(10)
+	flat.content_margin_left = 8.0
+	flat.content_margin_right = 8.0
+	flat.content_margin_top = 6.0
+	flat.content_margin_bottom = 6.0
+	return flat
+
+## Gold square portrait frame. Texture 192x192.
+static func create_portrait_frame_stylebox() -> StyleBox:
+	return create_texture_stylebox(UI_PORTRAIT_FRAME_PATH, INSET_PORTRAIT, INSET_PORTRAIT, 0.0, 0.0)
+
+## One of the two big combat action buttons (gold STRIKE / cyan SPECIAL).
+## Textures 512x221 and 512x235; the single inset pair covers both.
+static func create_action_button_stylebox(path: String, modulate: Color = Color.WHITE) -> StyleBox:
+	return create_texture_stylebox(path, INSET_ACTION_X, INSET_ACTION_Y, 14.0, 4.0, modulate)
+
 
 static func style_close_button(btn: Button, btn_size: Vector2 = Vector2(40, 40), label_text: String = "") -> void:
 	if not btn:
@@ -599,9 +708,11 @@ func _setup_unified_top_hud() -> void:
 	top_hud_bar.offset_left = 10.0
 	top_hud_bar.offset_right = -10.0
 	top_hud_bar.offset_top = 8.0
-	top_hud_bar.offset_bottom = 56.0
+	top_hud_bar.offset_bottom = 66.0
 
-	var bar_sb: StyleBox = create_frame_stylebox(Color(0.86, 0.90, 1.0, 1.0), 12.0, 5.0)
+	var bar_sb: StyleBox = create_bar_stylebox(UI_TOPBAR_BG_PATH)
+	if bar_sb == null:
+		bar_sb = create_frame_stylebox(Color(0.86, 0.90, 1.0, 1.0), 12.0, 5.0)
 	if bar_sb == null:
 		var fallback_bar := StyleBoxFlat.new()
 		fallback_bar.bg_color = Color(0.04, 0.09, 0.18, 0.88)
@@ -617,38 +728,84 @@ func _setup_unified_top_hud() -> void:
 	_ensure_hud_root().add_child(top_hud_bar)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 10)
 	top_hud_bar.add_child(row)
+
+	# --- LEFT: commander profile block, mirroring the reference top-left corner.
+	var profile_box := HBoxContainer.new()
+	profile_box.name = "ProfileBlock"
+	profile_box.add_theme_constant_override("separation", 8)
+	row.add_child(profile_box)
+
+	var portrait := TextureRect.new()
+	portrait.name = "CommanderPortrait"
+	portrait.custom_minimum_size = Vector2(42, 42)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(UI_PORTRAIT_FRAME_PATH):
+		portrait.texture = load(UI_PORTRAIT_FRAME_PATH) as Texture2D
+	if _black_key_mat:
+		portrait.material = _black_key_mat
+	profile_box.add_child(portrait)
+
+	var profile_text := VBoxContainer.new()
+	profile_text.add_theme_constant_override("separation", 0)
+	profile_box.add_child(profile_text)
+
+	commander_label = Label.new()
+	commander_label.name = "CommanderName"
+	commander_label.text = "COMMANDER"
+	commander_label.add_theme_font_size_override("font_size", 12)
+	commander_label.add_theme_color_override("font_color", Color("f3e6c4"))
+	profile_text.add_child(commander_label)
+
+	commander_level_label = Label.new()
+	commander_level_label.name = "CommanderLevel"
+	commander_level_label.text = "Town Hall Lv.1"
+	commander_level_label.add_theme_font_size_override("font_size", 10)
+	commander_level_label.add_theme_color_override("font_color", Color("9fb4d4"))
+	profile_text.add_child(commander_level_label)
+
+	# --- CENTRE: the three currencies, which is the only thing a player scans.
+	var center_box := HBoxContainer.new()
+	center_box.name = "ResourceCenter"
+	center_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center_box.add_theme_constant_override("separation", 10)
+	row.add_child(center_box)
 
 	var gold_pair: Array = _make_pill(Color("f2c14e"), Color("ffd86b"))
 	gold_pill = gold_pair[0]
 	gold_label = gold_pair[1]
-	row.add_child(gold_pill)
+	center_box.add_child(gold_pill)
 
 	var gem_pair: Array = _make_pill(Color("5ce1e6"), Color("9ef7ff"))
 	gems_label = gem_pair[1]
-	row.add_child(gem_pair[0])
+	center_box.add_child(gem_pair[0])
+
+	var style_pair: Array = _make_pill(Color("c58aff"), Color("ebd1ff"))
+	style_label = style_pair[1]
+	center_box.add_child(style_pair[0])
+
+	# --- RIGHT: status pills + utility buttons.
+	var right_box := HBoxContainer.new()
+	right_box.name = "TopBarUtilities"
+	right_box.add_theme_constant_override("separation", 6)
+	row.add_child(right_box)
 
 	var clock_pair: Array = _make_pill(Color("ffd257"), Color("fff2c4"))
 	day_clock_label = clock_pair[1]
 	day_clock_pill = clock_pair[0] as Control
-	row.add_child(clock_pair[0])
+	right_box.add_child(clock_pair[0])
 
 	var bld_pair: Array = _make_pill(Color("7dff9b"), Color("b8ffca"))
 	builders_label = bld_pair[1]
-	row.add_child(bld_pair[0])
-
-	var style_pair: Array = _make_pill(Color("c58aff"), Color("ebd1ff"))
-	style_label = style_pair[1]
-	row.add_child(style_pair[0])
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
+	right_box.add_child(bld_pair[0])
 
 	var lg_pair: Array = _make_pill(Color("ff9e57"), Color("ffd1a8"))
 	league_label = lg_pair[1]
-	row.add_child(lg_pair[0])
+	right_box.add_child(lg_pair[0])
 
 	# Task 4: Interactive Faction Selector Button on Top HUD
 	faction_button = Button.new()
@@ -657,7 +814,7 @@ func _setup_unified_top_hud() -> void:
 	faction_button.tooltip_text = "Click to switch Sanctuary Faction & Town Hall Banner Tint"
 	faction_button.custom_minimum_size = Vector2(114, 36)
 	faction_button.pressed.connect(func(): GameManager.cycle_selected_faction())
-	row.add_child(faction_button)
+	right_box.add_child(faction_button)
 
 	# Task 14: Arena Leaderboard Button
 	var lb_btn := Button.new()
@@ -666,7 +823,7 @@ func _setup_unified_top_hud() -> void:
 	lb_btn.tooltip_text = "Open Colosseum Arena Leaderboard"
 	lb_btn.custom_minimum_size = Vector2(76, 36)
 	lb_btn.pressed.connect(_on_leaderboard_pressed)
-	row.add_child(lb_btn)
+	right_box.add_child(lb_btn)
 
 	# Task 15: Notification Mailbox Icon Button with Red Badge Support
 	var mail_btn := Button.new()
@@ -675,7 +832,7 @@ func _setup_unified_top_hud() -> void:
 	mail_btn.tooltip_text = "Sanctuary Mailbox & Unclaimed Rewards"
 	mail_btn.custom_minimum_size = Vector2(44, 38)
 	mail_btn.pressed.connect(_on_mailbox_pressed)
-	row.add_child(mail_btn)
+	right_box.add_child(mail_btn)
 
 	mailbox_icon_rect = TextureRect.new()
 	mailbox_icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -696,7 +853,7 @@ func _setup_unified_top_hud() -> void:
 	ach_btn.tooltip_text = "Open Sanctuary Trophies & Achievements"
 	ach_btn.custom_minimum_size = Vector2(98, 36)
 	ach_btn.pressed.connect(_on_achievements_pressed)
-	row.add_child(ach_btn)
+	right_box.add_child(ach_btn)
 
 	settings_gear_button = Button.new()
 	settings_gear_button.name = "SettingsGearButton"
@@ -704,7 +861,70 @@ func _setup_unified_top_hud() -> void:
 	settings_gear_button.tooltip_text = "Open Audio & Game Settings"
 	settings_gear_button.custom_minimum_size = Vector2(108, 36)
 	settings_gear_button.pressed.connect(_on_settings_gear_pressed)
-	row.add_child(settings_gear_button)
+	right_box.add_child(settings_gear_button)
+
+## Left-edge vertical action stack (BUILD / SHIELD / QUESTS), hovering over the map
+## just below the top bar. BUILD opens the build shop; SHIELD recentres on the
+## sanctuary; QUESTS scrolls the quest tracker into view.
+var _left_action_stack: VBoxContainer
+
+func _setup_left_action_stack() -> void:
+	_left_action_stack = VBoxContainer.new()
+	_left_action_stack.name = "LeftActionStack"
+	_left_action_stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_left_action_stack.offset_left = 12.0
+	_left_action_stack.offset_top = 74.0
+	_left_action_stack.offset_right = 168.0
+	# Height is derived from the children (3 x 52 + 2 x 8 gap); a fixed bottom
+	# would leave dead space the container cannot use.
+	_left_action_stack.offset_bottom = 74.0 + 3.0 * 52.0 + 2.0 * 8.0
+	_left_action_stack.add_theme_constant_override("separation", 8)
+	_ensure_hud_root().add_child(_left_action_stack)
+
+	_left_action_stack.add_child(_make_side_action("BUILD", Color("ffd257"), _on_shop_pressed))
+	_left_action_stack.add_child(_make_side_action("SHIELD", Color("8fd6ff"), _on_base_tab_pressed))
+	_left_action_stack.add_child(_make_side_action("QUESTS", Color("c58aff"), _on_left_quests_pressed))
+
+## Large label plate used by the left action stack.
+func _make_side_action(label_text: String, accent: Color, action: Callable) -> Button:
+	var btn := Button.new()
+	btn.name = "SideAction" + label_text.capitalize()
+	btn.text = label_text
+	btn.tooltip_text = label_text.capitalize()
+	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn.custom_minimum_size = Vector2(156, 52)
+	btn.add_theme_font_size_override("font_size", 15)
+	btn.add_theme_color_override("font_color", Color("eef3fb"))
+	btn.add_theme_color_override("font_hover_color", Color("ffffff"))
+	var states: Dictionary = {
+		"normal": Color(0.06, 0.10, 0.19, 0.92),
+		"hover": Color(0.10, 0.17, 0.30, 0.96),
+		"pressed": Color(0.04, 0.07, 0.14, 0.98),
+		"focus": Color(0.08, 0.14, 0.25, 0.94),
+	}
+	for state_name in states.keys():
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = states[state_name]
+		sb.border_color = accent * Color(1, 1, 1, 0.9)
+		sb.set_border_width_all(2)
+		sb.border_width_left = 6
+		sb.set_corner_radius_all(10)
+		sb.content_margin_left = 14.0
+		sb.content_margin_right = 10.0
+		sb.content_margin_top = 6.0
+		sb.content_margin_bottom = 6.0
+		btn.add_theme_stylebox_override(state_name, sb)
+	btn.pressed.connect(action)
+	return btn
+
+## Bring the quest tracker to the player's attention (it lives top-right).
+func _on_left_quests_pressed() -> void:
+	if quest_card == null or not is_instance_valid(quest_card):
+		return
+	quest_card.pivot_offset = quest_card.size * 0.5
+	var tw: Tween = create_tween()
+	tw.tween_property(quest_card, "modulate", Color(1.6, 1.45, 1.0, 1.0), 0.12)
+	tw.tween_property(quest_card, "modulate", Color.WHITE, 0.30)
 
 func _setup_quest_tracker_hud() -> void:
 	quest_card = PanelContainer.new()
@@ -764,7 +984,10 @@ func _setup_standardized_bottom_nav() -> void:
 	bottom_nav_panel.offset_right = -110.0
 	bottom_nav_panel.offset_top = -80.0
 	bottom_nav_panel.offset_bottom = -10.0
-	bottom_nav_panel.add_theme_stylebox_override("panel", create_panel_stylebox(14.0, 8.0))
+	var nav_sb: StyleBox = create_nav_stylebox()
+	if nav_sb == null:
+		nav_sb = create_panel_stylebox(14.0, 8.0)
+	bottom_nav_panel.add_theme_stylebox_override("panel", nav_sb)
 	_ensure_hud_root().add_child(bottom_nav_panel)
 
 	nav_scroll = ScrollContainer.new()
@@ -781,50 +1004,56 @@ func _setup_standardized_bottom_nav() -> void:
 	bottom_nav_row.add_theme_constant_override("separation", 10)
 	nav_scroll.add_child(bottom_nav_row)
 
-	var shop_tab := Button.new()
-	shop_tab.name = "NavShopButton"
-	shop_tab.text = "Shop"
-	shop_tab.tooltip_text = "Construct Economy, Military, Habitat & Lab Buildings"
-	shop_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shop_tab.custom_minimum_size = Vector2(0, 48)
-	shop_tab.pressed.connect(_on_shop_pressed)
+	# Four large labelled tabs, matching the reference bottom bar. Each one keeps
+	# its existing handler -- this is a layout change, not a behaviour change.
+	# Only ⚔ and ⚙ are verified to exist in the project font; everything else is
+	# plain text so no tab can render as a missing-glyph box.
+	var shop_tab: Button = _make_nav_tab("NavShopButton", "SHOP", _on_shop_pressed)
 	bottom_nav_row.add_child(shop_tab)
 
-	var roster_tab := Button.new()
-	roster_tab.name = "NavRosterButton"
-	roster_tab.text = "Army/Roster"
-	roster_tab.tooltip_text = "Inspect, Level Up, Feed & Merge Your Mutants"
-	roster_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	roster_tab.custom_minimum_size = Vector2(0, 48)
-	roster_tab.pressed.connect(_on_roster_pressed)
+	var roster_tab: Button = _make_nav_tab("NavRosterButton", "ROSTER", _on_roster_pressed)
 	bottom_nav_row.add_child(roster_tab)
 
-	var battle_tab := Button.new()
-	battle_tab.name = "NavBattleButton"
-	battle_tab.text = "Attack/Battle"
-	battle_tab.tooltip_text = "Choose Arena Colosseum, Simulated PvP Base Raid, or Leaderboard"
-	battle_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	battle_tab.custom_minimum_size = Vector2(0, 48)
-	battle_tab.pressed.connect(_on_attack_menu_pressed)
+	var battle_tab: Button = _make_nav_tab("NavBattleButton", "ARENA", _on_attack_menu_pressed, "⚔")
 	bottom_nav_row.add_child(battle_tab)
 
-	var inv_tab := Button.new()
-	inv_tab.name = "NavInventoryButton"
-	inv_tab.text = "Inventory"
-	inv_tab.tooltip_text = "Open Sanctuary Consumables & Potions"
-	inv_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inv_tab.custom_minimum_size = Vector2(0, 48)
-	inv_tab.pressed.connect(_on_inventory_nav_pressed)
+	var inv_tab: Button = _make_nav_tab("NavInventoryButton", "BAG", _on_inventory_nav_pressed)
 	bottom_nav_row.add_child(inv_tab)
 
-	var base_tab := Button.new()
-	base_tab.name = "NavBaseButton"
-	base_tab.text = "Base"
-	base_tab.tooltip_text = "Recenter Camera on Your Sanctuary Citadel"
-	base_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	base_tab.custom_minimum_size = Vector2(0, 48)
-	base_tab.pressed.connect(_on_base_tab_pressed)
+	var base_tab: Button = _make_nav_tab("NavBaseButton", "BASE", _on_base_tab_pressed)
 	bottom_nav_row.add_child(base_tab)
+
+## One large bottom-nav tab. The optional glyph must be a character the project
+## font actually contains -- unknown emoji render as empty boxes in Godot.
+func _make_nav_tab(tab_name: String, label_text: String, action: Callable, glyph: String = "") -> Button:
+	var tab := Button.new()
+	tab.name = tab_name
+	tab.text = label_text if glyph.is_empty() else "%s  %s" % [glyph, label_text]
+	tab.tooltip_text = label_text.capitalize()
+	tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab.custom_minimum_size = Vector2(0, 54)
+	tab.add_theme_font_size_override("font_size", 13)
+	tab.add_theme_color_override("font_color", Color("cfd9ea"))
+	tab.add_theme_color_override("font_hover_color", Color("ffe9a8"))
+	tab.add_theme_color_override("font_pressed_color", Color("ffd257"))
+	# Flat translucent plate so the tabs read as pressable without adding more art.
+	var states: Dictionary = {
+		"normal": Color(1, 1, 1, 0.10),
+		"hover": Color(1.0, 0.90, 0.62, 0.26),
+		"pressed": Color(1.0, 0.82, 0.35, 0.34),
+		"focus": Color(1.0, 0.90, 0.62, 0.22),
+	}
+	for state_name in states.keys():
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = states[state_name]
+		sb.set_corner_radius_all(10)
+		# The nav strip gives 62px of inner height (70 - 2x4 stylebox margin).
+		# A 54px tab plus 2x4 padding lands exactly there; 6px each side overflowed.
+		sb.content_margin_top = 4.0
+		sb.content_margin_bottom = 4.0
+		tab.add_theme_stylebox_override(state_name, sb)
+	tab.pressed.connect(action)
+	return tab
 
 # --- AUTO-HIDE HUD ON MAP PANNING (20% while dragging, 100% when stopped) ---
 
@@ -1382,7 +1611,7 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 		top_hud_bar.offset_left = margin
 		top_hud_bar.offset_right = -margin
 		top_hud_bar.offset_top = 8.0
-		top_hud_bar.offset_bottom = 58.0
+		top_hud_bar.offset_bottom = 66.0
 
 	if day_clock_pill != null and is_instance_valid(day_clock_pill):
 		day_clock_pill.visible = not compact
@@ -1399,8 +1628,8 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 		quest_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		quest_card.offset_left = -card_w - margin
 		quest_card.offset_right = -margin
-		quest_card.offset_top = 64.0
-		quest_card.offset_bottom = 138.0
+		quest_card.offset_top = 76.0
+		quest_card.offset_bottom = 150.0
 
 	# --- Bottom nav bar: full-width strip hugging the bottom edge (PRESET_BOTTOM_WIDE).
 	if bottom_nav_panel != null and is_instance_valid(bottom_nav_panel):

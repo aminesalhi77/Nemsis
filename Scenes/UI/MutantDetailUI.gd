@@ -11,6 +11,9 @@ var root_control: Control
 var anim_sprite: AnimatedSprite2D
 var name_label: Label
 var stats_label: Label
+var rarity_label: Label
+var subtitle_label: Label
+var evolve_btn: Button
 var detail_hp_bar: TextureProgressBar
 var detail_mana_bar: TextureProgressBar
 var traits_label: Label
@@ -69,17 +72,21 @@ func _build_ui() -> void:
 	root_control.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 440)
+	# Size is decided below by fit_panel(), which knows both the layout mode and
+	# the real viewport.
 	panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(20.0, 16.0))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
 
-	# Fits inside any viewport (a 4:3 tablet is only 1024x768 logical pixels).
-	UIResponsiveScript.fit_panel(panel, Vector2(760, 440), 20.0)
-
 	# Narrow screens stack the portrait above the stats instead of squeezing
 	# both columns until the lore text wraps to one word per line.
 	var stacked: bool = not UIResponsiveScript.is_wide()
+
+	# Wide uses a side-by-side card; stacked needs more height because the portrait
+	# sits above the stat column rather than beside it. fit_panel then clamps both
+	# to the viewport so a 4:3 tablet or a phone never clips.
+	var desired: Vector2 = Vector2(560, 700) if stacked else Vector2(780, 520)
+	UIResponsiveScript.fit_panel(panel, desired, 20.0)
 	# Built with an if/else, not a ternary: both branches instantiate unrelated
 	# classes, which the compiler reports as INCOMPATIBLE_TERNARY.
 	var hbox: BoxContainer
@@ -100,14 +107,27 @@ func _build_ui() -> void:
 		portrait_box.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(10.0, 10.0))
 	hbox.add_child(portrait_box)
 
+	var left_vbox := VBoxContainer.new()
+	left_vbox.add_theme_constant_override("separation", 6)
+	portrait_box.add_child(left_vbox)
+
 	var stage_ctrl := Control.new()
 	stage_ctrl.custom_minimum_size = Vector2(220, 300) if not stacked else Vector2(220, 180)
-	portrait_box.add_child(stage_ctrl)
+	left_vbox.add_child(stage_ctrl)
 
 	anim_sprite = AnimatedSprite2D.new()
 	anim_sprite.name = "AnimatedPortrait"
 	anim_sprite.position = Vector2(115, 160) if not stacked else Vector2(115, 105)
 	stage_ctrl.add_child(anim_sprite)
+
+	# Rarity banner under the portrait, as in the reference.
+	rarity_label = Label.new()
+	rarity_label.name = "RarityLabel"
+	rarity_label.text = "COMMON"
+	rarity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rarity_label.add_theme_font_size_override("font_size", 14)
+	rarity_label.add_theme_color_override("font_color", Color("b8c4d8"))
+	left_vbox.add_child(rarity_label)
 
 	# Right Column: VBox with Header + UI_CloseX, Stats, HP/Mana Bars, Traits, Lore & Action Buttons
 	var right_vbox := VBoxContainer.new()
@@ -115,9 +135,13 @@ func _build_ui() -> void:
 	right_vbox.add_theme_constant_override("separation", 8)
 	hbox.add_child(right_vbox)
 
+	var title_block := VBoxContainer.new()
+	title_block.add_theme_constant_override("separation", 0)
+	right_vbox.add_child(title_block)
+
 	var top_hdr := HBoxContainer.new()
 	top_hdr.add_theme_constant_override("separation", 10)
-	right_vbox.add_child(top_hdr)
+	title_block.add_child(top_hdr)
 
 	name_label = Label.new()
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -125,20 +149,28 @@ func _build_ui() -> void:
 	name_label.add_theme_color_override("font_color", Color("ffd86b"))
 	top_hdr.add_child(name_label)
 
+	subtitle_label = Label.new()
+	subtitle_label.name = "SubtitleLabel"
+	subtitle_label.add_theme_font_size_override("font_size", 12)
+	subtitle_label.add_theme_color_override("font_color", Color("9fb4d4"))
+	title_block.add_child(subtitle_label)
+
 	var top_close_x := Button.new()
 	UIManagerScript.style_close_button(top_close_x, Vector2(40, 40))
 	top_close_x.tooltip_text = "Close Codex"
 	top_close_x.pressed.connect(hide_detail)
 	top_hdr.add_child(top_close_x)
 
+	# CORE ATTRIBUTES panel
+	var stats_section: VBoxContainer = _make_section("CORE ATTRIBUTES", right_vbox)
 	stats_label = Label.new()
 	stats_label.add_theme_font_size_override("font_size", 15)
 	stats_label.add_theme_color_override("font_color", Color("9ef7ff"))
-	right_vbox.add_child(stats_label)
+	stats_section.add_child(stats_label)
 
 	var gauges_row := HBoxContainer.new()
 	gauges_row.add_theme_constant_override("separation", 12)
-	right_vbox.add_child(gauges_row)
+	stats_section.add_child(gauges_row)
 
 	var hp_col := VBoxContainer.new()
 	hp_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -180,23 +212,22 @@ func _build_ui() -> void:
 	)
 	mana_col.add_child(detail_mana_bar)
 
+	# MUTATION / ABILITIES panel
+	var traits_section: VBoxContainer = _make_section("MUTATION TRAIT", right_vbox)
 	traits_label = Label.new()
-	traits_label.add_theme_font_size_override("font_size", 15)
+	traits_label.add_theme_font_size_override("font_size", 14)
 	traits_label.add_theme_color_override("font_color", Color("7dff9b"))
 	traits_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	right_vbox.add_child(traits_label)
+	traits_section.add_child(traits_label)
 
-	var lore_hdr := Label.new()
-	lore_hdr.text = "ARCHIVAL CODEX LORE"
-	lore_hdr.add_theme_font_size_override("font_size", 13)
-	lore_hdr.add_theme_color_override("font_color", Color("ffd257"))
-	right_vbox.add_child(lore_hdr)
-
+	# ARCHIVAL CODEX panel
+	var lore_section: VBoxContainer = _make_section("ARCHIVAL CODEX", right_vbox)
+	lore_section.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lore_label = Label.new()
 	lore_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lore_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lore_label.add_theme_font_size_override("font_size", 14)
-	right_vbox.add_child(lore_label)
+	lore_label.add_theme_font_size_override("font_size", 13)
+	lore_section.add_child(lore_label)
 
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
@@ -204,15 +235,59 @@ func _build_ui() -> void:
 	right_vbox.add_child(btn_row)
 
 	level_up_btn = Button.new()
-	level_up_btn.text = "⬆ Level Up Mutant"
-	level_up_btn.custom_minimum_size = Vector2(210, 46)
+	level_up_btn.name = "LevelUpButton"
+	level_up_btn.text = "LEVEL UP"
+	level_up_btn.custom_minimum_size = Vector2(170, 46)
+	level_up_btn.add_theme_font_size_override("font_size", 15)
 	level_up_btn.pressed.connect(_on_detail_level_up_pressed)
 	btn_row.add_child(level_up_btn)
+
+	# EVOLVE is a goal indicator, not a new mechanic: the game has no evolution
+	# rule-set, so wiring this to something would invent a feature. It stays
+	# disabled and explains what unlocks it.
+	evolve_btn = Button.new()
+	evolve_btn.name = "EvolveButton"
+	evolve_btn.text = "EVOLVE"
+	evolve_btn.custom_minimum_size = Vector2(150, 46)
+	evolve_btn.add_theme_font_size_override("font_size", 15)
+	evolve_btn.tooltip_text = "Evolution unlocks once this mutant reaches max level"
+	btn_row.add_child(evolve_btn)
 
 	var close_btn := Button.new()
 	UIManagerScript.style_close_button(close_btn, Vector2(180, 46), "Close Codex")
 	close_btn.pressed.connect(hide_detail)
 	btn_row.add_child(close_btn)
+
+## Titled section card: a small gold heading over a dark framed body. Keeps the
+## right column readable without inventing a lot of new chrome.
+##
+## Returns the body container, so callers append their content *inside* the frame
+## directly beneath the heading.
+func _make_section(title: String, parent: VBoxContainer) -> VBoxContainer:
+	var section := PanelContainer.new()
+	var sb: StyleBox = UIManagerScript.create_side_panel_stylebox()
+	if sb != null:
+		section.add_theme_stylebox_override("panel", sb)
+	parent.add_child(section)
+
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 4)
+	section.add_child(body)
+
+	var head := Label.new()
+	head.text = title
+	head.add_theme_font_size_override("font_size", 11)
+	head.add_theme_color_override("font_color", Color("ffd257"))
+	body.add_child(head)
+	return body
+
+## Rarity -> text colour, matching the palette used by the roster grid.
+func _rarity_color(rarity: String) -> Color:
+	match rarity:
+		"Rare": return Color("47b2ff")
+		"Epic": return Color("c56bff")
+		"Legendary": return Color("ffae33")
+		_: return Color("b8c4d8")
 
 func show_mutant_detail(mutant_dict: Dictionary) -> void:
 	_build_ui()
@@ -226,13 +301,18 @@ func show_mutant_detail(mutant_dict: Dictionary) -> void:
 	var m_trait: String = str(mutant_dict.get("trait", "Stoic"))
 
 	var cur_hp: int = int(mutant_dict.get("hp", 200))
-	name_label.text = "%s  [Lv.%d • %s]" % [m_name, m_lvl, m_rarity]
-	stats_label.text = "Tier %d %s (%s Element)\nHP: %d   |   ATK: %d   |   DEF: %d   |   SPD: %d" % [
-		m_tier, m_fam, m_elem,
+	name_label.text = "%s" % m_name
+	if rarity_label:
+		rarity_label.text = m_rarity.to_upper()
+		rarity_label.add_theme_color_override("font_color", _rarity_color(m_rarity))
+	if subtitle_label:
+		subtitle_label.text = "Lv.%d   •   %s   •   %s Element" % [m_lvl, m_fam, m_elem]
+	stats_label.text = "HP   %d\nATK  %d\nDEF  %d\nSPD  %d\nTier %d" % [
 		cur_hp,
 		int(mutant_dict.get("attack", 30)),
 		int(mutant_dict.get("defense", 10)),
-		int(mutant_dict.get("speed", 50))
+		int(mutant_dict.get("speed", 50)),
+		m_tier
 	]
 	if detail_hp_bar:
 		detail_hp_bar.max_value = maxf(float(cur_hp), 900.0)
@@ -248,12 +328,18 @@ func show_mutant_detail(mutant_dict: Dictionary) -> void:
 
 	if level_up_btn and GameManager:
 		if m_lvl >= GameManager.MAX_MUTANT_LEVEL:
-			level_up_btn.text = "MAX LEVEL (50)"
+			level_up_btn.text = "MAX LEVEL"
 			level_up_btn.disabled = true
 		else:
 			var cost: int = GameManager.get_mutant_level_up_gold_cost(m_lvl)
-			level_up_btn.text = "⬆ Level Up (%d Gold)" % cost
+			level_up_btn.text = "LEVEL UP · %d Gold" % cost
 			level_up_btn.disabled = GameManager.current_gold < cost or _current_mutant_uid.is_empty()
+
+	# Stays disabled: it shows the requirement rather than pretending to act.
+	if evolve_btn and GameManager:
+		var maxed: bool = m_lvl >= GameManager.MAX_MUTANT_LEVEL
+		evolve_btn.disabled = true
+		evolve_btn.text = "EVOLVE" if maxed else "EVOLVE · Lv.%d" % GameManager.MAX_MUTANT_LEVEL
 
 	_bind_animated_portrait(mutant_dict)
 	root_control.visible = true
