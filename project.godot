@@ -20,10 +20,10 @@ config/description="Nemsis - mutant collecting & arena combat. Landscape PC + An
 
 [autoload]
 
-AudioManager="*uid://c6f062lpubq"
-AchievementManager="*uid://ckak72vrfsd"
+AudioManager="*uid://audiomanager01"
+AchievementManager="*uid://achievemgr0001"
 GameManager="*uid://bj5a83bjgrlmc"
-SaveManager="*uid://brkbdx0sdaf"
+SaveManager="*uid://savemanager001"
 SettingsManager="*uid://settingsmg0001"
 
 [display]

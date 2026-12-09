@@ -80,7 +80,13 @@ func _build_ui() -> void:
 	# Narrow screens stack the portrait above the stats instead of squeezing
 	# both columns until the lore text wraps to one word per line.
 	var stacked: bool = not UIResponsiveScript.is_wide()
-	var hbox: BoxContainer = VBoxContainer.new() if stacked else HBoxContainer.new()
+	# Built with an if/else, not a ternary: both branches instantiate unrelated
+	# classes, which the compiler reports as INCOMPATIBLE_TERNARY.
+	var hbox: BoxContainer
+	if stacked:
+		hbox = VBoxContainer.new()
+	else:
+		hbox = HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 12 if stacked else 24)
 	panel.add_child(hbox)
 

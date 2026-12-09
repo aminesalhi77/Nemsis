@@ -58,11 +58,12 @@ func _fit_art() -> void:
 	if vp.x <= 0.0 or vp.y <= 0.0:
 		vp = UIResponsiveScript.viewport_size()
 	var cover: float = maxf(vp.x / _art_size.x, vp.y / _art_size.y)
-	var draw: Vector2 = _art_size * cover
-	_art_home = Vector2((vp.x - draw.x) * 0.5, (vp.y - draw.y) * 0.5)
-	art.size = draw
+	# `draw_size`, not `draw`: a local named `draw` shadows Control._draw().
+	var draw_size: Vector2 = _art_size * cover
+	_art_home = Vector2((vp.x - draw_size.x) * 0.5, (vp.y - draw_size.y) * 0.5)
+	art.size = draw_size
 	art.position = _art_home
-	art.pivot_offset = draw * 0.5
+	art.pivot_offset = draw_size * 0.5
 	_place_text(vp)
 
 func _place_text(vp: Vector2) -> void:
