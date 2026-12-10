@@ -130,7 +130,7 @@ def main():
         },
     }
     data["animations"]["defeat"]["breakup"] = {
-        "frame": 30, "seed": 8327, "spread_limit": 0.43,
+        "frame": 30, "seed": 8327, "spread_limit": 0.14, "pile": True,
     }
     manifest = json.loads((BASE / "Cheester_Rig.json").read_text())
     # Author planted ankle keys through the connected leg chain. Small knee

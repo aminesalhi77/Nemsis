@@ -76,16 +76,14 @@ static func get_rarity_aura_color(r_name: String) -> Color:
 		_:
 			return Color(1.0, 1.0, 1.0, 0.0) # Common has no special rarity glow
 
-# Skeleton-first art prototype. Keep roster IDs, stats and saves unchanged;
-# unconverted roster entries explicitly use Cheester's presentation until reviewed.
+# Legacy API name retained for callers/saves; resolves a per-mutant presentation.
 @warning_ignore("unused_parameter")
 static func resolve_sheet_prefix(m_name: String = "", m_id: String = "", m_prefix: String = "", m_elem: int = Element.NEUTRAL) -> String:
-	return "Cheester"
+	return MutantVisuals.resolve(m_id, m_prefix, m_name)
 
 @warning_ignore("unused_parameter")
 static func get_sheet_path_for_state(prefix: String, state_suffix: String = "Idle") -> String:
-	# Legacy static-art callers receive a complete master, not a sprite grid.
-	return "res://Assets/Mutants/Cheester/Cheester_Keyed.png"
+	return str(MutantVisuals.definition(prefix)["master"])
 
 static func resolve_attack_type_for_family(fam_name: String) -> String:
 	var low: String = fam_name.to_lower()

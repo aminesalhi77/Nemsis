@@ -20,6 +20,9 @@ var current_state: String = STATE_IDLE
 var current_frame_in_anim: int = 0
 var idle_sheet: Texture2D # Full master for static portraits, NEVER a 4x2 sheet.
 var rig: MutantRig
+var _attack_motion: String = "attack"
+var _rig_path: String = ""
+var _motion_path: String = ""
 var _defeat_locked: bool = false
 var _finished_emitted: bool = false
 var _impact_emitted: bool = false
@@ -33,6 +36,10 @@ func configure_rig(rig_path: String = MutantRig.DEFAULT_RIG, motion_path: String
 	hframes = 1
 	vframes = 1
 	material = null
+	if rig != null and (_rig_path != rig_path or _motion_path != motion_path):
+		remove_child(rig)
+		rig.free()
+		rig = null
 	if rig == null:
 		rig = RigScript.new()
 		rig.name = "MutantRig"
@@ -42,7 +49,12 @@ func configure_rig(rig_path: String = MutantRig.DEFAULT_RIG, motion_path: String
 			return
 		rig.impact_reached.connect(_on_impact)
 		rig.motion_finished.connect(_on_motion_finished)
-	idle_sheet = load(MutantRig.MASTER) as Texture2D
+	_rig_path = rig_path
+	_motion_path = motion_path
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(rig_path))
+	sheet_prefix = str(data.get("name", "Unrigged"))
+	rig.scale.x = -1.0 if flip_h != rig.native_faces_left else 1.0
+	idle_sheet = load(rig_path.get_base_dir().path_join(str(data["master"]))) as Texture2D
 	force_revive_for_new_match()
 
 func set_animation_speed(speed: float) -> void:
@@ -74,6 +86,9 @@ func suggest_display_scale(target_height: float, max_width: float = 0.0) -> floa
 	return clampf(fit, 0.001, 3.0)
 
 func play_animation(state_name: String) -> void:
+	if state_name.begins_with("attack_"):
+		play_attack_presentation(state_name)
+		return
 	var next: String = _normalize_state(state_name)
 	if rig == null or _defeat_locked:
 		return
@@ -86,6 +101,16 @@ func play_animation(state_name: String) -> void:
 		_defeat_locked = true
 	# No pending timer/tween can restore a flex pose over a combat action.
 	rig.play(_motion_name(next), true)
+
+func play_attack_presentation(motion_key: String) -> bool:
+	# Explicit authored study/move selection, never a random attack variant.
+	# This API only changes presentation; combat move selection is a later step.
+	if rig == null or _defeat_locked or not motion_key.begins_with("attack") or not rig.motions.has(motion_key):
+		return false
+	_attack_motion = motion_key
+	current_state = STATE_IDLE
+	play_animation(STATE_ATTACK)
+	return true
 
 func play_state_and_wait(state_name: String, max_wait: float = 4.0) -> void:
 	play_animation(state_name)
@@ -108,6 +133,7 @@ func wait_for_impact(max_wait: float = 3.0) -> void:
 
 func force_revive_for_new_match() -> void:
 	_defeat_locked = false
+	_attack_motion = "attack"
 	_finished_emitted = false
 	_impact_emitted = false
 	current_state = STATE_IDLE
@@ -122,7 +148,7 @@ func has_state(state_name: String) -> bool:
 func _process(delta: float) -> void:
 	if rig == null:
 		return
-	rig.scale.x = -1.0 if flip_h else 1.0
+	rig.scale.x = -1.0 if flip_h != rig.native_faces_left else 1.0
 	rig.modulate = self_modulate
 	var previous: String = current_state
 	rig.advance(delta * _speed())
@@ -149,10 +175,16 @@ func _speed() -> float:
 	return maxf(0.05, animation_speed / 10.0)
 
 func _motion_name(state_name: String) -> String:
+	if state_name.begins_with("attack_"):
+		return state_name
 	var normalized: String = _normalize_state(state_name)
+	if normalized == STATE_ATTACK:
+		return _attack_motion
 	return "defeat" if normalized == STATE_DIE else normalized
 
 func _normalize_state(state_name: String) -> String:
+	if state_name.begins_with("attack_"):
+		return STATE_ATTACK
 	match state_name:
 		"die", "defeat", "death": return STATE_DIE
 		"attack", "strike": return STATE_ATTACK

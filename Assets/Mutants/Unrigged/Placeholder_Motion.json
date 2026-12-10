@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "animations": {
+    "idle": {
+      "frames": 8,
+      "fps": 10,
+      "loop": true,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {}
+        }
+      ]
+    },
+    "attack": {
+      "frames": 8,
+      "fps": 10,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {}
+        }
+      ],
+      "impact": 4
+    },
+    "hurt": {
+      "frames": 8,
+      "fps": 10,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {}
+        }
+      ]
+    },
+    "defeat": {
+      "frames": 8,
+      "fps": 10,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {}
+        }
+      ]
+    }
+  }
+}

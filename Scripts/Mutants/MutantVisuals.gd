@@ -1,0 +1,46 @@
+extends RefCounted
+class_name MutantVisuals
+## Explicit identity registry. Unknown/unconverted mutants get a neutral marker,
+## never another named mutant's art. This does not implement gene damage rules.
+
+const ROOT: String = "res://Assets/Mutants/"
+const ENTRIES: Dictionary = {
+	"Cheester": {"id": "mutant_011", "folder": "Cheester/", "rig": "Cheester_Rig.json", "motion": "Cheester_Motion.json", "master": "Cheester_Keyed.png", "portrait": Rect2(960, 0, 740, 690)},
+	"CrystallineSovereign": {"id": "mutant_063", "folder": "CrystallineSovereign/", "rig": "Sovereign_Rig.json", "motion": "Sovereign_Motion.json", "master": "Sovereign_Keyed.png", "portrait": Rect2(245, 0, 430, 470)},
+	"Unrigged": {"id": "", "folder": "Unrigged/", "rig": "Placeholder_Rig.json", "motion": "Placeholder_Motion.json", "master": "Placeholder.svg", "portrait": Rect2(64, 0, 384, 440)}
+}
+
+static func resolve(mutant_id: String = "", prefix: String = "", mutant_name: String = "") -> String:
+	for key in ENTRIES:
+		if not mutant_id.is_empty() and str(ENTRIES[key]["id"]) == mutant_id:
+			return str(key)
+	# Old saves may have inherited the prototype's global Cheester fallback.
+	# A non-matching ID must never be reidentified from that stale prefix.
+	if not mutant_id.is_empty():
+		return "Unrigged"
+	if prefix in ENTRIES:
+		return prefix
+	var compact: String = mutant_name.replace("[BOSS] ", "").replace(" ", "")
+	return compact if compact in ENTRIES else "Unrigged"
+
+static func for_data(data: Dictionary) -> Dictionary:
+	var identity: String = str(data.get("template_id", data.get("id", "")))
+	return definition(resolve(identity, str(data.get("sheet_prefix", "")), str(data.get("name", ""))))
+
+static func definition(key: String) -> Dictionary:
+	var safe: String = key if key in ENTRIES else "Unrigged"
+	var entry: Dictionary = ENTRIES[safe]
+	var base: String = ROOT + str(entry["folder"])
+	return {"prefix": safe, "rig": base + str(entry["rig"]), "motion": base + str(entry["motion"]), "master": base + str(entry["master"]), "idle": load(base + str(entry["master"])) as Texture2D}
+
+static func portrait(key: String = "Cheester") -> AtlasTexture:
+	var safe: String = key if key in ENTRIES else "Unrigged"
+	var entry: Dictionary = ENTRIES[safe]
+	var atlas := AtlasTexture.new()
+	atlas.atlas = load(ROOT + str(entry["folder"]) + str(entry["master"])) as Texture2D
+	atlas.region = entry["portrait"]
+	return atlas
+
+static func portrait_for_data(data: Dictionary) -> AtlasTexture:
+	var entry: Dictionary = for_data(data)
+	return portrait(str(entry["prefix"]))

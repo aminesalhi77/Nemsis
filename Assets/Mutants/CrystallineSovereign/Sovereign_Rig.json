@@ -1,0 +1,351 @@
+{
+  "name": "CrystallineSovereign",
+  "master": "Sovereign_Keyed.png",
+  "master_size": [
+    813,
+    1098
+  ],
+  "z_order_note": "draw ascending",
+  "parts": {
+    "torso": {
+      "image": "Parts/sovereign_torso.png",
+      "parent": "root",
+      "z": 20,
+      "size": [
+        195,
+        400
+      ],
+      "pivot": [
+        99,
+        185
+      ],
+      "joint_in_master": [
+        431,
+        414
+      ]
+    },
+    "hip": {
+      "image": "Parts/sovereign_hip.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        134,
+        377
+      ],
+      "pivot": [
+        55,
+        9
+      ],
+      "joint_in_master": [
+        439,
+        614
+      ]
+    },
+    "head": {
+      "image": "Parts/sovereign_head.png",
+      "parent": "torso",
+      "z": 45,
+      "size": [
+        203,
+        268
+      ],
+      "pivot": [
+        128,
+        236
+      ],
+      "joint_in_master": [
+        396,
+        248
+      ]
+    },
+    "tail_base": {
+      "image": "Parts/sovereign_tail_base.png",
+      "parent": "hip",
+      "z": 5,
+      "size": [
+        236,
+        371
+      ],
+      "pivot": [
+        -18,
+        112
+      ],
+      "joint_in_master": [
+        559,
+        653
+      ]
+    },
+    "tail_tip": {
+      "image": "Parts/sovereign_tail_tip.png",
+      "parent": "tail_base",
+      "z": 6,
+      "size": [
+        335,
+        157
+      ],
+      "pivot": [
+        284,
+        -19
+      ],
+      "joint_in_master": [
+        755,
+        806
+      ]
+    },
+    "shoulder_l": {
+      "image": "Parts/sovereign_shoulder_l.png",
+      "parent": "torso",
+      "z": 34,
+      "size": [
+        121,
+        181
+      ],
+      "pivot": [
+        48,
+        84
+      ],
+      "joint_in_master": [
+        372,
+        341
+      ]
+    },
+    "upper_arm_l": {
+      "image": "Parts/sovereign_upper_arm_l.png",
+      "parent": "shoulder_l",
+      "z": 35,
+      "size": [
+        98,
+        169
+      ],
+      "pivot": [
+        38,
+        65
+      ],
+      "joint_in_master": [
+        363,
+        388
+      ]
+    },
+    "forearm_l": {
+      "image": "Parts/sovereign_forearm_l.png",
+      "parent": "upper_arm_l",
+      "z": 50,
+      "size": [
+        106,
+        156
+      ],
+      "pivot": [
+        51,
+        57
+      ],
+      "joint_in_master": [
+        324,
+        469
+      ]
+    },
+    "hand_l": {
+      "image": "Parts/sovereign_hand_l.png",
+      "parent": "forearm_l",
+      "z": 65,
+      "size": [
+        71,
+        119
+      ],
+      "pivot": [
+        21,
+        57
+      ],
+      "joint_in_master": [
+        327,
+        595
+      ]
+    },
+    "sword": {
+      "image": "Parts/sovereign_sword.png",
+      "parent": "hand_l",
+      "z": 56,
+      "size": [
+        443,
+        457
+      ],
+      "pivot": [
+        339,
+        130
+      ],
+      "joint_in_master": [
+        339,
+        600
+      ]
+    },
+    "shoulder_r": {
+      "image": "Parts/sovereign_shoulder_r.png",
+      "parent": "torso",
+      "z": 55,
+      "size": [
+        258,
+        381
+      ],
+      "pivot": [
+        77,
+        339
+      ],
+      "joint_in_master": [
+        511,
+        339
+      ]
+    },
+    "upper_arm_r": {
+      "image": "Parts/sovereign_upper_arm_r.png",
+      "parent": "shoulder_r",
+      "z": 40,
+      "size": [
+        132,
+        142
+      ],
+      "pivot": [
+        59,
+        45
+      ],
+      "joint_in_master": [
+        545,
+        379
+      ]
+    },
+    "forearm_r": {
+      "image": "Parts/sovereign_forearm_r.png",
+      "parent": "upper_arm_r",
+      "z": 58,
+      "size": [
+        161,
+        244
+      ],
+      "pivot": [
+        57,
+        117
+      ],
+      "joint_in_master": [
+        562,
+        461
+      ]
+    },
+    "hand_r": {
+      "image": "Parts/sovereign_hand_r.png",
+      "parent": "forearm_r",
+      "z": 66,
+      "size": [
+        135,
+        158
+      ],
+      "pivot": [
+        63,
+        50
+      ],
+      "joint_in_master": [
+        557,
+        577
+      ]
+    },
+    "thigh_l": {
+      "image": "Parts/sovereign_thigh_l.png",
+      "parent": "hip",
+      "z": 30,
+      "size": [
+        153,
+        226
+      ],
+      "pivot": [
+        70,
+        68
+      ],
+      "joint_in_master": [
+        389,
+        681
+      ]
+    },
+    "shin_l": {
+      "image": "Parts/sovereign_shin_l.png",
+      "parent": "thigh_l",
+      "z": 31,
+      "size": [
+        127,
+        199
+      ],
+      "pivot": [
+        64,
+        64
+      ],
+      "joint_in_master": [
+        387,
+        827
+      ]
+    },
+    "boot_l": {
+      "image": "Parts/sovereign_boot_l.png",
+      "parent": "shin_l",
+      "z": 33,
+      "size": [
+        223,
+        113
+      ],
+      "pivot": [
+        140,
+        46
+      ],
+      "joint_in_master": [
+        371,
+        973
+      ]
+    },
+    "thigh_r": {
+      "image": "Parts/sovereign_thigh_r.png",
+      "parent": "hip",
+      "z": 32,
+      "size": [
+        200,
+        225
+      ],
+      "pivot": [
+        55,
+        77
+      ],
+      "joint_in_master": [
+        496,
+        689
+      ]
+    },
+    "shin_r": {
+      "image": "Parts/sovereign_shin_r.png",
+      "parent": "thigh_r",
+      "z": 33,
+      "size": [
+        163,
+        197
+      ],
+      "pivot": [
+        65,
+        79
+      ],
+      "joint_in_master": [
+        584,
+        834
+      ]
+    },
+    "boot_r": {
+      "image": "Parts/sovereign_boot_r.png",
+      "parent": "shin_r",
+      "z": 34,
+      "size": [
+        159,
+        161
+      ],
+      "pivot": [
+        70,
+        64
+      ],
+      "joint_in_master": [
+        625,
+        1001
+      ]
+    }
+  }
+}

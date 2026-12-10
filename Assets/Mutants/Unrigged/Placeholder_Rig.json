@@ -1,0 +1,27 @@
+{
+  "name": "Unrigged",
+  "master": "Placeholder.svg",
+  "master_size": [
+    512,
+    640
+  ],
+  "parts": {
+    "silhouette": {
+      "image": "Placeholder.svg",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        512,
+        640
+      ],
+      "pivot": [
+        256,
+        640
+      ],
+      "joint_in_master": [
+        256,
+        640
+      ]
+    }
+  }
+}

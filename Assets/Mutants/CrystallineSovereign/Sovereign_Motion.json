@@ -1,0 +1,889 @@
+{
+  "version": 1,
+  "native_faces_left": true,
+  "animations": {
+    "idle": {
+      "frames": 48,
+      "fps": 16,
+      "loop": true,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 12,
+          "bones": {
+            "torso": {
+              "angle": -0.4,
+              "move": [
+                0,
+                -3
+              ],
+              "scale": [
+                1.004,
+                1.006
+              ]
+            },
+            "head": {
+              "angle": 0.6
+            },
+            "tail_base": {
+              "angle": -1.5
+            },
+            "tail_tip": {
+              "angle": 2
+            },
+            "forearm_l": {
+              "angle": 0.5
+            }
+          }
+        },
+        {
+          "frame": 24,
+          "bones": {
+            "torso": {
+              "angle": 0.4,
+              "move": [
+                0,
+                -6
+              ],
+              "scale": [
+                1.008,
+                1.01
+              ]
+            },
+            "head": {
+              "angle": -0.6
+            },
+            "tail_base": {
+              "angle": 1.5
+            },
+            "tail_tip": {
+              "angle": -2
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "bones": {
+            "torso": {
+              "angle": 0,
+              "move": [
+                0,
+                -2
+              ]
+            },
+            "head": {
+              "angle": 0.3
+            },
+            "tail_tip": {
+              "angle": 1
+            }
+          }
+        },
+        {
+          "frame": 48,
+          "bones": {}
+        }
+      ]
+    },
+    "attack": {
+      "frames": 24,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 6,
+          "bones": {
+            "torso": {
+              "angle": 2,
+              "move": [
+                10,
+                5
+              ]
+            },
+            "head": {
+              "angle": -2
+            },
+            "upper_arm_l": {
+              "angle": -12
+            },
+            "forearm_l": {
+              "angle": -14
+            },
+            "hand_l": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 11,
+          "bones": {
+            "torso": {
+              "angle": -3,
+              "move": [
+                -12,
+                -3
+              ]
+            },
+            "head": {
+              "angle": 2
+            },
+            "upper_arm_l": {
+              "angle": 14
+            },
+            "forearm_l": {
+              "angle": 28
+            },
+            "hand_l": {
+              "angle": 10
+            },
+            "sword": {
+              "angle": 8
+            },
+            "tail_tip": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 13,
+          "bones": {
+            "torso": {
+              "angle": -2,
+              "move": [
+                -8,
+                0
+              ]
+            },
+            "upper_arm_l": {
+              "angle": 12
+            },
+            "forearm_l": {
+              "angle": 22
+            },
+            "hand_l": {
+              "angle": 8
+            },
+            "sword": {
+              "angle": 5
+            }
+          }
+        },
+        {
+          "frame": 18,
+          "bones": {
+            "torso": {
+              "angle": 1,
+              "move": [
+                3,
+                2
+              ]
+            },
+            "forearm_l": {
+              "angle": 6
+            },
+            "tail_tip": {
+              "angle": 3
+            }
+          }
+        },
+        {
+          "frame": 24,
+          "bones": {}
+        }
+      ],
+      "gene": "Prism",
+      "equipment": "sword",
+      "label": "Prismatic Cleave",
+      "delivery": "melee",
+      "impact": 11
+    },
+    "attack_prism": {
+      "frames": 24,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 6,
+          "bones": {
+            "torso": {
+              "angle": 2,
+              "move": [
+                10,
+                5
+              ]
+            },
+            "head": {
+              "angle": -2
+            },
+            "upper_arm_l": {
+              "angle": -12
+            },
+            "forearm_l": {
+              "angle": -14
+            },
+            "hand_l": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 11,
+          "bones": {
+            "torso": {
+              "angle": -3,
+              "move": [
+                -12,
+                -3
+              ]
+            },
+            "head": {
+              "angle": 2
+            },
+            "upper_arm_l": {
+              "angle": 14
+            },
+            "forearm_l": {
+              "angle": 28
+            },
+            "hand_l": {
+              "angle": 10
+            },
+            "sword": {
+              "angle": 8
+            },
+            "tail_tip": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 13,
+          "bones": {
+            "torso": {
+              "angle": -2,
+              "move": [
+                -8,
+                0
+              ]
+            },
+            "upper_arm_l": {
+              "angle": 12
+            },
+            "forearm_l": {
+              "angle": 22
+            },
+            "hand_l": {
+              "angle": 8
+            },
+            "sword": {
+              "angle": 5
+            }
+          }
+        },
+        {
+          "frame": 18,
+          "bones": {
+            "torso": {
+              "angle": 1,
+              "move": [
+                3,
+                2
+              ]
+            },
+            "forearm_l": {
+              "angle": 6
+            },
+            "tail_tip": {
+              "angle": 3
+            }
+          }
+        },
+        {
+          "frame": 24,
+          "bones": {}
+        }
+      ],
+      "gene": "Prism",
+      "equipment": "sword",
+      "label": "Prismatic Cleave",
+      "delivery": "melee",
+      "impact": 11
+    },
+    "attack_umbra": {
+      "frames": 30,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "torso": {
+              "angle": 2,
+              "move": [
+                5,
+                7
+              ]
+            },
+            "head": {
+              "angle": -3
+            },
+            "forearm_r": {
+              "angle": -9
+            },
+            "hand_r": {
+              "angle": -8
+            }
+          }
+        },
+        {
+          "frame": 15,
+          "bones": {
+            "torso": {
+              "angle": -2,
+              "move": [
+                -8,
+                0
+              ]
+            },
+            "head": {
+              "angle": 2
+            },
+            "upper_arm_r": {
+              "angle": 12
+            },
+            "forearm_r": {
+              "angle": 20
+            },
+            "hand_r": {
+              "angle": 8
+            },
+            "tail_base": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 19,
+          "bones": {
+            "torso": {
+              "angle": -1,
+              "move": [
+                -4,
+                1
+              ]
+            },
+            "forearm_r": {
+              "angle": 13
+            },
+            "hand_r": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 30,
+          "bones": {}
+        }
+      ],
+      "gene": "Umbra",
+      "label": "Umbral Lance",
+      "delivery": "ranged",
+      "effect": "umbra_bolt",
+      "impact": 15
+    },
+    "attack_aether": {
+      "frames": 36,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "root": {
+              "angle": 0,
+              "move": [
+                0,
+                12
+              ]
+            },
+            "torso": {
+              "angle": 2,
+              "move": [
+                4,
+                4
+              ]
+            },
+            "head": {
+              "angle": -3
+            },
+            "tail_tip": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 16,
+          "bones": {
+            "root": {
+              "angle": -2,
+              "move": [
+                -18,
+                -80
+              ]
+            },
+            "torso": {
+              "angle": -2
+            },
+            "head": {
+              "angle": 2
+            },
+            "upper_arm_l": {
+              "angle": -10
+            },
+            "forearm_l": {
+              "angle": -16
+            },
+            "sword": {
+              "angle": -4
+            },
+            "tail_base": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 22,
+          "bones": {
+            "root": {
+              "angle": 2,
+              "move": [
+                -30,
+                -30
+              ]
+            },
+            "torso": {
+              "angle": -2,
+              "move": [
+                -5,
+                2
+              ]
+            },
+            "upper_arm_l": {
+              "angle": 14
+            },
+            "forearm_l": {
+              "angle": 30
+            },
+            "hand_l": {
+              "angle": 8
+            },
+            "sword": {
+              "angle": 6
+            }
+          }
+        },
+        {
+          "frame": 26,
+          "bones": {
+            "root": {
+              "angle": 0,
+              "move": [
+                -10,
+                8
+              ]
+            },
+            "torso": {
+              "angle": 2,
+              "move": [
+                0,
+                5
+              ]
+            },
+            "forearm_l": {
+              "angle": 10
+            },
+            "tail_tip": {
+              "angle": -5
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "bones": {}
+        }
+      ],
+      "gene": "Aether",
+      "equipment": "sword",
+      "label": "Aetherbound Descent",
+      "delivery": "leap",
+      "impact": 22
+    },
+    "attack_terra": {
+      "frames": 32,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "torso": {
+              "angle": 3,
+              "move": [
+                7,
+                10
+              ]
+            },
+            "head": {
+              "angle": -3
+            },
+            "upper_arm_l": {
+              "angle": -8
+            },
+            "forearm_l": {
+              "angle": -10
+            },
+            "hand_l": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 17,
+          "bones": {
+            "root": {
+              "angle": 0,
+              "move": [
+                -12,
+                0
+              ]
+            },
+            "torso": {
+              "angle": -3,
+              "move": [
+                -8,
+                13
+              ]
+            },
+            "head": {
+              "angle": 3
+            },
+            "upper_arm_l": {
+              "angle": 8
+            },
+            "forearm_l": {
+              "angle": 16
+            },
+            "hand_l": {
+              "angle": 5
+            },
+            "sword": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 21,
+          "bones": {
+            "torso": {
+              "angle": -1,
+              "move": [
+                -4,
+                8
+              ]
+            },
+            "forearm_l": {
+              "angle": 10
+            },
+            "sword": {
+              "angle": 2
+            },
+            "tail_tip": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 32,
+          "bones": {}
+        }
+      ],
+      "gene": "Terra",
+      "equipment": "sword",
+      "label": "Faultline Strike",
+      "delivery": "ground_wave",
+      "effect": "terra_wave",
+      "impact": 17
+    },
+    "hurt": {
+      "frames": 12,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 3,
+          "bones": {
+            "torso": {
+              "angle": 3,
+              "move": [
+                9,
+                5
+              ]
+            },
+            "head": {
+              "angle": -4
+            },
+            "forearm_l": {
+              "angle": -5
+            },
+            "tail_tip": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 7,
+          "bones": {
+            "torso": {
+              "angle": -1,
+              "move": [
+                -2,
+                2
+              ]
+            },
+            "head": {
+              "angle": 2
+            }
+          }
+        },
+        {
+          "frame": 12,
+          "bones": {}
+        }
+      ]
+    },
+    "defeat": {
+      "frames": 52,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "torso": {
+              "angle": 3,
+              "move": [
+                8,
+                9
+              ]
+            },
+            "head": {
+              "angle": 5
+            },
+            "forearm_l": {
+              "angle": -9
+            }
+          }
+        },
+        {
+          "frame": 17,
+          "bones": {
+            "root": {
+              "angle": -2,
+              "move": [
+                0,
+                8
+              ]
+            },
+            "torso": {
+              "angle": 4,
+              "move": [
+                5,
+                13
+              ]
+            },
+            "head": {
+              "angle": 7
+            },
+            "tail_tip": {
+              "angle": 5
+            }
+          }
+        },
+        {
+          "frame": 25,
+          "bones": {
+            "root": {
+              "angle": -4,
+              "move": [
+                0,
+                12
+              ]
+            },
+            "torso": {
+              "angle": 5,
+              "move": [
+                2,
+                15
+              ]
+            },
+            "head": {
+              "angle": 8
+            },
+            "forearm_l": {
+              "angle": -6
+            }
+          }
+        },
+        {
+          "frame": 52,
+          "bones": {
+            "root": {
+              "angle": -4,
+              "move": [
+                0,
+                12
+              ]
+            },
+            "torso": {
+              "angle": 5,
+              "move": [
+                2,
+                15
+              ]
+            },
+            "head": {
+              "angle": 8
+            },
+            "forearm_l": {
+              "angle": -6
+            }
+          }
+        }
+      ],
+      "breakup": {
+        "frame": 25,
+        "seed": 1563,
+        "spread_limit": 0.14,
+        "pile": true
+      }
+    },
+    "flex": {
+      "frames": 64,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 12,
+          "bones": {
+            "torso": {
+              "angle": -1,
+              "move": [
+                0,
+                -5
+              ]
+            },
+            "head": {
+              "angle": -4
+            },
+            "tail_base": {
+              "angle": 3
+            },
+            "tail_tip": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 28,
+          "bones": {
+            "torso": {
+              "angle": -1,
+              "move": [
+                0,
+                -8
+              ],
+              "scale": [
+                1.012,
+                1.01
+              ]
+            },
+            "head": {
+              "angle": -7
+            },
+            "forearm_l": {
+              "angle": -3
+            },
+            "tail_base": {
+              "angle": -3
+            },
+            "tail_tip": {
+              "angle": 5
+            }
+          }
+        },
+        {
+          "frame": 42,
+          "bones": {
+            "torso": {
+              "angle": 1,
+              "move": [
+                0,
+                -4
+              ]
+            },
+            "head": {
+              "angle": 2
+            },
+            "tail_base": {
+              "angle": 2
+            },
+            "tail_tip": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 64,
+          "bones": {}
+        }
+      ],
+      "label": "Crown of the Sovereign",
+      "personality": true
+    }
+  }
+}

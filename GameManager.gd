@@ -217,6 +217,7 @@ func _create_mutant_instance(template_dict: Dictionary) -> Dictionary:
 			inst["sheet_prefix"] = str(canonical.get("sheet_prefix", ""))
 		if not inst.has("attack_type") or str(inst.get("attack_type", "")).is_empty():
 			inst["attack_type"] = str(canonical.get("attack_type", "Melee"))
+	_sync_reviewed_identity(inst, tpl_id)
 	inst["template_id"] = tpl_id
 	inst["uid"] = "m_uid_%04d" % _mutant_instance_counter
 	inst["level"] = clampi(int(inst.get("level", 1)), 1, MAX_MUTANT_LEVEL)
@@ -231,6 +232,17 @@ func _create_mutant_instance(template_dict: Dictionary) -> Dictionary:
 			CharacterStats.Element.NEUTRAL
 		)
 	return inst
+
+func _sync_reviewed_identity(instance: Dictionary, template_id: String) -> void:
+	# Narrow metadata migration only; never replace UID, level, XP, trained stats,
+	# costs, formation membership, or generated hybrid/merged identities.
+	if template_id not in ["mutant_011", "mutant_063"] or int(instance.get("tier", 1)) >= 2:
+		return
+	var canonical: Dictionary = mutant_catalog.get(template_id, {})
+	for key in ["rarity", "genes", "gene_attacks"]:
+		if canonical.has(key):
+			var value: Variant = canonical[key]
+			instance[key] = value.duplicate(true) if value is Array or value is Dictionary else value
 
 func _seed_starting_mutants(count: int) -> void:
 	owned_mutants.clear()
@@ -290,6 +302,7 @@ func apply_loaded_save_data(data: Dictionary) -> void:
 					m_dict["name"] = str(canonical.get("name", m_dict.get("name", "")))
 					m_dict["sheet_prefix"] = str(canonical.get("sheet_prefix", ""))
 					m_dict["attack_type"] = str(canonical.get("attack_type", m_dict.get("attack_type", "Melee")))
+					_sync_reviewed_identity(m_dict, tid)
 					owned_mutants.append(m_dict)
 				elif is_hybrid_or_merged:
 					if not m_dict.has("sheet_prefix") or str(m_dict.get("sheet_prefix", "")).is_empty():

@@ -29,15 +29,8 @@ var _side_map: Dictionary = {}     # CharacterStats -> "player"/"enemy"
 var _portrait_map: Dictionary = {} # CharacterStats -> AtlasTexture (idle frame 0)
 var _fx_layer: Node2D = null
 
-static func load_mutant_sheet_set(_fighter: CharacterStats) -> Dictionary:
-	# Compatibility method name; no sheet lookup/fallback remains. Until other
-	# mutants are rigged, Cheester is the deliberate presentation-only stand-in.
-	return {
-		"prefix": "Cheester",
-		"rig": MutantRig.DEFAULT_RIG,
-		"motion": MutantRig.DEFAULT_MOTION,
-		"idle": load(MutantRig.MASTER) as Texture2D
-	}
+static func load_mutant_sheet_set(fighter: CharacterStats) -> Dictionary:
+	return MutantVisuals.definition(MutantVisuals.resolve(fighter.mutant_id, fighter.sheet_prefix, fighter.character_name))
 
 # When true, CombatScene drives attack choreography explicitly via play_attack_sequence().
 var manual_attack_choreography: bool = false
@@ -124,6 +117,7 @@ func _attach_fighter_visuals(fighter: CharacterStats, anim: CombatSpriteAnimator
 	_side_map[fighter] = side
 
 	var sheets: Dictionary = load_mutant_sheet_set(fighter)
+	anim.sheet_prefix = str(sheets["prefix"])
 	anim.configure_rig(str(sheets["rig"]), str(sheets["motion"]))
 	anim.set_animation_speed(10.0 * speed_scale)
 	anim.modulate = Color.WHITE
@@ -156,7 +150,7 @@ func _attach_fighter_visuals(fighter: CharacterStats, anim: CombatSpriteAnimator
 
 ## Static portrait is cropped from the full keyed master, never a sheet cell.
 static func _make_portrait(_master: Texture2D = null, _prefix: String = "") -> AtlasTexture:
-	return MutantRig.portrait()
+	return MutantVisuals.portrait(_prefix)
 
 func get_portrait_for(combatant: CharacterStats) -> AtlasTexture:
 	return _portrait_map.get(combatant, null) as AtlasTexture
