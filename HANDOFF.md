@@ -1,3 +1,26 @@
+## Current all-six VFX polish phase
+
+User said the heavier attacks are very good and approved the motion, then asked
+for **all** VFX to be enhanced (not only the initially selected sword effect).
+Preserve the approved body/delivery/contact timing. See `docs/VFX_POLISH.md`.
+- Effect-only rewrite: `AttackVFX` + pure `AttackVFXComposer` render packets and two
+  pooled `AttackVFXLayer` batches (normal smoke/materials + additive light).
+- Four original 256px RGBA textures (glow/smoke/flare/spark), under40KiB total PNG.
+  Reproducible with `build_attack_vfx_textures.py`, not GIFs/sheets/external packs.
+- Prism spectral blade ribbons/facets; Umbra turbulent flame/vapor/embers; Aether
+  curved slipstreams/landing fronts/dust; Terra branched fissures/ballistic rocks,
+  distinct dragon mineral vs Cheester rind colors; Mecha electricity/pressure/sparks.
+- New VFX suite88 assertions, all timelines48Hz, exact scrub/off-on/cleanup, real
+  imported textures/studio attachment, finite nondegenerate geometry/no early impact.
+  Peak289 commands/648 vector vertices in test, not an FPS guarantee.
+- `check_vfx_scope.py` preserves19 rig/motion/contact/delivery/gameplay/save/UI/
+  catalog files byte-identical to122ae24. Final Godot run:323 PASS, zero failures
+  (old235 unchanged + new88). All prior scope/import/silhouette guards also pass.
+- No graphical engine signoff. Headless runtime/packet tests and offline diagnostic
+  packet composites are NOT rendered VFX approval. Written user feedback enough.
+
+---
+
 ## Current heavy-attack / VFX review phase
 
 Read `docs/ATTACK_CHOREOGRAPHY.md` first; supersedes the initial restrained studies.

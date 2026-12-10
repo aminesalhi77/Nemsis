@@ -1,0 +1,388 @@
+extends RefCounted
+class_name AttackVFXComposer
+## Absolute-time, inspectable render packets. No RNG, process, timers, physics,
+## camera flash or mutation of the fighter. All paths are built in effect space.
+var _out: Array[Dictionary] = []
+var _time: float
+var _unit: float
+var _socket: Callable
+var _tint: Color
+var _role: String = "travel"
+var _cheese: bool
+
+func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
+	_out = []
+	_time = seconds
+	_unit = float(context["unit"])
+	_socket = socket_query
+	_cheese = str(context["identity"]) == "Cheester"
+	_tint = _palette(str(spec["gene"]))
+	var fps: float = float(spec["fps"])
+	var frame: float = seconds * fps
+	var release: float = float(spec["release"]) / fps
+	var contact: float = float(spec["impact"]) / fps
+	var tip := Vector2(float(spec["tip"][0]), float(spec["tip"][1]))
+	var muzzle: Vector2 = _socket.call(seconds, tip)
+	var target: Vector2 = context["target"]
+	var home: Vector2 = context["home"]
+	var direction: Vector2 = (target - home).normalized()
+	if direction.length_squared() < 0.01:
+		direction = Vector2.RIGHT
+	var delivery: String = str(spec["delivery"])
+	_role = "windup"
+	if frame > 3 and seconds < release:
+		_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
+	_role = "travel"
+	if spec.has("equipment"):
+		_blade(spec, frame, tip)
+	elif str(spec["gene"]) == "Mecha":
+		_punch(spec, frame, tip, direction)
+	if delivery == "ranged" and seconds >= release:
+		var until: float = float(spec.get("sustain_end", spec["impact"])) / fps
+		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
+		var reach: float = clampf((seconds - release) / maxf(0.01, contact - release), 0, 1)
+		if fade > 0:
+			_voidflame(muzzle, muzzle.lerp(target, reach), fade)
+	if delivery == "ground_wave" and seconds >= release:
+		_ground_wave(home, target, release, contact)
+	if delivery == "leap":
+		_aerial(context["feet"], home, direction, seconds, float(spec["travel_start"]) / fps, contact)
+	_role = "impact"
+	if seconds >= contact:
+		var age: float = seconds - contact
+		match str(spec["gene"]):
+			"Prism": _crystal_impact(target, direction, age)
+			"Umbra": _fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
+			"Aether": _landing(target, age)
+			"Mecha": _reactor_impact(target, direction, age)
+			"Terra": _earth_impact(target, age)
+	return _out
+
+func _palette(gene: String) -> Color:
+	match gene:
+		"Prism": return Color("ce94ff")
+		"Umbra": return Color("a058ee")
+		"Aether": return Color("93edff")
+		"Mecha": return Color("57ebff")
+		_: return Color("e8bc79")
+
+func _charge(point: Vector2, amount: float, gene: String) -> void:
+	var radius: float = (4 + amount * 11) * _unit
+	_light(point, radius * 3.3, _tint, amount * 0.32)
+	_stamp("flare", point, Vector2.ONE * radius * 1.8, _time * 0.6, Color(_tint.lightened(0.5), amount * 0.55), "add")
+	var count: int = 10 if gene == "Mecha" else 7
+	for i in range(count):
+		var seed: float = float(i)
+		var angle: float = seed * TAU / count + _time * (1.2 if gene == "Mecha" else -0.7)
+		var progress: float = fposmod(_time * 1.1 + seed * 0.173, 1)
+		var distance: float = lerpf(28, 9, progress) * _unit
+		var at: Vector2 = point + Vector2.from_angle(angle) * distance
+		_streak(at, at + Vector2.from_angle(angle) * (4 + 3 * amount) * _unit, _tint, amount * sin(progress * PI) * 0.75, 1.2 * _unit)
+	if gene == "Mecha":
+		_arc(point, radius * 1.25, _time, _time + TAU * 0.82, _tint, amount * 0.75, _unit, 1)
+		for i in range(3):
+			_electric(point + Vector2.from_angle(i * TAU / 3 + _time) * radius * 1.8, point, amount * 0.7, i)
+
+func _blade(spec: Dictionary, frame: float, tip: Vector2) -> void:
+	var start: float = float(spec.get("trail_start", spec["release"]))
+	var end: float = float(spec.get("trail_end", spec["impact"]))
+	if frame <= start or frame > end + 5:
+		return
+	var fps: float = float(spec["fps"])
+	var now: float = minf(frame, end) / fps
+	var begin: float = maxf(start / fps, now - 0.19)
+	if now - begin < 0.0001:
+		return
+	var fade: float = 1 - clampf((frame - end) / 5, 0, 1)
+	var previous_outer: Vector2 = _socket.call(begin, tip)
+	var previous_inner: Vector2 = _socket.call(begin, tip * 0.14)
+	for i in range(1, 23):
+		var u: float = float(i) / 22
+		var at: float = lerpf(begin, now, u)
+		var outer: Vector2 = _socket.call(at, tip)
+		var inner: Vector2 = _socket.call(at, tip * 0.14)
+		var color: Color = _tint.lerp(Color("86eaff"), u * 0.65)
+		var alpha: float = fade * u * u
+		_triangle(previous_inner, previous_outer, outer, Color(color, 0), Color(color, alpha * 0.26), Color(color, alpha * 0.26))
+		_triangle(previous_inner, outer, inner, Color(color, 0), Color(color, alpha * 0.26), Color(color, 0))
+		# Narrow luminous edge; the broad sweep remains translucent over the body.
+		_line(PackedVector2Array([previous_outer, outer]), Color(color, alpha * 0.6), 5 * _unit, "add")
+		_line(PackedVector2Array([previous_outer, outer]), Color(Color("eefaff"), alpha * 0.9), 1.25 * _unit, "add")
+		if i % 5 == 0:
+			var drift: Vector2 = (outer - inner).normalized().orthogonal() * (1 - u) * 8 * _unit
+			_diamond(outer + drift, Vector2(1.6, 4.2) * _unit * u, at * 6, Color(color, fade * 0.6), false)
+		previous_inner = inner
+		previous_outer = outer
+	_light(previous_outer, 24 * _unit, _tint, fade * 0.24)
+	_stamp("flare", previous_outer, Vector2(22, 22) * _unit, now * 3, Color(Color("e5faff"), fade * 0.65), "add")
+
+func _punch(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame < start or frame > end + 3:
+		return
+	var fade: float = 1 - clampf((frame - end) / 3, 0, 1)
+	var fist: Vector2 = _socket.call(_time, tip)
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(7):
+		var offset: float = (float(i) - 3) * 3 * _unit
+		var length: float = (25 + 15 * sin(i * 4.1)) * _unit
+		_streak(fist + normal * offset - direction * length, fist + normal * offset, _tint, fade * 0.6, (2 if i == 3 else 1) * _unit)
+	_arc(fist, 13 * _unit, direction.angle() - 1.2, direction.angle() + 1.2, Color("d8fbff"), fade * 0.75, 1.6 * _unit, 1)
+	_light(fist, 35 * _unit, _tint, fade * 0.3)
+
+func _voidflame(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length() < _unit:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	# Slowly rolling dark vapor gives the hot filaments depth, without an opaque
+	# rectangular beam. Each stamp and filament has fixed spatial ordering.
+	for i in range(11):
+		var u: float = float(i) / 10
+		var wobble: float = sin(u * 13 - _time * 8) * 6 * _unit * u
+		var point: Vector2 = start.lerp(end, u) + normal * wobble
+		_stamp("smoke", point, Vector2(42, 31) * _unit * (0.35 + u), _time * 0.5 + i, Color(Color("311e48"), opacity * 0.65), "mix")
+		_light(point, (12 + u * 20) * _unit, Color("7f31ce"), opacity * 0.16)
+	# Advected flame lobes interrupt the continuous spine, so the breath reads
+	# as burning vapor rather than a thin lightning/laser connection.
+	for i in range(10):
+		var u: float = fposmod(_time * 1.45 + i * 0.103, 1)
+		var point: Vector2 = start.lerp(end, u) + normal * sin(i * 3.2 + _time * 5) * u * 7 * _unit
+		_stamp("glow", point, Vector2(32, 24) * _unit * (0.4 + u), direction.angle() - 0.35, Color(Color("9b35eb"), opacity * sin(u * PI) * 0.7), "add")
+	for strand in range(3):
+		var previous_a := Vector2.ZERO
+		var previous_b := Vector2.ZERO
+		var color: Color = [Color("7025b2"), Color("b259ef"), Color("f0bfff")][strand]
+		for i in range(37):
+			var u: float = float(i) / 36
+			var curl: float = (sin(u * 24 - _time * 29 + strand * 1.7) + sin(u * 41 + _time * 17) * 0.35)
+			var middle: Vector2 = start.lerp(end, u) + normal * curl * (1.5 + u * 5) * _unit
+			var width: float = [14.0, 8.0, 2.8][strand] * _unit * (0.3 + u * 0.7)
+			var a: Vector2 = middle + normal * width
+			var b: Vector2 = middle - normal * width
+			if i > 0:
+				var flicker: float = 0.4 + 0.6 * pow(sin(u * 12 - _time * 9 + strand), 2)
+				var edge: Color = Color(color, opacity * (0.55 if strand < 2 else 0.65 * flicker))
+				_triangle(previous_a, previous_b, a, edge, edge, edge, "add" if strand > 1 else "mix")
+				_triangle(previous_b, b, a, edge, edge, edge, "add" if strand > 1 else "mix")
+			previous_a = a
+			previous_b = b
+	_light(end, 36 * _unit, _tint, opacity * 0.35)
+	for i in range(18):
+		var u: float = fposmod(_time * 1.8 + float(i) * 0.173, 1)
+		var curl: float = sin(i * 7.7 + _time * 9) * u * 17 * _unit
+		var point: Vector2 = start.lerp(end, u) + normal * curl
+		_streak(point - direction * 5 * _unit, point, Color("e4b0ff"), opacity * sin(u * PI) * 0.8, _unit)
+
+func _ground_wave(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	var direction: Vector2 = (target - start).normalized()
+	var normal: Vector2 = direction.orthogonal()
+	var previous: Vector2 = start
+	for i in range(1, 17):
+		var u: float = float(i) / 16
+		var arrival: float = lerpf(release, contact, u)
+		var age: float = _time - arrival
+		var point: Vector2 = start.lerp(target, u) + normal * sin(i * 4.3) * 3 * _unit
+		if age >= 0 and age < 0.65:
+			var fade: float = 1 - age / 0.65
+			_line(PackedVector2Array([previous, point]), Color(Color("2b202a"), fade * 0.9), 5 * _unit)
+			_line(PackedVector2Array([previous, point]), Color(_tint, fade * 0.75), 1.3 * _unit, "add")
+			if i % 2 == 0:
+				var branch: Vector2 = point + normal * (9 if i % 4 == 0 else -9) * _unit - direction * 5 * _unit
+				_line(PackedVector2Array([point, branch]), Color(Color("62483c"), fade * 0.6), 1.5 * _unit)
+				_rock(point, age, i, 0.6, false)
+				_dust(point, age, 0.32, i, 0.45)
+		previous = point # Even expired segments never reconnect to the origin.
+	var launch_age: float = _time - release
+	if launch_age < 0.45:
+		_broken_ring(start, (10 + launch_age * 80) * _unit, 0.25, _tint, 1 - launch_age / 0.45, 1.4 * _unit)
+		for i in range(3):
+			_dust(start, launch_age, 0.45, i + 20, 0.7)
+
+func _aerial(feet: Vector2, home: Vector2, direction: Vector2, now: float, takeoff: float, contact: float) -> void:
+	var launch_age: float = now - takeoff
+	if launch_age >= 0 and launch_age < 0.4:
+		_broken_ring(home, (8 + launch_age * 110) * _unit, 0.24, _tint, 1 - launch_age / 0.4, 1.8 * _unit)
+		for i in range(3):
+			_dust(home, launch_age, 0.4, 8 + i, 0.8)
+	if now < takeoff or now >= contact:
+		return
+	var descent: float = smoothstep(takeoff, contact, now)
+	var lean: Vector2 = (-direction * (12 + descent * 30) + Vector2(0, 40)).normalized()
+	for i in range(5):
+		var side: float = float(i) - 2
+		var points := PackedVector2Array()
+		for j in range(9):
+			var u: float = float(j) / 8
+			points.append(feet + Vector2(side * 8, 6) * _unit + lean * u * 42 * _unit + Vector2(sin(u * PI) * side * 4, 0) * _unit)
+		_line(points, Color(_tint, 0.2 + 0.14 * (1 - absf(side) / 3)), (1 if i != 2 else 2) * _unit, "add")
+	for i in range(8):
+		var u: float = fposmod(now * 1.7 + i * 0.137, 1)
+		var point: Vector2 = feet + Vector2(sin(i * 6.2 + now * 4) * 18, 8 + u * 40) * _unit
+		_diamond(point, Vector2(1.2, 3.5) * _unit * (1 - u), now + i, Color(_tint, (1 - u) * 0.6), false)
+
+func _crystal_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.44)
+	if fade <= 0: return
+	_light(point, (36 + age * 40) * _unit, _tint, fade * 0.35)
+	if age < 0.2:
+		var angle: float = direction.angle() - 0.75
+		_stamp("spark", point, Vector2(80, 13) * _unit * (0.7 + age * 4), angle, Color(Color("f5e8ff"), _fade(age, 0.2) * 0.9), "add")
+		_stamp("spark", point, Vector2(44, 8) * _unit, angle + 1.5, Color(Color("97eaff"), _fade(age, 0.2) * 0.8), "add")
+	for i in range(10):
+		var angle: float = i * TAU / 10 + _hash(i) * 0.4
+		var velocity: Vector2 = Vector2.from_angle(angle) * (42 + _hash(i + 10) * 65) * _unit
+		var at: Vector2 = point + velocity * age + Vector2(0, 65 * age * age) * _unit
+		var color: Color = _tint.lerp(Color("8deaff"), _hash(i + 9))
+		_diamond(at, Vector2(2.5, 7) * _unit * fade, angle + age * (i % 3 - 1) * 4, Color(color, fade), true)
+		if i % 3 == 0:
+			_stamp("flare", at, Vector2.ONE * 10 * _unit * fade, 0, Color(color, fade * 0.65), "add")
+
+func _fire_impact(point: Vector2, direction: Vector2, age: float, sustain: float) -> void:
+	var fade: float = _fade(maxf(0, age - sustain), 0.3)
+	if fade <= 0: return
+	_light(point, 46 * _unit, _tint, fade * 0.32)
+	for i in range(6):
+		var phase: float = fposmod(age * 1.5 + i * 0.167, 1)
+		var at: Vector2 = point + direction * phase * 16 * _unit + Vector2(sin(i * 4.1 + age * 3) * 13, -phase * 27) * _unit
+		_stamp("smoke", at, Vector2(35, 30) * _unit * (0.6 + phase), i + age, Color(Color("3b2454"), fade * (1 - phase) * 0.7))
+		_stamp("glow", at, Vector2(18, 25) * _unit * (1 - phase), age, Color(Color("b95cff"), fade * (1 - phase) * 0.45), "add")
+	for i in range(9):
+		var phase: float = fposmod(age * 1.7 + i * 0.113, 1)
+		var at: Vector2 = point + Vector2(((_hash(i) - 0.5) * 38) * phase, -phase * (20 + _hash(i + 8) * 28)) * _unit
+		_streak(at, at + Vector2(1, -4) * _unit, Color("e5afff"), fade * sin(phase * PI), _unit)
+
+func _landing(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.6)
+	if fade <= 0: return
+	_broken_ring(point, (12 + age * 125) * _unit, 0.26, _tint, fade * 0.8, 2.0 * _unit)
+	_broken_ring(point, (8 + age * 90) * _unit, 0.3, Color("e3faff"), fade * 0.6, _unit)
+	for i in range(6): _dust(point, age, 0.58, i, 0.8)
+	if age < 0.18:
+		_stamp("spark", point + Vector2(0, -8) * _unit, Vector2(52, 10) * _unit, PI / 2, Color(_tint, _fade(age, 0.18) * 0.8), "add")
+	for i in range(6):
+		var at: Vector2 = point + Vector2((_hash(i) - 0.5) * age * 160, -age * (45 + _hash(i + 1) * 70) + age * age * 140) * _unit
+		_diamond(at, Vector2(2, 5) * _unit * fade, age * 3 + i, Color(_tint, fade * 0.7), true)
+
+func _reactor_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.42)
+	if fade <= 0: return
+	_light(point, (34 + age * 30) * _unit, _tint, fade * 0.4)
+	for i in range(2):
+		var center: Vector2 = point + direction * age * 20 * _unit
+		_arc(center, (9 + age * (110 - i * 30)) * _unit, direction.angle() - 1.35, direction.angle() + 1.35, _tint, fade * (0.7 - i * 0.2), (2 - i * 0.6) * _unit, 0.75)
+	if age < 0.16:
+		_stamp("flare", point, Vector2(48, 48) * _unit, direction.angle(), Color(Color("e8fdff"), _fade(age, 0.16) * 0.9), "add")
+	for i in range(12):
+		var angle: float = direction.angle() + (_hash(i) - 0.5) * 3.7
+		var velocity: Vector2 = Vector2.from_angle(angle) * (65 + _hash(i + 10) * 100) * _unit
+		var at: Vector2 = point + velocity * age + Vector2(0, age * age * 80) * _unit
+		_streak(at - velocity.normalized() * (3 + fade * 6) * _unit, at, _tint.lerp(Color("e6fcff"), _hash(i + 2)), fade * 0.9, (0.8 + _hash(i)) * _unit)
+
+func _earth_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.65)
+	if fade <= 0: return
+	_broken_ring(point, (12 + age * 120) * _unit, 0.24, _tint, fade * 0.75, 1.6 * _unit)
+	_light(point, 42 * _unit, _tint, fade * 0.25)
+	if age < 0.2:
+		_stamp("glow", point + Vector2(0,-2) * _unit, Vector2(72,18) * _unit, 0, Color(_tint, _fade(age,0.2) * 0.65), "add")
+	for i in range(8): _rock(point, age, i + 30, 1, true)
+	for i in range(6): _dust(point, age, 0.65, i + 40, 1.15)
+
+func _rock(origin: Vector2, age: float, seed: int, strength: float, eruption: bool) -> void:
+	var life: float = 0.58 if eruption else 0.38
+	var fade: float = _fade(age, life)
+	if fade <= 0: return
+	var vx: float = (_hash(seed) - 0.5) * (140 if eruption else 45)
+	var vy: float = -(105 + _hash(seed + 11) * 100 if eruption else 65 + _hash(seed + 11) * 65) * strength
+	var point: Vector2 = origin + Vector2(vx * age, minf(0, vy * age + 155 * age * age)) * _unit
+	var radius: float = (4.5 + _hash(seed + 5) * 4.5) * _unit * strength * sqrt(fade)
+	var angle: float = seed * 2.3 + age * (_hash(seed + 2) - 0.5) * 6
+	var color: Color = Color("d99b43") if _cheese else Color("65536f")
+	var points := PackedVector2Array()
+	for i in range(5):
+		points.append(point + Vector2.from_angle(angle + i * TAU / 5) * radius * (0.8 + _hash(seed + i) * 0.4))
+	_poly(points, Color(color, fade * 0.95))
+	_triangle(point, points[0], points[1], Color(color.lightened(0.3), fade), Color(color.lightened(0.3), fade), Color(color.lightened(0.3), fade))
+	_line(PackedVector2Array([points[2], points[3], points[4]]), Color(color.darkened(0.4), fade), maxf(0.7, _unit))
+	if _cheese:
+		# Small dark rind/cheese-hole mark, not the dragon's crystal sliver.
+		_stamp("glow", point, Vector2.ONE * radius * 0.65, 0, Color(Color("70451e"), fade * 0.8))
+	else:
+		_line(PackedVector2Array([points[0], points[1]]), Color(Color("e8c58c"), fade * 0.8), maxf(0.7, _unit), "add")
+
+func _dust(origin: Vector2, age: float, life: float, seed: int, strength: float) -> void:
+	var fade: float = _fade(age, life)
+	if fade <= 0: return
+	var side: float = _hash(seed) - 0.5
+	var point: Vector2 = origin + Vector2(side * (8 + age * 85), -4 - age * (9 + _hash(seed + 4) * 22)) * _unit
+	var size: Vector2 = Vector2(28 + age * 55, 18 + age * 28) * _unit * strength
+	var color: Color = Color("a88760") if _cheese else Color("8d8295")
+	_stamp("smoke", point, size, seed + age * side, Color(color, sin(clampf(age / life, 0, 1) * PI) * fade * 0.55))
+
+func _electric(start: Vector2, end: Vector2, alpha: float, seed: int) -> void:
+	var points := PackedVector2Array()
+	var normal: Vector2 = (end - start).normalized().orthogonal()
+	for i in range(6):
+		var u: float = float(i) / 5
+		points.append(start.lerp(end, u) + normal * sin(u * PI) * sin(i * 9 + floor(_time * 18) + seed) * 3 * _unit)
+	_line(points, Color(Color("b9f7ff"), alpha), maxf(0.7, _unit), "add")
+
+func _broken_ring(point: Vector2, radius: float, flatten: float, color: Color, alpha: float, width: float) -> void:
+	for i in range(4):
+		var start: float = float(i) * TAU / 4 + 0.12
+		_arc(point, radius, start, start + TAU / 4 - 0.26, color, alpha, width, flatten)
+
+func _arc(point: Vector2, radius: float, start: float, end: float, color: Color, alpha: float, width: float, flatten: float) -> void:
+	if alpha <= 0 or radius <= 0: return
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	for i in range(17):
+		var u: float = float(i) / 16
+		var angle: float = lerpf(start, end, u)
+		points.append(point + Vector2(cos(angle), sin(angle) * flatten) * radius)
+		colors.append(Color(color, clampf(alpha * sin(u * PI), 0, 1)))
+	_out.append({"kind":"line", "points":points, "colors":colors, "width":maxf(0.6, width), "blend":"add", "role":_role})
+
+func _diamond(point: Vector2, half_size: Vector2, angle: float, color: Color, faceted: bool) -> void:
+	if half_size.x <= 0.2 or half_size.y <= 0.2 or color.a < 0.01: return
+	var points := PackedVector2Array()
+	for offset in [Vector2(0,-half_size.y),Vector2(half_size.x,0),Vector2(0,half_size.y),Vector2(-half_size.x,0)]:
+		points.append(point + (offset as Vector2).rotated(angle))
+	_poly(points, color)
+	if faceted:
+		_triangle(points[0], points[1], points[2], Color(color.lightened(0.4),color.a),Color(color.lightened(0.4),color.a),Color(color.lightened(0.4),color.a))
+
+func _streak(start: Vector2, end: Vector2, color: Color, alpha: float, width: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length_squared() < 0.01: return
+	_stamp("spark", (start + end) * 0.5, Vector2(delta.length() * 1.65, maxf(1.8, width * 5)), delta.angle(), Color(color, alpha * 0.8), "add")
+
+func _light(point: Vector2, diameter: float, color: Color, alpha: float) -> void:
+	_stamp("glow", point, Vector2.ONE * diameter, 0, Color(color, alpha), "add")
+
+func _stamp(texture: String, point: Vector2, size: Vector2, angle: float, color: Color, blend: String = "mix") -> void:
+	if color.a <= 0.001 or size.x < 0.01 or size.y < 0.01: return
+	_out.append({"kind":"sprite", "texture":texture, "position":point, "size":size, "angle":angle, "color":color, "blend":blend, "role":_role})
+
+func _poly(points: PackedVector2Array, color: Color, blend: String = "mix") -> void:
+	var area: float = 0
+	for i in range(1, points.size() - 1):
+		area += (points[i] - points[0]).cross(points[i + 1] - points[0])
+	if absf(area) < 0.08 or color.a < 0.005: return
+	_out.append({"kind":"poly", "points":points, "colors":PackedColorArray([color]), "blend":blend, "role":_role})
+
+func _triangle(a: Vector2, b: Vector2, c: Vector2, ca: Color, cb: Color, cc: Color, blend: String = "mix") -> void:
+	if absf((b-a).cross(c-a)) <= 0.04 or maxf(ca.a, maxf(cb.a, cc.a)) < 0.005: return
+	_out.append({"kind":"poly", "points":PackedVector2Array([a,b,c]), "colors":PackedColorArray([ca,cb,cc]), "blend":blend, "role":_role})
+
+func _line(points: PackedVector2Array, color: Color, width: float, blend: String = "mix") -> void:
+	_out.append({"kind":"line", "points":points, "colors":PackedColorArray([color]), "width":maxf(0.6,width), "blend":blend, "role":_role})
+
+func _hash(seed: int) -> float:
+	return fposmod(sin(float(seed) * 127.1 + 31.7) * 43758.5453, 1)
+
+func _fade(age: float, duration: float) -> float:
+	return clampf(1 - age / duration, 0, 1)
