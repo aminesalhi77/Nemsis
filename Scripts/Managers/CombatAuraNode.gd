@@ -20,22 +20,24 @@ func _draw() -> void:
 	# ground rings render cleanly around (0, -4) right beneath the mutant's feet!
 	var ground_center := Vector2(0.0, -4.0)
 
+	_draw_filled_ellipse(Vector2(0, -1), Vector2(38, 9), Color(0.01, 0.015, 0.025, 0.42))
+
 	# 1. Rarity Aura Glow (Rare = Cyan, Epic = Purple, Legendary = Gold)
 	if rarity_color.a > 0.05:
 		var fill_col := Color(rarity_color.r, rarity_color.g, rarity_color.b, 0.20 * pulse)
-		var ring_col := Color(rarity_color.r, rarity_color.g, rarity_color.b, 0.80 * pulse)
-		_draw_filled_ellipse(ground_center, Vector2(82.0, 26.0), fill_col)
-		_draw_ellipse_outline(ground_center, Vector2(86.0, 28.0), ring_col, 3.5)
+		var ring_col := Color(rarity_color.r, rarity_color.g, rarity_color.b, 0.42 * pulse)
+		_draw_filled_ellipse(ground_center, Vector2(40.0, 10.0), fill_col)
+		_draw_ellipse_outline(ground_center, Vector2(44.0, 12.0), ring_col, 1.5)
 
 	# 2. Full Mana (100/100) Ultimate Ready Cyan Aura!
 	if is_mana_full:
 		var mana_pulse: float = 0.65 + 0.35 * cos(_t * 1.8)
-		_draw_ellipse_outline(ground_center, Vector2(102.0, 34.0), Color(0.23, 0.51, 0.96, 0.95 * mana_pulse), 4.0)
-		_draw_filled_ellipse(Vector2(0.0, -90.0), Vector2(68.0, 88.0), Color(0.25, 0.85, 1.0, 0.13 * mana_pulse))
+		_draw_ellipse_outline(ground_center, Vector2(48.0, 14.0), Color(0.23, 0.51, 0.96, 0.65 * mana_pulse), 2.0)
+		_draw_filled_ellipse(Vector2(0.0, -90.0), Vector2(68.0, 88.0), Color(0.25, 0.85, 1.0, 0.05 * mana_pulse))
 
 	# 3. Active Turn Ground Spotlight Ring ONLY (Turn Indicator Arrow is managed exclusively by CombatScene!)
 	if is_active_turn:
-		_draw_ellipse_outline(ground_center, Vector2(116.0, 38.0), Color("FFD86B"), 5.0)
+		_draw_ellipse_outline(ground_center, Vector2(52.0, 16.0), Color("FFD86B"), 2.5)
 
 func _draw_filled_ellipse(center: Vector2, radii: Vector2, col: Color) -> void:
 	var pts := PackedVector2Array()

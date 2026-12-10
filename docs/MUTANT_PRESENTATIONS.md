@@ -58,6 +58,28 @@ full painted length of a sword/tail fits in 14%. Tiny crumbs/sparks may scatter.
 The result barrier waits for settling. No new physics bodies, damage, stun or
 status rules are introduced by fragment presentation.
 
+## Standing arena presentation requirements
+
+Latest user direction: **stronger visibly animated base idles** and **larger
+mutants at the actual arena camera scale**. Apply these to current and future
+mutant authoring: breathing/weight shift/head/shoulder and secondary item/tail
+motion must read without waiting for a flex. Do not substitute whole-sprite bob,
+slide planted feet, detach items, stretch anatomy or alter approved attack poses,
+contacts/VFX and compact defeat. Preserve Cheester's flex and Sovereign's regal
+personality clips; improve the underlying idle independently.
+
+Measure visible silhouette bounds, not canvas dimensions. Validate in graphical
+Godot at final arena size; headless/PNG checks are not animation or visual signoff.
+
+The new **independent skeletal referee**, continuous environment, MGG-inspired but
+original character-first layout, proposed scale targets, event-driven animation
+priorities and approval stages are specified in
+[ARENA_REFEREE_DESIGN_PLAN.md](ARENA_REFEREE_DESIGN_PLAN.md).
+The first independent referee rig/watch-idle milestone is now implemented: see
+[REFEREE_RIG.md](REFEREE_RIG.md) and open `Scenes/Dev/RefereeStudio.tscn` with F6.
+Battle reactions, live arena integration and stronger mutant idles are still future
+stages. No new graphical signoff is claimed.
+
 ## Authoring contracts
 
 - Only Nemsis genes: **Pyro, Aqua, Terra, Aether, Umbra, Mecha, Prism**.

@@ -1,3 +1,122 @@
+## Published review scope (user requested all current work)
+
+All current referee, arena/layout, UI asset and documentation changes are included
+for testing on `arena/6b31899f-nemsis` / draft PR38. No merge requested.
+F6 `Scenes/Dev/RefereeStudio.tscn` reviews the NEW skeleton; F5 reviews the current
+live arena/layout and existing squad UI work. The new hall painting at
+`references/arena-continuous-hall-concept.png` is reference-only, not integrated.
+The new referee is not yet wired into combat. Graphical review remains pending.
+All eight runtime suites pass (497 assertions); current five presentation/referee
+guards pass. Historical VFX-only guard targets an obsolete baseline and fails on
+already approved Sovereign motion; it is unchanged. No rules/save changes added.
+
+## Current: skeletal referee FIRST MILESTONE implemented, visual review pending
+
+User authorized starting in Godot after approving `refree.png`. Implemented the
+first gate only; no new live arena integration or event adapter yet. PR38 remains
+parked/draft and must not be merged by this step. Prior unpushed squad/arena edits
+remain preserved in the workspace, not newly extended in this task.
+
+- F6 `Scenes/Dev/RefereeStudio.tscn`; reusable `Scenes/Characters/Referee.tscn`.
+- Native independent `Scripts/Presentation/RefereeRig.gd`: Skeleton2D,14 bones incl
+  root,3 weighted Polygon2D skins, manually clocked AnimationPlayer watch_idle.
+- Source unchanged at `references/referee-approved-separated-master.png`; derived
+  fringe-clean RGBA/padding and data in `Assets/Characters/Referee/`.
+- Continuous skin avoids idle cutout gaps; deck/boots share exact weights, pelvis
+  counterbalances, head/chest/arms/coat move separately, thruster pulse. No new
+  generated images needed. Large gestures/mouth animation still need later work.
+- Real studio: large and110px synced views, pause/step/speed/scrub/bind/bones/light
+  background. Live combat STILL uses the old sheet referee until later integration.
+- Referee32PASS; all existing465PASS ->497 total. Five offline guards pass, Main
+  startup no ERROR. Restart clock bug fixed; border/wrist mesh foldovers exposed
+  by stronger idle fixed via nearest-anatomy border weights and smooth influences.
+- No graphics backend in available Godot: NO rendered visual signoff. CPU skin
+  samples check geometry, not GPU filtering or looks. Review F6 in graphical Godot
+  before implementing battle cues, hall/larger-team/HUD composition or new idles.
+- Details/rebuild/evidence: `docs/REFEREE_RIG.md`. Broader intended stages and user
+  standing rules: `docs/ARENA_REFEREE_DESIGN_PLAN.md`, `docs/MUTANT_PRESENTATIONS.md`.
+
+---
+
+## Prior planning request: arena + skeletal referee (superseded by start approval)
+
+Latest decision SUPERSEDES prior referee selection: use uploaded refree.png,
+archived unchanged at references/referee-approved-separated-master.png.1024x1024
+RGBA,71.1% transparent; visible magenta outline requires derived edge cleanup.
+This master has approved visible boots, split coat tails and a separate hover deck.
+Keep older image-11 source only for history. No code authorized by "tell me the
+plan"; source archive and design notes only. Next: derived cleanup/layer prep,
+independent Godot skeleton and strong idle; then event cues and arena integration.
+
+User explicitly paused Select Squad and requested planning, reasoning and image
+exploration only. Authoritative next-work specification:
+`docs/ARENA_REFEREE_DESIGN_PLAN.md`. Read it before implementation.
+
+- Selected hall: `references/arena-continuous-hall-concept.png`, one painting for
+  background + fighting floor. No separate stadium/platform in the planned scene.
+- Independent Skeleton2D referee, not a mutant: recognizable existing gold/black
+  announcer, microphone and hover base; event-driven idle/intro/side cue/contact
+  reactions/result. Synchronize with visible attack contacts/defeat settlement,
+  not only early simulation signals. No combat-rule changes or new combatant.
+- Standing user rules recorded in docs/MUTANT_PRESENTATIONS.md: stronger readable
+  base idles (not rigid cutouts/whole-sprite bob) and larger actual on-screen mutant
+  silhouettes, with planted feet/attached equipment and approved attacks preserved.
+- MGG reference informs character-first staggered teams/open center/compact HUD,
+  not copied assets. Proposed sizes/positions remain unverified starting targets.
+- PR38 remains draft for later. Prior unpushed code edits below are preserved but
+  DO NOT implement the newly requested hall/referee plan. No new code in this step.
+- Generated still art, if selected, is art direction/source only, not a rig or
+  animation. Graphical Godot validation is still required after future coding.
+
+---
+
+## In progress: second reference-led visual composition pass (PR38 parked)
+
+User: keep PR for later, no conflicts; focus arena + Select Mutant look against
+saved references. Re-read combat HUD, roster/codex, latest Nano Banana sheet and
+original uploaded squad layout. No new concept generation.
+
+- PR38 conflict came from squash history only: main35fc4f7 tree == pre-refresh66bf336.
+  Merge51506ec preserves the tested tree, pushed to current branch. GitHub then
+  reported MERGEABLE/CLEAN. PR remains open, not merged.
+- New design edits are local/unpushed: ornate blank navy/bronze panels + bronze
+  league plaque from the supplied sheet (22 runtime assets total); squad desktop
+  fixed formation/filter bands + independent roster scroll + fixed footer paging;
+  mobile retains whole-body scrolling. Compact56x64 desktop medallions,208px cards.
+- At1280x720 the engine measured a271px roster viewport with the first card fully
+  visible. Desktop bounds/visibility also pass1920x1080 and1024x768.
+- Arena now150/164px target fighters, feet(500,414)/(430,460)/(360,506) mirrored,
+  46px depth staggering; reference panels/banner/buttons; side portraits sized
+  relative to card width;72px action buttons, utilities alongside, bronze move picker.
+- Seven Godot suites465PASS (55+62+100+88+18+62+80), Main smoke no ERROR, four offline
+  guards PASS. Rules/saves/owned routing/approved attacks/VFX remain unchanged.
+- Headless engine only: still NO rendered visual signoff. Do not label references,
+  baseline screenshots or coordinate tests as new game renders. Further graphical
+  review/user feedback required before calling the design perfect or merging.
+
+See `docs/SQUAD_ARENA_VISUAL_REFRESH.md` for current details/review checklist.
+
+---
+
+## Latest: reference-led Godot Select Squad + arena presentation
+
+Implemented the user-supplied Nano Banana direction, not either rejected arena
+concept. Details and graphical review checklist: `docs/SQUAD_ARENA_VISUAL_REFRESH.md`.
+
+- New native round gene medallions, extracted text-free gold/blue/bronze/red button
+  frames, compact Back/Clear/Reset, larger roster cards and dark filter fields.
+- Actual platform retained: feet now423/455/487 on its top plane, referee212 behind
+  combat, narrower side HUD, compact world meters, restrained lights/ground rings.
+- Approved attacks/VFX, owned squad identity, combat rules/saves/economy unchanged.
+- Archived user reference + four unmodified BEFORE screenshots in GitHub paths.
+- Godot headless seven suites447PASS; four offline scope/runtime/presentation guards
+  pass; Main startup smoke has no ERROR. Added bundled font's missing importer
+  sidecar. Importer UID churn on unrelated textures restored.
+- No graphical renderer in this engine: no new rendered screenshot or fidelity
+  signoff claimed. Review the real screen/arena in graphical Godot before merging.
+
+---
+
 ## Current: player-ready skeletons + pre-battle Select Squad
 
 User approved PR36 VFX (now merged), asked for random dragon personality and both
