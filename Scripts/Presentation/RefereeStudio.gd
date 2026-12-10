@@ -33,7 +33,7 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 24)
 	header.add_child(title)
 	var note := Label.new()
-	note.text = "Idle milestone: native weighted skin + independent deck. Battle reactions not integrated yet."
+	note.text = "Battle reactions integrated: Shocked / Take_Cover / Celebrate / Enjoying"
 	note.add_theme_font_size_override("font_size", 12)
 	header.add_child(note)
 	_readout = Label.new()
@@ -58,6 +58,22 @@ func _ready() -> void:
 	_button(buttons, "RESTART IDLE", func() -> void:
 		rig.play_idle()
 		arena_preview.play_idle()
+	)
+	_button(buttons, "SHOCKED", func() -> void:
+		rig.set_clip("Shocked")
+		arena_preview.set_clip("Shocked")
+	)
+	_button(buttons, "TAKE COVER", func() -> void:
+		rig.set_clip("Take_Cover")
+		arena_preview.set_clip("Take_Cover")
+	)
+	_button(buttons, "CELEBRATE", func() -> void:
+		rig.set_clip("Celebrate")
+		arena_preview.set_clip("Celebrate")
+	)
+	_button(buttons, "ENJOYING", func() -> void:
+		rig.set_clip("Enjoying")
+		arena_preview.set_clip("Enjoying")
 	)
 	_check(buttons, "BIND POSE", func(enabled: bool) -> void:
 		rig.show_bind_pose(enabled)
