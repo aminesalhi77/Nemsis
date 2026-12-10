@@ -30,6 +30,8 @@ var _glow: Node2D
 var _blink: Node2D
 var defeat_debris: RigDefeatDebris
 var _defeat_settings: Dictionary = {}
+var _socket_tracks: Dictionary = {}
+var _joint_support: Dictionary = {}
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -42,6 +44,7 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 	var parts: Dictionary = rig_data.get("parts", {})
 	var settings: Dictionary = motion_data
 	native_faces_left = bool(settings.get("native_faces_left", false))
+	_joint_support = settings.get("joint_support", {})
 	master_size = _vec(rig_data.get("master_size", [2624, 1536]))
 	motions = settings.get("animations", {})
 	_defeat_settings = (motions.get("defeat", {}) as Dictionary).get("breakup", {})
@@ -148,7 +151,7 @@ func _make_animation(spec: Dictionary) -> Animation:
 		for property_name in ["position", "rotation", "scale"]:
 			var track: int = animation.add_track(Animation.TYPE_VALUE)
 			animation.track_set_path(track, NodePath(str(get_path_to(bone)) + ":" + property_name))
-			animation.track_set_interpolation_type(track, Animation.INTERPOLATION_CUBIC)
+			animation.track_set_interpolation_type(track, Animation.INTERPOLATION_LINEAR if str(spec.get("interpolation", "cubic")) == "linear" else Animation.INTERPOLATION_CUBIC)
 			for pose in poses:
 				var channels: Dictionary = pose.get("bones", {}).get(bone_name, {})
 				var value: Variant
@@ -220,6 +223,8 @@ func impact_time() -> float:
 	return float(spec.get("impact", 8)) / float(spec.get("fps", 24))
 
 func _sync_art() -> void:
+	if not _joint_support.is_empty():
+		queue_redraw()
 	var inverse: Transform2D = global_transform.affine_inverse()
 	for bone_name in art:
 		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
@@ -267,6 +272,15 @@ func _reset_idle_delay() -> void:
 	_idle_remaining = _rng.randf_range(4.0, 9.0)
 
 func _draw() -> void:
+	# Dark articulated under-armor bridges are BEHIND the cutout paint. They
+	# cover rotating sockets, not the face, weapon edge or silhouette as a whole.
+	if defeat_debris == null:
+		for bone_name in _joint_support:
+			if bones.has(bone_name):
+				var point: Vector2 = to_local((bones[bone_name] as Bone2D).global_position)
+				var radius: float = float(_joint_support[bone_name])
+				draw_circle(point, radius, Color("100f1c"))
+				draw_circle(point + Vector2(-2, -2), radius * 0.82, Color("343044"))
 	if not debug_bones or skeleton == null or defeat_debris != null:
 		return
 	for bone_name in bones:
@@ -275,6 +289,34 @@ func _draw() -> void:
 		draw_circle(point, 9, Color.CYAN)
 		if bone.get_parent() is Bone2D:
 			draw_line(to_local((bone.get_parent() as Bone2D).global_position), point, Color(0.2, 1, 1, 0.7), 4)
+
+func socket_at(motion_name: String, seconds: float, bone_name: String, point: Vector2 = Vector2.ZERO) -> Vector2:
+	# Sample the actual Animation tracks without seeking/mutating the live actor.
+	# Trails and choreography therefore match linear/cubic runtime interpolation,
+	# including a backward scrub, a skipped frame or mirrored/scaled fighter.
+	if player == null or not bones.has(bone_name) or not player.has_animation(motion_name):
+		return Vector2.ZERO
+	var animation: Animation = player.get_animation(motion_name)
+	if not _socket_tracks.has(motion_name):
+		var tracks: Dictionary = {}
+		for name in bones:
+			var path: String = str(get_path_to(bones[name]))
+			tracks[name] = [animation.find_track(NodePath(path + ":position"), Animation.TYPE_VALUE), animation.find_track(NodePath(path + ":rotation"), Animation.TYPE_VALUE), animation.find_track(NodePath(path + ":scale"), Animation.TYPE_VALUE)]
+		_socket_tracks[motion_name] = tracks
+	var chain: Array[Bone2D] = []
+	var bone: Bone2D = bones[bone_name]
+	while bone != null:
+		chain.push_front(bone)
+		bone = bone.get_parent() as Bone2D
+	var transform := Transform2D.IDENTITY
+	for link in chain:
+		var tracks: Array = _socket_tracks[motion_name][str(link.name)]
+		var at: float = clampf(seconds, 0, animation.length)
+		var point_position: Vector2 = animation.value_track_interpolate(int(tracks[0]), at)
+		var angle: float = float(animation.value_track_interpolate(int(tracks[1]), at))
+		var size: Vector2 = animation.value_track_interpolate(int(tracks[2]), at)
+		transform = transform * Transform2D(angle, size, 0, point_position)
+	return transform * point
 
 static func portrait() -> AtlasTexture:
 	var result := AtlasTexture.new()

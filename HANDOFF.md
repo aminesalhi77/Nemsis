@@ -1,24 +1,30 @@
-## Current presentation review phase
+## Current heavy-attack / VFX review phase
 
-See `docs/MUTANT_PRESENTATIONS.md` (supersedes historical shared-Cheester policy).
-- Cheester is catalogued Rare, Mecha+Terra; compact grouped defeat. Other approved
-  Cheester motion data unchanged. Gene-linked combat choices are NOT live yet.
-- Existing Legendary mutant_063 Crystalline Sovereign has its own reconstructed
-  sword-bearing art, 20-part rig, four explicit gene motion studies, portrait and
-  `Scenes/Dev/SovereignStudio.tscn`. Art/animated joints still require graphical review.
-- `MutantVisuals.gd` selects by identity; unconverted mutants show a neutral marker.
-- Save migration is narrow metadata only; TurnManager/SaveManager are unchanged.
-- Tests: existing `test_cheester_rig.gd`, new `test_mutant_presentations.gd`, plus
-  `check_cheester_runtime.py` / `check_mutant_presentations.py`.
-- Attack authoring is globally equipment/anatomy aware: sword/item must be used in
-  at least one move, with appropriate ranged/leap/flying/burrow/crawl delivery and
-  synchronized contact. This dragon has no wings. Cheester retains muscle flex;
-  other mutants' flex means personality, not necessarily muscle posing.
-- Only Nemsis genes Pyro/Aqua/Terra/Aether/Umbra/Mecha/Prism; counts Common1/Rare2/
-  Epic3/Legendary4. Studies/metadata are not playable moves or gene damage math.
-- No graphical engine proof in this sandbox. Headless runtime and offline cutout
-  checks must never be described as visual-quality approval. Written user feedback
-  is enough; no recording/ZIP required.
+Read `docs/ATTACK_CHOREOGRAPHY.md` first; supersedes the initial restrained studies.
+- Cheester Rare Mecha+Terra: stronger Reactor Knuckle + new Rindquake ground slam.
+- Existing Legendary mutant_063 Crystalline Sovereign: Sovereign's Cleave (Prism),
+  Voidflame Breath (Umbra), Aetherfall Execution (Aether leap/dive), Faultbreaker
+  (Terra sword/ground rupture). Now 21 parts including hand-parented sword + jaw.
+- Shared `AttackDirector`, `MoveChoreography`, `AttackVFX`, stateless actual-track
+  socket sampling. Both studios have opponent, VFX toggle, scrub/step/facing/speed.
+- Actual battle gene selector chooses explicit named motion/delivery. **Primary
+  element damage/status math and existing Strike/Special mana/damage rules remain
+  unchanged**; secondary-gene damage math is NOT implemented. No balancing changes.
+- New attack tests100 + real battle picker18, existing Cheester55/identity-save62.
+  All 235 actual Godot headless assertions pass. Scope guard keeps rules/save/
+  progression unchanged and verifies non-attack motion preservation.
+- `check_hud_layout.py` has the SAME three stale checks failing before/after this
+  pass (60/63), confirmed vs44fdf71; not newly introduced or silently fixed.
+- Per-mutant resolver/neutral unconverted marker, narrow save migration, compact
+  grouped defeat and Cheester's muscle personality remain. No automatic ownership.
+- Base motion rebuilds must be followed by `build_attack_motion.py`.
+- Global equipment/anatomy rule: use held item in at least one move; appropriate
+  ranged/leap/flying/burrow/crawl delivery and synchronized contact, not universal
+  walk/punch. Dragon has no wings; Umbra flame is not a new Pyro gene.
+- Only Pyro/Aqua/Terra/Aether/Umbra/Mecha/Prism; Common1/Rare2/Epic3/Legendary4.
+- No graphical engine signoff in sandbox. Actual headless engine tests and offline
+  composites of sampled poses are not rendered animation/VFX approval. Written
+  feedback sufficient; no recording/ZIP required. Draft PR remains for review.
 
 ---
 

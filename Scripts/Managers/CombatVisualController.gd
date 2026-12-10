@@ -28,6 +28,7 @@ var _aura_map: Dictionary = {}     # CharacterStats -> CombatAuraNode
 var _side_map: Dictionary = {}     # CharacterStats -> "player"/"enemy"
 var _portrait_map: Dictionary = {} # CharacterStats -> AtlasTexture (idle frame 0)
 var _fx_layer: Node2D = null
+var selected_moves: Dictionary = {}
 
 static func load_mutant_sheet_set(fighter: CharacterStats) -> Dictionary:
 	return MutantVisuals.definition(MutantVisuals.resolve(fighter.mutant_id, fighter.sheet_prefix, fighter.character_name))
@@ -201,6 +202,16 @@ func _on_attack_performed(
 		return
 	play_attack_sequence(attacker, defender, damage, elemental_mult, was_special)
 
+func select_gene_move(fighter: CharacterStats, move_id: String) -> bool:
+	for move in MutantMoves.for_fighter(fighter):
+		if str(move["id"]) == move_id:
+			selected_moves[fighter] = move_id
+			return true
+	return false
+
+func current_gene_move(fighter: CharacterStats) -> Dictionary:
+	return MutantMoves.find(fighter, str(selected_moves.get(fighter, "")))
+
 # --- attack choreography ------------------------------------------------------
 
 ## Awaitable. Impact visuals fire on the drawn contact frame of the attack sheet,
@@ -223,6 +234,11 @@ func play_attack_sequence(
 			await impact_callback.call()
 		return
 
+	var move: Dictionary = current_gene_move(attacker)
+	if not move.is_empty() and def_anim != null and atk_anim.has_state(str(move["animation"])):
+		await _play_gene_choreography(attacker, defender, damage, elemental_mult, was_special, atk_anim, def_anim, atk_root, move, impact_callback)
+		return
+
 	var atk_type: String = attacker.attack_type if attacker and not attacker.attack_type.is_empty() else CharacterStats.resolve_attack_type_for_family(attacker.family if attacker else "")
 	var is_ranged: bool = atk_type.to_lower() == "ranged"
 	var home_pos: Vector2 = _home_map.get(attacker, atk_root.position if atk_root else Vector2.ZERO)
@@ -240,6 +256,26 @@ func play_attack_sequence(
 		await _play_ranged_choreography(attacker, defender, damage, elemental_mult, was_special, atk_anim, def_anim, impact_time, impact_callback)
 	else:
 		await _play_melee_choreography(attacker, defender, damage, elemental_mult, was_special, atk_anim, atk_root, def_anim, impact_time, home_pos, impact_callback)
+
+func _play_gene_choreography(
+	attacker: CharacterStats, defender: CharacterStats, damage: int,
+	elemental_mult: float, was_special: bool, source: CombatSpriteAnimator,
+	target_anim: CombatSpriteAnimator, root_slot: Node2D, move: Dictionary,
+	impact_callback: Callable
+) -> void:
+	var director := AttackDirector.new()
+	add_child(director)
+	var target_point: Vector2 = MoveChoreography.aim_point(source, target_anim, str(move["animation"]))
+	if not director.start(source, root_slot if root_slot else source, target_point, str(move["animation"])):
+		director.queue_free()
+		return
+	AudioManager.play_combat_attack(was_special)
+	if await director.wait_for_contact():
+		_apply_impact_visuals(defender, target_anim, damage, elemental_mult, was_special, attacker.element, false)
+		if impact_callback.is_valid():
+			await impact_callback.call()
+	await director.wait_for_completion()
+	director.queue_free()
 
 func _play_melee_choreography(
 	attacker: CharacterStats,

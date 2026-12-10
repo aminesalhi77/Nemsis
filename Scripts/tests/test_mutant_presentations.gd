@@ -31,7 +31,7 @@ func _run() -> void:
 	actor.set_process(false)
 	actor.configure_rig(str(entry["rig"]), str(entry["motion"]))
 	actor.rig.auto_flex = false
-	check(actor.rig.art.size() == 20 and actor.rig.bones.size() == 21, "dragon builds 20 textured parts and root")
+	check(actor.rig.art.size() == 21 and actor.rig.bones.size() == 22, "dragon builds 21 textured parts and root")
 	var loaded: bool = true
 	for part in actor.rig.art.values():
 		loaded = loaded and (part as Sprite2D).texture != null
@@ -81,7 +81,7 @@ func _run() -> void:
 	actor.configure_rig()
 	check(old.get_ref() == null and actor.rig.art.size() == 18, "same animator destroys old rig and switches to Cheester")
 	actor.rig.auto_flex = false
-	check(not actor.has_state("attack_terra") and actor.sheet_prefix == "Cheester", "Cheester rebind does not advertise a missing gene study")
+	check(actor.has_state("attack_terra") and actor.sheet_prefix == "Cheester", "Cheester rebind exposes his authored Terra attack")
 	actor.flip_h = false
 	actor._process(0)
 	check(actor.rig.scale.x == 1 and actor.idle_sheet.resource_path.ends_with("Cheester_Keyed.png"), "rebind resets facing and master to Cheester")
@@ -134,7 +134,7 @@ func _run() -> void:
 	root.add_child(detail)
 	detail.call("show_mutant_detail", catalog["mutant_063"])
 	var detail_actor: CombatSpriteAnimator = detail.get("anim_sprite")
-	check(detail_actor.rig.art.size() == 20 and (detail.get("subtitle_label") as Label).text.contains("Prism + Umbra + Aether + Terra"), "detail modal binds dragon rig and displays all authored genes")
+	check(detail_actor.rig.art.size() == 21 and (detail.get("subtitle_label") as Label).text.contains("Prism + Umbra + Aether + Terra"), "detail modal binds dragon rig and displays all authored genes")
 	detail.call("show_mutant_detail", catalog["mutant_011"])
 	check(detail_actor.rig.art.size() == 18 and detail_actor.idle_sheet.resource_path.ends_with("Cheester_Keyed.png"), "same open detail modal rebinds to Cheester without stale dragon art")
 	check((detail.get("evolve_btn") as Button).disabled, "evolve remains a disabled goal indicator")

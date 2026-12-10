@@ -1,155 +1,218 @@
 extends Control
-## F6 this scene to review actual runtime bones/AnimationPlayer, not a GIF bake.
+## F6: the exact same AttackDirector/body/travel/VFX used in battle.
 @export var visual_key: String = "Cheester"
 var actor: CombatSpriteAnimator
-var _stage: Node2D
+var opponent: CombatSpriteAnimator
+var director: AttackDirector
+var _source_slot: Node2D
+var _target_slot: Node2D
 var _readout: Label
 var _scrub: HSlider
 var _paused: bool = false
 var _syncing_slider: bool = false
-var _impact_flash: float = 0.0
 var _speed: float = 1.0
+var _vfx: bool = true
+var _face_left: bool = false
+var _footer: VBoxContainer
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()
-	background.show_behind_parent = true
-	background.color = Color("101a29")
+	background.color = Color("101725")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
-	_stage = Node2D.new()
-	add_child(_stage)
+	_source_slot = Node2D.new()
+	_target_slot = Node2D.new()
+	add_child(_source_slot)
+	add_child(_target_slot)
 	actor = CombatSpriteAnimator.new()
-	_stage.add_child(actor)
-	var visual: Dictionary = MutantVisuals.definition(visual_key)
-	actor.sheet_prefix = str(visual["prefix"])
-	actor.configure_rig(str(visual["rig"]), str(visual["motion"]))
-	actor.impact_reached.connect(func(_state: String) -> void: _impact_flash = 0.15)
+	opponent = CombatSpriteAnimator.new()
+	_source_slot.add_child(actor)
+	_target_slot.add_child(opponent)
+	_configure(actor, visual_key)
+	_configure(opponent, "Cheester" if visual_key == "CrystallineSovereign" else "CrystallineSovereign")
+	actor.rig.auto_flex = false
+	opponent.rig.auto_flex = false
 	var header := VBoxContainer.new()
-	header.position = Vector2(28, 22)
+	header.position = Vector2(28, 18)
 	add_child(header)
 	var eyebrow := Label.new()
-	eyebrow.text = "NEMSIS  /  SKELETAL MOTION LAB  /  01"
-	eyebrow.add_theme_color_override("font_color", Color("69d8e7"))
+	eyebrow.text = "NEMSIS  /  ATTACK CHOREOGRAPHY LAB"
+	eyebrow.add_theme_color_override("font_color", Color("76dcf2"))
 	header.add_child(eyebrow)
 	var title := Label.new()
 	title.text = "CHEESTER" if visual_key == "Cheester" else "CRYSTALLINE SOVEREIGN"
-	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_font_size_override("font_size", 30)
 	header.add_child(title)
 	_readout = Label.new()
 	header.add_child(_readout)
 	var note := Label.new()
-	note.text = "Runtime Skeleton2D / AnimationPlayer • %d cut-out parts\nPresentation review only — gene attack buttons are not live combat move choices." % actor.rig.art.size()
+	note.text = "Body + delivery + contact + VFX share one clock. The opponent is a rehearsal target.\nDisable VFX to inspect weight and follow-through. No damage is dealt in this lab."
 	note.add_theme_font_size_override("font_size", 14)
-	note.add_theme_color_override("font_color", Color("a9b7c7"))
+	note.add_theme_color_override("font_color", Color("9baec6"))
 	header.add_child(note)
-	var footer := VBoxContainer.new()
-	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	footer.offset_left = 28
-	footer.offset_right = -28
-	footer.offset_top = -186
-	footer.offset_bottom = -20
-	footer.add_theme_constant_override("separation", 10)
-	add_child(footer)
+	_footer = VBoxContainer.new()
+	_footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_footer.offset_left = 24
+	_footer.offset_right = -24
+	_footer.offset_top = -186
+	_footer.offset_bottom = -16
+	_footer.add_theme_constant_override("separation", 8)
+	add_child(_footer)
 	var actions := HFlowContainer.new()
-	footer.add_child(actions)
-	for state_name in actor.rig.motions:
-		var button := Button.new()
-		button.text = state_name.to_upper()
-		button.custom_minimum_size = Vector2(100, 42)
-		button.pressed.connect(_play.bind(state_name))
-		actions.add_child(button)
-	var pause := Button.new()
-	pause.text = "PAUSE / RESUME"
-	pause.custom_minimum_size = Vector2(160, 42)
-	pause.pressed.connect(func() -> void: _set_paused(not _paused))
-	actions.add_child(pause)
-	var step := Button.new()
-	step.text = "+1/24 SEC"
-	step.custom_minimum_size = Vector2(120, 42)
-	step.pressed.connect(func() -> void:
-		_set_paused(true)
-		actor.rig.advance(1.0 / 24.0)
-	)
-	actions.add_child(step)
+	_footer.add_child(actions)
+	for key in actor.rig.motions:
+		if not str(key).begins_with("attack_"):
+			continue
+		var spec: Dictionary = actor.rig.motions[key]
+		_button(actions, str(spec["gene"]).to_upper() + "  /  " + str(spec["label"]), _play.bind(str(key)))
+	var controls := HFlowContainer.new()
+	_footer.add_child(controls)
+	for state in ["idle", "hurt", "defeat", "flex"]:
+		_button(controls, "PERSONALITY" if state == "flex" else state.to_upper(), _play.bind(state))
+	_button(controls, "PAUSE / RESUME", func() -> void: _set_paused(not _paused))
+	_button(controls, "+1/24 SEC", _step)
 	var toggles := HFlowContainer.new()
-	footer.add_child(toggles)
-	_check(toggles, "PERSONALITY 4–9s", true, func(value: bool) -> void: actor.rig.auto_flex = value)
+	_footer.add_child(toggles)
+	_check(toggles, "VFX", true, func(value: bool) -> void:
+		_vfx = value
+		if is_instance_valid(director):
+			director.effect.effects_enabled = value
+			director.effect.sample(director.elapsed)
+	)
 	_check(toggles, "BONES", false, func(value: bool) -> void:
 		actor.rig.debug_bones = value
 		actor.rig.queue_redraw()
 	)
 	_check(toggles, "FACE LEFT", false, func(value: bool) -> void:
-		actor.flip_h = value
-		actor.rig.scale.x = -1.0 if value != actor.rig.native_faces_left else 1.0
+		_face_left = value
+		_layout()
 	)
-	_check(toggles, "JOINT OVERLAP", true, _set_overlap)
-	var speed_label := Label.new()
-	speed_label.text = "  SPEED  "
-	toggles.add_child(speed_label)
+	_check(toggles, "PERSONALITY 4–9s", false, func(value: bool) -> void: actor.rig.auto_flex = value)
 	var speed := HSlider.new()
 	speed.min_value = 0.25
-	speed.max_value = 2.0
+	speed.max_value = 2
 	speed.step = 0.25
-	speed.value = 1.0
-	speed.custom_minimum_size = Vector2(140, 30)
+	speed.value = 1
+	speed.custom_minimum_size = Vector2(140, 32)
 	speed.value_changed.connect(func(value: float) -> void:
 		_speed = value
-		actor.set_animation_speed(10 * value)
+		actor.set_animation_speed(value * 10)
 	)
 	toggles.add_child(speed)
 	_scrub = HSlider.new()
-	_scrub.min_value = 0.0
-	_scrub.max_value = 1.0
+	_scrub.min_value = 0
+	_scrub.max_value = 1
 	_scrub.step = 0.001
 	_scrub.value_changed.connect(func(value: float) -> void:
-		if not _syncing_slider:
-			_set_paused(true)
+		if _syncing_slider:
+			return
+		_set_paused(true)
+		if is_instance_valid(director):
+			director.sample(value * director.duration())
+		else:
 			actor.rig.seek_time(value * actor.rig.duration(actor.rig.state))
 	)
-	footer.add_child(_scrub)
+	_footer.add_child(_scrub)
 	resized.connect(_layout)
 	_layout.call_deferred()
 
+func _configure(sprite: CombatSpriteAnimator, key: String) -> void:
+	var entry: Dictionary = MutantVisuals.definition(key)
+	sprite.configure_rig(str(entry["rig"]), str(entry["motion"]))
+
 func _layout() -> void:
-	_stage.position = Vector2(size.x * 0.5, size.y - 230)
-	var fit: float = actor.suggest_display_scale(maxf(80, size.y - 420), maxf(200, size.x - 100))
-	actor.scale = Vector2.ONE * fit
+	_clear_director()
+	var floor_y: float = size.y - 218
+	_source_slot.position = Vector2(size.x * (0.72 if _face_left else 0.28), floor_y)
+	_target_slot.position = Vector2(size.x * (0.28 if _face_left else 0.72), floor_y)
+	var target_height: float = minf(280, maxf(80, (floor_y - 150) * 0.46))
+	actor.scale = Vector2.ONE * actor.suggest_display_scale(target_height, size.x * 0.36)
+	opponent.scale = Vector2.ONE * opponent.suggest_display_scale(target_height * 0.9, size.x * 0.32)
+	actor.flip_h = _face_left
+	opponent.flip_h = not _face_left
+	actor._process(0)
+	opponent._process(0)
 	queue_redraw()
 
-func _process(delta: float) -> void:
-	_impact_flash = maxf(0, _impact_flash - delta)
-	var rig: MutantRig = actor.rig
-	var duration: float = rig.duration(rig.state)
-	_readout.text = "%s  /  %.2fs : %.2fs  /  %.2f×%s" % [rig.state.to_upper(), fmod(rig.elapsed, duration) if rig.state == "idle" else minf(rig.elapsed, duration), duration, _speed, "  PAUSED" if _paused else ""]
+func _process(_delta: float) -> void:
+	if not is_instance_valid(actor) or _scrub == null:
+		return
+	var elapsed: float = director.elapsed if is_instance_valid(director) else actor.rig.elapsed
+	var duration: float = director.duration() if is_instance_valid(director) else actor.rig.duration(actor.rig.state)
+	var key: String = director.motion if is_instance_valid(director) else actor.rig.state
+	_readout.text = "%s  /  %.2f : %.2fs  /  %.2f×  /  %s" % [key.to_upper(), minf(elapsed, duration), duration, _speed, "PAUSED" if _paused else "PLAYING"]
 	_syncing_slider = true
-	_scrub.value = fmod(rig.elapsed, duration) / duration if rig.state == "idle" else minf(1, rig.elapsed / duration)
+	_scrub.value = clampf(elapsed / duration, 0, 1) if key != "idle" else fmod(elapsed, duration) / duration
 	_syncing_slider = false
+	if is_instance_valid(director):
+		var hit_age: float = elapsed - float(director.spec["impact"]) / float(director.spec["fps"])
+		if hit_age >= 0 and hit_age <= opponent.rig.duration("hurt"):
+			if opponent.rig.state != "hurt":
+				opponent.rig.play("hurt", true, 0)
+			opponent.rig.seek_time(hit_age)
+		elif opponent.rig.state != "idle":
+			opponent.rig.play("idle", true, 0)
 	queue_redraw()
 
 func _draw() -> void:
-	# Ground line is deliberately visible to make foot drift easy to spot.
-	if _stage == null:
+	if _source_slot == null:
 		return
-	var ground: Vector2 = _stage.position
-	draw_line(Vector2(30, ground.y + 2), Vector2(size.x - 30, ground.y + 2), Color("4f6c7b"), 1)
-	draw_set_transform(ground, 0, Vector2(1, 0.18))
-	draw_circle(Vector2.ZERO, actor.get_visual_width() * 0.29, Color(0, 0, 0, 0.22))
+	var floor_y: float = _source_slot.position.y
+	draw_line(Vector2(20, floor_y + 1), Vector2(size.x - 20, floor_y + 1), Color("40566c"), 1)
+	for slot in [_source_slot, _target_slot]:
+		draw_set_transform(slot.position, 0, Vector2(1, 0.16))
+		draw_circle(Vector2.ZERO, 80, Color(0, 0, 0, 0.28))
 	draw_set_transform(Vector2.ZERO)
-	if _impact_flash > 0:
-		draw_circle(ground + Vector2(actor.get_visual_width() * 0.4 * (-1 if actor.flip_h else 1), -actor.get_visual_height() * 0.55), 22 + 70 * _impact_flash, Color(0.4, 1, 1, _impact_flash * 4), false, 4, true)
 
-func _play(state_name: String) -> void:
+func _play(key: String) -> void:
+	_clear_director()
 	actor.force_revive_for_new_match()
-	if state_name.begins_with("attack_"):
-		actor.play_attack_presentation(state_name)
-	elif state_name != "idle":
-		actor.play_animation(state_name)
+	opponent.force_revive_for_new_match()
+	opponent.set_process(false)
+	if key.begins_with("attack_"):
+		director = AttackDirector.new()
+		add_child(director)
+		var spec: Dictionary = actor.rig.motions[key]
+		director.start(actor, _source_slot, MoveChoreography.aim_point(actor, opponent, key), key)
+		director.effect.effects_enabled = _vfx
+	elif key != "idle":
+		actor.play_animation(key)
 	_set_paused(false)
+
+func _clear_director() -> void:
+	if is_instance_valid(director):
+		director.finish()
+		director.free()
+	director = null
 
 func _set_paused(value: bool) -> void:
 	_paused = value
-	actor.set_process(not value)
+	if is_instance_valid(director):
+		director.running = not value
+		if not value:
+			if director.elapsed >= director.duration():
+				director.sample(0)
+			director.done = false
+			director.contact_sent = director.elapsed >= float(director.spec["impact"]) / float(director.spec["fps"])
+		actor.set_process(false)
+	else:
+		actor.set_process(not value)
+
+func _step() -> void:
+	_set_paused(true)
+	if is_instance_valid(director):
+		director.sample(director.elapsed + 1.0 / 24.0)
+	else:
+		actor.rig.seek_time(actor.rig.elapsed + 1.0 / 24.0)
+
+func _button(parent: Control, text: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(92, 38)
+	button.pressed.connect(callback)
+	parent.add_child(button)
 
 func _check(parent: Control, text: String, initial: bool, callback: Callable) -> void:
 	var checkbox := CheckButton.new()
@@ -157,10 +220,3 @@ func _check(parent: Control, text: String, initial: bool, callback: Callable) ->
 	checkbox.button_pressed = initial
 	checkbox.toggled.connect(callback)
 	parent.add_child(checkbox)
-
-func _set_overlap(value: bool) -> void:
-	for part_name in actor.rig.art:
-		var sprite: Sprite2D = actor.rig.art[part_name] as Sprite2D
-		sprite.texture = load(str(sprite.get_meta("runtime_path" if value else "source_path"))) as Texture2D
-		sprite.offset = sprite.get_meta("runtime_offset" if value else "source_offset")
-	actor.rig.refresh_defeat_presentation()
