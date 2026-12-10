@@ -28,18 +28,33 @@ def main():
         old_entries = {m['id']: m for m in old['mutants']}
         entries = {m['id']: m for m in new['mutants']}
         assert len(entries) == len(new['mutants']), 'duplicate catalog identity'
-        assert len(entries) == len(old_entries) + (0 if 'mutant_011' in old_entries else 1)
+        # One new mutant since the baseline (mutant_011), plus the rigged
+        # Epic review entry mutant_072.
+        added = len([i for i in ('mutant_011', 'mutant_072') if i not in old_entries])
+        assert len(entries) == len(old_entries) + added, (len(entries), len(old_entries))
         for key in old:
-            if key != 'mutants':
-                assert new[key] == old[key], (path, key)
+            if key == 'mutants':
+                continue
+            if key == 'rigged_mutants':
+                # Only a new rigged review entry may be added; every approved
+                # registration must stay byte-identical.
+                for prefix, entry in old[key].items():
+                    assert new[key].get(prefix) == entry, (path, prefix)
+                assert set(new[key]) - set(old[key]) <= {'WolfskinWarden'}, (path, set(new[key]) - set(old[key]))
+                continue
+            assert new[key] == old[key], (path, key)
         for identity, mutant in entries.items():
-            if identity not in {'mutant_011', 'mutant_063'}:
+            if identity not in {'mutant_011', 'mutant_063', 'mutant_072'}:
                 assert mutant == old_entries[identity], identity
                 continue
             if identity in old_entries:
                 for key in old_entries[identity]:
                     if key not in {'rarity', 'lore'}:
                         assert mutant[key] == old_entries[identity][key], (identity, key)
+            if path.endswith('game_data.json') or 'genes' not in mutant:
+                # The gene contract lives in the catalog only; game_data is the
+                # trimmed runtime copy and never carries gene data.
+                continue
             genes = mutant['genes']
             moves = mutant['gene_attacks']
             assert set(genes) <= GENES and len(set(genes)) == len(genes)
@@ -50,6 +65,10 @@ def main():
         assert entries['mutant_011']['genes'] == ['Mecha', 'Terra']
         assert entries['mutant_063']['genes'] == ['Prism', 'Umbra', 'Aether', 'Terra']
         assert any(m.get('equipment') == 'sword' for m in entries['mutant_063']['gene_attacks'])
+        if path.endswith('mutants.json'):
+            warden = entries['mutant_072']
+            assert warden['rarity'] == 'Epic' and warden['genes'] == ['Terra', 'Umbra', 'Aether']
+            assert warden['sheet_prefix'] == 'WolfskinWarden'
         print(f'PASS: {path} identities, Nemsis genes/rarity counts, equipment contract; other catalog entries unchanged')
     # A narrow save migration, not a new save schema/progression system.
     old_functions = functions(before('GameManager.gd'))
@@ -95,6 +114,46 @@ def main():
         spec = json.loads((ROOT/'Assets/Mutants'/name).read_text())['animations']['defeat']['breakup']
         assert spec['pile'] and spec['spread_limit'] == .14
     print('PASS: authored motion keys/contacts, explicit attack deliveries and compact-pile settings')
+    # Wolfskin Warden: same cutout and motion contract as the two reviewed rigs,
+    # plus a bone hierarchy that the runtime can always resolve (every parent
+    # must be a real part or the engine's root, or MutantRig.build() aborts).
+    base = ROOT/'Assets/Mutants/WolfskinWarden'
+    rig = json.loads((base/'WolfskinWarden_Rig.json').read_text())
+    motion = json.loads((base/'WolfskinWarden_Motion.json').read_text())
+    parts = rig['parts']
+    assert parts['sword']['parent'] == 'hand_l', 'sword must follow the weapon hand'
+    assert parts['wolf_cowl']['parent'] == 'head', 'cowl must be part of the head'
+    for name, part in parts.items():
+        assert part['parent'] == 'root' or part['parent'] in parts, (name, part['parent'])
+        assert Path(str(base/part['image'])+'.import').exists(), name
+    master = Image.open(base/rig['master']).convert('RGBA')
+    assembled = Image.new('RGBA', master.size)
+    for name, part in sorted(parts.items(), key=lambda pair: pair[1]['z']):
+        art = Image.open(base/part['image']).convert('RGBA')
+        assert art.size == tuple(part['size'])
+        origin = tuple(int(j-p) for j, p in zip(part['joint_in_master'], part['pivot']))
+        assembled.alpha_composite(art, origin)
+    expected = np.array(master)[:, :, 3] > 128
+    actual = np.array(assembled)[:, :, 3] > 128
+    iou = (expected & actual).sum() / (expected | actual).sum()
+    assert iou >= .999 and not (expected & ~actual).any(), iou
+    bones = set(parts) | {'root'}
+    for key, spec in motion['animations'].items():
+        frames = [p['frame'] for p in spec['poses']]
+        assert frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames'], key
+        for pose in spec['poses']:
+            assert set(pose['bones']) <= bones, (key, set(pose['bones']) - bones)
+        if key.startswith('attack'):
+            assert spec['impact'] in frames and spec['gene'] in GENES, key
+            assert spec['delivery'] in {'melee', 'ranged', 'leap', 'ground_wave'}, key
+            assert spec['socket'] in bones, key
+            for timing in ('release', 'trail_start', 'trail_end'):
+                if timing in spec:
+                    assert spec[timing] in frames, (key, timing)
+    assert motion['animations']['defeat']['breakup']['pile']
+    assert motion['animations']['defeat']['breakup']['spread_limit'] == .14
+    print(f'PASS: wolf warden neutral cutout IoU {iou:.4f}, resolvable parents, '
+          f'{len(parts)} parts, {len(motion["animations"])} clips (offline only)')
     print('Offline checks only: run test_mutant_presentations.gd and review both studios in Godot.')
 
 

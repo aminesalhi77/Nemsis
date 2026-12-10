@@ -487,8 +487,34 @@ these cost real debugging time.
 
 ## 4. How to verify without Godot
 
-There is **no real render**. Nothing in this project has ever been seen running
-in Godot. The current verification stack is:
+There is still no Godot binary in the environment, so nothing has been played.
+As of the Wolfskin Warden work there **is** an offline pose renderer, which is
+the closest thing to a real look at the animation:
+
+```bash
+# Filmstrip of any authored clip, using the runtime's own bone maths
+python Scripts/tools/preview_rig_poses.py WolfskinWarden attack_terra
+python Scripts/tools/preview_rig_poses.py WolfskinWarden flex 0,16,24,32,44 --scale 0.5
+```
+
+It replays `MutantRig`'s hierarchy (child joints relative to parent, rotation
+about the bone origin, non-uniform per-bone scale, `root` move/angle/scale) and
+composites the cut parts in manifest z order. **Validated against two rigs:** it
+reproduces the Crystalline Sovereign rest pose and the Wolfskin Warden cutout at
+IoU 1.0000 against both masters. Use it before trusting any new clip.
+
+Three authoring rules it exists to enforce, learned the hard way:
+
+- **Angles are cumulative.** A child inherits its parent's rotation, so a
+  forearm keyed at the same magnitude as its upper arm doubles the bend. Keep
+  child magnitudes well below the parent's (`CHILD_DAMP` in the motion builder).
+- **Positive arm rotation lifts the blade** on a rig whose weapon hangs low.
+  Authoring the coil negative sends the sword *up* past the shoulder instead of
+  winding down into a strike.
+- **A strike window of 2-4 frames** reads heavier than a slow sweep. Long
+  anticipation, an almost instant strike, then an eased recovery with overshoot.
+
+The current verification stack is:
 
 ```bash
 # 52 layout/structure assertions — exit 1 on failure

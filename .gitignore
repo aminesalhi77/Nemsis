@@ -17,3 +17,6 @@ mono_crash.*.json
 # Python tooling
 __pycache__/
 *.pyc
+
+# Offline rig review sheets (preview_rig_poses.py output), not game assets
+*_ClipReview.png
