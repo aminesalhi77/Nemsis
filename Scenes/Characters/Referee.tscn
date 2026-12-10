@@ -1,6 +1,15 @@
 [gd_scene load_steps=2 format=3]
 
+[ext_resource type="Texture2D" path="res://Assets/Characters/Referee/Referee_Face_Shocked.png" id="2_shock"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Referee/Referee_Face_Scared.png" id="3_scared"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Referee/Referee_Face_Happy.png" id="4_happy"]
 [ext_resource type="Script" path="res://Scripts/Presentation/RefereeRig.gd" id="1_rig"]
 
 [node name="ArenaReferee" type="Node2D"]
 script = ExtResource("1_rig")
+
+[node name="FaceOverlay" type="Sprite2D" parent="ArenaReferee"]
+texture = ExtResource("4_happy")
+position = Vector2(0, -35)
+scale = Vector2(0.9, 0.9)
+z_index = 10

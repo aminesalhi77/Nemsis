@@ -169,6 +169,13 @@ func set_clip(name: String) -> void:
 	player.play(name)
 	player.advance(0)
 	_refresh_secondary()
+	var face: Sprite2D = get_node_or_null("FaceOverlay") as Sprite2D
+	if face:
+		match name:
+			"Shocked": face.texture = load("res://Assets/Characters/Referee/Referee_Face_Shocked.png")
+			"Take_Cover": face.texture = load("res://Assets/Characters/Referee/Referee_Face_Scared.png")
+			"Celebrate", "Enjoying": face.texture = load("res://Assets/Characters/Referee/Referee_Face_Happy.png")
+			_: pass
 
 func play_idle() -> void:
 	set_clip("watch_idle")
