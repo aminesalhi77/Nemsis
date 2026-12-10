@@ -299,19 +299,6 @@ func _ready() -> void:
 		turn_manager.attack_performed.connect(_referee_on_attack)
 		turn_manager.combat_ended.connect(_referee_on_combat_ended)
 
-func _referee_on_attack(attacker, defender, damage, elemental_mult, was_special) -> void:
-	var sk_ref := get_node_or_null("RefereeSkeleton")
-	if not sk_ref and _stage: sk_ref = _stage.get_node_or_null("RefereeSkeleton")
-	if is_instance_valid(sk_ref) and sk_ref.has_method("set_clip"):
-		sk_ref.set_clip("Shocked")
-
-func _referee_on_combat_ended(player_won: bool) -> void:
-	var sk_ref := get_node_or_null("RefereeSkeleton")
-	if not sk_ref and _stage: sk_ref = _stage.get_node_or_null("RefereeSkeleton")
-	if is_instance_valid(sk_ref) and sk_ref.has_method("set_clip"):
-		sk_ref.set_clip("Celebrate" if player_won else "Enjoying")
-	current_target = turn_manager.get_first_alive(e_team)
-	_has_manual_target_click = false
 
 	# 9. Bind CombatVisualController (driven explicitly so Melee lunge & Ranged projectile sync with impact!)
 	visual_controller = get_node_or_null("VisualController") as CombatVisualController
@@ -341,6 +328,7 @@ func _referee_on_combat_ended(player_won: bool) -> void:
 	turn_manager.turn_ready.connect(_on_turn_ready)
 	turn_manager.turn_ended_without_attack.connect(_on_turn_ended_without_attack)
 	turn_manager.mana_changed.connect(func(_c: CharacterStats, _m: int): _refresh_all_fighter_cards())
+
 	turn_manager.status_effects_changed.connect(func(_c: CharacterStats): _refresh_all_fighter_cards())
 	turn_manager.status_effect_triggered.connect(_on_status_effect_triggered)
 	turn_manager.attack_performed.connect(_on_attack_performed)
@@ -360,6 +348,17 @@ func _referee_on_combat_ended(player_won: bool) -> void:
 	turn_manager.start_combat()
 	_refresh_target_indicator_arrow()
 	_refresh_all_fighter_cards()
+func _referee_on_attack(attacker, defender, damage, elemental_mult, was_special) -> void:
+	var sk_ref := get_node_or_null("RefereeSkeleton")
+	if not sk_ref and _stage: sk_ref = _stage.get_node_or_null("RefereeSkeleton")
+	if is_instance_valid(sk_ref) and sk_ref.has_method("set_clip"):
+		sk_ref.set_clip("Shocked")
+
+func _referee_on_combat_ended(player_won: bool) -> void:
+	var sk_ref := get_node_or_null("RefereeSkeleton")
+	if not sk_ref and _stage: sk_ref = _stage.get_node_or_null("RefereeSkeleton")
+	if is_instance_valid(sk_ref) and sk_ref.has_method("set_clip"):
+		sk_ref.set_clip("Celebrate" if player_won else "Enjoying")
 
 func _on_viewport_resized() -> void:
 	if not is_inside_tree():
