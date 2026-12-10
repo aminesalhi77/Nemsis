@@ -48,7 +48,8 @@ def main():
         assert rider['weights']['deck'][index]==1
     print('PASS: normalized <=four influences, valid triangle winding, deck-locked soles')
     motions=json.loads((BASE/'Referee_Motion.json').read_text())['animations']
-    assert set(motions)=={'watch_idle'}
+    assert set(motions) >= {'watch_idle', 'Shocked', 'Take_Cover', 'Celebrate', 'Enjoying'}
+    assert 'watch_idle' in motions
     motion=motions['watch_idle']
     assert motion['loop'] and motion['frames']==96 and motion['fps']==24
     assert motion['poses'][0]['bones']==motion['poses'][-1]['bones']
