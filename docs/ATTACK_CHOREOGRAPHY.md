@@ -1,5 +1,10 @@
 # Heavy attack / VFX pass
 
+**Latest:** the user approved the body motion. See [VFX_POLISH.md](VFX_POLISH.md)
+for the subsequent all-six-effects polish; approved poses, delivery and timing
+are unchanged. That pass adds small original texture assets and separate alpha/
+additive render batches, while preserving the contracts below.
+
 ## Current implementation
 
 The restrained dragon studies have been replaced with authored windup, strike,
