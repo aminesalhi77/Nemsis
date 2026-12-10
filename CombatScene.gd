@@ -2621,6 +2621,10 @@ func _show_combat_result() -> void:
 	_result_shown = true
 	_is_animating_turn = false
 	_flush_pending_defeats()
+	if visual_controller:
+		await visual_controller.wait_for_defeat_presentations()
+		if not is_inside_tree():
+			return
 	if _player_won:
 		# Let the champions flex first, then cover the arena with the result card.
 		await _play_victory_flourish()

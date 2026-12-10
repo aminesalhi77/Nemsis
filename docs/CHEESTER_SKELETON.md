@@ -1,5 +1,19 @@
 # Cheester — skeleton-first review prototype
 
+## Current review feedback / scope
+
+The user reviewed the original rig on their Linux PC and approved Cheester's
+in-game look and connected parts. This update changes **defeat only**; the request
+for a more aggressive attack is deliberately deferred to a separate part. More
+mutants are now authorized for future parts, not bundled into this one.
+
+The new defeat lasts 2.5 animation-clock seconds: pain recoil, a failed brace and
+buckle with planted ankle keys, then release on frame 30 into 18 cheese/armor pieces, crumbs and a single
+reactor discharge. Fragments arc down, bounce, settle above the ground and stay
+until match reset. Eyes close during the pain beat. No blood/gore is added.
+Normal idle, attack, hurt and flex remain connected and their approved timelines
+are unchanged. The result card now waits for defeat presentation to complete.
+
 ## Review in Godot
 
 1. Open the project in Godot 4.7.x (tested headlessly with a locally compiled
@@ -60,7 +74,7 @@ it resolves to Cheester and performs no sheet lookup.
 | idle | 36 | 12 | 3.0 s | Loop, planted boots; randomized starting phase per fighter |
 | attack | 16 | 24 | 0.667 s | Anticipation, contact on frame **8**, recovery |
 | hurt | 10 | 24 | 0.417 s | Recoil and settle |
-| defeat | 26 | 24 | 1.083 s | Fall, rebound, hold until explicit match reset |
+| defeat | 60 | 24 | 2.5 s | Pain/buckle; breakup at frame 30; settle and hold remains |
 | flex | 48 | 24 | 2.0 s | Windup, open-arm flex, follow-through, return |
 
 Timings are initial authoring choices and still need visual playtest tuning.
@@ -71,6 +85,15 @@ speed (10 = 1x) with the frame-8 impact event. There are no deferred flex timers
 body-position tweens that can fight combat choreography. Defeat locks immediately;
 `force_revive_for_new_match()` is the only unlock. `die` remains the combat alias
 for the `defeat` motion. Damage, turn rules and root lunge choreography are unchanged.
+
+`RigDefeatDebris` snapshots the exact authored release pose, including bone shear,
+then samples absolute ballistic/bounce paths using a local fixed seed. It uses no
+physics bodies or frame-dependent integration. Forward/backward scrubbing and a
+single large delta give the same final layout as fine stepping. The source body
+is hidden only after release, and reset frees all fragment nodes and restores the
+connected body. A single six-second safety-bounded presentation barrier prevents
+the final result card from hiding the sequence; no attack poses, damage timings,
+reward calculations or battle rules are changed.
 
 For another mutant, provide a compatible part manifest and motion JSON and call
 `configure_rig(rig_path, motion_path)`. Optional `runtime_parts`, `joint_overrides`,
@@ -84,6 +107,8 @@ when approving the next mutant. Ensure JSON files are included in export presets
 ```sh
 python Scripts/tools/check_rig.py
 python Scripts/tools/check_cheester_runtime.py
+# Update only the defeat data, leaving textures and all other motion data alone:
+python Scripts/tools/build_cheester_motion.py --defeat-only
 # Optional: rebuild runtime masks/motion (Pillow + numpy required):
 python Scripts/tools/build_cheester_motion.py
 
@@ -94,8 +119,9 @@ godot --path . res://Scenes/Dev/CheesterStudio.tscn
 
 ### Evidence from this implementation session
 
-- **Actual Godot 4.7.2 headless test: 38 assertions PASS, 0 failures.** Exercises hierarchy,
-  all five animations, boot planting, chest motion/loop closure, contact timing,
+- **Actual Godot 4.7.2 headless test: 55 assertions PASS, 0 failures.** Exercises hierarchy,
+  exact detach continuity, frame-30 release, deterministic scrubbing/settling,
+  ground bounds, cleanup, result-card barrier, all five animations, boot planting, chest motion/loop closure, contact timing,
   one-shot completion, flex interruption, defeat hold, reset, 2x timing, random
   flex countdown, whole-rig facing, fit scale and portrait/legacy scene loading.
 - Studio, main scene and full combat scene startup smoke tests execute headlessly
@@ -103,7 +129,7 @@ godot --path . res://Scenes/Dev/CheesterStudio.tscn
 - Offline source rig verifier: IoU **0.9907**, **0.00%** uncovered.
 - Offline new runtime bind silhouette: IoU **0.9998**, no uncovered master pixels.
   This checks neutral assembly only, not animated visual quality.
-- Offline regression guard: **244 non-art functions unchanged** against `e2f70a9`.
+- Offline regression guard: **243 non-art functions unchanged** against `e2f70a9`.
 - **No graphical engine render obtained.** X11 startup fails because the available
   virtual display reports XRender 0.10; Godot requires 0.11. Offline art inspections
   are not engine renders and are not presented as such.

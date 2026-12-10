@@ -499,6 +499,21 @@ func present_defeat(combatant: CharacterStats) -> void:
 		aura.is_defeated = true
 		aura.is_active_turn = false
 
+## Presentation-only barrier: don't cover the final breakup with the result card.
+## Uses one real-time safety deadline, not a separate timeout per defeated slot.
+func wait_for_defeat_presentations(max_wait: float = 6.0) -> void:
+	var started: int = Time.get_ticks_msec()
+	while is_inside_tree():
+		var unfinished: bool = false
+		for value in _sprite_map.values():
+			var anim: CombatSpriteAnimator = value as CombatSpriteAnimator
+			if is_instance_valid(anim) and anim.current_state == CombatSpriteAnimator.STATE_DIE and anim.rig != null and not anim.rig.finished:
+				unfinished = true
+				break
+		if not unfinished or Time.get_ticks_msec() - started >= int(max_wait * 1000):
+			return
+		await get_tree().process_frame
+
 func _on_combatant_defeated(combatant: CharacterStats, _was_player_team: bool) -> void:
 	present_defeat(combatant)
 

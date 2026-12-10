@@ -11,6 +11,7 @@ func _ready() -> void:
 	_wait = _rng.randf_range(1.2, 4.0)
 
 func tick(delta: float, defeated: bool = false) -> void:
+	_amount = 0.0
 	_wait -= delta
 	if _time < 0.0 and _wait <= 0.0:
 		_time = 0.0

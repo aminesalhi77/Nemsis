@@ -27,6 +27,8 @@ var _rng := RandomNumberGenerator.new()
 var _art_layer: Node2D
 var _glow: Node2D
 var _blink: Node2D
+var defeat_debris: RigDefeatDebris
+var _defeat_settings: Dictionary = {}
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -40,6 +42,7 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 	var settings: Dictionary = motion_data
 	master_size = _vec(rig_data.get("master_size", [2624, 1536]))
 	motions = settings.get("animations", {})
+	_defeat_settings = (motions.get("defeat", {}) as Dictionary).get("breakup", {})
 	if parts.is_empty() or motions.is_empty():
 		return false
 	_rng.randomize()
@@ -157,6 +160,7 @@ func _make_animation(spec: Dictionary) -> Animation:
 func play(motion_name: String, restart: bool = false, blend_time: float = 0.08) -> void:
 	if not motions.has(motion_name) or (state == motion_name and not restart):
 		return
+	_clear_defeat_visuals()
 	state = motion_name
 	elapsed = 0.0
 	finished = false
@@ -188,8 +192,9 @@ func advance(delta: float) -> void:
 		if _idle_remaining <= 0.0:
 			play("flex", true)
 	_sync_art()
+	_update_defeat_visuals()
 	if _blink:
-		_blink.call("tick", delta, state == "defeat" and finished)
+		_blink.call("tick", delta, state == "defeat")
 	if _glow:
 		_glow.call("tick", delta, state == "defeat")
 	if debug_bones:
@@ -199,6 +204,9 @@ func seek_time(seconds: float) -> void:
 	elapsed = clampf(seconds, 0.0, duration(state))
 	player.seek(elapsed, true)
 	_sync_art()
+	if state == "defeat":
+		finished = elapsed >= duration(state)
+	_update_defeat_visuals()
 	queue_redraw()
 
 func duration(motion_name: String) -> float:
@@ -214,6 +222,41 @@ func _sync_art() -> void:
 	for bone_name in art:
 		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
 
+func _update_defeat_visuals() -> void:
+	if state != "defeat" or _defeat_settings.is_empty():
+		return
+	var spec: Dictionary = motions["defeat"]
+	var breakup_time: float = float(_defeat_settings["frame"]) / float(spec["fps"])
+	if elapsed < breakup_time:
+		_clear_defeat_visuals()
+		return
+	if defeat_debris == null:
+		# Always capture the exact release pose, even after a skipped frame or a
+		# direct scrub to the end. This is independent of the caller's frame rate.
+		player.play("defeat", 0.0)
+		player.seek(breakup_time, true)
+		_sync_art()
+		defeat_debris = preload("res://Scripts/Mutants/RigDefeatDebris.gd").new()
+		defeat_debris.name = "DefeatDebris"
+		add_child(defeat_debris)
+		defeat_debris.capture(art, _defeat_settings, master_size)
+		player.seek(minf(elapsed, duration("defeat")), true)
+		_sync_art()
+	_art_layer.hide()
+	defeat_debris.sample(minf(elapsed, duration("defeat")) - breakup_time)
+
+func _clear_defeat_visuals() -> void:
+	if defeat_debris != null:
+		defeat_debris.free()
+		defeat_debris = null
+	if _art_layer:
+		_art_layer.show()
+
+func refresh_defeat_presentation() -> void:
+	# Studio source/runtime cut comparison must recapture the chosen art.
+	_clear_defeat_visuals()
+	_update_defeat_visuals()
+
 func randomize_idle_phase() -> void:
 	if state == "idle":
 		seek_time(_rng.randf_range(0.0, duration("idle")))
@@ -222,7 +265,7 @@ func _reset_idle_delay() -> void:
 	_idle_remaining = _rng.randf_range(4.0, 9.0)
 
 func _draw() -> void:
-	if not debug_bones or skeleton == null:
+	if not debug_bones or skeleton == null or defeat_debris != null:
 		return
 	for bone_name in bones:
 		var bone: Bone2D = bones[bone_name] as Bone2D
