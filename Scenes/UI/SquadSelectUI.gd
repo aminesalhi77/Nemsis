@@ -42,8 +42,15 @@ var _empty: Label
 var _title: Label
 var _subtitle: Label
 var _currency: Label
+var _pages: HBoxContainer
 var _page_label: Label
 var _gene_buttons: Dictionary = {}
+var _column: VBoxContainer
+var _selected_panel: PanelContainer
+var _filter_panel: PanelContainer
+var _selected_body: BoxContainer
+var _filter_column: VBoxContainer
+var _gene_row: HFlowContainer
 var _roster_heading: BoxContainer
 var _footer: BoxContainer
 var start_button: Button
@@ -81,13 +88,13 @@ func _plate(padding: float = 16, border: Color = Color("35516b"), fill: Color = 
 	style.content_margin_bottom = padding
 	return style
 
-func _art_panel(padding: float) -> StyleBoxTexture:
+func _art_panel(padding: float, bronze: bool = false) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
-	style.texture = load(SQUAD_ART + "Squad_Panel.png") as Texture2D
-	style.texture_margin_left = 40
-	style.texture_margin_right = 40
-	style.texture_margin_top = 20
-	style.texture_margin_bottom = 20
+	style.texture = load(REFERENCE_SKIN + ("Panel_Bronze.png" if bronze else "Panel_Navy.png")) as Texture2D
+	style.texture_margin_left = 14
+	style.texture_margin_right = 14
+	style.texture_margin_top = 14
+	style.texture_margin_bottom = 14
 	style.content_margin_left = padding
 	style.content_margin_right = padding
 	style.content_margin_top = padding
@@ -145,7 +152,8 @@ func _build() -> void:
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_margin)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 8)
+	_column = column
 	_margin.add_child(column)
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 16)
@@ -177,17 +185,20 @@ func _build() -> void:
 	_body.add_theme_constant_override("separation", 12)
 	_scroll.add_child(_body)
 	var selected_panel := PanelContainer.new()
-	selected_panel.add_theme_stylebox_override("panel", _art_panel(18))
+	_selected_panel = selected_panel
+	selected_panel.add_theme_stylebox_override("panel", _art_panel(8))
 	_body.add_child(selected_panel)
-	var selected_body := VBoxContainer.new()
-	selected_body.add_theme_constant_override("separation", 12)
+	var selected_body := BoxContainer.new()
+	_selected_body = selected_body
+	selected_body.add_theme_constant_override("separation", 10)
 	selected_panel.add_child(selected_body)
-	var selected_heading := HBoxContainer.new()
-	selected_heading.add_theme_constant_override("separation", 12)
+	var selected_heading := VBoxContainer.new()
+	selected_heading.custom_minimum_size.x = 118
+	selected_heading.add_theme_constant_override("separation", 4)
 	selected_body.add_child(selected_heading)
 	_selection_title = _label("SELECTED SQUAD  0 / 3", 17)
 	_selection_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_selection_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_selection_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	selected_heading.add_child(_selection_title)
 	var clear_button: Button = _button("CLEAR", _clear_draft, false, "Bronze")
 	clear_button.custom_minimum_size.x = 84
@@ -201,7 +212,7 @@ func _build() -> void:
 	_totals = _label("", 12, CYAN)
 	_totals.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_totals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	selected_body.add_child(_totals)
+	selected_heading.add_child(_totals)
 
 	_roster_heading = BoxContainer.new()
 	_roster_heading.add_theme_constant_override("separation", 12)
@@ -212,13 +223,16 @@ func _build() -> void:
 	_results.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_roster_heading.add_child(_results)
 	var filter_panel := PanelContainer.new()
-	filter_panel.add_theme_stylebox_override("panel", _plate(12))
+	_filter_panel = filter_panel
+	filter_panel.add_theme_stylebox_override("panel", _art_panel(8))
 	_body.add_child(filter_panel)
 	var filter_column := VBoxContainer.new()
-	filter_column.add_theme_constant_override("separation", 10)
+	_filter_column = filter_column
+	filter_column.add_theme_constant_override("separation", 6)
 	filter_panel.add_child(filter_column)
 	filter_column.add_child(_roster_heading)
 	var gene_row := HFlowContainer.new()
+	_gene_row = gene_row
 	gene_row.add_theme_constant_override("h_separation", 6)
 	gene_row.add_theme_constant_override("v_separation", 6)
 	gene_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -282,6 +296,7 @@ func _build() -> void:
 	_grid.add_theme_constant_override("v_separation", 14)
 	_body.add_child(_grid)
 	var pages := HBoxContainer.new()
+	_pages = pages
 	pages.alignment = BoxContainer.ALIGNMENT_CENTER
 	pages.add_theme_constant_override("separation", 12)
 	_body.add_child(pages)
@@ -296,7 +311,7 @@ func _build() -> void:
 	pages.add_child(next_button)
 
 	var footer_panel := PanelContainer.new()
-	footer_panel.add_theme_stylebox_override("panel", _art_panel(14))
+	footer_panel.add_theme_stylebox_override("panel", _art_panel(8))
 	column.add_child(footer_panel)
 	_footer = BoxContainer.new()
 	_footer.add_theme_constant_override("separation", 16)
@@ -354,10 +369,10 @@ func _rebuild_slots() -> void:
 		var panel := PanelContainer.new()
 		panel.name = "FormationSlot%d" % index
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel.custom_minimum_size.y = 132
+		panel.custom_minimum_size.y = 96
 		var mutant: Dictionary = chosen[index] if index < chosen.size() else {}
 		var accent: Color = COLORS.get(str(mutant.get("rarity", "")), Color("415d73"))
-		panel.add_theme_stylebox_override("panel", _plate(12, accent, Color("13273b")))
+		panel.add_theme_stylebox_override("panel", _art_panel(8, str(mutant.get("rarity", "")) == "Legendary"))
 		_slots.add_child(panel)
 		var column := VBoxContainer.new()
 		column.add_theme_constant_override("separation", 7)
@@ -374,7 +389,7 @@ func _rebuild_slots() -> void:
 		row.add_theme_constant_override("separation", 12)
 		column.add_child(row)
 		var portrait: TextureRect = _portrait(mutant)
-		portrait.custom_minimum_size = Vector2(64, 72)
+		portrait.custom_minimum_size = Vector2(56, 60)
 		row.add_child(portrait)
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -392,8 +407,9 @@ func _rebuild_slots() -> void:
 		row.add_child(remove)
 		total_hp += int(mutant.get("hp", 0))
 		total_attack += int(mutant.get("attack", 0))
-	_selection_title.text = "SELECTED SQUAD  %d / 3" % draft.size()
-	_totals.text = "BASE HP  %d     /     BASE ATK  %d    •    Existing rarity, traits and formation modifiers apply in battle" % [total_hp, total_attack]
+	_selection_title.text = "SQUAD  %d / 3" % draft.size()
+	_totals.text = "HP %d  /  ATK %d" % [total_hp, total_attack]
+	_totals.tooltip_text = "Base squad totals. Existing rarity, traits and formation modifiers apply in battle."
 
 func _portrait(mutant: Dictionary) -> TextureRect:
 	var portrait := TextureRect.new()
@@ -415,7 +431,7 @@ func _rebuild_grid() -> void:
 		var accent: Color = COLORS.get(str(mutant.get("rarity", "Common")), MUTED)
 		var card := Button.new()
 		card.name = "Owned_" + uid.validate_node_name()
-		card.custom_minimum_size = Vector2(0, 240)
+		card.custom_minimum_size = Vector2(0, 208)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.clip_contents = true
 		card.tooltip_text = "%s • %s\nHP %d / ATK %d / DEF %d / SPD %d\n%s" % [str(mutant.get("name", "Mutant")), " + ".join(ArenaSquad.genes(mutant)), int(mutant.get("hp",0)), int(mutant.get("attack",0)), int(mutant.get("defense",0)), int(mutant.get("speed",0)), "Remove from squad" if selected_index >= 0 else "Add this owned instance to squad"]
@@ -423,12 +439,15 @@ func _rebuild_grid() -> void:
 			var color: Color = CYAN if selected_index >= 0 or state in ["hover", "focus"] else accent.darkened(0.25)
 			var style: StyleBoxFlat = _plate(10, color, Color("152e43") if selected_index >= 0 else Color("102135"))
 			style.set_border_width_all(2 if selected_index >= 0 or state == "focus" else 1)
-			card.add_theme_stylebox_override(state, style)
+			if state == "normal" and selected_index < 0:
+				card.add_theme_stylebox_override(state, _art_panel(10, str(mutant.get("rarity", "")) == "Legendary"))
+			else:
+				card.add_theme_stylebox_override(state, style)
 		card.pressed.connect(_toggle.bind(uid))
 		_grid.add_child(card)
 		var margin := MarginContainer.new()
 		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		for side in ["left", "right", "top", "bottom"]: margin.add_theme_constant_override("margin_" + side, 12)
+		for side in ["left", "right", "top", "bottom"]: margin.add_theme_constant_override("margin_" + side, 10)
 		margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(margin)
 		var info := VBoxContainer.new()
@@ -437,7 +456,7 @@ func _rebuild_grid() -> void:
 		margin.add_child(info)
 		info.add_child(_label(str(mutant.get("rarity", "Common")).to_upper(), 10, accent))
 		var portrait: TextureRect = _portrait(mutant)
-		portrait.custom_minimum_size.y = 106
+		portrait.custom_minimum_size.y = 76
 		portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		info.add_child(portrait)
 		var title: Label = _label(str(mutant.get("name", "Mutant")), 14)
@@ -541,20 +560,40 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _relayout() -> void:
 	var viewport: Vector2 = get_viewport().get_visible_rect().size
-	var edge: int = 12 if viewport.x < 700 or viewport.y < 500 else 24
+	var edge: int = 12
 	for side in ["left", "right", "top", "bottom"]: _margin.add_theme_constant_override("margin_" + side, edge)
 	_title.add_theme_font_size_override("font_size", 20 if viewport.x < 700 else 26)
 	_subtitle.visible = viewport.x >= 420
-	_selection_title.add_theme_font_size_override("font_size", 14 if viewport.x < 700 else 17)
 	_results.visible = viewport.x >= 1200
-	_roster_heading.vertical = viewport.x < 1000
 	_currency.visible = viewport.x >= 760
 	auto_button.custom_minimum_size.x = 96 if viewport.x < 400 else 116
 	start_button.custom_minimum_size.x = 148 if viewport.x < 400 else 176
 	for button in [previous_button, next_button]:
 		button.custom_minimum_size.x = 90 if viewport.x < 400 else 120
 		button.add_theme_font_size_override("font_size", 12 if viewport.x < 400 else 15)
-	_slots.columns = 3 if viewport.x >= 1000 else 1
+	var desktop: bool = viewport.x >= 1000 and viewport.y >= 640
+	_selected_body.vertical = not desktop
+	_slots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_slots.columns = 3 if desktop else 1
+	_selection_title.add_theme_font_size_override("font_size", 14)
+	# Desktop: fixed formation/filters and independently scrolling roster, as
+	# in the reference. Short/mobile: scroll the whole body to preserve targets.
+	var panel_parent: Node = _column if desktop else _body
+	for panel in [_selected_panel, _filter_panel]:
+		if panel.get_parent() != panel_parent: panel.reparent(panel_parent, false)
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_parent.move_child(_selected_panel, 1 if desktop else 0)
+	panel_parent.move_child(_filter_panel, 2 if desktop else 1)
+	var gene_parent: Node = _roster_heading if desktop else _filter_column
+	if _gene_row.get_parent() != gene_parent: _gene_row.reparent(gene_parent, false)
+	gene_parent.move_child(_gene_row, 1)
+	for chip in _gene_buttons.values(): chip.set_compact(desktop)
+	_roster_heading.vertical = false
+	var pager_parent: Node = _footer if desktop else _body
+	if _pages.get_parent() != pager_parent: _pages.reparent(pager_parent, false)
+	pager_parent.move_child(_pages, 1 if desktop else pager_parent.get_child_count() - 1)
+	_pages.size_flags_vertical = Control.SIZE_SHRINK_CENTER if desktop else Control.SIZE_FILL
+
 	_grid.columns = maxi(1, mini(6, int((viewport.x - edge * 2 - 16) / 224)))
 	_footer.vertical = viewport.x < 760
 	_footer.add_theme_constant_override("separation", 8 if _footer.vertical else 16)

@@ -20,7 +20,7 @@ def main():
     # Authorized arena composition follow-up: environment, feet and compact world meters.
     # The stricter approved-attack/VFX byte guard is check_playable_scope.py.
     allowed = {
-        'CombatScene.gd': {'_setup_combat_ui', '_layout_combat_hud_regions', '_set_combat_buttons_enabled', '_update_action_buttons', '_pick_player_squad_mutants', '_setup_arena_floor_referee_and_lights', '_setup_team_sprites', '_attach_floating_fighter_bar', '_ready'},
+        'CombatScene.gd': {'_setup_combat_ui', '_layout_combat_hud_regions', '_set_combat_buttons_enabled', '_update_action_buttons', '_pick_player_squad_mutants', '_setup_arena_floor_referee_and_lights', '_setup_team_sprites', '_attach_floating_fighter_bar', '_apply_fighter_scale', '_layout_fighter_card', '_make_fighter_card', '_ready'},
         'Scripts/Managers/CombatVisualController.gd': {'play_attack_sequence'},
     }
     total = 0

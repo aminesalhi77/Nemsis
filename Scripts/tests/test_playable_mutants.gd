@@ -133,6 +133,18 @@ func _run() -> void:
 		overlay_compact = overlay_compact and overlay.custom_minimum_size.x <= 92
 	check(grounded, "all six feet are on the stone top plane with margin inside the rim")
 	check(overlay_compact, "all six overhead meters stay compact; full identity/stats remain in side cards")
+	await process_frame
+	await process_frame
+	var cards_clear: bool = true
+	for anim in animators + arena.get("enemy_animators"):
+		var side_x: float = anim.get_parent().global_position.x
+		var body_edge: float = side_x - 89 if side_x < 640 else side_x + 89
+		var side_card: Control = arena.get("_side_card_panels")[0 if side_x < 640 else 3]["panel"]
+		var card_rect: Rect2 = side_card.get_global_rect()
+		cards_clear = cards_clear and (body_edge > card_rect.end.x if side_x < 640 else body_edge < card_rect.position.x)
+	check(cards_clear, "all six standing silhouettes have horizontal clearance from the native side HUD")
+	var banner: PanelContainer = arena.get("_ui_root").get_node("TurnOrderCenter/LeagueBanner")
+	check((banner.get_theme_stylebox("panel") as StyleBoxTexture).texture != null, "league plaque uses a live native label over the reference-derived blank frame")
 	var referee: Sprite2D = arena.get("referee_sprite")
 	check(referee.position.y > 190 and referee.position.y < 230 and referee.z_index < 0, "referee sits below the turn strip and behind the combatants")
 	check(arena.get("stadium_light_left").energy <= 0.30 and arena.get("stadium_light_right").energy <= 0.30, "stadium lighting starts restrained instead of bleaching fighters")

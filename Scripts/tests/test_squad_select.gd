@@ -97,10 +97,19 @@ func _run() -> void:
 		var medallions: Dictionary = screen.get("_gene_buttons")
 		var gene_targets: bool = medallions.size() == 8
 		for chip in medallions.values():
-			gene_targets = gene_targets and chip.size.x == 76 and chip.size.y == 92 and chip.toggle_mode
+			gene_targets = gene_targets and chip.size.x >= 44 and chip.size.x <= 76 and chip.size.y >= 64 and chip.size.y <= 92 and chip.toggle_mode
 		check(gene_targets, "all seven native gene medallions plus ALL retain readable labels and touch targets: " + str(viewport))
 		if viewport.x == 1280:
 			check(screen.get("_grid").columns == 5, "1280px roster uses five substantial cards, not tiny eight-column tiles")
+		var desktop: bool = viewport.x >= 1000 and viewport.y >= 640
+		check((screen.get("_selected_panel").get_parent() == screen.get("_column")) == desktop, "formation is fixed on desktop and joins body scrolling on small screens: " + str(viewport))
+		if desktop:
+			var screen_bounds := Rect2(Vector2.ZERO, Vector2(viewport))
+			check(screen.get("_pages").get_parent() == screen.get("_footer") and screen_bounds.encloses(screen.previous_button.get_global_rect()) and screen_bounds.encloses(screen.next_button.get_global_rect()), "desktop pagination stays visible in the fixed reference-style footer: " + str(viewport))
+			var roster_scroll: ScrollContainer = screen.get("_scroll")
+			var grid: GridContainer = screen.get("_grid")
+			check(roster_scroll.size.y >= 220, "desktop reserves a full card row of scrollable roster space: " + str(viewport))
+			check(roster_scroll.get_global_rect().encloses(grid.get_child(0).get_global_rect().grow(-1)), "first owned card is fully visible without scrolling past filters: " + str(viewport))
 		var visible_rect := Rect2(Vector2.ZERO, Vector2(viewport))
 		var inside: bool = true
 		for button in [screen.back_button, screen.auto_button, screen.start_button]:

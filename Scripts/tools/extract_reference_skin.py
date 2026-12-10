@@ -4,7 +4,7 @@ No sample numbers, foreign mutant portraits or painted labels enter the runtime.
 """
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw
 from write_texture_import import write_import
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -57,6 +57,25 @@ def main():
     blank_plate(source,(630,89,893,177),'Button_Blue',72)
     blank_plate(source,(1053,84,1174,133),'Button_Bronze',56)
     blank_plate(source,(919,139,1041,189),'Button_Red',56)
+    # Keep only the clean outer ornate frame. Replace every painted portrait,
+    # sample label and meter inside with a quiet dark field for native content.
+    for name, box, fill in [
+        ('Panel_Bronze', (61,398,406,544), (39,29,20)),
+        ('Panel_Navy', (438,398,783,544), (17,27,41)),
+    ]:
+        panel = keyed(source.crop(box))
+        painter = ImageDraw.Draw(panel)
+        for y in range(12, panel.height-12):
+            t = (y-12)/max(1,panel.height-24)
+            tone = tuple(int(c*(1.12-0.22*t)) for c in fill)+(255,)
+            painter.line((12,y,panel.width-13,y), fill=tone)
+        save(panel, name)
+    banner = keyed(source.crop((56,236,626,306)))
+    rgba = np.array(banner)
+    for y in range(18, 52):
+        rgba[y,100:484,:3] = np.median(rgba[y,83:97,:3],axis=0)
+        rgba[y,100:484,3] = 255
+    save(Image.fromarray(rgba), 'League_Banner')
     boxes={
         'All':(57,573,135,650),'Pyro':(140,576,207,644),
         'Aqua':(218,576,286,644),'Terra':(296,576,364,644),
@@ -83,7 +102,7 @@ def main():
         rgba[:,:,3]*=np.clip((brightness-108)/45,0,1)
         rgba[rgba[:,:,3]==0,:3]=0
         save(Image.fromarray(np.uint8(rgba)).resize((54,40),Image.Resampling.LANCZOS),'Gene_Glyph_'+name)
-    print('Extracted 4 blank button plates + 8 rim/7 glyph textures; all labels remain native')
+    print('Extracted 4 blank buttons + 2 blank ornate panels + blank league banner + 8 rims/7 glyphs; labels remain native')
 
 
 if __name__=='__main__': main()

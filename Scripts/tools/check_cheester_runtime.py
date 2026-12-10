@@ -91,7 +91,7 @@ def main():
     # The stricter approved-attack/VFX byte guard is check_playable_scope.py.
     allowed = {
         'CharacterStats.gd': {'resolve_sheet_prefix', 'get_sheet_path_for_state'},
-        'CombatScene.gd': {'_ready', '_pick_player_squad_mutants', '_setup_arena_floor_referee_and_lights', '_setup_team_sprites', '_attach_floating_fighter_bar', '_configure_animator_sheets', '_show_combat_result', '_layout_combat_hud_regions', '_build_combat_hud', '_setup_combat_ui', '_set_combat_buttons_enabled', '_update_action_buttons'},
+        'CombatScene.gd': {'_ready', '_pick_player_squad_mutants', '_setup_arena_floor_referee_and_lights', '_setup_team_sprites', '_attach_floating_fighter_bar', '_apply_fighter_scale', '_layout_fighter_card', '_make_fighter_card', '_configure_animator_sheets', '_show_combat_result', '_layout_combat_hud_regions', '_build_combat_hud', '_setup_combat_ui', '_set_combat_buttons_enabled', '_update_action_buttons'},
         'Scripts/Managers/CombatVisualController.gd': {
             'load_mutant_sheet_set', '_load_state_sheet', '_attach_fighter_visuals', 'play_attack_sequence',
             '_needs_runtime_key', '_make_portrait'},

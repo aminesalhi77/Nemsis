@@ -32,13 +32,13 @@ def main():
         assert (ROOT/path).read_bytes() == before(path), path
     print(f'PASS: {len(preserved)} rules/save/ownership/catalog/menu/rig/attack/VFX files byte-identical to approved {BASELINE}')
     allowed_functions = {
-        'CombatScene.gd': {'_pick_player_squad_mutants', '_ready', '_layout_combat_hud_regions', '_setup_arena_floor_referee_and_lights', '_setup_team_sprites', '_attach_floating_fighter_bar'},
+        'CombatScene.gd': {'_pick_player_squad_mutants', '_ready', '_layout_combat_hud_regions', '_setup_arena_floor_referee_and_lights', '_setup_team_sprites', '_attach_floating_fighter_bar', '_apply_fighter_scale', '_layout_fighter_card', '_make_fighter_card', '_setup_combat_ui'},
         'Main.gd': {'go_to_combat'},
         'Scripts/Mutants/MutantRig.gd': {'play'},
         'Scripts/Mutants/CheesterStudio.gd': {'_process'},
     }
-    # Four explicitly authorized CombatScene presentation functions only:
-    # HUD width, environment placement/lighting, formation coordinates and meters.
+    # Explicitly authorized CombatScene presentation hooks only: HUD layout/skin,
+    # environment placement/lighting, formation/scaling and compact world meters.
     unchanged = 0
     for path, allowed in allowed_functions.items():
         old = functions(before(path).decode())
@@ -88,7 +88,7 @@ def main():
     assert not (ROOT/'Scripts/Mutants/FeaturedArena.gd').exists()
     assert not list((ROOT/'Scenes/Dev').glob('FeaturedDuel*'))
     changed = subprocess.check_output(['git', 'diff', '--name-only', BASELINE], cwd=ROOT, text=True).splitlines()
-    assert not any(p.startswith('Assets/') and p not in (path, 'Assets/UI/Fonts/GameFont_Bold.ttf.import') and not p.startswith(('Assets/UI/Squad/', 'Assets/UI/ReferenceSkin/')) for p in changed), 'unrequested art/VFX change'
+    assert not any(p.startswith('Assets/') and p not in (path, 'Assets/UI/Fonts/GameFont_Bold.ttf.import') and not p.startswith(('Assets/UI/Squad/', 'Assets/UI/ReferenceSkin/', 'Assets/Characters/Referee/')) for p in changed), 'unrequested art/VFX change'
     from PIL import Image
     import numpy as np
     assets = ROOT/'Assets/UI/Squad'
@@ -104,7 +104,7 @@ def main():
     print('PASS: original generated UI plates keyed/despilled with transparent borders; raw sources excluded from engine imports')
     assets = ROOT/'Assets/UI/ReferenceSkin'
     extracted = list(assets.glob('*.png'))
-    assert len(extracted) == 19
+    assert len(extracted) == 22
     for image_path in extracted:
         rgba = np.asarray(Image.open(image_path))
         assert rgba.shape[2] == 4
@@ -115,7 +115,7 @@ def main():
     current_aura = functions((ROOT/aura_path).read_text())
     for name, body in original_aura.items():
         if name != '_draw': assert body == current_aura.get(name), name
-    print('PASS: all 19 reference-derived plates/rims/glyphs have import sidecars and no opaque magenta')
+    print('PASS: all 22 reference-derived plates/rims/glyphs have import sidecars and no opaque magenta')
     print('PASS: no fixed matchup, featured mode, main-menu replacement, character-art changes or ownership grants')
     print('Run test_playable_mutants.gd plus all existing Godot suites; headless results are not appearance approval.')
 

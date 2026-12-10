@@ -36,10 +36,10 @@ const VICTORY_SCREEN_SCENE_PATH: String = "res://Scenes/UI/VictoryScreen.tscn"
 const DEFEAT_SCREEN_SCENE_PATH: String = "res://Scenes/UI/DefeatScreen.tscn"
 const UIManagerScript = preload("res://UIManager.gd")
 # Combat-only art: never overwrite the shared World Map/Main Menu skins.
-const COMBAT_PANEL_PATH: String = "res://Assets/UI/Combat/UI_Combat_Panel.png"
-const COMBAT_BANNER_PATH: String = "res://Assets/UI/Combat/UI_Combat_Banner.png"
-const COMBAT_STRIKE_PATH: String = "res://Assets/UI/Combat/UI_Button_Strike.png"
-const COMBAT_SPECIAL_PATH: String = "res://Assets/UI/Combat/UI_Button_Special.png"
+const COMBAT_PANEL_PATH: String = "res://Assets/UI/ReferenceSkin/Panel_Navy.png"
+const COMBAT_BANNER_PATH: String = "res://Assets/UI/ReferenceSkin/League_Banner.png"
+const COMBAT_STRIKE_PATH: String = "res://Assets/UI/ReferenceSkin/Button_Gold.png"
+const COMBAT_SPECIAL_PATH: String = "res://Assets/UI/ReferenceSkin/Button_Blue.png"
 const COMBAT_PORTRAIT_PATH: String = "res://Assets/UI/Combat/UI_Portrait_Frame.png"
 var _combat_textures: Dictionary = {}
 var _retreat_button: Button
@@ -436,9 +436,9 @@ func _layout_combat_hud_regions(ui_size: Vector2) -> void:
 	speed_button.offset_top = edge
 	speed_button.offset_bottom = edge + 44
 
-	var action_h: float = 64 if short_screen else (96 if large else 80)
+	var action_h: float = 64 if short_screen else (88 if large else 72)
 	var stack_actions: bool = ui_size.x < 600
-	var actions_w: float = minf(620 if large else 520, ui_size.x - 24)
+	var actions_w: float = minf(520 if large else 400, ui_size.x - 24)
 	if short_screen:
 		actions_w = minf(420, ui_size.x - 264)
 	var action_center: Control = _ui_root.get_node("BottomCenterActions") as Control
@@ -463,8 +463,9 @@ func _layout_combat_hud_regions(ui_size: Vector2) -> void:
 		button.add_theme_constant_override("h_separation", 8)
 	var util_row: Control = _ui_root.get_node("BottomLeftUtils") as Control
 	util_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	util_row.offset_left = edge
-	util_row.offset_right = edge + 236
+	var utils_left: float = ui_size.x - edge - actions_w - 252 if ui_size.x >= 1000 else edge
+	util_row.offset_left = utils_left
+	util_row.offset_right = utils_left + 236
 	util_row.offset_top = -56 if stack_actions else -56 - maxf(0, (action_h - 44) * 0.5)
 	util_row.offset_bottom = util_row.offset_top + 44
 
@@ -1382,12 +1383,12 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 	# platform ellipse and clear of the narrower side HUD columns.
 	var columns: Array[float] = [0.0, 1.0, 2.0]
 	var rows: Array[float] = [0.0, 1.0, 2.0]
-	# Feet land at y=423/455/487; the front wall is scenery, not footing.
-	var front_y: float = 423.0
-	var row_step: float = 32.0
-	var column_step: float = 65.0
-	var player_center_x: float = DESIGN_SIZE.x * 0.5 - 160.0
-	var enemy_center_x: float = DESIGN_SIZE.x * 0.5 + 160.0
+	# Feet land at y=414/460/506; the front wall is scenery, not footing.
+	var front_y: float = 414.0
+	var row_step: float = 46.0
+	var column_step: float = 70.0
+	var player_center_x: float = DESIGN_SIZE.x * 0.5 - 140.0
+	var enemy_center_x: float = DESIGN_SIZE.x * 0.5 + 140.0
 	var player_positions: Array[Vector2] = []
 	var enemy_positions: Array[Vector2] = []
 	for i in range(3):
@@ -1477,9 +1478,9 @@ func _ensure_stage_child(node_name: String) -> Node2D:
 func _apply_fighter_scale(anim: CombatSpriteAnimator, fighter: CharacterStats) -> void:
 	if anim == null or fighter == null:
 		return
-	# 128-142px tall in a 720-unit design space; the bottom-left/centre HUD starts
-	# at y=648, so even a boss (with its overhead card) clears it.
-	var target_h: float = 138.0 if fighter.tier >= 2 else 124.0
+	# Larger silhouettes, with 46px depth staggering and bounded attack width.
+	# Feet, not transparent texture extents, remain the scale pivot.
+	var target_h: float = 164.0 if fighter.tier >= 2 else 150.0
 	if fighter.is_boss:
 		target_h *= 1.3
 	var max_w: float = 214.0 if fighter.is_boss else 178.0
@@ -1716,7 +1717,7 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	var banner := PanelContainer.new()
 	banner.name = "LeagueBanner"
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner.add_theme_stylebox_override("panel", _combat_plate(COMBAT_BANNER_PATH, 64, Vector2(58, 18), Vector2(40, 6)))
+	banner.add_theme_stylebox_override("panel", _combat_plate(COMBAT_BANNER_PATH, 64, Vector2(88, 18), Vector2(40, 6)))
 	top_center_wrap.add_child(banner)
 	league_banner_label = Label.new()
 	league_banner_label.name = "LeagueBannerLabel"
@@ -1793,6 +1794,8 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	strike_row.add_child(attack_button)
 	gene_move_picker = OptionButton.new()
 	gene_move_picker.name = "GeneMovePicker"
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		gene_move_picker.add_theme_stylebox_override(state, _combat_plate("res://Assets/UI/ReferenceSkin/Button_Bronze.png", 48, Vector2(10, 10), Vector2(14, 6), Color(1.12, 1.12, 1.12) if state in ["hover", "focus"] else Color.WHITE))
 	gene_move_picker.custom_minimum_size.y = 44
 	gene_move_picker.fit_to_longest_item = false
 	gene_move_picker.clip_text = true
@@ -1870,7 +1873,7 @@ func _make_fighter_card(fighter: CharacterStats, is_player: bool, parent: VBoxCo
 				select_enemy_target(fighter)
 				card.accept_event()
 		)
-	card.add_theme_stylebox_override("panel", _combat_plate(COMBAT_PANEL_PATH, 128, Vector2(14, 14), Vector2(12, 10)))
+	card.add_theme_stylebox_override("panel", _combat_plate(COMBAT_PANEL_PATH, 128, Vector2(14, 14), Vector2(12, 10), Color(0.91, 1.0, 1.0) if is_player else Color(1.0, 0.89, 0.92)))
 	var body := Control.new()
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(body)
@@ -1955,7 +1958,7 @@ func _layout_fighter_card(entry: Dictionary, extent: Vector2, portrait: bool, sh
 	style.content_margin_bottom = pad.y
 	panel.add_theme_stylebox_override("panel", style)
 	var inner: Vector2 = extent - 2 * pad
-	var frame_size: float = 44 if short_screen or portrait else (90 if large else 72)
+	var frame_size: float = 44 if short_screen or portrait else clampf(inner.x * 0.27, 48, 72)
 	var name_label: Label = entry["name"] as Label
 	var meta_label: Label = entry["meta"] as Label
 	var hp_text: Label = entry["hp_text"] as Label
