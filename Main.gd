@@ -14,6 +14,7 @@ var current_scene: Node = null
 var game_data: Dictionary = {}
 var mutants_pool: Array = []
 var _is_transitioning: bool = false
+var _squad_selector: SquadSelectUI
 
 func _ready() -> void:
 	_setup_custom_gauntlet_cursor()
@@ -141,6 +142,22 @@ func go_to_base() -> void:
 	)
 
 func go_to_combat(replay_context: Dictionary = {}) -> void:
+	# Replays retain their exact snapshot; only a new normal encounter asks for
+	# owned squad selection. Cancel keeps the current world/menu intact.
+	if not replay_context.is_empty():
+		_start_combat(replay_context)
+		return
+	if _is_transitioning or is_instance_valid(_squad_selector):
+		return
+	_squad_selector = (load("res://Scenes/UI/SquadSelectUI.tscn") as PackedScene).instantiate() as SquadSelectUI
+	_squad_selector.confirmed.connect(func(squad: Array[Dictionary]) -> void:
+		_squad_selector = null
+		_start_combat({}, squad)
+	)
+	_squad_selector.cancelled.connect(func() -> void: _squad_selector = null)
+	add_child(_squad_selector)
+
+func _start_combat(replay_context: Dictionary = {}, player_squad: Array[Dictionary] = []) -> void:
 	GameManager.sync_placed_buildings_snapshot()
 	if SaveManager:
 		SaveManager.save_game()
@@ -151,5 +168,7 @@ func go_to_combat(replay_context: Dictionary = {}) -> void:
 		current_scene = combat_scene.instantiate()
 		if current_scene.has_method("configure_3v3_arena"):
 			current_scene.configure_3v3_arena(get_mutants_pool(), get_game_data(), replay_context)
+		if replay_context.is_empty() and not player_squad.is_empty():
+			current_scene.configure_player_squad(player_squad)
 		add_child(current_scene)
 	)

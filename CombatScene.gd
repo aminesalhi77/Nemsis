@@ -201,6 +201,13 @@ func configure_3v3_arena(
 			if ed is Dictionary:
 				_initial_enemy_dicts.append((ed as Dictionary).duplicate(true))
 
+func configure_player_squad(squad: Array[Dictionary]) -> void:
+	# Called before entering the tree. Opponent drafting remains normal/random;
+	# a replay supplies its own snapshots and never calls this method.
+	if squad.size() != 3: return
+	_initial_player_dicts.clear()
+	for mutant in squad: _initial_player_dicts.append(mutant.duplicate(true))
+
 func _exit_tree() -> void:
 	# Always restore Engine.time_scale to 1.0 when leaving CombatScene
 	Engine.time_scale = 1.0
@@ -244,8 +251,9 @@ func _ready() -> void:
 	_setup_arena_floor_referee_and_lights()
 
 	# 4. Draft or Restore Deterministic 3v3 Rosters
-	if _initial_player_dicts.size() < 3 or _initial_enemy_dicts.size() < 3:
+	if _initial_player_dicts.size() < 3:
 		_initial_player_dicts = _pick_player_squad_mutants(3, rng)
+	if _initial_enemy_dicts.size() < 3:
 		_initial_enemy_dicts = _pick_league_scaled_enemies(3, rng)
 
 	var p_team: Array[CharacterStats] = []
@@ -1224,6 +1232,7 @@ func _pick_player_squad_mutants(count: int, rng: RandomNumberGenerator) -> Array
 		return int(a.get("level", 1)) > int(b.get("level", 1))
 	)
 
+	owned_dicts = ArenaSquad.prioritize(owned_dicts)
 	var picked: Array[Dictionary] = []
 	for i in range(count):
 		picked.append(owned_dicts[i].duplicate(true))

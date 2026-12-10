@@ -18,7 +18,7 @@ def main():
         assert (ROOT/path).read_text() == before(path), path
     print('PASS: damage/element/status/turn/mana rules, progression, save writer and grouped defeat implementation unchanged')
     allowed = {
-        'CombatScene.gd': {'_setup_combat_ui', '_layout_combat_hud_regions', '_set_combat_buttons_enabled', '_update_action_buttons'},
+        'CombatScene.gd': {'_setup_combat_ui', '_layout_combat_hud_regions', '_set_combat_buttons_enabled', '_update_action_buttons', '_pick_player_squad_mutants', '_ready'},
         'Scripts/Managers/CombatVisualController.gd': {'play_attack_sequence'},
     }
     total = 0
@@ -45,7 +45,7 @@ def main():
         path=f'Assets/Mutants/{folder}/{filename}'
         old=json.loads(before(path));new=json.loads((ROOT/path).read_text())
         for name,spec in old['animations'].items():
-            if not name.startswith('attack'):assert new['animations'][name] == spec,(folder,name)
+            if not name.startswith('attack') and not (folder == 'CrystallineSovereign' and name == 'flex'):assert new['animations'][name] == spec,(folder,name)
         attacks={k:v for k,v in new['animations'].items() if k.startswith('attack_')}
         assert len(attacks)==expected
         assert len({v['gene'] for v in attacks.values()})==expected
@@ -56,7 +56,7 @@ def main():
             assert spec['interpolation']=='linear'
             assert spec['socket'] and len(spec['tip'])==2
             if spec['gene'] in ['Prism','Aether'] and folder=='CrystallineSovereign':assert spec['equipment']=='sword'
-        print(f'PASS: {folder} {expected} explicit full-body attack timelines; idle/hurt/personality/compact defeat preserved')
+        print(f'PASS: {folder} {expected} explicit full-body attack timelines; idle/hurt/compact defeat preserved (Sovereign personality follow-up checked by check_playable_scope.py)')
     print('Run all Godot test suites and review moving joints/VFX graphically; these checks do not certify appearance.')
 
 

@@ -89,7 +89,7 @@
       ]
     },
     "attack": {
-      "label": "Sovereign\u2019s Cleave",
+      "label": "Sovereign’s Cleave",
       "gene": "Prism",
       "delivery": "melee",
       "frames": 44,
@@ -479,7 +479,7 @@
       "trail_end": 26
     },
     "attack_prism": {
-      "label": "Sovereign\u2019s Cleave",
+      "label": "Sovereign’s Cleave",
       "gene": "Prism",
       "delivery": "melee",
       "frames": 44,
@@ -2124,54 +2124,35 @@
       }
     },
     "flex": {
-      "frames": 64,
+      "frames": 72,
       "fps": 24,
       "loop": false,
+      "interpolation": "linear",
+      "label": "The Sovereign’s Challenge",
+      "personality": true,
       "poses": [
         {
           "frame": 0,
           "bones": {}
         },
         {
-          "frame": 12,
+          "frame": 10,
           "bones": {
             "torso": {
-              "angle": -1,
+              "angle": 2,
               "move": [
-                0,
+                3,
                 -5
               ]
             },
             "head": {
-              "angle": -4
+              "angle": -3
             },
-            "tail_base": {
-              "angle": 3
-            },
-            "tail_tip": {
-              "angle": -4
-            }
-          }
-        },
-        {
-          "frame": 28,
-          "bones": {
-            "torso": {
-              "angle": -1,
-              "move": [
-                0,
-                -8
-              ],
-              "scale": [
-                1.012,
-                1.01
-              ]
-            },
-            "head": {
-              "angle": -7
+            "shoulder_l": {
+              "angle": 5
             },
             "forearm_l": {
-              "angle": -3
+              "angle": 8
             },
             "tail_base": {
               "angle": -3
@@ -2182,33 +2163,482 @@
           }
         },
         {
-          "frame": 42,
+          "frame": 23,
           "bones": {
             "torso": {
-              "angle": 1,
+              "angle": 3,
               "move": [
-                0,
-                -4
+                5,
+                -9
               ]
             },
             "head": {
-              "angle": 2
+              "angle": 5
+            },
+            "shoulder_l": {
+              "angle": 13
+            },
+            "upper_arm_l": {
+              "angle": 17
+            },
+            "forearm_l": {
+              "angle": 27
+            },
+            "hand_l": {
+              "angle": 5
+            },
+            "sword": {
+              "angle": -3
+            },
+            "forearm_r": {
+              "angle": -8
             },
             "tail_base": {
-              "angle": 2
+              "angle": -7
             },
             "tail_tip": {
-              "angle": -3
+              "angle": 11
             }
           }
         },
         {
-          "frame": 64,
+          "frame": 34,
+          "bones": {
+            "torso": {
+              "angle": 3,
+              "move": [
+                5,
+                -10
+              ]
+            },
+            "head": {
+              "angle": 8
+            },
+            "shoulder_l": {
+              "angle": 13
+            },
+            "upper_arm_l": {
+              "angle": 17
+            },
+            "forearm_l": {
+              "angle": 27
+            },
+            "hand_l": {
+              "angle": 5
+            },
+            "sword": {
+              "angle": -3
+            },
+            "forearm_r": {
+              "angle": -8
+            },
+            "tail_base": {
+              "angle": -5
+            },
+            "tail_tip": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 44,
+          "bones": {
+            "torso": {
+              "angle": -2,
+              "move": [
+                -3,
+                -8
+              ]
+            },
+            "head": {
+              "angle": -8
+            },
+            "shoulder_l": {
+              "angle": 10
+            },
+            "upper_arm_l": {
+              "angle": 14
+            },
+            "forearm_l": {
+              "angle": 22
+            },
+            "hand_l": {
+              "angle": 3
+            },
+            "forearm_r": {
+              "angle": -5
+            },
+            "tail_base": {
+              "angle": 5
+            },
+            "tail_tip": {
+              "angle": -8
+            }
+          }
+        },
+        {
+          "frame": 58,
+          "bones": {
+            "torso": {
+              "angle": -1,
+              "move": [
+                -1,
+                -4
+              ]
+            },
+            "head": {
+              "angle": -4
+            },
+            "forearm_l": {
+              "angle": 9
+            },
+            "tail_base": {
+              "angle": 3
+            },
+            "tail_tip": {
+              "angle": -5
+            }
+          }
+        },
+        {
+          "frame": 72,
           "bones": {}
         }
       ],
-      "label": "Crown of the Sovereign",
-      "personality": true
+      "variants": [
+        "flex",
+        "taunt_crown",
+        "taunt_appraisal"
+      ]
+    },
+    "taunt_crown": {
+      "frames": 72,
+      "fps": 24,
+      "loop": false,
+      "interpolation": "linear",
+      "label": "Beneath My Crown",
+      "personality": true,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 12,
+          "bones": {
+            "torso": {
+              "angle": 1,
+              "move": [
+                2,
+                -7
+              ]
+            },
+            "head": {
+              "angle": -6
+            },
+            "forearm_r": {
+              "angle": -5
+            },
+            "tail_base": {
+              "angle": 4
+            },
+            "tail_tip": {
+              "angle": -6
+            }
+          }
+        },
+        {
+          "frame": 25,
+          "bones": {
+            "torso": {
+              "angle": 2,
+              "move": [
+                3,
+                -13
+              ],
+              "scale": [
+                1.01,
+                1.01
+              ]
+            },
+            "head": {
+              "angle": -14
+            },
+            "jaw": {
+              "angle": -5
+            },
+            "shoulder_r": {
+              "angle": -4
+            },
+            "upper_arm_r": {
+              "angle": -8
+            },
+            "forearm_r": {
+              "angle": -16
+            },
+            "hand_r": {
+              "angle": -8
+            },
+            "forearm_l": {
+              "angle": 4
+            },
+            "tail_base": {
+              "angle": 8
+            },
+            "tail_tip": {
+              "angle": -12
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "bones": {
+            "torso": {
+              "angle": 2,
+              "move": [
+                3,
+                -13
+              ],
+              "scale": [
+                1.01,
+                1.01
+              ]
+            },
+            "head": {
+              "angle": -14
+            },
+            "jaw": {
+              "angle": -7
+            },
+            "shoulder_r": {
+              "angle": -4
+            },
+            "upper_arm_r": {
+              "angle": -8
+            },
+            "forearm_r": {
+              "angle": -16
+            },
+            "hand_r": {
+              "angle": -8
+            },
+            "forearm_l": {
+              "angle": 4
+            },
+            "tail_base": {
+              "angle": 5
+            },
+            "tail_tip": {
+              "angle": -7
+            }
+          }
+        },
+        {
+          "frame": 46,
+          "bones": {
+            "torso": {
+              "angle": -2,
+              "move": [
+                -3,
+                -5
+              ]
+            },
+            "head": {
+              "angle": 7
+            },
+            "jaw": {
+              "angle": -2
+            },
+            "forearm_r": {
+              "angle": -6
+            },
+            "hand_r": {
+              "angle": -3
+            },
+            "tail_base": {
+              "angle": -6
+            },
+            "tail_tip": {
+              "angle": 10
+            }
+          }
+        },
+        {
+          "frame": 59,
+          "bones": {
+            "torso": {
+              "angle": -1,
+              "move": [
+                0,
+                -2
+              ]
+            },
+            "head": {
+              "angle": 3
+            },
+            "tail_base": {
+              "angle": -3
+            },
+            "tail_tip": {
+              "angle": 5
+            }
+          }
+        },
+        {
+          "frame": 72,
+          "bones": {}
+        }
+      ]
+    },
+    "taunt_appraisal": {
+      "frames": 72,
+      "fps": 24,
+      "loop": false,
+      "interpolation": "linear",
+      "label": "A Worthy Opponent?",
+      "personality": true,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 11,
+          "bones": {
+            "torso": {
+              "angle": -3,
+              "move": [
+                -7,
+                3
+              ]
+            },
+            "head": {
+              "angle": 4
+            },
+            "forearm_l": {
+              "angle": 5
+            },
+            "tail_base": {
+              "angle": -7
+            },
+            "tail_tip": {
+              "angle": 10
+            }
+          }
+        },
+        {
+          "frame": 24,
+          "bones": {
+            "torso": {
+              "angle": -5,
+              "move": [
+                -13,
+                7
+              ]
+            },
+            "head": {
+              "angle": 10
+            },
+            "forearm_l": {
+              "angle": 8
+            },
+            "forearm_r": {
+              "angle": -9
+            },
+            "hand_r": {
+              "angle": -5
+            },
+            "tail_base": {
+              "angle": -12
+            },
+            "tail_tip": {
+              "angle": 18
+            }
+          }
+        },
+        {
+          "frame": 35,
+          "bones": {
+            "torso": {
+              "angle": -4,
+              "move": [
+                -11,
+                6
+              ]
+            },
+            "head": {
+              "angle": 6
+            },
+            "forearm_l": {
+              "angle": 7
+            },
+            "forearm_r": {
+              "angle": -9
+            },
+            "hand_r": {
+              "angle": -5
+            },
+            "tail_base": {
+              "angle": 12
+            },
+            "tail_tip": {
+              "angle": -19
+            }
+          }
+        },
+        {
+          "frame": 44,
+          "bones": {
+            "torso": {
+              "angle": 2,
+              "move": [
+                4,
+                -4
+              ]
+            },
+            "head": {
+              "angle": -7
+            },
+            "forearm_l": {
+              "angle": 3
+            },
+            "forearm_r": {
+              "angle": -4
+            },
+            "tail_base": {
+              "angle": 7
+            },
+            "tail_tip": {
+              "angle": -12
+            }
+          }
+        },
+        {
+          "frame": 57,
+          "bones": {
+            "torso": {
+              "angle": 1,
+              "move": [
+                1,
+                -2
+              ]
+            },
+            "head": {
+              "angle": -3
+            },
+            "tail_base": {
+              "angle": -4
+            },
+            "tail_tip": {
+              "angle": 7
+            }
+          }
+        },
+        {
+          "frame": 72,
+          "bones": {}
+        }
+      ]
     }
   },
   "joint_support": {
