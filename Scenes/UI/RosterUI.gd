@@ -2,12 +2,11 @@ extends CanvasLayer
 class_name RosterUI
 
 const UIManagerScript = preload("res://UIManager.gd")
-const CollectionArt = preload("res://Scripts/UI/CollectionCollectionArt.gd")
+const CollectionArt = preload("res://Scripts/UI/CollectionSkin.gd")
 const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 const MUTANT_DETAIL_SCENE_PATH: String = "res://Scenes/UI/MutantDetailUI.tscn"
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
-const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 
 var backdrop: ColorRect
 ## Full-screen beast-pen art. Must be a member, not a local in _build_ui(), so
@@ -216,31 +215,10 @@ func _action_section(title: String, parent: VBoxContainer) -> VBoxContainer:
 	body.add_child(heading)
 	return body
 
-func _get_cropped_mutant_avatar(mutant_data: Dictionary) -> AtlasTexture:
-	var m_name: String = str(mutant_data.get("name", "Magma Golem"))
-	var m_id: String = str(mutant_data.get("id", ""))
-	var m_prefix: String = CharacterStats.resolve_sheet_prefix(
-		m_name,
-		m_id,
-		str(mutant_data.get("sheet_prefix", ""))
-	)
-	if _avatar_cache.has(m_prefix):
-		return _avatar_cache[m_prefix] as AtlasTexture
-
-	var path: String = "%s/%s_Idle.png" % [MUTANT_SHEETS_DIR, m_prefix]
-	var sheet_tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
-	if not sheet_tex and ResourceLoader.exists("%s/MagmaGolem_Idle.png" % MUTANT_SHEETS_DIR):
-		sheet_tex = load("%s/MagmaGolem_Idle.png" % MUTANT_SHEETS_DIR) as Texture2D
-	if not sheet_tex:
-		return null
-
-	var crop_region: Rect2 = CollectionArt.idle_bounds(sheet_tex)
-
-	var atlas := AtlasTexture.new()
-	atlas.atlas = sheet_tex
-	atlas.region = crop_region
-	_avatar_cache[m_prefix] = atlas
-	return atlas
+func _get_cropped_mutant_avatar(_mutant_data: Dictionary) -> AtlasTexture:
+	if not _avatar_cache.has("Cheester"):
+		_avatar_cache["Cheester"] = MutantRig.portrait()
+	return _avatar_cache["Cheester"] as AtlasTexture
 
 func open_roster() -> void:
 	if AudioManager:

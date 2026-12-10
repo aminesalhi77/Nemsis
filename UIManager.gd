@@ -287,28 +287,7 @@ func _refresh_commander_profile() -> void:
 		commander_level_label.text = "Town Hall Lv.%d" % th
 
 func _build_commander_portrait_texture() -> Texture2D:
-	var sheet_path: String = "res://Assets/Mutants/Sheets/MagmaGolem_Idle.png"
-	if GameManager and not GameManager.owned_mutants.is_empty():
-		var first_m: Dictionary = GameManager.owned_mutants[0]
-		var prefix: String = CharacterStats.resolve_sheet_prefix(
-			str(first_m.get("name", "Magma Golem")),
-			str(first_m.get("id", "")),
-			str(first_m.get("sheet_prefix", ""))
-		)
-		var candidate: String = "res://Assets/Mutants/Sheets/%s_Idle.png" % prefix
-		if ResourceLoader.exists(candidate):
-			sheet_path = candidate
-	if not ResourceLoader.exists(sheet_path):
-		return null
-	var sheet_tex: Texture2D = load(sheet_path) as Texture2D
-	if not sheet_tex:
-		return null
-	var fw: float = float(sheet_tex.get_width()) / 4.0
-	var fh: float = float(sheet_tex.get_height()) / 2.0
-	var atlas := AtlasTexture.new()
-	atlas.atlas = sheet_tex
-	atlas.region = Rect2(fw * 0.16, fh * 0.06, fw * 0.68, fh * 0.60)
-	return atlas
+	return MutantRig.portrait()
 
 func _refresh_day_clock() -> void:
 	if not day_clock_label:

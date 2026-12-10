@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rpkko5pvgo8o"
-path="res://.godot/imported/UI_Square_Slot.png-1e3696b0177b2c4d6f2cebc17c6dc435.ctex"
+path="res://.godot/imported/UI_Square_Slot.png-3af59d423eff1e42baac657ef45b05f1.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/UI_Square_Slot.png"
-dest_files=["res://.godot/imported/UI_Square_Slot.png-1e3696b0177b2c4d6f2cebc17c6dc435.ctex"]
+dest_files=["res://.godot/imported/UI_Square_Slot.png-3af59d423eff1e42baac657ef45b05f1.ctex"]
 
 [params]
 

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brq5atjljw2c6"
-path="res://.godot/imported/Icon_Quit_Crest.png-7555d086617f6da6176fa2859b7cac94.ctex"
+path="res://.godot/imported/Icon_Quit_Crest.png-4291a34949252f56122e98c97278d662.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Icons/Icon_Quit_Crest.png"
-dest_files=["res://.godot/imported/Icon_Quit_Crest.png-7555d086617f6da6176fa2859b7cac94.ctex"]
+dest_files=["res://.godot/imported/Icon_Quit_Crest.png-4291a34949252f56122e98c97278d662.ctex"]
 
 [params]
 

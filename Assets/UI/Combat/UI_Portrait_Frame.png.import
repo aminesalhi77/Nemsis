@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cl5r7b6ktff2v"
-path="res://.godot/imported/UI_Portrait_Frame.png-033cb8cc1d9f2cf0d41beda8995cdb5e.ctex"
+path="res://.godot/imported/UI_Portrait_Frame.png-08ec6d6812caf1193ebb17c77cf0b3af.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Combat/UI_Portrait_Frame.png"
-dest_files=["res://.godot/imported/UI_Portrait_Frame.png-033cb8cc1d9f2cf0d41beda8995cdb5e.ctex"]
+dest_files=["res://.godot/imported/UI_Portrait_Frame.png-08ec6d6812caf1193ebb17c77cf0b3af.ctex"]
 
 [params]
 

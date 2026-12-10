@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bup7sr9n7bnpx"
-path="res://.godot/imported/Icon_Roster_Helmet.png-49a8a7ecbc1526a929be144f80e6e4ee.ctex"
+path="res://.godot/imported/Icon_Roster_Helmet.png-67155ef379298fd73502c52d9ec20aad.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Icons/Icon_Roster_Helmet.png"
-dest_files=["res://.godot/imported/Icon_Roster_Helmet.png-49a8a7ecbc1526a929be144f80e6e4ee.ctex"]
+dest_files=["res://.godot/imported/Icon_Roster_Helmet.png-67155ef379298fd73502c52d9ec20aad.ctex"]
 
 [params]
 

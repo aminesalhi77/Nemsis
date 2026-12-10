@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhktadp40li3"
-path="res://.godot/imported/UI_Hero_Play_Gold.png-536429178827013a315f0192a9e3389d.ctex"
+path="res://.godot/imported/UI_Hero_Play_Gold.png-c74729511f2388826f5fc593250c434d.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/UI_Hero_Play_Gold.png"
-dest_files=["res://.godot/imported/UI_Hero_Play_Gold.png-536429178827013a315f0192a9e3389d.ctex"]
+dest_files=["res://.godot/imported/UI_Hero_Play_Gold.png-c74729511f2388826f5fc593250c434d.ctex"]
 
 [params]
 

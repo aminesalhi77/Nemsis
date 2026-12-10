@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctakb7riskhxy"
-path="res://.godot/imported/UI_Menu_Dock_BG.png-5798722184399333ea5bc913aa3a7f72.ctex"
+path="res://.godot/imported/UI_Menu_Dock_BG.png-5feb82f5b53e21ffd98b9db1eb6aa533.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/UI_Menu_Dock_BG.png"
-dest_files=["res://.godot/imported/UI_Menu_Dock_BG.png-5798722184399333ea5bc913aa3a7f72.ctex"]
+dest_files=["res://.godot/imported/UI_Menu_Dock_BG.png-5feb82f5b53e21ffd98b9db1eb6aa533.ctex"]
 
 [params]
 

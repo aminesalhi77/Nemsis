@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7v2q2j6oyg5c"
-path="res://.godot/imported/cheester_forearm_l.png-c6af8ee20d1a78f3999f0e579e0db40c.ctex"
+path="res://.godot/imported/cheester_forearm_l.png-6b1ec14bccc24e6ef86afa9065db3d09.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/Mutants/Cheester/Parts/cheester_forearm_l.png"
-dest_files=["res://.godot/imported/cheester_forearm_l.png-c6af8ee20d1a78f3999f0e579e0db40c.ctex"]
+dest_files=["res://.godot/imported/cheester_forearm_l.png-6b1ec14bccc24e6ef86afa9065db3d09.ctex"]
 
 [params]
 

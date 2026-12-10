@@ -76,60 +76,16 @@ static func get_rarity_aura_color(r_name: String) -> Color:
 		_:
 			return Color(1.0, 1.0, 1.0, 0.0) # Common has no special rarity glow
 
+# Skeleton-first art prototype. Keep roster IDs, stats and saves unchanged;
+# unconverted roster entries explicitly use Cheester's presentation until reviewed.
+@warning_ignore("unused_parameter")
 static func resolve_sheet_prefix(m_name: String = "", m_id: String = "", m_prefix: String = "", m_elem: int = Element.NEUTRAL) -> String:
-	if not m_prefix.is_empty():
-		var direct_path: String = "res://Assets/Mutants/Sheets/%s_Idle.png" % m_prefix
-		if ResourceLoader.exists(direct_path):
-			return m_prefix
+	return "Cheester"
 
-	match m_id:
-		"mutant_085": return "MagmaGolem"
-		"mutant_086": return "Merfolk"
-		"mutant_006": return "AethertechArtillery"
-		"mutant_012": return "RiftbornExecutioner"
-		"mutant_061": return "TwilightAssassin"
-		"mutant_063": return "CrystallineSovereign"
-		"mutant_093": return "RiptideSiren"
-		"mutant_057": return "AshenWarlord"
-		"mutant_044": return "FrostwaveMyrmidon"
-		"mutant_010": return "AncientBehemoth"
-
-	var clean_name: String = m_name.replace("[BOSS] ", "").strip_edges()
-	var compact: String = clean_name.replace(" ", "").replace("_", "").replace("-", "")
-	var compact_lower: String = compact.to_lower()
-	match compact_lower:
-		"magmagolem", "ashengolem": return "MagmaGolem"
-		"tidebornmerfolk", "merfolk", "nauticalreaver": return "Merfolk"
-		"aethertechartillery": return "AethertechArtillery"
-		"riftbornexecutioner": return "RiftbornExecutioner"
-		"twilightassassin": return "TwilightAssassin"
-		"crystallinesovereign": return "CrystallineSovereign"
-		"riptidesiren": return "RiptideSiren"
-		"ashenwarlord": return "AshenWarlord"
-		"frostwavemyrmidon": return "FrostwaveMyrmidon"
-		"ancientbehemoth": return "AncientBehemoth"
-
-	if not compact.is_empty() and ResourceLoader.exists("res://Assets/Mutants/Sheets/%s_Idle.png" % compact):
-		return compact
-
-	match m_elem:
-		Element.FIRE: return "MagmaGolem"
-		Element.WATER: return "Merfolk"
-		Element.EARTH: return "AncientBehemoth"
-		Element.UMBRA: return "RiftbornExecutioner"
-		Element.MECHA: return "AethertechArtillery"
-		Element.PRISM, Element.AETHER: return "CrystallineSovereign"
-		_: return "MagmaGolem"
-
+@warning_ignore("unused_parameter")
 static func get_sheet_path_for_state(prefix: String, state_suffix: String = "Idle") -> String:
-	var safe_prefix: String = prefix if not prefix.is_empty() else "MagmaGolem"
-	var p: String = "res://Assets/Mutants/Sheets/%s_%s.png" % [safe_prefix, state_suffix]
-	if ResourceLoader.exists(p):
-		return p
-	var idle_p: String = "res://Assets/Mutants/Sheets/%s_Idle.png" % safe_prefix
-	if ResourceLoader.exists(idle_p):
-		return idle_p
-	return "res://Assets/Mutants/Sheets/MagmaGolem_Idle.png"
+	# Legacy static-art callers receive a complete master, not a sprite grid.
+	return "res://Assets/Mutants/Cheester/Cheester_Keyed.png"
 
 static func resolve_attack_type_for_family(fam_name: String) -> String:
 	var low: String = fam_name.to_lower()

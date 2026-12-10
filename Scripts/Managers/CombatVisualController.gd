@@ -9,10 +9,6 @@ class_name CombatVisualController
 ## damage number, screen shake and hurt/death pose are shown.
 
 const CombatAuraNodeScript = preload("res://Scripts/Managers/CombatAuraNode.gd")
-const SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
-const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
-## Only needed for art that has not gone through the offline alpha bake yet.
-const LEGACY_KEYED_PREFIXES: Array[String] = []
 
 const SIDE_PLAYER: String = "player"
 const SIDE_ENEMY: String = "enemy"
@@ -32,45 +28,16 @@ var _aura_map: Dictionary = {}     # CharacterStats -> CombatAuraNode
 var _side_map: Dictionary = {}     # CharacterStats -> "player"/"enemy"
 var _portrait_map: Dictionary = {} # CharacterStats -> AtlasTexture (idle frame 0)
 var _fx_layer: Node2D = null
-var _chroma_key_mat: ShaderMaterial = null
-static var _sheet_set_cache: Dictionary = {}  # prefix -> Dictionary {idle, attack, hurt, die, flex}
 
-static func load_mutant_sheet_set(fighter: CharacterStats) -> Dictionary:
-	var prefix: String = "MagmaGolem"
-	if fighter:
-		prefix = CharacterStats.resolve_sheet_prefix(
-			fighter.character_name,
-			fighter.mutant_id,
-			fighter.sheet_prefix,
-			fighter.element
-		)
-	if _sheet_set_cache.has(prefix):
-		return _sheet_set_cache[prefix] as Dictionary
-
-	var idle_p: String = "%s/%s_Idle.png" % [SHEETS_DIR, prefix]
-	var idle_tex: Texture2D = load(idle_p) as Texture2D if ResourceLoader.exists(idle_p) else null
-	if idle_tex == null:
-		var fallback_path: String = "%s/MagmaGolem_Idle.png" % SHEETS_DIR
-		if ResourceLoader.exists(fallback_path):
-			idle_tex = load(fallback_path) as Texture2D
-			prefix = "MagmaGolem"
-
-	var set_dict: Dictionary = {
-		"prefix": prefix,
-		"idle": idle_tex,
-		"attack": _load_state_sheet(prefix, "Attack", idle_tex),
-		"hurt": _load_state_sheet(prefix, "Hurt", idle_tex),
-		"die": _load_state_sheet(prefix, "Die", idle_tex),
-		"flex": _load_state_sheet(prefix, "Flex", null)
+static func load_mutant_sheet_set(_fighter: CharacterStats) -> Dictionary:
+	# Compatibility method name; no sheet lookup/fallback remains. Until other
+	# mutants are rigged, Cheester is the deliberate presentation-only stand-in.
+	return {
+		"prefix": "Cheester",
+		"rig": MutantRig.DEFAULT_RIG,
+		"motion": MutantRig.DEFAULT_MOTION,
+		"idle": load(MutantRig.MASTER) as Texture2D
 	}
-	_sheet_set_cache[prefix] = set_dict
-	return set_dict
-
-static func _load_state_sheet(prefix: String, state_name: String, fallback: Texture2D) -> Texture2D:
-	var path: String = "%s/%s_%s.png" % [SHEETS_DIR, prefix, state_name]
-	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return fallback
 
 # When true, CombatScene drives attack choreography explicitly via play_attack_sequence().
 var manual_attack_choreography: bool = false
@@ -157,27 +124,10 @@ func _attach_fighter_visuals(fighter: CharacterStats, anim: CombatSpriteAnimator
 	_side_map[fighter] = side
 
 	var sheets: Dictionary = load_mutant_sheet_set(fighter)
-	if sheets.get("idle") != null:
-		anim.configure_mutant_sheets(
-			sheets.get("idle") as Texture2D,
-			sheets.get("attack") as Texture2D,
-			sheets.get("hurt") as Texture2D,
-			sheets.get("die") as Texture2D,
-			sheets.get("flex") as Texture2D,
-			str(sheets.get("prefix", ""))
-		)
+	anim.configure_rig(str(sheets["rig"]), str(sheets["motion"]))
 	anim.set_animation_speed(10.0 * speed_scale)
 	anim.modulate = Color.WHITE
 	anim.self_modulate = Color.WHITE
-
-	if not anim.material and _needs_runtime_key(anim):
-		if not _chroma_key_mat and ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
-			var shd: Shader = load(BLACK_KEY_SHADER_PATH) as Shader
-			if shd:
-				_chroma_key_mat = ShaderMaterial.new()
-				_chroma_key_mat.shader = shd
-		if _chroma_key_mat:
-			anim.material = _chroma_key_mat
 
 	# Resolve the FighterSlotRoot wrapper so the animator itself stays at (0,0).
 	var parent_2d: Node2D = anim.get_parent() as Node2D
@@ -188,12 +138,12 @@ func _attach_fighter_visuals(fighter: CharacterStats, anim: CombatSpriteAnimator
 	_root_map[fighter] = slot_root
 	_home_map[fighter] = slot_root.position
 
-	var aura: CombatAuraNode = anim.get_node_or_null("AuraNode") as CombatAuraNode
+	var aura: CombatAuraNode = slot_root.get_node_or_null("AuraNode") as CombatAuraNode
 	if not aura:
 		aura = CombatAuraNodeScript.new()
 		aura.name = "AuraNode"
 		aura.show_behind_parent = true
-		anim.add_child(aura)
+		slot_root.add_child(aura)
 	aura.rarity_color = CharacterStats.get_rarity_aura_color(fighter.rarity)
 	aura.is_mana_full = fighter.can_use_special()
 	aura.is_defeated = not fighter.is_alive()
@@ -204,45 +154,9 @@ func _attach_fighter_visuals(fighter: CharacterStats, anim: CombatSpriteAnimator
 	if idle_tex:
 		_portrait_map[fighter] = _make_portrait(idle_tex, str(sheets.get("prefix", "")))
 
-## Sheets that still carry a magenta background need the runtime key. Baked art
-## has real alpha, so the shader is skipped entirely.
-static func _needs_runtime_key(anim: CombatSpriteAnimator) -> bool:
-	if anim == null or anim.idle_sheet == null:
-		return false
-	var img: Image = anim.idle_sheet.get_image()
-	if img == null or img.is_empty():
-		return false
-	var probe: Color = img.get_pixel(2, 2)
-	return probe.a > 0.5 and probe.r > 0.8 and probe.b > 0.8 and probe.g < 0.25
-
-## Head-and-shoulders crop of frame 0, taken from the measured silhouette so
-## short/wide mutants are not cropped to empty space (mutant sheets are 4x2 grids
-## of 512px cells and every mutant is drawn at a different size inside its cell).
-static func _make_portrait(sheet: Texture2D, prefix: String = "") -> AtlasTexture:
-	var fw: float = float(sheet.get_width()) / 4.0
-	var fh: float = float(sheet.get_height()) / 2.0
-	var atlas := AtlasTexture.new()
-	atlas.atlas = sheet
-	var top: float = fh * 0.04
-	var height: float = fh * 0.72
-	var center_x: float = fw * 0.5
-	var half_w: float = fw * 0.40
-	if not prefix.is_empty():
-		var st: Dictionary = CombatSpriteAnimator.get_state_metrics(prefix, "idle")
-		if not st.is_empty():
-			var s_top: float = float(st.get("top", top))
-			var s_bottom: float = float(st.get("bottom", top + height))
-			var cx: Array = st.get("cx", [])
-			if not cx.is_empty():
-				center_x = float(cx[0])
-			var silhouette: float = maxf(1.0, s_bottom - s_top)
-			# Head occupies roughly the top third of the silhouette.
-			height = clampf(silhouette * 0.42, fh * 0.22, fh * 0.62)
-			top = clampf(s_top - silhouette * 0.02, 0.0, fh - height)
-			half_w = clampf(float(st.get("width", fw)) * 0.46, fw * 0.18, fw * 0.5)
-	var x0: float = clampf(center_x - half_w, 0.0, maxf(0.0, fw - half_w * 2.0))
-	atlas.region = Rect2(x0, top, half_w * 2.0, height)
-	return atlas
+## Static portrait is cropped from the full keyed master, never a sheet cell.
+static func _make_portrait(_master: Texture2D = null, _prefix: String = "") -> AtlasTexture:
+	return MutantRig.portrait()
 
 func get_portrait_for(combatant: CharacterStats) -> AtlasTexture:
 	return _portrait_map.get(combatant, null) as AtlasTexture

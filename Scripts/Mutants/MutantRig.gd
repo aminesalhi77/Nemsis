@@ -1,0 +1,241 @@
+extends Node2D
+class_name MutantRig
+## Data-driven rigid-part skeleton. AnimationPlayer is advanced manually so the
+## combat adapter, hit stop, preview scrubber and impact signals share one clock.
+
+signal impact_reached
+signal motion_finished(state_name: String)
+
+const DEFAULT_RIG: String = "res://Assets/Mutants/Cheester/Cheester_Rig.json"
+const DEFAULT_MOTION: String = "res://Assets/Mutants/Cheester/Cheester_Motion.json"
+const MASTER: String = "res://Assets/Mutants/Cheester/Cheester_Keyed.png"
+
+var skeleton: Skeleton2D
+var player: AnimationPlayer
+var bones: Dictionary = {}
+var art: Dictionary = {}
+var motions: Dictionary = {}
+var master_size := Vector2(2624, 1536)
+var state: String = "idle"
+var elapsed: float = 0.0
+var finished: bool = false
+var auto_flex: bool = true
+var debug_bones: bool = false
+var _impact_sent: bool = false
+var _idle_remaining: float = 6.0
+var _rng := RandomNumberGenerator.new()
+var _art_layer: Node2D
+var _glow: Node2D
+var _blink: Node2D
+
+func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
+	if skeleton != null:
+		return true
+	var rig_data: Variant = JSON.parse_string(FileAccess.get_file_as_string(rig_path))
+	var motion_data: Variant = JSON.parse_string(FileAccess.get_file_as_string(motion_path))
+	if rig_data is not Dictionary or motion_data is not Dictionary:
+		push_error("MutantRig: invalid rig or motion JSON")
+		return false
+	var parts: Dictionary = rig_data.get("parts", {})
+	var settings: Dictionary = motion_data
+	master_size = _vec(rig_data.get("master_size", [2624, 1536]))
+	motions = settings.get("animations", {})
+	if parts.is_empty() or motions.is_empty():
+		return false
+	_rng.randomize()
+	_reset_idle_delay()
+	skeleton = Skeleton2D.new()
+	skeleton.name = "Skeleton2D"
+	add_child(skeleton)
+	var root := Bone2D.new()
+	root.name = "root"
+	root.set_autocalculate_length_and_angle(false)
+	root.length = 90.0
+	skeleton.add_child(root)
+	bones["root"] = root
+	var joints: Dictionary = {"root": Vector2(master_size.x * 0.5, master_size.y)}
+	var overrides: Dictionary = settings.get("joint_overrides", {})
+	for part_name in parts:
+		joints[part_name] = _vec(overrides.get(part_name, parts[part_name]["joint_in_master"]))
+	# The cutter's manifest is not parent-first (head precedes torso).
+	var pending: Array = parts.keys()
+	while not pending.is_empty():
+		var progress: bool = false
+		for part_name in pending.duplicate():
+			var parent_name: String = str(parts[part_name]["parent"])
+			if not bones.has(parent_name):
+				continue
+			var bone := Bone2D.new()
+			bone.name = str(part_name)
+			bone.set_autocalculate_length_and_angle(false)
+			bone.length = 90.0
+			bone.position = (joints[part_name] as Vector2) - (joints[parent_name] as Vector2)
+			(bones[parent_name] as Bone2D).add_child(bone)
+			bone.rest = bone.transform
+			bones[part_name] = bone
+			pending.erase(part_name)
+			progress = true
+		if not progress:
+			push_error("MutantRig: missing parent or cyclic bone hierarchy")
+			return false
+	root.rest = root.transform
+	# Flat paint layer follows bone transforms. Sibling order gives the manifest's
+	# ABSOLUTE part ordering without leaking z=70 into arena HUD/other fighters.
+	_art_layer = Node2D.new()
+	_art_layer.name = "Art"
+	add_child(_art_layer)
+	var runtime_parts: Dictionary = settings.get("runtime_parts", {})
+	var paint_order: Array = parts.keys()
+	paint_order.sort_custom(func(a: String, b: String) -> bool: return int(runtime_parts.get(a, parts[a])["z"]) < int(runtime_parts.get(b, parts[b])["z"]))
+	for part_name in paint_order:
+		var part: Dictionary = parts[part_name]
+		var runtime: Dictionary = runtime_parts.get(part_name, {})
+		var sprite := Sprite2D.new()
+		sprite.name = str(part_name)
+		var image_path: String = rig_path.get_base_dir().path_join(str(runtime.get("image", part["image"])))
+		sprite.texture = load(image_path) as Texture2D
+		sprite.centered = false
+		var source_origin: Vector2 = _vec(part["joint_in_master"]) - _vec(part["pivot"])
+		var runtime_origin: Vector2 = _vec(runtime["origin"]) if runtime.has("origin") else source_origin
+		sprite.offset = runtime_origin - (joints[part_name] as Vector2)
+		sprite.set_meta("runtime_offset", sprite.offset)
+		sprite.set_meta("source_offset", source_origin - (joints[part_name] as Vector2))
+		sprite.set_meta("runtime_path", image_path)
+		sprite.set_meta("source_path", rig_path.get_base_dir().path_join(str(part["image"])))
+		_art_layer.add_child(sprite)
+		art[part_name] = sprite
+	if art.has("head") and settings.has("blink_eyes"):
+		_blink = preload("res://Scripts/Mutants/RigBlink.gd").new()
+		_blink.set("eyes", settings["blink_eyes"])
+		_blink.name = "Eyelids"
+		(art["head"] as Sprite2D).add_child(_blink)
+		# Eyelid coordinates are local to the original head image, not its pivot.
+		_blink.position = (art["head"] as Sprite2D).get_meta("source_offset")
+	if settings.has("core_glow"):
+		var core: Dictionary = settings["core_glow"]
+		var core_bone: String = str(core["bone"])
+		if art.has(core_bone):
+			_glow = preload("res://Scripts/Mutants/RigCoreGlow.gd").new()
+			_glow.name = "CorePulse"
+			_glow.set("radius", float(core["radius"]))
+			_glow.position = _vec(core["point_in_master"]) - (joints[core_bone] as Vector2)
+			(art[core_bone] as Sprite2D).add_child(_glow)
+	player = AnimationPlayer.new()
+	player.name = "AnimationPlayer"
+	add_child(player)
+	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var library := AnimationLibrary.new()
+	for motion_name in motions:
+		library.add_animation(str(motion_name), _make_animation(motions[motion_name]))
+	player.add_animation_library("", library)
+	play("idle", true)
+	return true
+
+func _make_animation(spec: Dictionary) -> Animation:
+	var animation := Animation.new()
+	var fps: float = float(spec.get("fps", 24.0))
+	animation.length = float(spec["frames"]) / fps
+	animation.step = 1.0 / fps
+	animation.loop_mode = Animation.LOOP_LINEAR if bool(spec.get("loop", false)) else Animation.LOOP_NONE
+	var poses: Array = spec["poses"]
+	for bone_name in bones:
+		var bone: Bone2D = bones[bone_name] as Bone2D
+		for property_name in ["position", "rotation", "scale"]:
+			var track: int = animation.add_track(Animation.TYPE_VALUE)
+			animation.track_set_path(track, NodePath(str(get_path_to(bone)) + ":" + property_name))
+			animation.track_set_interpolation_type(track, Animation.INTERPOLATION_CUBIC)
+			for pose in poses:
+				var channels: Dictionary = pose.get("bones", {}).get(bone_name, {})
+				var value: Variant
+				match property_name:
+					"position": value = bone.rest.origin + _vec(channels.get("move", [0, 0]))
+					"rotation": value = deg_to_rad(float(channels.get("angle", 0)))
+					"scale": value = _vec(channels.get("scale", [1, 1]))
+				animation.track_insert_key(track, float(pose["frame"]) / fps, value)
+	return animation
+
+func play(motion_name: String, restart: bool = false, blend_time: float = 0.08) -> void:
+	if not motions.has(motion_name) or (state == motion_name and not restart):
+		return
+	state = motion_name
+	elapsed = 0.0
+	finished = false
+	_impact_sent = false
+	player.play(state, blend_time)
+	player.advance(0.0)
+	if state == "idle":
+		_reset_idle_delay()
+	_sync_art()
+
+func advance(delta: float) -> void:
+	if player == null:
+		return
+	if not finished:
+		elapsed += delta
+		player.advance(delta)
+		var spec: Dictionary = motions[state]
+		if spec.has("impact") and not _impact_sent and elapsed >= impact_time():
+			_impact_sent = true
+			impact_reached.emit()
+		if not bool(spec.get("loop", false)) and elapsed >= duration(state):
+			finished = true
+			motion_finished.emit(state)
+			# The listener may interrupt or start a new action synchronously.
+			if finished and state != "defeat":
+				play("idle", true, 0.12)
+	if state == "idle" and auto_flex:
+		_idle_remaining -= delta
+		if _idle_remaining <= 0.0:
+			play("flex", true)
+	_sync_art()
+	if _blink:
+		_blink.call("tick", delta, state == "defeat" and finished)
+	if _glow:
+		_glow.call("tick", delta, state == "defeat")
+	if debug_bones:
+		queue_redraw()
+
+func seek_time(seconds: float) -> void:
+	elapsed = clampf(seconds, 0.0, duration(state))
+	player.seek(elapsed, true)
+	_sync_art()
+	queue_redraw()
+
+func duration(motion_name: String) -> float:
+	var spec: Dictionary = motions.get(motion_name, {})
+	return float(spec.get("frames", 1)) / float(spec.get("fps", 24))
+
+func impact_time() -> float:
+	var spec: Dictionary = motions.get("attack", {})
+	return float(spec.get("impact", 8)) / float(spec.get("fps", 24))
+
+func _sync_art() -> void:
+	var inverse: Transform2D = global_transform.affine_inverse()
+	for bone_name in art:
+		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
+
+func randomize_idle_phase() -> void:
+	if state == "idle":
+		seek_time(_rng.randf_range(0.0, duration("idle")))
+
+func _reset_idle_delay() -> void:
+	_idle_remaining = _rng.randf_range(4.0, 9.0)
+
+func _draw() -> void:
+	if not debug_bones or skeleton == null:
+		return
+	for bone_name in bones:
+		var bone: Bone2D = bones[bone_name] as Bone2D
+		var point: Vector2 = to_local(bone.global_position)
+		draw_circle(point, 9, Color.CYAN)
+		if bone.get_parent() is Bone2D:
+			draw_line(to_local((bone.get_parent() as Bone2D).global_position), point, Color(0.2, 1, 1, 0.7), 4)
+
+static func portrait() -> AtlasTexture:
+	var result := AtlasTexture.new()
+	result.atlas = load(MASTER) as Texture2D
+	result.region = Rect2(960, 0, 740, 690)
+	return result
+
+static func _vec(value: Array) -> Vector2:
+	return Vector2(float(value[0]), float(value[1]))

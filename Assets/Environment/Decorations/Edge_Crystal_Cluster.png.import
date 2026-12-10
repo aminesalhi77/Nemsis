@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ca3drnpaotcnt"
-path="res://.godot/imported/Edge_Crystal_Cluster.png-254721297bb62bb1d298e91620a95a6e.ctex"
+path="res://.godot/imported/Edge_Crystal_Cluster.png-bd4efc4ed3766d0f6b271be3f164d52a.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/Environment/Decorations/Edge_Crystal_Cluster.png"
-dest_files=["res://.godot/imported/Edge_Crystal_Cluster.png-254721297bb62bb1d298e91620a95a6e.ctex"]
+dest_files=["res://.godot/imported/Edge_Crystal_Cluster.png-bd4efc4ed3766d0f6b271be3f164d52a.ctex"]
 
 [params]
 

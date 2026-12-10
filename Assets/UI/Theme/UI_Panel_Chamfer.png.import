@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wi757tykas8s"
-path="res://.godot/imported/UI_Panel_Chamfer.png-284d8ea94907c30d00bc709bfa23573f.ctex"
+path="res://.godot/imported/UI_Panel_Chamfer.png-af680628387a4f3fa726824efb9c45b6.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/UI_Panel_Chamfer.png"
-dest_files=["res://.godot/imported/UI_Panel_Chamfer.png-284d8ea94907c30d00bc709bfa23573f.ctex"]
+dest_files=["res://.godot/imported/UI_Panel_Chamfer.png-af680628387a4f3fa726824efb9c45b6.ctex"]
 
 [params]
 

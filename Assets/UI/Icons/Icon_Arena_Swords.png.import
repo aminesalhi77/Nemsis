@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://hhsktdxsdh5u"
-path="res://.godot/imported/Icon_Arena_Swords.png-0774c41fcb5789b2ab528eff5a09502d.ctex"
+path="res://.godot/imported/Icon_Arena_Swords.png-64f4b38c34d7549e2e7a3442d34d42d8.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Icons/Icon_Arena_Swords.png"
-dest_files=["res://.godot/imported/Icon_Arena_Swords.png-0774c41fcb5789b2ab528eff5a09502d.ctex"]
+dest_files=["res://.godot/imported/Icon_Arena_Swords.png-64f4b38c34d7549e2e7a3442d34d42d8.ctex"]
 
 [params]
 
