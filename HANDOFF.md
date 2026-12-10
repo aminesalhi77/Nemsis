@@ -2,19 +2,48 @@
 
 **Last updated:** 2026-12-07 (current skeleton-integration session)
 **Repo:** `aminesalhi77/Nemsis` (Godot 4.7 mobile strategy game)
-**Starting base for current work:** `e2f70a9` — PR #31 Cheester source rig/assets merged.
-**Active branch:** `arena/6b31899f-nemsis` — Cheester skeleton-first review prototype.
+**Starting base for current work:** `da72a9b` — PR #32 skeleton prototype merged.
+**Active branch:** `arena/6b31899f-nemsis` — Cheester defeat-only follow-up.
 
 > This document exists so a fresh agent session on a **different Arena account**
 > can pick up where the previous one stopped. Both accounts push to the **same
 > GitHub repo**, so the git history is the single source of truth. Read this,
 > run the verification commands at the bottom, and you are current.
 
+## Latest: user-approved Cheester; defeat-only follow-up
+
+PR32 is merged (`da72a9b`). The user pulled it on CachyOS/Fish and reviewed Studio:
+"its incredible"; they approved the alive skeleton and connected parts. They want
+more aggressive attacks eventually, but explicitly asked NOT to include the attack
+fix in this part. New mutants are authorized for later separate parts. They cannot
+upload a screen recording; accept written feedback instead.
+
+This part changes defeat only: 60 frames / 24 FPS / 2.5s, painful recoil, failed
+brace/buckle, eyes closed, fracture at frame 30 into 18 art fragments with cheese
+crumbs/armor chips and a single reactor discharge. Presentation-only deterministic
+ballistic paths and a short bounce settle fragments above the ground; remains hold
+until reset. Normal animations stay connected. Result-card presentation waits for
+pending defeat animations (one 6s safety bound), without changing attack choreography,
+damage, rewards or rules. Studio scrubbing/reset handles breakup reversibly.
+
+Actual Godot 4.7.2 headless suite: **55 assertions PASS, 0 failures**. New tests cover
+release continuity with bone shear, release timing, forward/backward scrub, exact
+large-delta/fine-step equivalence, floor bounds, cleanup, normal-state connectivity
+and the result barrier. Static guard freezes all approved non-defeat timelines and
+art calibration against PR32 and preserves 243 other non-art function bodies.
+All existing Cheester PNGs, pivots, texture metadata and other motion data are kept.
+No engine graphical render claimed: the same virtual-display limitation remains.
+Run `python Scripts/tools/build_cheester_motion.py --defeat-only` to regenerate just
+the new defeat spec without touching images or other animations.
+
+Earlier prototype architecture/tooling notes below remain relevant; this section
+supersedes the old request to wait for approval before making more mutants.
+
 ## Latest: Cheester runtime skeleton prototype (supersedes old sheet guidance)
 
 The user explicitly changed direction: remove mutant sprite sheets, perfect
 Cheester as the only rig/art prototype first, get their review, then build more
-mutants. Do not build more mutants or claim final visual approval yet. Combat
+mutants. This was the original scope; see the newer user approval above. Combat
 rules, roster stats, costs, saves and inventory remain unchanged; unconverted
 roster entries intentionally use Cheester presentation only.
 

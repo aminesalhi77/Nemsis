@@ -157,3 +157,4 @@ func _set_overlap(value: bool) -> void:
 		var sprite: Sprite2D = actor.rig.art[part_name] as Sprite2D
 		sprite.texture = load(str(sprite.get_meta("runtime_path" if value else "source_path"))) as Texture2D
 		sprite.offset = sprite.get_meta("runtime_offset" if value else "source_offset")
+	actor.rig.refresh_defeat_presentation()

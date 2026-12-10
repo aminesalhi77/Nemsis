@@ -7,6 +7,7 @@ replace watershed puzzle cuts. This is not hand-painted hidden limb artwork.
 """
 from pathlib import Path
 import json
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -88,16 +89,27 @@ def main():
                 pose(7, torso=b(0.8, [5, -5]), head=b(1.8), cape=b(3)),
                 pose(10),
             ]),
-            "defeat": motion(26, [
+            "defeat": motion(60, [
                 pose(0),
-                pose(4, torso=b(-4, [-25, 24], [1, 0.97]), head=b(-8), forearm_l=b(10), forearm_r=b(8)),
-                pose(9, root=b(12, [-50, 0]), torso=b(-3, [0, 28]), head=b(4),
-                     upper_arm_l=b(9), upper_arm_r=b(-8), cape=b(12)),
-                pose(17, root=b(82, [-160, -8]), torso=b(3), head=b(9),
-                     shoulder_l=b(5), shoulder_r=b(-4), forearm_l=b(12), forearm_r=b(-8), cape=b(-12)),
-                pose(20, root=b(76, [-145, -25]), torso=b(-2), head=b(-3), cape=b(7)),
-                pose(26, root=b(84, [-160, 0]), torso=b(2), head=b(6),
-                     upper_arm_l=b(4), forearm_l=b(8), forearm_r=b(-5), cape=b(-4)),
+                # Pain recoil, a failed attempt to brace, then knees buckle.
+                pose(3, root=b(-2, [-15, 0]), torso=b(-4, [-22, 18], [1, 0.98]),
+                     head=b(-9), shoulder_l=b(3), shoulder_r=b(-3),
+                     forearm_l=b(-16), forearm_r=b(16), cape=b(5)),
+                pose(7, torso=b(3, [12, 28], [1.01, 0.97]), head=b(7),
+                     shoulder_l=b(-2), shoulder_r=b(2), forearm_l=b(-25), forearm_r=b(25), cape=b(-5)),
+                pose(12, root=b(3, [-20, 0]), torso=b(-4, [-15, 36], [1.01, 0.97]), head=b(-8),
+                     upper_arm_l=b(-3), upper_arm_r=b(3), forearm_l=b(-30), forearm_r=b(30), cape=b(5)),
+                pose(19, root=b(5, [-28, 0]), hip=b(0, [0, 25]), torso=b(5, [15, 48], [1, 0.96]),
+                     head=b(10), upper_arm_l=b(-4), upper_arm_r=b(4), forearm_l=b(-28), forearm_r=b(28), cape=b(7)),
+                pose(25, root=b(4, [-35, 0]), hip=b(0, [0, 20]), torso=b(5, [12, 60], [1, 0.95]),
+                     head=b(8), shoulder_l=b(4), shoulder_r=b(-4), forearm_l=b(-22), forearm_r=b(22), cape=b(-4)),
+                pose(30, root=b(5, [-40, 0]), hip=b(0, [0, 24]), torso=b(6, [8, 72], [1, 0.95]),
+                     head=b(9), shoulder_l=b(5), shoulder_r=b(-5), upper_arm_l=b(-3), upper_arm_r=b(3),
+                     forearm_l=b(-18), forearm_r=b(18), cape=b(-7)),
+                # Body bones stop here; independent art fragments do the rest.
+                pose(60, root=b(5, [-40, 0]), hip=b(0, [0, 24]), torso=b(6, [8, 72], [1, 0.95]),
+                     head=b(9), shoulder_l=b(5), shoulder_r=b(-5), upper_arm_l=b(-3), upper_arm_r=b(3),
+                     forearm_l=b(-18), forearm_r=b(18), cape=b(-7)),
             ]),
             "flex": motion(48, [
                 pose(0),
@@ -117,6 +129,45 @@ def main():
             ]),
         },
     }
+    data["animations"]["defeat"]["breakup"] = {
+        "frame": 30, "seed": 8327, "spread_limit": 0.43,
+    }
+    manifest = json.loads((BASE / "Cheester_Rig.json").read_text())
+    # Author planted ankle keys through the connected leg chain. Small knee
+    # bends/boot compensation keep the failed brace from sinking through floor.
+    joints = {"root": np.array([1312.0, 1536.0])}
+    joints.update({name: np.array(data["joint_overrides"].get(name, part["joint_in_master"]), dtype=float)
+                   for name, part in manifest["parts"].items()})
+    for key in data["animations"]["defeat"]["poses"]:
+        channels = key["bones"]
+        bend = min(6.0, max(0, key["frame"] - 12) / 3.0)
+        for side, sign in [("l", -1), ("r", 1)]:
+            channels["thigh_" + side] = b(sign * bend)
+            channels["shin_" + side] = b(-sign * bend * 2)
+            parent = np.eye(3)
+            parent_angle = 0.0
+            for name in ["root", "hip", "thigh_" + side, "shin_" + side]:
+                bone_parent = manifest["parts"][name]["parent"] if name != "root" else None
+                delta = joints[name] - joints[bone_parent] if bone_parent else np.zeros(2)
+                channel = channels.get(name, {})
+                parent_angle += channel.get("angle", 0)
+                angle = np.deg2rad(channel.get("angle", 0))
+                delta = delta + np.array(channel.get("move", [0, 0]))
+                local = np.array([[np.cos(angle), -np.sin(angle), delta[0]],
+                                  [np.sin(angle), np.cos(angle), delta[1]], [0, 0, 1.]])
+                parent = parent @ local
+            boot = "boot_" + side
+            target = np.append(joints[boot] - joints["root"], 1)
+            ankle = (np.linalg.inv(parent) @ target)[:2]
+            rest = joints[boot] - joints["shin_" + side]
+            channels[boot] = b(-parent_angle, [round(float(v), 8) for v in ankle - rest])
+    if "--defeat-only" in sys.argv:
+        motion_path = BASE / "Cheester_Motion.json"
+        existing = json.loads(motion_path.read_text())
+        existing["animations"]["defeat"] = data["animations"]["defeat"]
+        motion_path.write_text(json.dumps(existing, indent=2) + "\n")
+        print("Updated defeat only; attack, approved art and other motions unchanged.")
+        return
     manifest = json.loads((BASE / "Cheester_Rig.json").read_text())
     master = Image.open(BASE / manifest["master"]).convert("RGBA")
     # Smooth, anatomical masks replace the watershed's jigsaw-like runtime
