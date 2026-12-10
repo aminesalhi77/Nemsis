@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://whf5l7gpkuh3"
-path="res://.godot/imported/NEMSIS_Logo_Winged.png-25ccb47b475a56dc40f0ac103c0db555.ctex"
+path="res://.godot/imported/NEMSIS_Logo_Winged.png-f9dc9ec679ce637b57a4738a398b2a79.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Theme/NEMSIS_Logo_Winged.png"
-dest_files=["res://.godot/imported/NEMSIS_Logo_Winged.png-25ccb47b475a56dc40f0ac103c0db555.ctex"]
+dest_files=["res://.godot/imported/NEMSIS_Logo_Winged.png-f9dc9ec679ce637b57a4738a398b2a79.ctex"]
 
 [params]
 

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2cgg5r78efop"
-path="res://.godot/imported/UI_Card_Frame_Rare.png-0a413d8b3cd8f270a18116307ac7024f.ctex"
+path="res://.godot/imported/UI_Card_Frame_Rare.png-36766e2c91fca60e7653508217e1fd12.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Collection/UI_Card_Frame_Rare.png"
-dest_files=["res://.godot/imported/UI_Card_Frame_Rare.png-0a413d8b3cd8f270a18116307ac7024f.ctex"]
+dest_files=["res://.godot/imported/UI_Card_Frame_Rare.png-36766e2c91fca60e7653508217e1fd12.ctex"]
 
 [params]
 

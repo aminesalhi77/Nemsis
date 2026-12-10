@@ -12,7 +12,6 @@ class_name VSIntroScreen
 
 const UIManagerScript = preload("res://UIManager.gd")
 const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
-const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 
 const SLIDE_TIME: float = 0.30
 const CHARGE_DELAY: float = 0.06
@@ -234,22 +233,14 @@ func _populate_side(container: Control, team: Array[CharacterStats], flip_x: boo
 		holder.size = Vector2(size_px, size_px)
 		holder.position = Vector2(slot_x - size_px * 0.5, sprite_px - size_px - depth * 6.0)
 
-		var tex_rect := TextureRect.new()
-		tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tex_rect.size = Vector2(size_px, size_px)
-		tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tex_rect.flip_h = flip_x
-		var sheet: Texture2D = _resolve_sheet(fighter)
-		if sheet:
-			# 4x2 HD grid: frame 2 of the idle row is the most open, readable pose.
-			var fw: float = float(sheet.get_width()) / 4.0
-			var fh: float = float(sheet.get_height()) / 2.0
-			var atlas := AtlasTexture.new()
-			atlas.atlas = sheet
-			atlas.region = Rect2(fw * 2.0, 0.0, fw, fh)
-			tex_rect.texture = atlas
-		holder.add_child(tex_rect)
+		var mutant := CombatSpriteAnimator.new()
+		mutant.flip_h = flip_x
+		holder.add_child(mutant)
+		# Build before the holder enters the tree; no frame-grid assumptions.
+		mutant.configure_rig()
+		var fit: float = mutant.suggest_display_scale(size_px * 0.92, size_px)
+		mutant.scale = Vector2.ONE * fit
+		mutant.position = Vector2(size_px * 0.5, size_px * 0.96)
 
 		# Name sits BELOW the art, never across its feet.
 		var name_px: float = clampf(size_px * 0.075, 11.0, 15.0)
@@ -280,18 +271,3 @@ func _populate_side(container: Control, team: Array[CharacterStats], flip_x: boo
 	# and the back rank arrives a beat later.
 	for i in range(side_nodes.size()):
 		_fighter_nodes.append(side_nodes[i])
-
-func _resolve_sheet(fighter: CharacterStats) -> Texture2D:
-	var prefix: String = CharacterStats.resolve_sheet_prefix(
-		fighter.character_name,
-		fighter.mutant_id,
-		fighter.sheet_prefix,
-		fighter.element
-	)
-	var p: String = "%s/%s_Idle.png" % [MUTANT_SHEETS_DIR, prefix]
-	if ResourceLoader.exists(p):
-		return load(p) as Texture2D
-	var fallback_p: String = "%s/MagmaGolem_Idle.png" % MUTANT_SHEETS_DIR
-	if ResourceLoader.exists(fallback_p):
-		return load(fallback_p) as Texture2D
-	return null

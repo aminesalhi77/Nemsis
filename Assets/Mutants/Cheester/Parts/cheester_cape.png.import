@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cp50807xwbfdp"
-path="res://.godot/imported/cheester_cape.png-ccfbc3d3b29ef0210046cf8f0f6c903a.ctex"
+path="res://.godot/imported/cheester_cape.png-ae3bb4635fa775296b1106151e0d364c.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/Mutants/Cheester/Parts/cheester_cape.png"
-dest_files=["res://.godot/imported/cheester_cape.png-ccfbc3d3b29ef0210046cf8f0f6c903a.ctex"]
+dest_files=["res://.godot/imported/cheester_cape.png-ae3bb4635fa775296b1106151e0d364c.ctex"]
 
 [params]
 

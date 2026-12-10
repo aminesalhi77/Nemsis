@@ -9,7 +9,6 @@ const STADIUM_FLIPBOOK_FPS: float = 10.0
 const ARENA_FLOOR_PATH: String = "res://Assets/Environment/ArenaFloor.png"
 const REFEREE_SHEET_PATH: String = "res://Assets/Environment/RefereeSheet.png"
 const FG_PILLAR_PATH: String = "res://Assets/Environment/Foreground/Arena_Dark_Pillar.png"
-const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 const ICON_BURN_PATH: String = "res://Assets/UI/icon_burn.png"
 const ICON_FREEZE_PATH: String = "res://Assets/UI/icon_freeze.png"
 const ICON_POISON_PATH: String = "res://Assets/UI/icon_poison.png"
@@ -1499,19 +1498,7 @@ func _attach_enemy_target_hitbox(slot_root: Node2D, enemy_fighter: CharacterStat
 	_enemy_hitboxes[enemy_fighter] = hitbox
 
 func _configure_animator_sheets(anim: CombatSpriteAnimator, sheets: Dictionary) -> void:
-	anim.centered = true
-	anim.h_frames = 4
-	anim.v_frames = 2
-	anim.hframes = 4
-	anim.vframes = 2
-	anim.configure_mutant_sheets(
-		sheets.get("idle") as Texture2D,
-		sheets.get("attack") as Texture2D,
-		sheets.get("hurt") as Texture2D,
-		sheets.get("die") as Texture2D,
-		sheets.get("flex") as Texture2D,
-		str(sheets.get("prefix", ""))
-	)
+	anim.configure_rig(str(sheets.get("rig", MutantRig.DEFAULT_RIG)), str(sheets.get("motion", MutantRig.DEFAULT_MOTION)))
 	anim.modulate = Color.WHITE
 	anim.self_modulate = Color.WHITE
 	anim.force_revive_for_new_match()

@@ -90,7 +90,8 @@ def write_import(png_path: str) -> str:
     png_path = png_path.replace("\\", "/").lstrip("./")
     source = "res://" + png_path
     filename = os.path.basename(png_path)
-    digest = hashlib.md5(png_path.encode("utf-8")).hexdigest()
+    # Godot hashes the full res:// source URI, not the relative disk path.
+    digest = hashlib.md5(source.encode("utf-8")).hexdigest()
     ctex = f"res://.godot/imported/{filename}-{digest}.ctex"
 
     body = TEMPLATE.format(uid=texture_uid(png_path), ctex=ctex, source=source)

@@ -2,14 +2,13 @@ extends CanvasLayer
 class_name MutantDetailUI
 
 const UIManagerScript = preload("res://UIManager.gd")
-const CollectionArt = preload("res://Scripts/UI/CollectionCollectionArt.gd")
+const CollectionArt = preload("res://Scripts/UI/CollectionSkin.gd")
 const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
-const MUTANT_SHEETS_DIR: String = "res://Assets/Mutants/Sheets"
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 
 var root_control: Control
-var anim_sprite: AnimatedSprite2D
+var anim_sprite: CombatSpriteAnimator
 var name_label: Label
 var _stat_values: Array[Label] = []
 var _portrait_stage: Control
@@ -92,9 +91,8 @@ func _build_ui() -> void:
 	_portrait_stage.name = "PortraitStage"
 	_portrait_stage.clip_contents = true
 	portrait.add_child(_portrait_stage)
-	anim_sprite = AnimatedSprite2D.new()
+	anim_sprite = CombatSpriteAnimator.new()
 	anim_sprite.name = "AnimatedPortrait"
-	anim_sprite.material = _black_key_mat
 	_portrait_stage.add_child(anim_sprite)
 	_portrait_stage.resized.connect(_fit_portrait)
 	name_label = CollectionArt.label("", 30, Color("ffda84"), true)
@@ -223,9 +221,9 @@ func _fit_portrait() -> void:
 	if not anim_sprite or not _portrait_stage or _portrait_frame_size == Vector2.ZERO:
 		return
 	var available: Vector2 = _portrait_stage.size - Vector2(20, 20)
-	var fit: float = minf(available.x / _portrait_frame_size.x, available.y / _portrait_frame_size.y)
-	anim_sprite.scale = Vector2.ONE * maxf(0.01, fit)
-	anim_sprite.position = _portrait_stage.size * 0.5
+	var fit: float = maxf(0.001, minf(available.x / _portrait_frame_size.x, available.y / _portrait_frame_size.y))
+	anim_sprite.scale = Vector2.ONE * fit
+	anim_sprite.position = Vector2(_portrait_stage.size.x * 0.5, (_portrait_stage.size.y + _portrait_frame_size.y * fit) * 0.5)
 
 func _make_section(title: String, parent: VBoxContainer) -> VBoxContainer:
 	var section := PanelContainer.new()
@@ -303,6 +301,7 @@ func show_mutant_detail(mutant_dict: Dictionary) -> void:
 
 	_bind_animated_portrait(mutant_dict)
 	root_control.visible = true
+	anim_sprite.set_process(true)
 
 func _on_detail_level_up_pressed() -> void:
 	if _current_mutant_uid.is_empty() or not GameManager:
@@ -315,46 +314,18 @@ func _on_detail_level_up_pressed() -> void:
 				show_mutant_detail(GameManager.owned_mutants[i])
 			break
 
-func _bind_animated_portrait(mutant_dict: Dictionary) -> void:
+func _bind_animated_portrait(_mutant_dict: Dictionary) -> void:
 	if not anim_sprite:
 		return
-	var prefix: String = CharacterStats.resolve_sheet_prefix(
-		str(mutant_dict.get("name", "")),
-		str(mutant_dict.get("id", "")),
-		str(mutant_dict.get("sheet_prefix", ""))
-	)
-	var path: String = "%s/%s_Idle.png" % [MUTANT_SHEETS_DIR, prefix]
-	var sheet: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
-	if not sheet and ResourceLoader.exists("%s/MagmaGolem_Idle.png" % MUTANT_SHEETS_DIR):
-		sheet = load("%s/MagmaGolem_Idle.png" % MUTANT_SHEETS_DIR) as Texture2D
-	if not sheet:
-		return
-
-
-	var sf := SpriteFrames.new()
-	sf.add_animation("idle")
-	sf.set_animation_loop("idle", true)
-	sf.set_animation_speed("idle", 10.0)
-
-	# 4x2 HD Grid (4 columns x 2 rows = 8 frames of 512x512)
-	var fw: float = float(sheet.get_width()) / 4.0
-	var fh: float = float(sheet.get_height()) / 2.0
-	var visible_region: Rect2 = CollectionArt.idle_bounds(sheet)
-	_portrait_frame_size = visible_region.size
-	for row in range(2):
-		for col in range(4):
-			var atlas := AtlasTexture.new()
-			atlas.atlas = sheet
-			atlas.region = Rect2(Vector2(float(col) * fw, float(row) * fh) + visible_region.position, visible_region.size)
-			sf.add_frame("idle", atlas)
-
-	anim_sprite.sprite_frames = sf
+	anim_sprite.configure_rig()
+	_portrait_frame_size = anim_sprite.rig.master_size * Vector2(1.12, 1.04)
 	_fit_portrait()
-	anim_sprite.play("idle")
 
 func hide_detail() -> void:
 	if root_control:
 		root_control.visible = false
+	if anim_sprite:
+		anim_sprite.set_process(false)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if root_control and root_control.visible and event.is_action_pressed("ui_cancel"):

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ct1ukoj5x0fwk"
-path="res://.godot/imported/UI_Combat_Panel.png-4321cf0da4f950ecdb6c83ddf5361e26.ctex"
+path="res://.godot/imported/UI_Combat_Panel.png-be3bbb2edf38a568fa4434c455089ecd.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Combat/UI_Combat_Panel.png"
-dest_files=["res://.godot/imported/UI_Combat_Panel.png-4321cf0da4f950ecdb6c83ddf5361e26.ctex"]
+dest_files=["res://.godot/imported/UI_Combat_Panel.png-be3bbb2edf38a568fa4434c455089ecd.ctex"]
 
 [params]
 

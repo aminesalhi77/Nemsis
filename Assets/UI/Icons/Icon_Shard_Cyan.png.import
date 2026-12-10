@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://521i2h6fbelr"
-path="res://.godot/imported/Icon_Shard_Cyan.png-a07d32dc850c27f958560a03d6d4e4ea.ctex"
+path="res://.godot/imported/Icon_Shard_Cyan.png-39ec7d786b9c58f859417c5bdc782f0b.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://Assets/UI/Icons/Icon_Shard_Cyan.png"
-dest_files=["res://.godot/imported/Icon_Shard_Cyan.png-a07d32dc850c27f958560a03d6d4e4ea.ctex"]
+dest_files=["res://.godot/imported/Icon_Shard_Cyan.png-39ec7d786b9c58f859417c5bdc782f0b.ctex"]
 
 [params]
 

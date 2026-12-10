@@ -635,6 +635,7 @@
   "rigged_mutants": {
     "Cheester": {
       "rig": "Assets/Mutants/Cheester/Cheester_Rig.json",
+      "motion": "Assets/Mutants/Cheester/Cheester_Motion.json",
       "master": "Assets/Mutants/Cheester/Cheester_Keyed.png",
       "animations": [
         "idle",

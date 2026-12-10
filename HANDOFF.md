@@ -1,13 +1,65 @@
 # Nemsis — Handoff / Continuation Brief
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-07 (current skeleton-integration session)
 **Repo:** `aminesalhi77/Nemsis` (Godot 4.7 mobile strategy game)
-**Current `main`:** `32d1c15` — *"Rebuild the main menu layout to match the reference"* (PR #23)
+**Starting base for current work:** `e2f70a9` — PR #31 Cheester source rig/assets merged.
+**Active branch:** `arena/6b31899f-nemsis` — Cheester skeleton-first review prototype.
 
 > This document exists so a fresh agent session on a **different Arena account**
 > can pick up where the previous one stopped. Both accounts push to the **same
 > GitHub repo**, so the git history is the single source of truth. Read this,
 > run the verification commands at the bottom, and you are current.
+
+## Latest: Cheester runtime skeleton prototype (supersedes old sheet guidance)
+
+The user explicitly changed direction: remove mutant sprite sheets, perfect
+Cheester as the only rig/art prototype first, get their review, then build more
+mutants. Do not build more mutants or claim final visual approval yet. Combat
+rules, roster stats, costs, saves and inventory remain unchanged; unconverted
+roster entries intentionally use Cheester presentation only.
+
+Implemented runtime `MutantRig` (Skeleton2D + root/18 Bone2Ds + AnimationPlayer),
+five JSON timelines, interruptible automatic idle flex every 4–9 animation-clock
+seconds, independent blinks, breathing, cape follow-through, reactor pulse and
+per-instance idle phase. Smooth overlapping anatomical runtime masks avoid the
+original watershed cuts through face/armor. PR31's source PNGs/manifest/master
+are unchanged. Fixed the old sidecar writer's full-URI hash and 58 import cache
+paths (existing resource UIDs preserved). All 41 mutant sheet PNGs and 41 sidecars are removed, and all runtime
+portrait/VS/combat/detail lookups now use the rig/master. Stadium/referee sheets
+remain. The two invalid CollectionCollectionArt preloads are corrected.
+
+**Review:** open `Scenes/Dev/CheesterStudio.tscn`, press F6. Full usage, architecture,
+prototype limitations and reproduction: `docs/CHEESTER_SKELETON.md`.
+
+**Real engine now available in this sandbox:** Godot 4.7.2 was compiled successfully
+from official GitHub source in 22m37s. Executable:
+`/tmp/nemsis-godot-source/bin/godot.linuxbsd.editor.x86_64`. Reduced modules,
+OpenGL-only, dummy 3D physics; not the official release binary. Python tools:
+`/tmp/nemsis-tools/bin/python`. These /tmp tools are not committed/persisted across
+sandbox replacement.
+
+**Verification:** actual Godot headless runtime suite PASS (38 assertions, 0 failures), studio/main/
+combat scene startup headless smoke tests without script errors, gdparse passes.
+Offline original rig IoU 0.9907; new smooth runtime neutral silhouette IoU 0.9998,
+no uncovered master pixels. Static guard verifies 244 non-art functions unchanged.
+
+**No graphical engine rendering yet.** Attempted X11/SwiftShader setup failed:
+available virtual display reports XRender 0.10; Godot requires 0.11. Offline key-pose
+art inspection is NOT engine rendering. Need user recording from Studio or a working
+modern display for visual tuning. Rigid cutouts are not mesh skinning or fully
+painted hidden surfaces. GPU/mobile performance and complete battle playthrough
+are not certified. Existing UID/anchor warnings and two AudioStream exit leaks
+remain; do not change unrelated gameplay/audio to hide them.
+
+Commands:
+```sh
+python Scripts/tools/check_rig.py
+python Scripts/tools/check_cheester_runtime.py
+godot --headless --editor --path . --import
+godot --headless --path . --script res://Scripts/tests/test_cheester_rig.gd
+```
+
+Older sections below describe historical UI work. Current skeleton guidance wins.
 
 ---
 
