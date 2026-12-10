@@ -2,17 +2,17 @@
 
 ## Current review feedback / scope
 
-The user reviewed the original rig on their Linux PC and approved Cheester's
-in-game look and connected parts. This update changes **defeat only**; the request
-for a more aggressive attack is deliberately deferred to a separate part. More
-mutants are now authorized for future parts, not bundled into this one.
+Cheester's connected skeleton was approved on the user's Linux PC. This phase
+keeps his idle/attack/hurt/muscle-flex timelines unchanged, but tightens defeat
+into a **compact grouped pile**. Pain/buckle and the frame-30 fracture remain;
+major pieces converge near the feet with small lift/bounce rather than scattering.
+Crumbs/sparks may scatter farther. The result barrier still waits for settling.
 
-The new defeat lasts 2.5 animation-clock seconds: pain recoil, a failed brace and
-buckle with planted ankle keys, then release on frame 30 into 18 cheese/armor pieces, crumbs and a single
-reactor discharge. Fragments arc down, bounce, settle above the ground and stay
-until match reset. Eyes close during the pain beat. No blood/gore is added.
-Normal idle, attack, hurt and flex remain connected and their approved timelines
-are unchanged. The result card now waits for defeat presentation to complete.
+Cheester is now **Rare, Mecha + Terra**, in the authoritative catalog. His second
+gene-linked attack and the more aggressive attack overhaul are still pending;
+the existing basic/special combat rules have not been replaced in this part.
+See [MUTANT_PRESENTATIONS.md](MUTANT_PRESENTATIONS.md) for the new sword-bearing
+Sovereign rig/studies, identity resolver, save-safe metadata migration and limitations.
 
 ## Review in Godot
 
@@ -29,8 +29,7 @@ are unchanged. The result card now waits for defeat presentation to complete.
    **animation-clock seconds**. Attack/hurt/defeat interrupt it immediately.
 
 Look for face/neck separation, elbow and wrist gaps, duplicated armor at seams,
-foot sliding, stiff recovery, and whether contact feels strong. A screen recording
-at normal speed plus a slow-motion close-up is useful feedback. This is the first
+foot sliding, stiff recovery, and whether contact feels strong. Written visual feedback is sufficient; no recording or ZIP is required. This is the first
 reviewable rig, **not a final visual-quality signoff**.
 
 ## What changed
@@ -58,14 +57,13 @@ reviewable rig, **not a final visual-quality signoff**.
   cache paths**, preserving their resource UIDs and all original image pixels.
 - Ground auras live under the fighter slot, not the HD art's tiny scale.
 
-## Deliberate prototype roster policy
+## Per-mutant roster policy
 
-**Cheester is the only presentation rig.** Other roster entries deliberately use
-Cheester art until he is approved and their own rigs are produced. Their original
-names, IDs, combat stats, costs, inventory entries and saves are NOT deleted or
-rewritten. This is a shared art placeholder, not a claim that they have been rigged.
-`CharacterStats.resolve_sheet_prefix()` is retained as a legacy presentation API;
-it resolves to Cheester and performs no sheet lookup.
+The old shared-Cheester prototype resolver is replaced by `MutantVisuals.gd`.
+Cheester and Crystalline Sovereign each have their own rig/master/portrait crop.
+Unconverted entries use an explicit neutral silhouette, never another named mutant.
+Their catalog IDs, stats and progression remain intact. `resolve_sheet_prefix()`
+retains its legacy API name but now resolves identity rather than a sheet.
 
 ## Motion / integration contract
 
@@ -98,8 +96,8 @@ reward calculations or battle rules are changed.
 For another mutant, provide a compatible part manifest and motion JSON and call
 `configure_rig(rig_path, motion_path)`. Optional `runtime_parts`, `joint_overrides`,
 `blink_eyes` and `core_glow` settings separate art calibration from the runtime.
-Portrait selection and the deliberate shared-Cheester resolver must be extended
-when approving the next mutant. Ensure JSON files are included in export presets
+Register the mutant identity, master and portrait crop in `MutantVisuals.gd`
+when adding the next mutant. Ensure JSON files are included in export presets
 (non-resource include filter `*.json`); this repository has no export preset yet.
 
 ## Reproduction

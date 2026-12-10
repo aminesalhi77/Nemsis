@@ -254,7 +254,7 @@ func show_mutant_detail(mutant_dict: Dictionary) -> void:
 	var m_rarity: String = str(mutant_dict.get("rarity", "Common"))
 	var m_lvl: int = int(mutant_dict.get("level", 1))
 	var m_tier: int = int(mutant_dict.get("tier", 1))
-	var m_elem: String = str(mutant_dict.get("element", "Pyro"))
+	var m_elem: String = " + ".join(mutant_dict.get("genes", [str(mutant_dict.get("element", "Pyro"))]))
 	var m_fam: String = str(mutant_dict.get("family", "Pyroclast"))
 	var m_trait: String = str(mutant_dict.get("trait", "Stoic"))
 
@@ -314,10 +314,12 @@ func _on_detail_level_up_pressed() -> void:
 				show_mutant_detail(GameManager.owned_mutants[i])
 			break
 
-func _bind_animated_portrait(_mutant_dict: Dictionary) -> void:
+func _bind_animated_portrait(mutant_dict: Dictionary) -> void:
 	if not anim_sprite:
 		return
-	anim_sprite.configure_rig()
+	var visual: Dictionary = MutantVisuals.for_data(mutant_dict)
+	anim_sprite.sheet_prefix = str(visual["prefix"])
+	anim_sprite.configure_rig(str(visual["rig"]), str(visual["motion"]))
 	_portrait_frame_size = anim_sprite.rig.master_size * Vector2(1.12, 1.04)
 	_fit_portrait()
 

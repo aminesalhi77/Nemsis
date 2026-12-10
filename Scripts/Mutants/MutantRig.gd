@@ -10,6 +10,7 @@ const DEFAULT_RIG: String = "res://Assets/Mutants/Cheester/Cheester_Rig.json"
 const DEFAULT_MOTION: String = "res://Assets/Mutants/Cheester/Cheester_Motion.json"
 const MASTER: String = "res://Assets/Mutants/Cheester/Cheester_Keyed.png"
 
+var native_faces_left: bool = false
 var skeleton: Skeleton2D
 var player: AnimationPlayer
 var bones: Dictionary = {}
@@ -40,6 +41,7 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		return false
 	var parts: Dictionary = rig_data.get("parts", {})
 	var settings: Dictionary = motion_data
+	native_faces_left = bool(settings.get("native_faces_left", false))
 	master_size = _vec(rig_data.get("master_size", [2624, 1536]))
 	motions = settings.get("animations", {})
 	_defeat_settings = (motions.get("defeat", {}) as Dictionary).get("breakup", {})
@@ -214,7 +216,7 @@ func duration(motion_name: String) -> float:
 	return float(spec.get("frames", 1)) / float(spec.get("fps", 24))
 
 func impact_time() -> float:
-	var spec: Dictionary = motions.get("attack", {})
+	var spec: Dictionary = motions.get(state if state.begins_with("attack") else "attack", {})
 	return float(spec.get("impact", 8)) / float(spec.get("fps", 24))
 
 func _sync_art() -> void:

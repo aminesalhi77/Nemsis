@@ -237,7 +237,9 @@ func _populate_side(container: Control, team: Array[CharacterStats], flip_x: boo
 		mutant.flip_h = flip_x
 		holder.add_child(mutant)
 		# Build before the holder enters the tree; no frame-grid assumptions.
-		mutant.configure_rig()
+		var visual: Dictionary = CombatVisualController.load_mutant_sheet_set(fighter)
+		mutant.sheet_prefix = str(visual["prefix"])
+		mutant.configure_rig(str(visual["rig"]), str(visual["motion"]))
 		var fit: float = mutant.suggest_display_scale(size_px * 0.92, size_px)
 		mutant.scale = Vector2.ONE * fit
 		mutant.position = Vector2(size_px * 0.5, size_px * 0.96)

@@ -1498,6 +1498,7 @@ func _attach_enemy_target_hitbox(slot_root: Node2D, enemy_fighter: CharacterStat
 	_enemy_hitboxes[enemy_fighter] = hitbox
 
 func _configure_animator_sheets(anim: CombatSpriteAnimator, sheets: Dictionary) -> void:
+	anim.sheet_prefix = str(sheets.get("prefix", "Unrigged"))
 	anim.configure_rig(str(sheets.get("rig", MutantRig.DEFAULT_RIG)), str(sheets.get("motion", MutantRig.DEFAULT_MOTION)))
 	anim.modulate = Color.WHITE
 	anim.self_modulate = Color.WHITE

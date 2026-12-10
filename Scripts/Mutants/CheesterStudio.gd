@@ -1,5 +1,6 @@
 extends Control
 ## F6 this scene to review actual runtime bones/AnimationPlayer, not a GIF bake.
+@export var visual_key: String = "Cheester"
 var actor: CombatSpriteAnimator
 var _stage: Node2D
 var _readout: Label
@@ -20,6 +21,9 @@ func _ready() -> void:
 	add_child(_stage)
 	actor = CombatSpriteAnimator.new()
 	_stage.add_child(actor)
+	var visual: Dictionary = MutantVisuals.definition(visual_key)
+	actor.sheet_prefix = str(visual["prefix"])
+	actor.configure_rig(str(visual["rig"]), str(visual["motion"]))
 	actor.impact_reached.connect(func(_state: String) -> void: _impact_flash = 0.15)
 	var header := VBoxContainer.new()
 	header.position = Vector2(28, 22)
@@ -29,13 +33,13 @@ func _ready() -> void:
 	eyebrow.add_theme_color_override("font_color", Color("69d8e7"))
 	header.add_child(eyebrow)
 	var title := Label.new()
-	title.text = "CHEESTER"
+	title.text = "CHEESTER" if visual_key == "Cheester" else "CRYSTALLINE SOVEREIGN"
 	title.add_theme_font_size_override("font_size", 36)
 	header.add_child(title)
 	_readout = Label.new()
 	header.add_child(_readout)
 	var note := Label.new()
-	note.text = "18 cut-out parts + overlap support • Runtime Skeleton2D / AnimationPlayer\nPrototype: inspect joints and timing before approving more mutants."
+	note.text = "Runtime Skeleton2D / AnimationPlayer • %d cut-out parts\nPresentation review only — gene attack buttons are not live combat move choices." % actor.rig.art.size()
 	note.add_theme_font_size_override("font_size", 14)
 	note.add_theme_color_override("font_color", Color("a9b7c7"))
 	header.add_child(note)
@@ -49,7 +53,7 @@ func _ready() -> void:
 	add_child(footer)
 	var actions := HFlowContainer.new()
 	footer.add_child(actions)
-	for state_name in ["idle", "attack", "hurt", "defeat", "flex"]:
+	for state_name in actor.rig.motions:
 		var button := Button.new()
 		button.text = state_name.to_upper()
 		button.custom_minimum_size = Vector2(100, 42)
@@ -70,14 +74,14 @@ func _ready() -> void:
 	actions.add_child(step)
 	var toggles := HFlowContainer.new()
 	footer.add_child(toggles)
-	_check(toggles, "AUTO FLEX 4–9s", true, func(value: bool) -> void: actor.rig.auto_flex = value)
+	_check(toggles, "PERSONALITY 4–9s", true, func(value: bool) -> void: actor.rig.auto_flex = value)
 	_check(toggles, "BONES", false, func(value: bool) -> void:
 		actor.rig.debug_bones = value
 		actor.rig.queue_redraw()
 	)
 	_check(toggles, "FACE LEFT", false, func(value: bool) -> void:
 		actor.flip_h = value
-		actor.rig.scale.x = -1.0 if value else 1.0
+		actor.rig.scale.x = -1.0 if value != actor.rig.native_faces_left else 1.0
 	)
 	_check(toggles, "JOINT OVERLAP", true, _set_overlap)
 	var speed_label := Label.new()
@@ -137,7 +141,9 @@ func _draw() -> void:
 
 func _play(state_name: String) -> void:
 	actor.force_revive_for_new_match()
-	if state_name != "idle":
+	if state_name.begins_with("attack_"):
+		actor.play_attack_presentation(state_name)
+	elif state_name != "idle":
 		actor.play_animation(state_name)
 	_set_paused(false)
 

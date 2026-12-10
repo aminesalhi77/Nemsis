@@ -215,10 +215,11 @@ func _action_section(title: String, parent: VBoxContainer) -> VBoxContainer:
 	body.add_child(heading)
 	return body
 
-func _get_cropped_mutant_avatar(_mutant_data: Dictionary) -> AtlasTexture:
-	if not _avatar_cache.has("Cheester"):
-		_avatar_cache["Cheester"] = MutantRig.portrait()
-	return _avatar_cache["Cheester"] as AtlasTexture
+func _get_cropped_mutant_avatar(mutant_data: Dictionary) -> AtlasTexture:
+	var key: String = str(MutantVisuals.for_data(mutant_data)["prefix"])
+	if not _avatar_cache.has(key):
+		_avatar_cache[key] = MutantVisuals.portrait(key)
+	return _avatar_cache[key] as AtlasTexture
 
 func open_roster() -> void:
 	if AudioManager:

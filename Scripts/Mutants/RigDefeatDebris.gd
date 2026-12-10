@@ -13,7 +13,8 @@ const BOUNCE_SECONDS: float = 0.18
 func capture(sources: Dictionary, settings: Dictionary, master_size: Vector2) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(settings.get("seed", 8327))
-	var limit: float = master_size.x * float(settings.get("spread_limit", 0.43))
+	var compact: bool = bool(settings.get("pile", false))
+	var limit: float = master_size.x * float(settings.get("spread_limit", 0.14))
 	for part_name in sources:
 		var source: Sprite2D = sources[part_name] as Sprite2D
 		if source.texture == null:
@@ -38,15 +39,20 @@ func capture(sources: Dictionary, settings: Dictionary, master_size: Vector2) ->
 		if absf(sign_x) < 0.1:
 			sign_x = -1.0 if rng.randf() < 0.5 else 1.0
 		var spin: float = rng.randf_range(0.7, 2.4) * sign_x
+		if compact:
+			spin = rng.randf_range(0.15, 0.65) * sign_x
 		var end_angle: float = start.get_rotation() + spin
 		var piece_scale: Vector2 = start.get_scale()
 		var end_x: float = clampf(start.origin.x + sign_x * rng.randf_range(180, 440), -limit, limit)
+		if compact:
+			end_x = clampf(start.origin.x * 0.16 + rng.randf_range(-0.025, 0.025) * master_size.x, -limit, limit)
 		var end_y: float = -_support_height(dimensions, piece_scale, end_angle)
 		fragments.append({
 			"sprite": piece, "start": start.origin, "end": Vector2(end_x, end_y),
 			"angle": start.get_rotation(), "spin": spin, "scale": piece_scale, "skew": start.get_skew(),
 			"size": dimensions, "flight": rng.randf_range(0.52, 0.82),
-			"arc": rng.randf_range(220, 480), "bounce": rng.randf_range(16, 42)
+			"arc": rng.randf_range(0.015, 0.035) * master_size.y if compact else rng.randf_range(220, 480),
+			"bounce": rng.randf_range(0.003, 0.009) * master_size.y if compact else rng.randf_range(16, 42)
 		})
 		if str(part_name) == "torso":
 			_origin = start.origin
@@ -54,7 +60,7 @@ func capture(sources: Dictionary, settings: Dictionary, master_size: Vector2) ->
 	for i in range(28):
 		_chips.append({
 			"start": _origin + Vector2(rng.randf_range(-100, 100), rng.randf_range(-70, 70)),
-			"end": Vector2(rng.randf_range(-limit, limit), -rng.randf_range(8, 28)),
+			"end": Vector2(rng.randf_range(-master_size.x * 0.3, master_size.x * 0.3), -rng.randf_range(8, 28)),
 			"arc": rng.randf_range(300, 640), "flight": rng.randf_range(0.48, 0.88),
 			"size": rng.randf_range(13, 28), "angle": rng.randf_range(-PI, PI),
 			"spin": rng.randf_range(-7, 7), "kind": i % 3

@@ -243,7 +243,50 @@
       "element": "Prism",
       "trait": "Vigilant",
       "lore": "A Legendary Prismatic gladiator crystallized within the refracting ley-chambers of the Prism Spire. Channeling pure Prism energy, Crystalline Sovereign enters the Nemsis Colosseum as a prized genetic champion. Hyper-attuned to arena currents, it counters threats with razor precision.",
-      "sheet_prefix": "CrystallineSovereign"
+      "sheet_prefix": "CrystallineSovereign",
+      "genes": [
+        "Prism",
+        "Umbra",
+        "Aether",
+        "Terra"
+      ],
+      "gene_attacks": [
+        {
+          "id": "prismatic_cleave",
+          "gene": "Prism",
+          "name": "Prismatic Cleave",
+          "delivery": "melee",
+          "animation": "attack_prism",
+          "status": "presentation_only",
+          "equipment": "sword"
+        },
+        {
+          "id": "umbral_lance",
+          "gene": "Umbra",
+          "name": "Umbral Lance",
+          "delivery": "ranged",
+          "animation": "attack_umbra",
+          "status": "presentation_only"
+        },
+        {
+          "id": "aetherbound_descent",
+          "gene": "Aether",
+          "name": "Aetherbound Descent",
+          "delivery": "leap",
+          "animation": "attack_aether",
+          "status": "presentation_only",
+          "equipment": "sword"
+        },
+        {
+          "id": "faultline_strike",
+          "gene": "Terra",
+          "name": "Faultline Strike",
+          "delivery": "ground_wave",
+          "animation": "attack_terra",
+          "status": "presentation_only",
+          "equipment": "sword"
+        }
+      ]
     },
     {
       "id": "mutant_093",
@@ -323,7 +366,7 @@
       "family": "Mechatron",
       "attack_type": "Melee",
       "tier": 1,
-      "rarity": "Epic",
+      "rarity": "Rare",
       "level": 1,
       "xp": 0,
       "hp": 470,
@@ -332,8 +375,29 @@
       "speed": 19,
       "element": "Mecha",
       "trait": "Juggernaut",
-      "lore": "An Epic Mechatron gladiator, Cheester was grown from a spliced cheese culture fused to salvaged colosseum plating. His armour still bears the scorch marks of the arena forge, and the cyan core in his chest runs on the same reactor coolant that keeps the arena floodlights burning. He absorbs punishment with the patience of something that knows it cannot be eaten.",
-      "sheet_prefix": "Cheester"
+      "lore": "A Rare Mechatron gladiator, Cheester was grown from a spliced cheese culture fused to salvaged colosseum plating. His armour still bears the scorch marks of the arena forge, and the cyan core in his chest runs on the same reactor coolant that keeps the arena floodlights burning. He absorbs punishment with the patience of something that knows it cannot be eaten.",
+      "sheet_prefix": "Cheester",
+      "genes": [
+        "Mecha",
+        "Terra"
+      ],
+      "gene_attacks": [
+        {
+          "id": "reactor_knuckle",
+          "gene": "Mecha",
+          "name": "Reactor Knuckle",
+          "delivery": "melee",
+          "animation": "attack",
+          "status": "presentation_only"
+        },
+        {
+          "id": "rindquake",
+          "gene": "Terra",
+          "name": "Rindquake",
+          "delivery": "ground_wave",
+          "status": "planned"
+        }
+      ]
     }
   ],
   "traits": {

@@ -1,3 +1,27 @@
+## Current presentation review phase
+
+See `docs/MUTANT_PRESENTATIONS.md` (supersedes historical shared-Cheester policy).
+- Cheester is catalogued Rare, Mecha+Terra; compact grouped defeat. Other approved
+  Cheester motion data unchanged. Gene-linked combat choices are NOT live yet.
+- Existing Legendary mutant_063 Crystalline Sovereign has its own reconstructed
+  sword-bearing art, 20-part rig, four explicit gene motion studies, portrait and
+  `Scenes/Dev/SovereignStudio.tscn`. Art/animated joints still require graphical review.
+- `MutantVisuals.gd` selects by identity; unconverted mutants show a neutral marker.
+- Save migration is narrow metadata only; TurnManager/SaveManager are unchanged.
+- Tests: existing `test_cheester_rig.gd`, new `test_mutant_presentations.gd`, plus
+  `check_cheester_runtime.py` / `check_mutant_presentations.py`.
+- Attack authoring is globally equipment/anatomy aware: sword/item must be used in
+  at least one move, with appropriate ranged/leap/flying/burrow/crawl delivery and
+  synchronized contact. This dragon has no wings. Cheester retains muscle flex;
+  other mutants' flex means personality, not necessarily muscle posing.
+- Only Nemsis genes Pyro/Aqua/Terra/Aether/Umbra/Mecha/Prism; counts Common1/Rare2/
+  Epic3/Legendary4. Studies/metadata are not playable moves or gene damage math.
+- No graphical engine proof in this sandbox. Headless runtime and offline cutout
+  checks must never be described as visual-quality approval. Written user feedback
+  is enough; no recording/ZIP required.
+
+---
+
 # Nemsis — Handoff / Continuation Brief
 
 **Last updated:** 2026-12-07 (current skeleton-integration session)

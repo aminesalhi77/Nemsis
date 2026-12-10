@@ -1023,7 +1023,8 @@
       "breakup": {
         "frame": 30,
         "seed": 8327,
-        "spread_limit": 0.43
+        "spread_limit": 0.14,
+        "pile": true
       }
     },
     "flex": {
