@@ -45,7 +45,7 @@ def main():
             assert set(genes) <= GENES and len(set(genes)) == len(genes)
             assert len(genes) == GENE_COUNTS[mutant['rarity']] == len(moves)
             assert [move['gene'] for move in moves] == genes
-            assert all(move['status'] in {'planned', 'presentation_only'} for move in moves)
+            assert all(move['status'] in {'animated'} for move in moves)
         assert entries['mutant_011']['rarity'] == 'Rare'
         assert entries['mutant_011']['genes'] == ['Mecha', 'Terra']
         assert entries['mutant_063']['genes'] == ['Prism', 'Umbra', 'Aether', 'Terra']
@@ -68,7 +68,7 @@ def main():
     rig = json.loads((base/'Sovereign_Rig.json').read_text())
     motion = json.loads((base/'Sovereign_Motion.json').read_text())
     parts = rig['parts']
-    assert len(parts) == 20 and parts['sword']['parent'] == 'hand_l'
+    assert len(parts) == 21 and parts['sword']['parent'] == 'hand_l'
     master = Image.open(base/rig['master']).convert('RGBA')
     assembled = Image.new('RGBA', master.size)
     for name, part in sorted(parts.items(), key=lambda pair: pair[1]['z']):

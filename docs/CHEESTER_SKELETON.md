@@ -2,17 +2,18 @@
 
 ## Current review feedback / scope
 
-Cheester's connected skeleton was approved on the user's Linux PC. This phase
-keeps his idle/attack/hurt/muscle-flex timelines unchanged, but tightens defeat
-into a **compact grouped pile**. Pain/buckle and the frame-30 fracture remain;
-major pieces converge near the feet with small lift/bounce rather than scattering.
-Crumbs/sparks may scatter farther. The result barrier still waits for settling.
+Cheester's connected skeleton was approved on the user's Linux PC. The initial
+restrained attack has now been replaced by a stronger **Reactor Knuckle**, and
+**Rindquake** adds his missing Terra slam/wave. Both are explicit battle delivery
+choices, sharing the battle/studio director and procedural VFX. His idle, hurt,
+compact grouped defeat and muscle-showing personality flex remain unchanged.
 
-Cheester is now **Rare, Mecha + Terra**, in the authoritative catalog. His second
-gene-linked attack and the more aggressive attack overhaul are still pending;
-the existing basic/special combat rules have not been replaced in this part.
-See [MUTANT_PRESENTATIONS.md](MUTANT_PRESENTATIONS.md) for the new sword-bearing
-Sovereign rig/studies, identity resolver, save-safe metadata migration and limitations.
+Cheester is **Rare, Mecha + Terra** in the authoritative catalog. Existing
+Strike/Special damage/mana and primary-element math remain unchanged; selecting
+a secondary-gene move currently changes its motion/delivery/VFX, not damage rules.
+See [ATTACK_CHOREOGRAPHY.md](ATTACK_CHOREOGRAPHY.md) for the current attacks,
+controls, tests and important graphical-review boundary, and
+[MUTANT_PRESENTATIONS.md](MUTANT_PRESENTATIONS.md) for identity/save integration.
 
 ## Review in Godot
 
@@ -70,7 +71,8 @@ retains its legacy API name but now resolves identity rather than a sheet.
 | Motion | Frames | FPS | Duration | Behavior |
 |---|---:|---:|---:|---|
 | idle | 36 | 12 | 3.0 s | Loop, planted boots; randomized starting phase per fighter |
-| attack | 16 | 24 | 0.667 s | Anticipation, contact on frame **8**, recovery |
+| attack / attack_mecha | 36 | 24 | 1.5 s | Reactor Knuckle, contact on frame **17**, recovery |
+| attack_terra | 52 | 24 | 2.167 s | Rindquake, slam 24, target wave contact **30** |
 | hurt | 10 | 24 | 0.417 s | Recoil and settle |
 | defeat | 60 | 24 | 2.5 s | Pain/buckle; breakup at frame 30; settle and hold remains |
 | flex | 48 | 24 | 2.0 s | Windup, open-arm flex, follow-through, return |
@@ -79,7 +81,7 @@ Timings are initial authoring choices and still need visual playtest tuning.
 Each frame count describes the timeline, **not PNG frame cells**. Sparse pose keys
 are interpolated by AnimationPlayer. A short blend smooths action interruptions.
 The adapter advances the player manually, sharing Engine delta/hit stop and combat
-speed (10 = 1x) with the frame-8 impact event. There are no deferred flex timers or
+speed (10 = 1x) with the selected move's authored impact event. There are no deferred flex timers or
 body-position tweens that can fight combat choreography. Defeat locks immediately;
 `force_revive_for_new_match()` is the only unlock. `die` remains the combat alias
 for the `defeat` motion. Damage, turn rules and root lunge choreography are unchanged.
@@ -109,6 +111,8 @@ python Scripts/tools/check_cheester_runtime.py
 python Scripts/tools/build_cheester_motion.py --defeat-only
 # Optional: rebuild runtime masks/motion (Pillow + numpy required):
 python Scripts/tools/build_cheester_motion.py
+# Reapply the current attack-only authoring after rebuilding base motions:
+python Scripts/tools/build_attack_motion.py
 
 godot --headless --editor --path . --import
 godot --headless --path . --script res://Scripts/tests/test_cheester_rig.gd

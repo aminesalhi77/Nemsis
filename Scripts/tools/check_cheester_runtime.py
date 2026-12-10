@@ -30,13 +30,13 @@ def main():
     manifest = json.loads((BASE / "Cheester_Rig.json").read_text())
     motion = json.loads((BASE / "Cheester_Motion.json").read_text())
     approved = json.loads(subprocess.check_output(['git', 'show', 'da72a9b:Assets/Mutants/Cheester/Cheester_Motion.json'], cwd=ROOT, text=True))
-    for name in ['idle', 'attack', 'hurt', 'flex']:
+    for name in ['idle', 'hurt', 'flex']:
         assert motion['animations'][name] == approved['animations'][name], f'Unrequested motion change: {name}'
     for key in approved:
         if key != 'animations':
             assert motion[key] == approved[key], f'Unrequested art/rig calibration change: {key}'
     assert motion['animations']['defeat']['breakup']['frame'] == 30
-    print('PASS: attack/idle/hurt/flex and approved rig/art calibration unchanged from merged PR32')
+    print('PASS: idle/hurt/flex and approved rig/art calibration unchanged from merged PR32')
     bones = set(manifest['parts']) | {'root'}
     assert len(manifest['parts']) == 18
     for name, spec in motion['animations'].items():
@@ -51,7 +51,7 @@ def main():
             for channels in pose['bones'].values():
                 assert all(x > 0 for x in channels.get('scale', [1, 1]))
     assert {k: v['frames'] for k, v in motion['animations'].items()} == {
-        'idle': 36, 'attack': 16, 'hurt': 10, 'defeat': 60, 'flex': 48}
+        'idle': 36, 'attack': 36, 'attack_mecha': 36, 'attack_terra': 52, 'hurt': 10, 'defeat': 60, 'flex': 48}
     for info in manifest['parts'].values():
         src = BASE / info['image']
         padded = BASE / 'Overlap' / src.name
@@ -89,9 +89,9 @@ def main():
     # Only art resolvers/setup/cropping are allowed to differ in these files.
     allowed = {
         'CharacterStats.gd': {'resolve_sheet_prefix', 'get_sheet_path_for_state'},
-        'CombatScene.gd': {'_configure_animator_sheets', '_show_combat_result'},
+        'CombatScene.gd': {'_configure_animator_sheets', '_show_combat_result', '_layout_combat_hud_regions', '_build_combat_hud', '_setup_combat_ui', '_set_combat_buttons_enabled', '_update_action_buttons'},
         'Scripts/Managers/CombatVisualController.gd': {
-            'load_mutant_sheet_set', '_load_state_sheet', '_attach_fighter_visuals',
+            'load_mutant_sheet_set', '_load_state_sheet', '_attach_fighter_visuals', 'play_attack_sequence',
             '_needs_runtime_key', '_make_portrait'},
         'UIManager.gd': {'_build_commander_portrait_texture'},
         'Scenes/UI/RosterUI.gd': {'_get_cropped_mutant_avatar'},

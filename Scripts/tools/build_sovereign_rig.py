@@ -54,6 +54,7 @@ def main():
         'torso': ('root', (462, 480), 20, [(366,315),(495,315),(570,417),(573,615),(526,690),(388,680),(357,560)]),
         'hip': ('root', (470, 680), 25, [(375,590),(566,590),(610,749),(566,831),(510,1045),(471,971),(454,822),(371,785)]),
         'head': ('torso', (427, 314), 45, [(270,50),(500,50),(499,216),(466,283),(435,318),(382,344),(367,315),(350,290),(348,269),(279,300)]),
+        'jaw': ('head', (377, 261), 44, [(301,244),(318,258),(329,266),(349,253),(374,248),(385,255),(380,270),(350,272),(328,291),(313,276)]),
         'tail_base': ('hip', (590, 719), 5, [(570,604),(724,637),(843,770),(861,875),(773,971),(693,940),(747,852),(687,789),(582,787)]),
         'tail_tip': ('tail_base', (786, 872), 6, [(738,825),(854,860),(822,949),(734,1009),(637,1024),(493,1061),(534,984),(657,949),(718,900)]),
         'shoulder_l': ('torso', (403, 407), 34, [(356,330),(448,342),(467,426),(415,496),(346,462)]),
@@ -80,7 +81,7 @@ def main():
     # Partition visible anatomical paint before adding narrow seam support.
     # Broad masks must not leave entire duplicate arms in the chest or legs in
     # the hip; moving those would ghost under an otherwise attached limb.
-    order = ['sword', 'head', 'shoulder_r', 'hand_l', 'hand_r', 'forearm_l',
+    order = ['sword', 'jaw', 'head', 'shoulder_r', 'hand_l', 'hand_r', 'forearm_l',
              'forearm_r', 'shoulder_l', 'upper_arm_l', 'upper_arm_r',
              'boot_l', 'boot_r', 'shin_l', 'shin_r', 'thigh_l', 'thigh_r',
              'torso', 'hip', 'tail_base', 'tail_tip']
@@ -109,9 +110,9 @@ def main():
         mine = nearest_owner == i
         mask[ys[mine], xs[mine]] = 255
         # Six-pixel seam support, not broad duplicated neighbouring anatomy.
-        if name not in ['sword', 'head']:
+        if name not in ['sword', 'jaw', 'head']:
             mask = np.array(Image.fromarray(mask).filter(ImageFilter.MaxFilter(13)))
-            mask[(masks['sword'] > 128) | (masks['head'] > 128)] = 0
+            mask[(masks['sword'] > 128) | (masks['head'] > 128) | (masks['jaw'] > 128)] = 0
         alpha = np.minimum(mask, np.array(keyed)[:, :, 3])
         image = keyed.copy()
         image.putalpha(Image.fromarray(alpha))

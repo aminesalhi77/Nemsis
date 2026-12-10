@@ -75,6 +75,9 @@ func is_playing(state_name: String) -> bool:
 func get_visual_height() -> float:
 	return (rig.master_size.y if rig else 1536.0) * absf(scale.y)
 
+func get_world_visual_height() -> float:
+	return (rig.master_size.y if rig else 1536.0) * absf(global_scale.y)
+
 func get_visual_width(_state_name: String = "") -> float:
 	return (rig.master_size.x if rig else 2624.0) * 1.12 * absf(scale.x)
 

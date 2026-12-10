@@ -58,6 +58,23 @@
         248
       ]
     },
+    "jaw": {
+      "image": "Parts/sovereign_jaw.png",
+      "parent": "head",
+      "z": 44,
+      "size": [
+        88,
+        53
+      ],
+      "pivot": [
+        77,
+        18
+      ],
+      "joint_in_master": [
+        346,
+        195
+      ]
+    },
     "tail_base": {
       "image": "Parts/sovereign_tail_base.png",
       "parent": "hip",

@@ -142,6 +142,8 @@ var turn_order_hbox: HBoxContainer
 var round_badge_label: Label
 var league_banner_label: Label
 var attack_button: Button
+var gene_move_picker: OptionButton
+var _gene_picker_actor: CharacterStats
 var special_button: Button
 var speed_button: Button
 var auto_button: Button
@@ -438,6 +440,13 @@ func _layout_combat_hud_regions(ui_size: Vector2) -> void:
 	var action_bottom: float = -68 if stack_actions else -edge
 	action_center.offset_bottom = action_bottom
 	action_center.offset_top = action_bottom - action_h
+	if gene_move_picker:
+		gene_move_picker.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		gene_move_picker.offset_left = -edge - actions_w
+		gene_move_picker.offset_right = -edge
+		gene_move_picker.offset_bottom = action_bottom - action_h - 6
+		gene_move_picker.offset_top = action_bottom - action_h - 50
+		gene_move_picker.add_theme_font_size_override("font_size", 13 if short_screen else 16)
 	var action_width: float = (actions_w - 12) * 0.5
 	for button in [attack_button, special_button]:
 		button.custom_minimum_size = Vector2(action_width, action_h)
@@ -1768,6 +1777,14 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	# SPECIAL immediately precedes STRIKE, matching the reference hierarchy.
 	strike_row.add_child(special_button)
 	strike_row.add_child(attack_button)
+	gene_move_picker = OptionButton.new()
+	gene_move_picker.name = "GeneMovePicker"
+	gene_move_picker.custom_minimum_size.y = 44
+	gene_move_picker.fit_to_longest_item = false
+	gene_move_picker.clip_text = true
+	gene_move_picker.tooltip_text = "Choose the gene attack's motion/delivery. Strike and Special keep their existing damage and mana rules; elemental damage still uses the primary element."
+	gene_move_picker.item_selected.connect(_on_gene_move_selected)
+	_ui_root.add_child(gene_move_picker)
 	_build_fighter_side_cards(p_team, e_team)
 	# No battle-log Control is created: the arena and action affordances own this band.
 	_build_end_modal(_ui_root, ui_theme)
@@ -2235,6 +2252,8 @@ func _refresh_all_fighter_cards() -> void:
 ## Disables the action row while a beat is playing (never leaves it stuck: the
 ## regular refresh re-enables whatever the rules allow).
 func _set_combat_buttons_enabled(enabled: bool) -> void:
+	if gene_move_picker and not enabled:
+		gene_move_picker.disabled = true
 	if attack_button:
 		attack_button.disabled = not enabled
 	if special_button and not enabled:
@@ -2261,6 +2280,7 @@ func _update_action_buttons() -> void:
 		return
 
 	var actor_is_player: bool = turn_manager.is_player_combatant(actor)
+	_refresh_gene_picker(actor, actor_is_player and not is_auto_battle)
 	if not actor_is_player:
 		# Enemies act automatically — never show an "Enemy Turn" button!
 		attack_button.disabled = true
@@ -2285,6 +2305,32 @@ func _update_action_buttons() -> void:
 	else:
 		special_button.disabled = true
 		special_button.text = "SPECIAL\n%d/100" % actor.current_mana
+
+func _refresh_gene_picker(actor: CharacterStats, enabled: bool) -> void:
+	if not gene_move_picker:
+		return
+	var choices: Array[Dictionary] = MutantMoves.for_fighter(actor)
+	gene_move_picker.visible = not choices.is_empty()
+	gene_move_picker.disabled = not enabled
+	if actor == _gene_picker_actor:
+		return
+	_gene_picker_actor = actor
+	gene_move_picker.clear()
+	var chosen: Dictionary = visual_controller.current_gene_move(actor) if visual_controller else {}
+	for move in choices:
+		gene_move_picker.add_item("%s  ·  %s" % [str(move["gene"]), str(move["name"])])
+		var index: int = gene_move_picker.item_count - 1
+		gene_move_picker.set_item_metadata(index, str(move["id"]))
+		if move.get("id") == chosen.get("id"):
+			gene_move_picker.select(index)
+
+func _on_gene_move_selected(index: int) -> void:
+	if not gene_move_picker or gene_move_picker.disabled or not visual_controller or not turn_manager:
+		return
+	var actor: CharacterStats = turn_manager.get_current_actor()
+	if actor != _gene_picker_actor or not turn_manager.is_player_combatant(actor):
+		return
+	visual_controller.select_gene_move(actor, str(gene_move_picker.get_item_metadata(index)))
 
 # --- SPEED, AUTO-BATTLE, AUTOMATIC ENEMY TURNS & COMBAT EXECUTION ---
 
