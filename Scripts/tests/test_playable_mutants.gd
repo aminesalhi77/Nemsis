@@ -119,6 +119,23 @@ func _run() -> void:
 	check(players[0].mutant_id == "mutant_063" and players[1].mutant_id == "mutant_011" and players[2].mutant_id == "mutant_085", "explicit owned choices keep formation order; remaining slot uses existing auto-draft")
 	var animators: Array = arena.get("player_animators")
 	check(animators[0].sheet_prefix == "CrystallineSovereign" and animators[1].sheet_prefix == "Cheester" and animators[0].texture == null and animators[1].texture == null, "normal battle resolves both named skeletal actors, not sheets or stand-ins")
+	# Check real scene nodes in the shared 1280x720 stage coordinate space.
+	var floor_sprite: Sprite2D = arena.get("arena_floor_sprite")
+	var grounded: bool = true
+	var overlay_compact: bool = true
+	for anim in animators + arena.get("enemy_animators"):
+		var feet: Vector2 = anim.get_parent().position
+		var tex_point: Vector2 = (feet - floor_sprite.position) / floor_sprite.scale + Vector2(floor_sprite.texture.get_size()) * 0.5
+		# Conservative ellipse inside the visible TOP surface (not its front wall).
+		var normalized: Vector2 = (tex_point - Vector2(910, 390)) / Vector2(780, 165)
+		grounded = grounded and normalized.length_squared() < 0.9
+		var overlay: PanelContainer = anim.get_parent().get_node("FloatingHPAnchor/FloatingBarPanel")
+		overlay_compact = overlay_compact and overlay.custom_minimum_size.x <= 92
+	check(grounded, "all six feet are on the stone top plane with margin inside the rim")
+	check(overlay_compact, "all six overhead meters stay compact; full identity/stats remain in side cards")
+	var referee: Sprite2D = arena.get("referee_sprite")
+	check(referee.position.y > 190 and referee.position.y < 230 and referee.z_index < 0, "referee sits below the turn strip and behind the combatants")
+	check(arena.get("stadium_light_left").energy <= 0.30 and arena.get("stadium_light_right").energy <= 0.30, "stadium lighting starts restrained instead of bleaching fighters")
 	var controller: Node = arena.get("visual_controller")
 	check(MutantMoves.for_fighter(players[0]).size() == 4 and MutantMoves.for_fighter(players[1]).size() == 2, "selected playable actors retain their own four/two gene attacks")
 	# Wait for the real VS intro, then drive actual manual Strike controls.

@@ -66,7 +66,7 @@ func _run() -> void:
 		var texture: Texture2D = load("res://Assets/UI/Squad/" + name + ".png")
 		check(texture != null and texture.get_width() > 0, "original generated UI asset imports in engine: " + name)
 	var gold_plate: StyleBoxTexture = screen.start_button.get_theme_stylebox("normal")
-	check(gold_plate.texture.resource_path.ends_with("Squad_Start_Button.png"), "native Start control actually uses the original generated gold button plate")
+	check(gold_plate.texture.resource_path.ends_with("ReferenceSkin/Button_Gold.png"), "native Start uses the text-free gold frame extracted from the supplied reference")
 	check(screen.start_button.disabled and screen.draft.is_empty(), "new pre-battle menu starts with an explicit empty draft")
 	screen.call("_toggle", "owned-00")
 	screen.call("_toggle", "owned-01")
@@ -74,7 +74,7 @@ func _run() -> void:
 	screen.call("_toggle", "owned-03")
 	check(screen.draft == ["owned-00", "owned-01", "owned-02"] and not screen.start_button.disabled, "three formation slots reject a fourth addition")
 	check(ArenaSquad._uids.is_empty(), "editing draft does not prematurely commit preferences")
-	screen.call("_set_gene", "Aqua")
+	(screen.get("_gene_buttons")["Aqua"] as Button).pressed.emit()
 	check(screen.filtered.is_empty() and screen.draft.size() == 3 and not screen.start_button.disabled, "filtering never removes or disables a valid hidden selection")
 	screen.call("_reset_filters")
 	screen.call("_turn_page", 1)
@@ -93,6 +93,14 @@ func _run() -> void:
 		await process_frame
 		screen.call("_relayout")
 		await process_frame
+		check(screen.back_button.size.x < 150, "Back remains compact instead of inheriting horizontal expansion: " + str(viewport))
+		var medallions: Dictionary = screen.get("_gene_buttons")
+		var gene_targets: bool = medallions.size() == 8
+		for chip in medallions.values():
+			gene_targets = gene_targets and chip.size.x == 76 and chip.size.y == 92 and chip.toggle_mode
+		check(gene_targets, "all seven native gene medallions plus ALL retain readable labels and touch targets: " + str(viewport))
+		if viewport.x == 1280:
+			check(screen.get("_grid").columns == 5, "1280px roster uses five substantial cards, not tiny eight-column tiles")
 		var visible_rect := Rect2(Vector2.ZERO, Vector2(viewport))
 		var inside: bool = true
 		for button in [screen.back_button, screen.auto_button, screen.start_button]:

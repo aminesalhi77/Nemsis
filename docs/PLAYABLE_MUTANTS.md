@@ -177,3 +177,11 @@ backend; legacy UID path-fallback and existing shutdown ObjectDB warnings can
 appear. Those same old warnings also appear on the approved baseline in this engine.
 There are no claims of engine-rendered screenshots or graphical fidelity.
 Review the actual new screen and taunts in your usual Godot build before merging.
+
+
+### Reference-led presentation follow-up
+
+See [Select Squad + arena refresh](SQUAD_ARENA_VISUAL_REFRESH.md) for the native
+reference-derived controls, platform/feet/referee/HUD composition, baseline
+screenshots, 447-assertion runtime results and graphical-review boundary. Combat
+rules, approved six attacks/VFX and normal owned-squad routing remain unchanged.

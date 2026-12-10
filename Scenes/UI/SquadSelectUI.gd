@@ -7,6 +7,8 @@ signal cancelled
 
 const Art = preload("res://Scripts/UI/CollectionSkin.gd")
 const UI = preload("res://UIManager.gd")
+const GeneButton = preload("res://Scripts/UI/SquadGeneButton.gd")
+const REFERENCE_SKIN := "res://Assets/UI/ReferenceSkin/"
 const PAGE_SIZE: int = 12
 const SQUAD_ART: String = "res://Assets/UI/Squad/"
 const CYAN := Color("7fe6f2")
@@ -95,15 +97,17 @@ func _art_panel(padding: float) -> StyleBoxTexture:
 func _label(text: String, size: int = 16, color: Color = TEXT) -> Label:
 	return Art.label(text, size, color, true)
 
-func _button(text: String, action: Callable, gold: bool = false) -> Button:
+func _button(text: String, action: Callable, gold: bool = false, frame: String = "Blue") -> Button:
 	var button: Button = Art.button(text, gold)
 	button.custom_minimum_size = Vector2(0, 44)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(action)
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var style := StyleBoxTexture.new()
-		style.texture = load(SQUAD_ART + ("Squad_Start_Button.png" if gold else "Squad_Button_Blue.png")) as Texture2D
-		style.texture_margin_left = 20
-		style.texture_margin_right = 20
+		style.texture = load(REFERENCE_SKIN + ("Button_Gold.png" if gold else "Button_" + frame + ".png")) as Texture2D
+		style.texture_margin_left = 16
+		style.texture_margin_right = 16
 		style.texture_margin_top = 14
 		style.texture_margin_bottom = 14
 		style.content_margin_left = 14
@@ -112,11 +116,12 @@ func _button(text: String, action: Callable, gold: bool = false) -> Button:
 		style.content_margin_bottom = 6
 		style.modulate_color = {"hover":Color(1.15,1.15,1.15), "pressed":Color(0.78,0.82,0.86), "focus":Color(1.15,1.15,1.15), "disabled":Color(0.42,0.47,0.52)}.get(state, Color.WHITE)
 		button.add_theme_stylebox_override(state, style)
-	button.add_theme_color_override("font_color", Color("22190d") if gold else TEXT)
-	button.add_theme_color_override("font_hover_color", Color("22190d") if gold else Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color("22190d") if gold else TEXT)
-	button.add_theme_color_override("font_focus_color", Color("22190d") if gold else TEXT)
-	button.add_theme_constant_override("outline_size", 0 if gold else 1)
+	button.add_theme_color_override("font_color", Color("fff0c9") if gold else TEXT)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color("fff0c9") if gold else TEXT)
+	button.add_theme_color_override("font_focus_color", Color("fff0c9") if gold else TEXT)
+	button.add_theme_constant_override("outline_size", 2)
+	button.add_theme_color_override("font_outline_color", Color("23170d"))
 	return button
 
 func _build() -> void:
@@ -145,7 +150,7 @@ func _build() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 16)
 	column.add_child(header)
-	back_button = _button("‹ BACK", _cancel)
+	back_button = _button("‹ BACK", _cancel, false, "Bronze")
 	back_button.name = "BackButton"
 	back_button.custom_minimum_size.x = 88
 	header.add_child(back_button)
@@ -184,7 +189,7 @@ func _build() -> void:
 	_selection_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_selection_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	selected_heading.add_child(_selection_title)
-	var clear_button: Button = _button("CLEAR", _clear_draft)
+	var clear_button: Button = _button("CLEAR", _clear_draft, false, "Bronze")
 	clear_button.custom_minimum_size.x = 84
 	selected_heading.add_child(clear_button)
 	_slots = GridContainer.new()
@@ -217,17 +222,14 @@ func _build() -> void:
 	gene_row.add_theme_constant_override("h_separation", 6)
 	gene_row.add_theme_constant_override("v_separation", 6)
 	gene_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_roster_heading.add_child(gene_row)
+	filter_column.add_child(gene_row)
 	_roster_heading.move_child(_results, _roster_heading.get_child_count() - 1)
 	var gene_options: Array[String] = [""]
 	gene_options.append_array(ArenaSquad.GENES)
 	for key in gene_options:
-		var chip: Button = _button("ALL GENES" if key.is_empty() else key.to_upper(), _set_gene.bind(key))
-		chip.toggle_mode = true
-		chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		chip.custom_minimum_size.x = 78 if key.is_empty() else 68
-		chip.add_theme_font_size_override("font_size", 12)
-		chip.add_theme_color_override("font_color", GENE_COLORS.get(key, TEXT))
+		var chip: Button = GeneButton.new()
+		chip.configure(key, GENE_COLORS.get(key, GOLD))
+		chip.pressed.connect(_set_gene.bind(key))
 		chip.tooltip_text = "Any owned mutant" if key.is_empty() else "Has the %s gene (primary or secondary)" % key
 		gene_row.add_child(chip)
 		_gene_buttons[key] = chip
@@ -237,6 +239,8 @@ func _build() -> void:
 	filter_column.add_child(filters)
 	search_input = LineEdit.new()
 	search_input.name = "SearchOwnedMutants"
+	search_input.add_theme_stylebox_override("normal", _plate(12, Color("73634e"), Color("101c2a")))
+	search_input.add_theme_stylebox_override("focus", _plate(12, GOLD, Color("152738")))
 	search_input.placeholder_text = "Search owned mutants…"
 	search_input.custom_minimum_size = Vector2(210, 44)
 	search_input.clear_button_enabled = true
@@ -264,7 +268,7 @@ func _build() -> void:
 		sort_by = ArenaSquad.SORTS[index]
 		_filter_changed()
 	)
-	var reset: Button = _button("RESET FILTERS", _reset_filters)
+	var reset: Button = _button("RESET FILTERS", _reset_filters, false, "Bronze")
 	reset.custom_minimum_size.x = 132
 	reset.add_theme_font_size_override("font_size", 12)
 	filters.add_child(reset)
@@ -320,6 +324,8 @@ func _option(parent: Control, entries: Array[String], width: float) -> OptionBut
 	var option := OptionButton.new()
 	option.custom_minimum_size = Vector2(width, 44)
 	option.fit_to_longest_item = false
+	for state in ["normal", "hover", "pressed", "focus"]:
+		option.add_theme_stylebox_override(state, _plate(12, GOLD.darkened(0.5) if state == "normal" else GOLD, Color("152535")))
 	option.clip_text = true
 	option.add_theme_font_size_override("font_size", 13)
 	for entry in entries: option.add_item(entry)
@@ -348,7 +354,7 @@ func _rebuild_slots() -> void:
 		var panel := PanelContainer.new()
 		panel.name = "FormationSlot%d" % index
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel.custom_minimum_size.y = 116
+		panel.custom_minimum_size.y = 132
 		var mutant: Dictionary = chosen[index] if index < chosen.size() else {}
 		var accent: Color = COLORS.get(str(mutant.get("rarity", "")), Color("415d73"))
 		panel.add_theme_stylebox_override("panel", _plate(12, accent, Color("13273b")))
@@ -379,7 +385,7 @@ func _rebuild_slots() -> void:
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_child(title)
 		info.add_child(_label("Lv.%d  •  %s" % [int(mutant.get("level", 1)), str(mutant.get("attack_type", "Melee"))], 11, MUTED))
-		var remove: Button = _button("REMOVE", _toggle.bind(str(mutant["uid"])))
+		var remove: Button = _button("REMOVE", _toggle.bind(str(mutant["uid"])), false, "Red")
 		remove.add_theme_font_size_override("font_size", 11)
 		remove.size_flags_horizontal = Control.SIZE_SHRINK_END
 		remove.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -549,6 +555,6 @@ func _relayout() -> void:
 		button.custom_minimum_size.x = 90 if viewport.x < 400 else 120
 		button.add_theme_font_size_override("font_size", 12 if viewport.x < 400 else 15)
 	_slots.columns = 3 if viewport.x >= 1000 else 1
-	_grid.columns = maxi(1, mini(8, int((viewport.x - edge * 2 - 16) / 180)))
+	_grid.columns = maxi(1, mini(6, int((viewport.x - edge * 2 - 16) / 224)))
 	_footer.vertical = viewport.x < 760
 	_footer.add_theme_constant_override("separation", 8 if _footer.vertical else 16)

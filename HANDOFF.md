@@ -1,3 +1,22 @@
+## Latest: reference-led Godot Select Squad + arena presentation
+
+Implemented the user-supplied Nano Banana direction, not either rejected arena
+concept. Details and graphical review checklist: `docs/SQUAD_ARENA_VISUAL_REFRESH.md`.
+
+- New native round gene medallions, extracted text-free gold/blue/bronze/red button
+  frames, compact Back/Clear/Reset, larger roster cards and dark filter fields.
+- Actual platform retained: feet now423/455/487 on its top plane, referee212 behind
+  combat, narrower side HUD, compact world meters, restrained lights/ground rings.
+- Approved attacks/VFX, owned squad identity, combat rules/saves/economy unchanged.
+- Archived user reference + four unmodified BEFORE screenshots in GitHub paths.
+- Godot headless seven suites447PASS; four offline scope/runtime/presentation guards
+  pass; Main startup smoke has no ERROR. Added bundled font's missing importer
+  sidecar. Importer UID churn on unrelated textures restored.
+- No graphical renderer in this engine: no new rendered screenshot or fidelity
+  signoff claimed. Review the real screen/arena in graphical Godot before merging.
+
+---
+
 ## Current: player-ready skeletons + pre-battle Select Squad
 
 User approved PR36 VFX (now merged), asked for random dragon personality and both

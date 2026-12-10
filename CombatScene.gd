@@ -468,7 +468,7 @@ func _layout_combat_hud_regions(ui_size: Vector2) -> void:
 	util_row.offset_top = -56 if stack_actions else -56 - maxf(0, (action_h - 44) * 0.5)
 	util_row.offset_bottom = util_row.offset_top + 44
 
-	var card_w: float = clampf(ui_size.x * 0.23, 260, 352)
+	var card_w: float = clampf(ui_size.x * 0.17, 176, 260)
 	var card_h: float = 148 if large else SIDE_CARD_H
 	var card_top: float = clampf(ui_size.y * 0.21, 140, 210)
 	var gap: int = 10
@@ -614,9 +614,9 @@ func _setup_arena_floor_referee_and_lights() -> void:
 			var target_w: float = maxf(960.0, DESIGN_SIZE.x * 0.88)
 			var f_scale: float = target_w / maxf(1.0, float(floor_tex.get_width()))
 			arena_floor_sprite.scale = Vector2(f_scale, f_scale * 0.92)
-			# Sprite origin is the floor texture's centre; keep the horizon band behind
-			# the referee; floor and every slot shift down exactly 120 design pixels.
-			arena_floor_sprite.position = Vector2(center_x, 330.0 + 120.0)
+			# Texture has transparent padding and a deep front wall. Fit feet to
+			# its visible TOP plane, not to the image bounds or wall.
+			arena_floor_sprite.position = Vector2(center_x, 470.0)
 
 	# 2. Animated 8x4 Fantasy Referee / Announcer (RefereeSheet.png, hframes=8, vframes=4, z_index = -4)
 	var existing_ref: Node = get_node_or_null("RefereeSprite")
@@ -637,7 +637,7 @@ func _setup_arena_floor_referee_and_lights() -> void:
 	referee_sprite.hframes = 8
 	referee_sprite.vframes = 4
 
-	var ref_base_y: float = 150.0 - 50.0
+	var ref_base_y: float = 212.0
 	if ResourceLoader.exists(REFEREE_SHEET_PATH):
 		var ref_sheet: Texture2D = load(REFEREE_SHEET_PATH) as Texture2D
 		if ref_sheet:
@@ -652,8 +652,8 @@ func _setup_arena_floor_referee_and_lights() -> void:
 	if _referee_tween and _referee_tween.is_valid():
 		_referee_tween.kill()
 	_referee_tween = create_tween().set_loops()
-	_referee_tween.tween_property(referee_sprite, "position:y", ref_base_y - 14.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_referee_tween.tween_property(referee_sprite, "position:y", ref_base_y + 8.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_referee_tween.tween_property(referee_sprite, "position:y", ref_base_y - 6.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_referee_tween.tween_property(referee_sprite, "position:y", ref_base_y + 6.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	# 3. Two Dynamic PointLight2D Stadium Floodlights with Looping Energy Pulse Tweens
 	var light_tex: GradientTexture2D = _create_radial_light_texture()
@@ -666,9 +666,9 @@ func _setup_arena_floor_referee_and_lights() -> void:
 		stadium_light_left.name = "StadiumLightLeft"
 		(_stage if _stage else self).add_child(stadium_light_left)
 	stadium_light_left.texture = light_tex
-	stadium_light_left.texture_scale = 4.2
+	stadium_light_left.texture_scale = 2.8
 	stadium_light_left.color = Color(0.42, 0.88, 1.0, 1.0)
-	stadium_light_left.energy = 0.65
+	stadium_light_left.energy = 0.22
 	stadium_light_left.position = Vector2(180.0, 95.0)
 	stadium_light_left.range_layer_min = -15
 	stadium_light_left.range_layer_max = 12
@@ -681,9 +681,9 @@ func _setup_arena_floor_referee_and_lights() -> void:
 		stadium_light_right.name = "StadiumLightRight"
 		(_stage if _stage else self).add_child(stadium_light_right)
 	stadium_light_right.texture = light_tex
-	stadium_light_right.texture_scale = 4.2
+	stadium_light_right.texture_scale = 2.8
 	stadium_light_right.color = Color(0.88, 0.45, 1.0, 1.0)
-	stadium_light_right.energy = 0.65
+	stadium_light_right.energy = 0.22
 	stadium_light_right.position = Vector2(DESIGN_SIZE.x - 180.0, 95.0)
 	stadium_light_right.range_layer_min = -15
 	stadium_light_right.range_layer_max = 12
@@ -691,14 +691,14 @@ func _setup_arena_floor_referee_and_lights() -> void:
 	if _lights_tween_left and _lights_tween_left.is_valid():
 		_lights_tween_left.kill()
 	_lights_tween_left = create_tween().set_loops()
-	_lights_tween_left.tween_property(stadium_light_left, "energy", 1.45, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_lights_tween_left.tween_property(stadium_light_left, "energy", 0.45, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_lights_tween_left.tween_property(stadium_light_left, "energy", 0.30, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_lights_tween_left.tween_property(stadium_light_left, "energy", 0.18, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	if _lights_tween_right and _lights_tween_right.is_valid():
 		_lights_tween_right.kill()
 	_lights_tween_right = create_tween().set_loops()
-	_lights_tween_right.tween_property(stadium_light_right, "energy", 0.45, 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_lights_tween_right.tween_property(stadium_light_right, "energy", 1.50, 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_lights_tween_right.tween_property(stadium_light_right, "energy", 0.18, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_lights_tween_right.tween_property(stadium_light_right, "energy", 0.30, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _create_radial_light_texture() -> GradientTexture2D:
 	var grad := Gradient.new()
@@ -1378,15 +1378,16 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		for child in container.get_children():
 			child.free()
 
-	# Staggered side-view formation; keep spacing and apply the requested +120px offset.
+	# Staggered feet on the stone TOP plane. Outer fighters stay inside the
+	# platform ellipse and clear of the narrower side HUD columns.
 	var columns: Array[float] = [0.0, 1.0, 2.0]
 	var rows: Array[float] = [0.0, 1.0, 2.0]
-	# Feet now land at y=544/578/612, retaining clearance above the bottom HUD.
-	var front_y: float = 424.0 + 120.0
-	var row_step: float = 34.0
-	var column_step: float = 86.0
-	var player_center_x: float = DESIGN_SIZE.x * 0.5 - 186.0
-	var enemy_center_x: float = DESIGN_SIZE.x * 0.5 + 186.0
+	# Feet land at y=423/455/487; the front wall is scenery, not footing.
+	var front_y: float = 423.0
+	var row_step: float = 32.0
+	var column_step: float = 65.0
+	var player_center_x: float = DESIGN_SIZE.x * 0.5 - 160.0
+	var enemy_center_x: float = DESIGN_SIZE.x * 0.5 + 160.0
 	var player_positions: Array[Vector2] = []
 	var enemy_positions: Array[Vector2] = []
 	for i in range(3):
@@ -1534,11 +1535,11 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 	holder.position = Vector2(0.0, -(head_h + 10.0))
 	slot_root.add_child(holder)
 
-	var bar_w: float = 122.0
+	var bar_w: float = 92.0
 	var card := PanelContainer.new()
 	card.name = "FloatingBarPanel"
-	card.position = Vector2(-bar_w * 0.5, -42.0)
-	card.custom_minimum_size = Vector2(bar_w, 40.0)
+	card.position = Vector2(-bar_w * 0.5, -26.0)
+	card.custom_minimum_size = Vector2(bar_w, 26.0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var card_sb: StyleBox = _combat_plate(COMBAT_PANEL_PATH, 64, Vector2(7, 7), Vector2(4, 3))
@@ -1557,6 +1558,9 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 
 	var name_lbl := Label.new()
 	name_lbl.text = fighter.character_name
+	# Identity and exact values already live in the side cards. Keep the world
+	# overlay to health/mana/status so six labels do not obscure the characters.
+	name_lbl.hide()
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.clip_text = true
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1592,6 +1596,7 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 	vb.add_child(hp_bar)
 
 	var hp_txt := Label.new()
+	hp_txt.hide()
 	hp_txt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hp_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hp_txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
