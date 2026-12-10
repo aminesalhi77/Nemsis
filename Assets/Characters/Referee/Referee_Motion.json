@@ -3808,47 +3808,47 @@
               ]
             },
             "deck": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "pelvis": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "chest": {
               "move": [
                 -2,
                 3
               ],
-              "angle": -2.5
+              "angle": -6.25
             },
             "head": {
-              "angle": 4.0
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "mic_forearm": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "mic_hand": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "free_upper": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 3.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "coat_right": {
-              "angle": 1.5
+              "angle": 3.75
             }
           }
         },
@@ -3862,47 +3862,47 @@
               ]
             },
             "deck": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "pelvis": {
-              "angle": -2.0
+              "angle": -5.0
             },
             "chest": {
               "move": [
                 -4,
                 6
               ],
-              "angle": -4.5
+              "angle": -6.5
             },
             "head": {
-              "angle": 5.5
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 2.0
-            },
-            "mic_forearm": {
-              "angle": 1.0
-            },
-            "mic_hand": {
-              "angle": 0.5
-            },
-            "free_upper": {
-              "angle": 6.0
-            },
-            "free_forearm": {
               "angle": 5.0
             },
+            "mic_forearm": {
+              "angle": 2.5
+            },
+            "mic_hand": {
+              "angle": 1.25
+            },
+            "free_upper": {
+              "angle": 6.5
+            },
+            "free_forearm": {
+              "angle": 6.5
+            },
             "free_hand": {
-              "angle": -4.5
+              "angle": -6.5
             },
             "coat_left": {
-              "angle": -3.0
+              "angle": -6.5
             },
             "coat_center": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_right": {
-              "angle": 3.0
+              "angle": 6.5
             }
           }
         },
@@ -3916,47 +3916,47 @@
               ]
             },
             "deck": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "pelvis": {
-              "angle": -2.0
+              "angle": -5.0
             },
             "chest": {
               "move": [
                 -4,
                 6
               ],
-              "angle": -4.5
+              "angle": -6.5
             },
             "head": {
-              "angle": 5.5
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 2.0
-            },
-            "mic_forearm": {
-              "angle": 1.0
-            },
-            "mic_hand": {
-              "angle": 0.5
-            },
-            "free_upper": {
-              "angle": 6.0
-            },
-            "free_forearm": {
               "angle": 5.0
             },
+            "mic_forearm": {
+              "angle": 2.5
+            },
+            "mic_hand": {
+              "angle": 1.25
+            },
+            "free_upper": {
+              "angle": 6.5
+            },
+            "free_forearm": {
+              "angle": 6.5
+            },
             "free_hand": {
-              "angle": -4.5
+              "angle": -6.5
             },
             "coat_left": {
-              "angle": -3.0
+              "angle": -6.5
             },
             "coat_center": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_right": {
-              "angle": 3.0
+              "angle": 6.5
             }
           }
         },
@@ -3970,47 +3970,47 @@
               ]
             },
             "deck": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "pelvis": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "chest": {
               "move": [
                 -2,
                 3
               ],
-              "angle": -2.5
+              "angle": -6.25
             },
             "head": {
-              "angle": 4.0
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "mic_forearm": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "mic_hand": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "free_upper": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 3.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "coat_right": {
-              "angle": 1.5
+              "angle": 3.75
             }
           }
         },
@@ -4024,47 +4024,47 @@
               ]
             },
             "deck": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "pelvis": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "chest": {
               "move": [
                 -2,
                 3
               ],
-              "angle": -2.5
+              "angle": -6.25
             },
             "head": {
-              "angle": 4.0
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "mic_forearm": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "mic_hand": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "free_upper": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 3.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "coat_right": {
-              "angle": 1.5
+              "angle": 3.75
             }
           }
         },
@@ -4078,47 +4078,47 @@
               ]
             },
             "deck": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "pelvis": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "chest": {
               "move": [
                 -2,
                 3
               ],
-              "angle": -2.5
+              "angle": -6.25
             },
             "head": {
-              "angle": 4.0
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "mic_forearm": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "mic_hand": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "free_upper": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 3.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "coat_right": {
-              "angle": 1.5
+              "angle": 3.75
             }
           }
         },
@@ -4132,47 +4132,47 @@
               ]
             },
             "deck": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "pelvis": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "chest": {
               "move": [
                 -2,
                 3
               ],
-              "angle": -2.5
+              "angle": -6.25
             },
             "head": {
-              "angle": 4.0
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "mic_forearm": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "mic_hand": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "free_upper": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 3.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "coat_right": {
-              "angle": 1.5
+              "angle": 3.75
             }
           }
         },
@@ -4186,47 +4186,47 @@
               ]
             },
             "deck": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "pelvis": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "chest": {
               "move": [
                 -2,
                 3
               ],
-              "angle": -2.5
+              "angle": -6.25
             },
             "head": {
-              "angle": 4.0
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "mic_forearm": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "mic_hand": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "free_upper": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 3.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "coat_right": {
-              "angle": 1.5
+              "angle": 3.75
             }
           }
         },
@@ -4240,47 +4240,47 @@
               ]
             },
             "deck": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "pelvis": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "chest": {
               "move": [
                 -2,
                 3
               ],
-              "angle": -2.5
+              "angle": -6.25
             },
             "head": {
-              "angle": 4.0
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "mic_forearm": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "mic_hand": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "free_upper": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 3.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "coat_right": {
-              "angle": 1.5
+              "angle": 3.75
             }
           }
         }
@@ -4520,47 +4520,47 @@
               ]
             },
             "deck": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "pelvis": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "chest": {
               "move": [
                 0,
                 -4
               ],
-              "angle": 3.5
+              "angle": 6.5
             },
             "head": {
-              "angle": -4.0
+              "angle": -6.5
             },
             "mic_upper": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "mic_forearm": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "mic_hand": {
-              "angle": 0
+              "angle": 0.0
             },
             "free_upper": {
-              "angle": 2.5
+              "angle": 6.25
             },
             "free_forearm": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "free_hand": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -4574,47 +4574,47 @@
               ]
             },
             "deck": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "pelvis": {
-              "angle": -3.5
+              "angle": -6.5
             },
             "chest": {
               "move": [
                 -2,
                 -7
               ],
-              "angle": 4.0
+              "angle": 6.5
             },
             "head": {
-              "angle": -5.0
+              "angle": -6.5
             },
             "mic_upper": {
-              "angle": 0
+              "angle": 0.0
             },
             "mic_forearm": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "mic_hand": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "free_upper": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 3.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_left": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "coat_center": {
-              "angle": -1.0
+              "angle": -2.5
             },
             "coat_right": {
-              "angle": 2.0
+              "angle": 5.0
             }
           }
         },
@@ -4628,47 +4628,47 @@
               ]
             },
             "deck": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "pelvis": {
-              "angle": -3.5
+              "angle": -6.5
             },
             "chest": {
               "move": [
                 -2,
                 -7
               ],
-              "angle": 4.0
+              "angle": 6.5
             },
             "head": {
-              "angle": -5.0
+              "angle": -6.5
             },
             "mic_upper": {
-              "angle": 0
+              "angle": 0.0
             },
             "mic_forearm": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "mic_hand": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "free_upper": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 3.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_left": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "coat_center": {
-              "angle": -1.0
+              "angle": -2.5
             },
             "coat_right": {
-              "angle": 2.0
+              "angle": 5.0
             }
           }
         },
@@ -4682,47 +4682,47 @@
               ]
             },
             "deck": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "pelvis": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "chest": {
               "move": [
                 0,
                 -4
               ],
-              "angle": 3.5
+              "angle": 6.5
             },
             "head": {
-              "angle": -4.0
+              "angle": -6.5
             },
             "mic_upper": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "mic_forearm": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "mic_hand": {
-              "angle": 0
+              "angle": 0.0
             },
             "free_upper": {
-              "angle": 2.5
+              "angle": 6.25
             },
             "free_forearm": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "free_hand": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -4736,47 +4736,47 @@
               ]
             },
             "deck": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "pelvis": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "chest": {
               "move": [
                 0,
                 -4
               ],
-              "angle": 3.5
+              "angle": 6.5
             },
             "head": {
-              "angle": -4.0
+              "angle": -6.5
             },
             "mic_upper": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "mic_forearm": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "mic_hand": {
-              "angle": 0
+              "angle": 0.0
             },
             "free_upper": {
-              "angle": 2.5
+              "angle": 6.25
             },
             "free_forearm": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "free_hand": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -4790,47 +4790,47 @@
               ]
             },
             "deck": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "pelvis": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "chest": {
               "move": [
                 0,
                 -4
               ],
-              "angle": 3.5
+              "angle": 6.5
             },
             "head": {
-              "angle": -4.0
+              "angle": -6.5
             },
             "mic_upper": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "mic_forearm": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "mic_hand": {
-              "angle": 0
+              "angle": 0.0
             },
             "free_upper": {
-              "angle": 2.5
+              "angle": 6.25
             },
             "free_forearm": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "free_hand": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -4844,47 +4844,47 @@
               ]
             },
             "deck": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "pelvis": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "chest": {
               "move": [
                 0,
                 -4
               ],
-              "angle": 3.5
+              "angle": 6.5
             },
             "head": {
-              "angle": -4.0
+              "angle": -6.5
             },
             "mic_upper": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "mic_forearm": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "mic_hand": {
-              "angle": 0
+              "angle": 0.0
             },
             "free_upper": {
-              "angle": 2.5
+              "angle": 6.25
             },
             "free_forearm": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "free_hand": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -4898,47 +4898,47 @@
               ]
             },
             "deck": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "pelvis": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "chest": {
               "move": [
                 0,
                 -4
               ],
-              "angle": 3.5
+              "angle": 6.5
             },
             "head": {
-              "angle": -4.0
+              "angle": -6.5
             },
             "mic_upper": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "mic_forearm": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "mic_hand": {
-              "angle": 0
+              "angle": 0.0
             },
             "free_upper": {
-              "angle": 2.5
+              "angle": 6.25
             },
             "free_forearm": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "free_hand": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -4952,47 +4952,47 @@
               ]
             },
             "deck": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "pelvis": {
-              "angle": -2.5
+              "angle": -6.25
             },
             "chest": {
               "move": [
                 0,
                 -4
               ],
-              "angle": 3.5
+              "angle": 6.5
             },
             "head": {
-              "angle": -4.0
+              "angle": -6.5
             },
             "mic_upper": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "mic_forearm": {
-              "angle": -0.8
+              "angle": -2.0
             },
             "mic_hand": {
-              "angle": 0
+              "angle": 0.0
             },
             "free_upper": {
-              "angle": 2.5
+              "angle": 6.25
             },
             "free_forearm": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "free_hand": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_left": {
-              "angle": -1.5
+              "angle": -3.75
             },
             "coat_center": {
-              "angle": -0.5
+              "angle": -1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         }
@@ -5232,47 +5232,47 @@
               ]
             },
             "deck": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "pelvis": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "chest": {
               "move": [
                 0,
                 2
               ],
-              "angle": 1.0
+              "angle": 2.5
             },
             "head": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "mic_upper": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "mic_forearm": {
               "angle": 0.0
             },
             "mic_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "free_upper": {
-              "angle": 5.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -3.5
+              "angle": -6.5
             },
             "coat_left": {
               "angle": 0.0
             },
             "coat_center": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -5286,47 +5286,47 @@
               ]
             },
             "deck": {
-              "angle": 0.8
+              "angle": 2.0
             },
             "pelvis": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "chest": {
               "move": [
                 2,
                 5
               ],
-              "angle": 2.5
+              "angle": 6.25
             },
             "head": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "mic_forearm": {
-              "angle": 0.8
+              "angle": 2.0
             },
             "mic_hand": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "free_upper": {
-              "angle": 6.0
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 6.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -5.5
+              "angle": -6.5
             },
             "coat_left": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "coat_center": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "coat_right": {
-              "angle": 2.5
+              "angle": 6.25
             }
           }
         },
@@ -5340,47 +5340,47 @@
               ]
             },
             "deck": {
-              "angle": 0.8
+              "angle": 2.0
             },
             "pelvis": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "chest": {
               "move": [
                 2,
                 5
               ],
-              "angle": 2.5
+              "angle": 6.25
             },
             "head": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "mic_upper": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "mic_forearm": {
-              "angle": 0.8
+              "angle": 2.0
             },
             "mic_hand": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "free_upper": {
-              "angle": 6.0
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 6.0
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -5.5
+              "angle": -6.5
             },
             "coat_left": {
-              "angle": 1.5
+              "angle": 3.75
             },
             "coat_center": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "coat_right": {
-              "angle": 2.5
+              "angle": 6.25
             }
           }
         },
@@ -5394,47 +5394,47 @@
               ]
             },
             "deck": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "pelvis": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "chest": {
               "move": [
                 0,
                 2
               ],
-              "angle": 1.0
+              "angle": 2.5
             },
             "head": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "mic_upper": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "mic_forearm": {
               "angle": 0.0
             },
             "mic_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "free_upper": {
-              "angle": 5.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -3.5
+              "angle": -6.5
             },
             "coat_left": {
               "angle": 0.0
             },
             "coat_center": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -5448,47 +5448,47 @@
               ]
             },
             "deck": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "pelvis": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "chest": {
               "move": [
                 0,
                 2
               ],
-              "angle": 1.0
+              "angle": 2.5
             },
             "head": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "mic_upper": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "mic_forearm": {
               "angle": 0.0
             },
             "mic_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "free_upper": {
-              "angle": 5.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -3.5
+              "angle": -6.5
             },
             "coat_left": {
               "angle": 0.0
             },
             "coat_center": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -5502,47 +5502,47 @@
               ]
             },
             "deck": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "pelvis": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "chest": {
               "move": [
                 0,
                 2
               ],
-              "angle": 1.0
+              "angle": 2.5
             },
             "head": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "mic_upper": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "mic_forearm": {
               "angle": 0.0
             },
             "mic_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "free_upper": {
-              "angle": 5.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -3.5
+              "angle": -6.5
             },
             "coat_left": {
               "angle": 0.0
             },
             "coat_center": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -5556,47 +5556,47 @@
               ]
             },
             "deck": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "pelvis": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "chest": {
               "move": [
                 0,
                 2
               ],
-              "angle": 1.0
+              "angle": 2.5
             },
             "head": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "mic_upper": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "mic_forearm": {
               "angle": 0.0
             },
             "mic_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "free_upper": {
-              "angle": 5.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -3.5
+              "angle": -6.5
             },
             "coat_left": {
               "angle": 0.0
             },
             "coat_center": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -5610,47 +5610,47 @@
               ]
             },
             "deck": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "pelvis": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "chest": {
               "move": [
                 0,
                 2
               ],
-              "angle": 1.0
+              "angle": 2.5
             },
             "head": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "mic_upper": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "mic_forearm": {
               "angle": 0.0
             },
             "mic_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "free_upper": {
-              "angle": 5.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -3.5
+              "angle": -6.5
             },
             "coat_left": {
               "angle": 0.0
             },
             "coat_center": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         },
@@ -5664,47 +5664,47 @@
               ]
             },
             "deck": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "pelvis": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "chest": {
               "move": [
                 0,
                 2
               ],
-              "angle": 1.0
+              "angle": 2.5
             },
             "head": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "mic_upper": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "mic_forearm": {
               "angle": 0.0
             },
             "mic_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "free_upper": {
-              "angle": 5.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -3.5
+              "angle": -6.5
             },
             "coat_left": {
               "angle": 0.0
             },
             "coat_center": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_right": {
-              "angle": 1.0
+              "angle": 2.5
             }
           }
         }
@@ -5944,47 +5944,47 @@
               ]
             },
             "deck": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "pelvis": {
-              "angle": 0
+              "angle": 0.0
             },
             "chest": {
               "move": [
                 0,
                 1
               ],
-              "angle": 0.5
+              "angle": 1.25
             },
             "head": {
-              "angle": 1.0
-            },
-            "mic_upper": {
-              "angle": 0.5
-            },
-            "mic_forearm": {
-              "angle": -0.5
-            },
-            "mic_hand": {
-              "angle": 0.5
-            },
-            "free_upper": {
               "angle": 2.5
             },
+            "mic_upper": {
+              "angle": 1.25
+            },
+            "mic_forearm": {
+              "angle": -1.25
+            },
+            "mic_hand": {
+              "angle": 1.25
+            },
+            "free_upper": {
+              "angle": 6.25
+            },
             "free_forearm": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_left": {
-              "angle": -0.2
+              "angle": -0.5
             },
             "coat_center": {
-              "angle": 0.1
+              "angle": 0.25
             },
             "coat_right": {
-              "angle": 0.3
+              "angle": 0.75
             }
           }
         },
@@ -5998,47 +5998,47 @@
               ]
             },
             "deck": {
-              "angle": 0.4
+              "angle": 1.0
             },
             "pelvis": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "chest": {
               "move": [
                 0,
                 2
               ],
-              "angle": 1.2
+              "angle": 3.0
             },
             "head": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "mic_upper": {
-              "angle": 0.8
+              "angle": 2.0
             },
             "mic_forearm": {
-              "angle": 0
+              "angle": 0.0
             },
             "mic_hand": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "free_upper": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -1.0
+              "angle": -2.5
             },
             "coat_left": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_center": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "coat_right": {
-              "angle": 0.5
+              "angle": 1.25
             }
           }
         },
@@ -6052,47 +6052,47 @@
               ]
             },
             "deck": {
-              "angle": 0.4
+              "angle": 1.0
             },
             "pelvis": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "chest": {
               "move": [
                 0,
                 2
               ],
-              "angle": 1.2
+              "angle": 3.0
             },
             "head": {
-              "angle": 2.0
+              "angle": 5.0
             },
             "mic_upper": {
-              "angle": 0.8
+              "angle": 2.0
             },
             "mic_forearm": {
-              "angle": 0
+              "angle": 0.0
             },
             "mic_hand": {
-              "angle": 1.0
+              "angle": 2.5
             },
             "free_upper": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_forearm": {
-              "angle": 4.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": -1.0
+              "angle": -2.5
             },
             "coat_left": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_center": {
-              "angle": 0.3
+              "angle": 0.75
             },
             "coat_right": {
-              "angle": 0.5
+              "angle": 1.25
             }
           }
         },
@@ -6106,47 +6106,47 @@
               ]
             },
             "deck": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "pelvis": {
-              "angle": 0
+              "angle": 0.0
             },
             "chest": {
               "move": [
                 0,
                 1
               ],
-              "angle": 0.5
+              "angle": 1.25
             },
             "head": {
-              "angle": 1.0
-            },
-            "mic_upper": {
-              "angle": 0.5
-            },
-            "mic_forearm": {
-              "angle": -0.5
-            },
-            "mic_hand": {
-              "angle": 0.5
-            },
-            "free_upper": {
               "angle": 2.5
             },
+            "mic_upper": {
+              "angle": 1.25
+            },
+            "mic_forearm": {
+              "angle": -1.25
+            },
+            "mic_hand": {
+              "angle": 1.25
+            },
+            "free_upper": {
+              "angle": 6.25
+            },
             "free_forearm": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_left": {
-              "angle": -0.2
+              "angle": -0.5
             },
             "coat_center": {
-              "angle": 0.1
+              "angle": 0.25
             },
             "coat_right": {
-              "angle": 0.3
+              "angle": 0.75
             }
           }
         },
@@ -6160,47 +6160,47 @@
               ]
             },
             "deck": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "pelvis": {
-              "angle": 0
+              "angle": 0.0
             },
             "chest": {
               "move": [
                 0,
                 1
               ],
-              "angle": 0.5
+              "angle": 1.25
             },
             "head": {
-              "angle": 1.0
-            },
-            "mic_upper": {
-              "angle": 0.5
-            },
-            "mic_forearm": {
-              "angle": -0.5
-            },
-            "mic_hand": {
-              "angle": 0.5
-            },
-            "free_upper": {
               "angle": 2.5
             },
+            "mic_upper": {
+              "angle": 1.25
+            },
+            "mic_forearm": {
+              "angle": -1.25
+            },
+            "mic_hand": {
+              "angle": 1.25
+            },
+            "free_upper": {
+              "angle": 6.25
+            },
             "free_forearm": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_left": {
-              "angle": -0.2
+              "angle": -0.5
             },
             "coat_center": {
-              "angle": 0.1
+              "angle": 0.25
             },
             "coat_right": {
-              "angle": 0.3
+              "angle": 0.75
             }
           }
         },
@@ -6214,47 +6214,47 @@
               ]
             },
             "deck": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "pelvis": {
-              "angle": 0
+              "angle": 0.0
             },
             "chest": {
               "move": [
                 0,
                 1
               ],
-              "angle": 0.5
+              "angle": 1.25
             },
             "head": {
-              "angle": 1.0
-            },
-            "mic_upper": {
-              "angle": 0.5
-            },
-            "mic_forearm": {
-              "angle": -0.5
-            },
-            "mic_hand": {
-              "angle": 0.5
-            },
-            "free_upper": {
               "angle": 2.5
             },
+            "mic_upper": {
+              "angle": 1.25
+            },
+            "mic_forearm": {
+              "angle": -1.25
+            },
+            "mic_hand": {
+              "angle": 1.25
+            },
+            "free_upper": {
+              "angle": 6.25
+            },
             "free_forearm": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_left": {
-              "angle": -0.2
+              "angle": -0.5
             },
             "coat_center": {
-              "angle": 0.1
+              "angle": 0.25
             },
             "coat_right": {
-              "angle": 0.3
+              "angle": 0.75
             }
           }
         },
@@ -6268,47 +6268,47 @@
               ]
             },
             "deck": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "pelvis": {
-              "angle": 0
+              "angle": 0.0
             },
             "chest": {
               "move": [
                 0,
                 1
               ],
-              "angle": 0.5
+              "angle": 1.25
             },
             "head": {
-              "angle": 1.0
-            },
-            "mic_upper": {
-              "angle": 0.5
-            },
-            "mic_forearm": {
-              "angle": -0.5
-            },
-            "mic_hand": {
-              "angle": 0.5
-            },
-            "free_upper": {
               "angle": 2.5
             },
+            "mic_upper": {
+              "angle": 1.25
+            },
+            "mic_forearm": {
+              "angle": -1.25
+            },
+            "mic_hand": {
+              "angle": 1.25
+            },
+            "free_upper": {
+              "angle": 6.25
+            },
             "free_forearm": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_left": {
-              "angle": -0.2
+              "angle": -0.5
             },
             "coat_center": {
-              "angle": 0.1
+              "angle": 0.25
             },
             "coat_right": {
-              "angle": 0.3
+              "angle": 0.75
             }
           }
         },
@@ -6322,47 +6322,47 @@
               ]
             },
             "deck": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "pelvis": {
-              "angle": 0
+              "angle": 0.0
             },
             "chest": {
               "move": [
                 0,
                 1
               ],
-              "angle": 0.5
+              "angle": 1.25
             },
             "head": {
-              "angle": 1.0
-            },
-            "mic_upper": {
-              "angle": 0.5
-            },
-            "mic_forearm": {
-              "angle": -0.5
-            },
-            "mic_hand": {
-              "angle": 0.5
-            },
-            "free_upper": {
               "angle": 2.5
             },
+            "mic_upper": {
+              "angle": 1.25
+            },
+            "mic_forearm": {
+              "angle": -1.25
+            },
+            "mic_hand": {
+              "angle": 1.25
+            },
+            "free_upper": {
+              "angle": 6.25
+            },
             "free_forearm": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_left": {
-              "angle": -0.2
+              "angle": -0.5
             },
             "coat_center": {
-              "angle": 0.1
+              "angle": 0.25
             },
             "coat_right": {
-              "angle": 0.3
+              "angle": 0.75
             }
           }
         },
@@ -6376,47 +6376,47 @@
               ]
             },
             "deck": {
-              "angle": 0.2
+              "angle": 0.5
             },
             "pelvis": {
-              "angle": 0
+              "angle": 0.0
             },
             "chest": {
               "move": [
                 0,
                 1
               ],
-              "angle": 0.5
+              "angle": 1.25
             },
             "head": {
-              "angle": 1.0
-            },
-            "mic_upper": {
-              "angle": 0.5
-            },
-            "mic_forearm": {
-              "angle": -0.5
-            },
-            "mic_hand": {
-              "angle": 0.5
-            },
-            "free_upper": {
               "angle": 2.5
             },
+            "mic_upper": {
+              "angle": 1.25
+            },
+            "mic_forearm": {
+              "angle": -1.25
+            },
+            "mic_hand": {
+              "angle": 1.25
+            },
+            "free_upper": {
+              "angle": 6.25
+            },
             "free_forearm": {
-              "angle": 3.5
+              "angle": 6.5
             },
             "free_hand": {
-              "angle": 0.5
+              "angle": 1.25
             },
             "coat_left": {
-              "angle": -0.2
+              "angle": -0.5
             },
             "coat_center": {
-              "angle": 0.1
+              "angle": 0.25
             },
             "coat_right": {
-              "angle": 0.3
+              "angle": 0.75
             }
           }
         }
