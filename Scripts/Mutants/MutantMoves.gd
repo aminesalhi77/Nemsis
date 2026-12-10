@@ -9,7 +9,7 @@ static func for_fighter(fighter: CharacterStats) -> Array[Dictionary]:
 	if fighter == null:
 		return result
 	var key: String = MutantVisuals.resolve(fighter.mutant_id, fighter.sheet_prefix, fighter.character_name)
-	if key not in ["Cheester", "CrystallineSovereign"]:
+	if key not in ["Cheester", "CrystallineSovereign", "WolfskinWarden"]:
 		return result
 	if _catalog.is_empty():
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://Data/mutants.json"))

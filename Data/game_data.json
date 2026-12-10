@@ -399,6 +399,24 @@
           "animation": "attack_terra"
         }
       ]
+    },
+    {
+      "id": "mutant_072",
+      "name": "Wolfskin Warden",
+      "family": "Beastkin",
+      "attack_type": "Melee",
+      "tier": 1,
+      "rarity": "Epic",
+      "level": 1,
+      "xp": 0,
+      "hp": 338,
+      "attack": 61,
+      "defense": 18,
+      "speed": 44,
+      "element": "Terra",
+      "trait": "Ruthless",
+      "lore": "An Epic Beastkin gladiator who took his pelt from the dire wolf that raised him, and has worn its skull as a crown ever since. The white streaks in his black hair are the only part of him the arena has never managed to bloody. He carries a chipped broadsword he refuses to name, and howls before every kill so the pack he left behind knows where he is.",
+      "sheet_prefix": "WolfskinWarden"
     }
   ],
   "traits": {
@@ -702,6 +720,18 @@
       "rig": "Assets/Mutants/Cheester/Cheester_Rig.json",
       "motion": "Assets/Mutants/Cheester/Cheester_Motion.json",
       "master": "Assets/Mutants/Cheester/Cheester_Keyed.png",
+      "animations": [
+        "idle",
+        "attack",
+        "hurt",
+        "defeat",
+        "flex"
+      ]
+    },
+    "WolfskinWarden": {
+      "rig": "Assets/Mutants/WolfskinWarden/WolfskinWarden_Rig.json",
+      "motion": "Assets/Mutants/WolfskinWarden/WolfskinWarden_Motion.json",
+      "master": "Assets/Mutants/WolfskinWarden/WolfskinWarden_Keyed.png",
       "animations": [
         "idle",
         "attack",

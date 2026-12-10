@@ -1,0 +1,368 @@
+{
+  "name": "WolfskinWarden",
+  "master": "WolfskinWarden_Keyed.png",
+  "master_size": [
+    1478,
+    1989
+  ],
+  "z_order_note": "draw ascending",
+  "parts": {
+    "hip": {
+      "image": "Parts/wolfskin_hip.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        569,
+        392
+      ],
+      "pivot": [
+        270,
+        151
+      ],
+      "joint_in_master": [
+        858,
+        1150
+      ]
+    },
+    "torso": {
+      "image": "Parts/wolfskin_torso.png",
+      "parent": "root",
+      "z": 20,
+      "size": [
+        720,
+        712
+      ],
+      "pivot": [
+        340,
+        671
+      ],
+      "joint_in_master": [
+        858,
+        1040
+      ]
+    },
+    "pelt": {
+      "image": "Parts/wolfskin_pelt.png",
+      "parent": "torso",
+      "z": 8,
+      "size": [
+        1119,
+        1156
+      ],
+      "pivot": [
+        521,
+        306
+      ],
+      "joint_in_master": [
+        880,
+        420
+      ]
+    },
+    "collar": {
+      "image": "Parts/wolfskin_collar.png",
+      "parent": "torso",
+      "z": 52,
+      "size": [
+        517,
+        159
+      ],
+      "pivot": [
+        275,
+        79
+      ],
+      "joint_in_master": [
+        868,
+        430
+      ]
+    },
+    "pelt_clasp": {
+      "image": "Parts/wolfskin_pelt_clasp.png",
+      "parent": "torso",
+      "z": 22,
+      "size": [
+        325,
+        221
+      ],
+      "pivot": [
+        161,
+        5
+      ],
+      "joint_in_master": [
+        846,
+        508
+      ]
+    },
+    "head": {
+      "image": "Parts/wolfskin_head.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        201,
+        237
+      ],
+      "pivot": [
+        99,
+        127
+      ],
+      "joint_in_master": [
+        798,
+        330
+      ]
+    },
+    "wolf_cowl": {
+      "image": "Parts/wolfskin_wolf_cowl.png",
+      "parent": "head",
+      "z": 43,
+      "size": [
+        394,
+        472
+      ],
+      "pivot": [
+        121,
+        150
+      ],
+      "joint_in_master": [
+        798,
+        150
+      ]
+    },
+    "hair": {
+      "image": "Parts/wolfskin_hair.png",
+      "parent": "head",
+      "z": 54,
+      "size": [
+        287,
+        316
+      ],
+      "pivot": [
+        131,
+        44
+      ],
+      "joint_in_master": [
+        798,
+        240
+      ]
+    },
+    "upper_arm_l": {
+      "image": "Parts/wolfskin_upper_arm_l.png",
+      "parent": "torso",
+      "z": 50,
+      "size": [
+        184,
+        297
+      ],
+      "pivot": [
+        153,
+        12
+      ],
+      "joint_in_master": [
+        676,
+        520
+      ]
+    },
+    "forearm_l": {
+      "image": "Parts/wolfskin_forearm_l.png",
+      "parent": "upper_arm_l",
+      "z": 60,
+      "size": [
+        168,
+        250
+      ],
+      "pivot": [
+        109,
+        87
+      ],
+      "joint_in_master": [
+        618,
+        862
+      ]
+    },
+    "hand_l": {
+      "image": "Parts/wolfskin_hand_l.png",
+      "parent": "forearm_l",
+      "z": 70,
+      "size": [
+        155,
+        149
+      ],
+      "pivot": [
+        52,
+        60
+      ],
+      "joint_in_master": [
+        520,
+        1052
+      ]
+    },
+    "sword": {
+      "image": "Parts/wolfskin_sword.png",
+      "parent": "hand_l",
+      "z": 58,
+      "size": [
+        650,
+        911
+      ],
+      "pivot": [
+        516,
+        297
+      ],
+      "joint_in_master": [
+        516,
+        1180
+      ]
+    },
+    "upper_arm_r": {
+      "image": "Parts/wolfskin_upper_arm_r.png",
+      "parent": "torso",
+      "z": 51,
+      "size": [
+        273,
+        444
+      ],
+      "pivot": [
+        -67,
+        154
+      ],
+      "joint_in_master": [
+        1044,
+        520
+      ]
+    },
+    "forearm_r": {
+      "image": "Parts/wolfskin_forearm_r.png",
+      "parent": "upper_arm_r",
+      "z": 61,
+      "size": [
+        193,
+        256
+      ],
+      "pivot": [
+        99,
+        95
+      ],
+      "joint_in_master": [
+        1262,
+        862
+      ]
+    },
+    "hand_r": {
+      "image": "Parts/wolfskin_hand_r.png",
+      "parent": "forearm_r",
+      "z": 71,
+      "size": [
+        153,
+        188
+      ],
+      "pivot": [
+        70,
+        80
+      ],
+      "joint_in_master": [
+        1268,
+        1068
+      ]
+    },
+    "thigh_l": {
+      "image": "Parts/wolfskin_thigh_l.png",
+      "parent": "hip",
+      "z": 30,
+      "size": [
+        368,
+        315
+      ],
+      "pivot": [
+        175,
+        -61
+      ],
+      "joint_in_master": [
+        760,
+        1200
+      ]
+    },
+    "thigh_r": {
+      "image": "Parts/wolfskin_thigh_r.png",
+      "parent": "hip",
+      "z": 31,
+      "size": [
+        454,
+        554
+      ],
+      "pivot": [
+        27,
+        202
+      ],
+      "joint_in_master": [
+        960,
+        1200
+      ]
+    },
+    "shin_l": {
+      "image": "Parts/wolfskin_shin_l.png",
+      "parent": "thigh_l",
+      "z": 32,
+      "size": [
+        262,
+        300
+      ],
+      "pivot": [
+        163,
+        36
+      ],
+      "joint_in_master": [
+        742,
+        1520
+      ]
+    },
+    "shin_r": {
+      "image": "Parts/wolfskin_shin_r.png",
+      "parent": "thigh_r",
+      "z": 33,
+      "size": [
+        290,
+        287
+      ],
+      "pivot": [
+        114,
+        10
+      ],
+      "joint_in_master": [
+        1130,
+        1520
+      ]
+    },
+    "boot_l": {
+      "image": "Parts/wolfskin_boot_l.png",
+      "parent": "shin_l",
+      "z": 34,
+      "size": [
+        305,
+        173
+      ],
+      "pivot": [
+        163,
+        40
+      ],
+      "joint_in_master": [
+        652,
+        1790
+      ]
+    },
+    "boot_r": {
+      "image": "Parts/wolfskin_boot_r.png",
+      "parent": "shin_r",
+      "z": 35,
+      "size": [
+        214,
+        254
+      ],
+      "pivot": [
+        135,
+        55
+      ],
+      "joint_in_master": [
+        1244,
+        1790
+      ]
+    }
+  }
+}
