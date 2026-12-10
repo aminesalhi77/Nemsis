@@ -47,7 +47,7 @@ var _retreat_button: Button
 
 # Strict Z-Index / Canvas Layer Hierarchy:
 # 1. Stadium Flipbook (Bottom): BackgroundCanvas (layer = -10) -> AnimatedBackground (8 frames @ 10 FPS)
-# 2. Arena Stage & Referee:     ArenaFloor (z_index = -5), RefereeSprite (8x4 RefereeSheet.png, z_index = -4), PointLight2D x2
+# 2. Arena stage: ArenaFloor (z=-5), PointLight2D x2; scene file has ArenaHall + RefereeSkeleton
 # 3. Fighters & Turn Arrow:     PlayerTeamSprites & EnemyTeamSprites (z_index = 0), TurnIndicatorArrow (z_index = 6)
 # 4. Foreground & Particles:    ForegroundEnvironment (z_index = 10), ArenaParticles (z_index = 12)
 # 5. Cinematic & VFX Flash:     VFXCanvas (layer = 15) -> UltimateDimmer, SpecialAttackLabel, HitFlashOverlay
@@ -241,14 +241,12 @@ func _ready() -> void:
 	seed(encounter_seed)
 
 	# 1. Task 1: 8-Frame Flipbook Stadium Background (layer = -10)
-	_setup_animated_stadium_flipbook()
 
 	# 2. Task 4 Camera & VFX overlays (layer = 15)
 	_setup_camera_and_vfx()
 	_reparent_stage_nodes()
 
 	# 3. Task 2: Arena Floor (z_index = -5), Referee (bobbing Tween), and Dynamic PointLight2Ds
-	_setup_arena_floor_referee_and_lights()
 
 	# 4. Draft or Restore Deterministic 3v3 Rosters
 	if _initial_player_dicts.size() < 3:
@@ -526,7 +524,7 @@ func _process(delta: float) -> void:
 	if vp_now != _viewport_size and vp_now.x > 0.0 and vp_now.y > 0.0:
 		_on_viewport_resized()
 
-	_update_stadium_flipbook(delta)
+	# Stadium flipbook disabled — static ArenaHall replaces flipbook
 	_update_camera_shake(delta)
 	_update_active_hp_bar_pulse(delta)
 
@@ -547,40 +545,6 @@ func _init_black_key_shader() -> void:
 	# chroma-key shader is no longer needed here. Kept as a no-op so older scenes
 	# and any remaining runtime-keyed art keep working.
 	_black_key_material = null
-
-# --- TASK 1: THE 8-FRAME ANIMATED STADIUM (10 FPS Full-Screen Flipbook) ---
-
-func _setup_animated_stadium_flipbook() -> void:
-	if stadium_frames.is_empty():
-		for i in range(1, STADIUM_FRAME_COUNT + 1):
-			var frame_path: String = "res://Assets/Environment/Stadium_Frame_%d.png" % i
-			if ResourceLoader.exists(frame_path):
-				var tex: Texture2D = load(frame_path) as Texture2D
-				if tex:
-					stadium_frames.append(tex)
-
-	var bg_canvas: CanvasLayer = get_node_or_null("BackgroundCanvas") as CanvasLayer
-	if not bg_canvas:
-		bg_canvas = CanvasLayer.new()
-		bg_canvas.name = "BackgroundCanvas"
-		add_child(bg_canvas)
-	bg_canvas.layer = -10
-
-	animated_background = bg_canvas.get_node_or_null("AnimatedBackground") as TextureRect
-	if not animated_background:
-		animated_background = TextureRect.new()
-		animated_background.name = "AnimatedBackground"
-		bg_canvas.add_child(animated_background)
-
-	animated_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	animated_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	animated_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if background_cover else TextureRect.STRETCH_SCALE
-	animated_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	animated_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	if not stadium_frames.is_empty():
-		_flipbook_index = 0
-		animated_background.texture = stadium_frames[0]
 
 func _update_stadium_flipbook(delta: float) -> void:
 	if not animated_background:
@@ -611,7 +575,6 @@ func _update_stadium_flipbook(delta: float) -> void:
 
 # --- TASK 2: ARENA FLOOR (z = -5), FLOATING REFEREE & DYNAMIC POINTLIGHT2D STADIUM LIGHTS ---
 
-func _setup_arena_floor_referee_and_lights() -> void:
 	var center_x: float = DESIGN_SIZE.x * 0.5
 
 	# 1. 2D Perspective Arena Floor (z_index = -5)
@@ -635,109 +598,6 @@ func _setup_arena_floor_referee_and_lights() -> void:
 			arena_floor_sprite.scale = Vector2(f_scale, f_scale * 0.92)
 			# Texture has transparent padding and a deep front wall. Fit feet to
 			# its visible TOP plane, not to the image bounds or wall.
-			arena_floor_sprite.position = Vector2(center_x, 470.0)
-
-	# 2. Animated 8x4 Fantasy Referee / Announcer (RefereeSheet.png, hframes=8, vframes=4, z_index = -4)
-	var existing_ref: Node = get_node_or_null("RefereeSprite")
-	if not existing_ref and _stage:
-		existing_ref = _stage.get_node_or_null("RefereeSprite")
-	if existing_ref and not (existing_ref is RefereeAnimator):
-		existing_ref.free()
-		existing_ref = null
-
-	referee_sprite = existing_ref as RefereeAnimator
-	if not referee_sprite:
-		referee_sprite = RefereeAnimatorScript.new()
-		referee_sprite.name = "RefereeSprite"
-		(_stage if _stage else self).add_child(referee_sprite)
-
-	referee_sprite.z_index = -4
-	referee_sprite.z_as_relative = false
-	referee_sprite.hframes = 8
-	referee_sprite.vframes = 4
-
-	var ref_base_y: float = 212.0
-	if ResourceLoader.exists(REFEREE_SHEET_PATH):
-		var ref_sheet: Texture2D = load(REFEREE_SHEET_PATH) as Texture2D
-		if ref_sheet:
-			referee_sprite.sprite_sheet = ref_sheet
-			referee_sprite.texture = ref_sheet
-			var frame_h: float = maxf(1.0, float(ref_sheet.get_height()) / 4.0)
-			var desired_ref_h: float = 132.0
-			var r_scale: float = (desired_ref_h / frame_h) * 0.8
-			referee_sprite.scale = Vector2(r_scale, r_scale)
-	referee_sprite.position = Vector2(center_x, ref_base_y)
-
-	if _referee_tween and _referee_tween.is_valid():
-		_referee_tween.kill()
-	_referee_tween = create_tween().set_loops()
-	_referee_tween.tween_property(referee_sprite, "position:y", ref_base_y - 6.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_referee_tween.tween_property(referee_sprite, "position:y", ref_base_y + 6.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-	# 2b. Skeletal referee (native Skeleton2D) — scaled to mutant height, behind fighters, focal background
-	var skeletal_ref : Node = get_node_or_null("RefereeSkeleton")
-	if not skeletal_ref and _stage:
-		skeletal_ref = _stage.get_node_or_null("RefereeSkeleton")
-	if skeletal_ref and not (skeletal_ref.get_script() != null and str(skeletal_ref.get_script().resource_path).contains("RefereeRig")):
-		skeletal_ref.free()
-		skeletal_ref = null
-	var referee_rig_scene := preload("res://Scenes/Characters/Referee.tscn")
-	if not skeletal_ref:
-		skeletal_ref = referee_rig_scene.instantiate()
-		skeletal_ref.name = "RefereeSkeleton"
-		(_stage if _stage else self).add_child(skeletal_ref)
-	skeletal_ref.z_index = -3
-	skeletal_ref.z_as_relative = false
-	skeletal_ref.scale = Vector2(1.35, 1.35)
-	skeletal_ref.position = Vector2(center_x, 200.0)
-	if skeletal_ref.has_method("play_idle"):
-		skeletal_ref.play_idle()
-	# Event hooks handled in _ready (named functions) — no duplicate connections here
-
-	# 3. Two Dynamic PointLight2D Stadium Floodlights with Looping Energy Pulse Tweens
-	var light_tex: GradientTexture2D = _create_radial_light_texture()
-
-	stadium_light_left = get_node_or_null("StadiumLightLeft") as PointLight2D
-	if not stadium_light_left and _stage:
-		stadium_light_left = _stage.get_node_or_null("StadiumLightLeft") as PointLight2D
-	if not stadium_light_left:
-		stadium_light_left = PointLight2D.new()
-		stadium_light_left.name = "StadiumLightLeft"
-		(_stage if _stage else self).add_child(stadium_light_left)
-	stadium_light_left.texture = light_tex
-	stadium_light_left.texture_scale = 2.8
-	stadium_light_left.color = Color(0.42, 0.88, 1.0, 1.0)
-	stadium_light_left.energy = 0.22
-	stadium_light_left.position = Vector2(180.0, 95.0)
-	stadium_light_left.range_layer_min = -15
-	stadium_light_left.range_layer_max = 12
-
-	stadium_light_right = get_node_or_null("StadiumLightRight") as PointLight2D
-	if not stadium_light_right and _stage:
-		stadium_light_right = _stage.get_node_or_null("StadiumLightRight") as PointLight2D
-	if not stadium_light_right:
-		stadium_light_right = PointLight2D.new()
-		stadium_light_right.name = "StadiumLightRight"
-		(_stage if _stage else self).add_child(stadium_light_right)
-	stadium_light_right.texture = light_tex
-	stadium_light_right.texture_scale = 2.8
-	stadium_light_right.color = Color(0.88, 0.45, 1.0, 1.0)
-	stadium_light_right.energy = 0.22
-	stadium_light_right.position = Vector2(DESIGN_SIZE.x - 180.0, 95.0)
-	stadium_light_right.range_layer_min = -15
-	stadium_light_right.range_layer_max = 12
-
-	if _lights_tween_left and _lights_tween_left.is_valid():
-		_lights_tween_left.kill()
-	_lights_tween_left = create_tween().set_loops()
-	_lights_tween_left.tween_property(stadium_light_left, "energy", 0.30, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_lights_tween_left.tween_property(stadium_light_left, "energy", 0.18, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-	if _lights_tween_right and _lights_tween_right.is_valid():
-		_lights_tween_right.kill()
-	_lights_tween_right = create_tween().set_loops()
-	_lights_tween_right.tween_property(stadium_light_right, "energy", 0.18, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_lights_tween_right.tween_property(stadium_light_right, "energy", 0.30, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _create_radial_light_texture() -> GradientTexture2D:
 	var grad := Gradient.new()
@@ -1478,7 +1338,7 @@ func _reparent_stage_nodes() -> void:
 	if _stage == null:
 		return
 	var world_names: Array[String] = [
-		"ArenaFloor", "RefereeSprite", "StadiumLightLeft", "StadiumLightRight",
+		"ArenaFloor", "StadiumLightLeft", "StadiumLightRight",
 		"ForegroundEnvironment", "ArenaParticles", "TurnIndicatorArrow",
 		"TargetIndicatorArrow", "FloatingDamageLayer",
 		"PlayerTeamSprites", "EnemyTeamSprites"
@@ -1490,7 +1350,7 @@ func _reparent_stage_nodes() -> void:
 	# World sprites use negative z_index to sit behind the fighters. Parented under
 	# the stage those indices would be relative to the stage itself, so make them
 	# absolute (otherwise the arena floor can vanish behind fighters on some builds).
-	for node_name in ["ArenaFloor", "RefereeSprite"]:
+	for node_name in ["ArenaFloor"]:
 		var back_node: Node2D = get_node_or_null(node_name) as Node2D
 		if back_node:
 			back_node.z_as_relative = false
