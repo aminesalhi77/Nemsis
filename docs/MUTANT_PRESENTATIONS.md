@@ -1,5 +1,10 @@
 # Per-mutant presentation integration
 
+**Latest:** [PLAYABLE_MUTANTS.md](PLAYABLE_MUTANTS.md) adds three random regal
+Sovereign personality clips and the native, owned-instance pre-battle Select
+Squad menu with filters/sorting and original generated UI plates. The approved
+six attacks and gameplay rules are preserved.
+
 For current attack motion/VFX/battle controls and test results, see
 **[ATTACK_CHOREOGRAPHY.md](ATTACK_CHOREOGRAPHY.md)**. The initial four restrained
 motion studies have been replaced; they are no longer the current attack design.

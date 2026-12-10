@@ -1,3 +1,42 @@
+## Current: player-ready skeletons + pre-battle Select Squad
+
+User approved PR36 VFX (now merged), asked for random dragon personality and both
+mutants ready for normal player selection. Corrected scope: NOT a fixed matchup.
+Brief exhibition/menu-choice prototype was removed completely. User then explicitly
+requested a reference-inspired pre-battle squad screen and generated UI assets.
+
+- Dragon: 3 random 3-second regal clips (weapon challenge, crown taunt, appraisal /
+  tail lash), no consecutive repeats. Public flex state/duration retained, random
+  idle 4–9s, immediate interruption, feet anchored/sword attached. Cheester muscle
+  flex remains unchanged. Builder: build_sovereign_personality.py.
+- Main.go_to_combat opens native SquadSelectUI only for NEW encounters; staged draft,
+  exactly3 owned UIDs, seven-gene/rarity/attack-type/search filters, stat sorts,
+  12-card pagination, Auto-fill, 3 formation slots, sticky native footer. Back cancels;
+  Start revalidates/commits owned copies, then original save/loading/normal 3v3 flow.
+  Replays bypass selector/snapshot unchanged. Session choices only, no save schema.
+- Generated original art: Squad backdrop, gold/cyan panel and gold button; derived blue
+  button. Native labels/portraits/controls, nine-slice plates; no flattened UI, fake
+  reference mutants, stamina or DNA currency. Source/.gdignore + deterministic
+  prepare_squad_assets.py. Other not-yet-rigged owned mutants use ART PENDING marker.
+- New tests: playable_mutants (actual six manual Strikes via normal TurnManager),
+  squad_select (filters/model/UI7viewport sizes/Main route/Cancel/Start/ownership).
+  Final Godot results:428 PASS, zero assertion failures (old323 + playable56 +
+  squad49). No SCRIPT ERROR or runtime geometry ERROR. Gene-picker shutdown
+  "3 resources still in use" matches unmodifiedc3832e6 under this same4.5.1 build.
+- check_playable_scope pins23 files,132 functions; original attacks/poses/delivery/
+  VFX composition, economics/ownership/rules/save/menu remain preserved. Renderer
+  only adds degenerate-facet culling, because variable arena frames exposed a fading
+  Aether polygon triangulation error. Prior VFX-only patch-wide guard is historical.
+- Current sandbox lost the previous /tmp toolchain. Rebuilt official-source4.5.1
+  headless editor + MSDF support at /tmp/nemsis-godot-source/bin/godot.linuxbsd.editor.x86_64.
+  No graphical backend. Headless metrics/import/runtime tests do not prove appearance;
+  do not claim screenshots/signoff. Project feature4.7/UIDs preserved. Import UID churn
+  restored selectively, new intended assets retained. User's normal Godot needs review.
+
+See docs/PLAYABLE_MUTANTS.md for full usage, scope and evidence limits.
+
+---
+
 ## Current all-six VFX polish phase
 
 User said the heavier attacks are very good and approved the motion, then asked

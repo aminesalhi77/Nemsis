@@ -22,6 +22,7 @@ var elapsed: float = 0.0
 var finished: bool = false
 var auto_flex: bool = true
 var debug_bones: bool = false
+var personality_motion: String = "flex"
 var _impact_sent: bool = false
 var _idle_remaining: float = 6.0
 var _rng := RandomNumberGenerator.new()
@@ -170,7 +171,18 @@ func play(motion_name: String, restart: bool = false, blend_time: float = 0.08) 
 	elapsed = 0.0
 	finished = false
 	_impact_sent = false
-	player.play(state, blend_time)
+	var clip: String = state
+	if state == "flex":
+		var candidates: Array[String] = []
+		for variant in motions["flex"].get("variants", ["flex"]):
+			var key: String = str(variant)
+			# Variants share the public flex duration/state and never emit damage.
+			if motions.has(key) and motions[key].get("personality", false) and duration(key) == duration("flex") and key != personality_motion:
+				candidates.append(key)
+		if not candidates.is_empty():
+			clip = candidates[_rng.randi_range(0, candidates.size() - 1)]
+		personality_motion = clip
+	player.play(clip, blend_time)
 	player.advance(0.0)
 	if state == "idle":
 		_reset_idle_delay()

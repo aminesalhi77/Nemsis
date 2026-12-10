@@ -141,7 +141,7 @@ func _process(_delta: float) -> void:
 		return
 	var elapsed: float = director.elapsed if is_instance_valid(director) else actor.rig.elapsed
 	var duration: float = director.duration() if is_instance_valid(director) else actor.rig.duration(actor.rig.state)
-	var key: String = director.motion if is_instance_valid(director) else actor.rig.state
+	var key: String = director.motion if is_instance_valid(director) else (actor.rig.personality_motion if actor.rig.state == "flex" else actor.rig.state)
 	_readout.text = "%s  /  %.2f : %.2fs  /  %.2f×  /  %s" % [key.to_upper(), minf(elapsed, duration), duration, _speed, "PAUSED" if _paused else "PLAYING"]
 	_syncing_slider = true
 	_scrub.value = clampf(elapsed / duration, 0, 1) if key != "idle" else fmod(elapsed, duration) / duration

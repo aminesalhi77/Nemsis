@@ -28,7 +28,10 @@ func _draw() -> void:
 	for command in commands:
 		match str(command["kind"]):
 			"poly":
-				draw_polygon(command["points"], command["colors"])
+				# Variable frame times can hit a final subpixel/zero-area facet
+				# between authored samples. Cull it before CanvasItem triangulates.
+				if not Geometry2D.triangulate_polygon(command["points"]).is_empty():
+					draw_polygon(command["points"], command["colors"])
 			"line":
 				draw_polyline_colors(command["points"], command["colors"], float(command["width"]), true)
 			"sprite":
