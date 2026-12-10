@@ -291,6 +291,25 @@ func _ready() -> void:
 
 	turn_manager.player_team = p_team
 	turn_manager.enemy_team = e_team
+
+	# Connect skeletal referee to combat presentation events (setup only; no rule-body change)
+	var sk_ref : Node = get_node_or_null("RefereeSkeleton")
+	if not sk_ref and _stage: sk_ref = _stage.get_node_or_null("RefereeSkeleton")
+	if sk_ref and turn_manager and sk_ref.has_method("set_clip"):
+		turn_manager.attack_performed.connect(_referee_on_attack)
+		turn_manager.combat_ended.connect(_referee_on_combat_ended)
+
+func _referee_on_attack(attacker, defender, damage, elemental_mult, was_special) -> void:
+	var sk_ref := get_node_or_null("RefereeSkeleton")
+	if not sk_ref and _stage: sk_ref = _stage.get_node_or_null("RefereeSkeleton")
+	if is_instance_valid(sk_ref) and sk_ref.has_method("set_clip"):
+		sk_ref.set_clip("Shocked")
+
+func _referee_on_combat_ended(player_won: bool) -> void:
+	var sk_ref := get_node_or_null("RefereeSkeleton")
+	if not sk_ref and _stage: sk_ref = _stage.get_node_or_null("RefereeSkeleton")
+	if is_instance_valid(sk_ref) and sk_ref.has_method("set_clip"):
+		sk_ref.set_clip("Celebrate" if player_won else "Enjoying")
 	current_target = turn_manager.get_first_alive(e_team)
 	_has_manual_target_click = false
 
@@ -655,6 +674,26 @@ func _setup_arena_floor_referee_and_lights() -> void:
 	_referee_tween = create_tween().set_loops()
 	_referee_tween.tween_property(referee_sprite, "position:y", ref_base_y - 6.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_referee_tween.tween_property(referee_sprite, "position:y", ref_base_y + 6.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	# 2b. Skeletal referee (native Skeleton2D) — scaled to mutant height, behind fighters, focal background
+	var skeletal_ref : Node = get_node_or_null("RefereeSkeleton")
+	if not skeletal_ref and _stage:
+		skeletal_ref = _stage.get_node_or_null("RefereeSkeleton")
+	if skeletal_ref and not (skeletal_ref.get_script() != null and str(skeletal_ref.get_script().resource_path).contains("RefereeRig")):
+		skeletal_ref.free()
+		skeletal_ref = null
+	var referee_rig_scene := preload("res://Scenes/Characters/Referee.tscn")
+	if not skeletal_ref:
+		skeletal_ref = referee_rig_scene.instantiate()
+		skeletal_ref.name = "RefereeSkeleton"
+		(_stage if _stage else self).add_child(skeletal_ref)
+	skeletal_ref.z_index = -3
+	skeletal_ref.z_as_relative = false
+	skeletal_ref.scale = Vector2(1.35, 1.35)
+	skeletal_ref.position = Vector2(center_x, 200.0)
+	if skeletal_ref.has_method("play_idle"):
+		skeletal_ref.play_idle()
+	# Event hooks handled in _ready (named functions) — no duplicate connections here
 
 	# 3. Two Dynamic PointLight2D Stadium Floodlights with Looping Energy Pulse Tweens
 	var light_tex: GradientTexture2D = _create_radial_light_texture()

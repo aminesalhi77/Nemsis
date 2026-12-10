@@ -20,6 +20,8 @@ var bind_pose: bool = false
 var _rest: Dictionary = {}
 var _bind_inverse: Dictionary = {}
 var _overlay: Node2D
+var _current_clip: String = "watch_idle"
+var _clip_length: float = 4.0
 
 class BoneOverlay extends Node2D:
 	var rig: Node2D
@@ -113,8 +115,10 @@ func build() -> bool:
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	add_child(player)
 	var library := AnimationLibrary.new()
-	library.add_animation("watch_idle", _animation(motion_data["animations"]["watch_idle"]))
 	library.add_animation("bind", _animation({"fps":24, "frames":1, "loop":true, "poses":[{"frame":0,"bones":{}}]}))
+	for clip_name in motion_data["animations"]:
+		if clip_name == "bind": continue
+		library.add_animation(clip_name, _animation(motion_data["animations"][clip_name]))
 	player.add_animation_library("", library)
 	_overlay = BoneOverlay.new()
 	_overlay.name = "BoneOverlay"
@@ -148,30 +152,43 @@ func _process(delta: float) -> void:
 func advance_pose(delta: float) -> void:
 	if not player or paused: return
 	var step: float = maxf(0.0, delta) * speed
-	elapsed = fposmod(elapsed + step, 4.0)
+	elapsed = fposmod(elapsed + step, _clip_length)
 	player.advance(step)
 	_refresh_secondary()
 
-func play_idle() -> void:
+func set_clip(name: String) -> void:
 	if not player: return
+	if not motion_data.has("animations") or name not in motion_data["animations"]:
+		name = "watch_idle"
+	_current_clip = name
+	var spec: Dictionary = motion_data["animations"][name]
+	_clip_length = float(spec.get("frames", 96)) / float(spec.get("fps", 24))
 	bind_pose = false
-	elapsed = 0
+	elapsed = 0.0
 	player.stop()
-	player.play("watch_idle")
+	player.play(name)
 	player.advance(0)
 	_refresh_secondary()
+
+func play_idle() -> void:
+	set_clip("watch_idle")
 
 func show_bind_pose(enabled: bool) -> void:
 	bind_pose = enabled
 	elapsed = 0
 	player.stop()
-	player.play("bind" if enabled else "watch_idle")
+	if enabled:
+		_current_clip = "bind"
+		_clip_length = 1.0 / 24.0
+		player.play("bind")
+	else:
+		set_clip("watch_idle")
 	player.advance(0)
 	_refresh_secondary()
 
 func seek(seconds: float) -> void:
 	if not player: return
-	elapsed = clampf(seconds, 0, 4)
+	elapsed = clampf(seconds, 0, _clip_length)
 	player.seek(0.0 if bind_pose else elapsed, true)
 	_refresh_secondary()
 
