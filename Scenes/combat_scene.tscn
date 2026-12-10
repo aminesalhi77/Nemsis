@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Environment/Stadium_Frame_1.png" id="6_stf1"]
 [ext_resource type="Texture2D" path="res://Assets/Environment/ArenaFloor.png" id="7_flr1"]
 [ext_resource type="Texture2D" path="res://Assets/Environment/RefereeSheet.png" id="8_refsh"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/ArenaHall.png" id="10_ah"]
+[ext_resource type="PackedScene" path="res://Scenes/Characters/Referee.tscn" id="11_ref"]
 [ext_resource type="Script" uid="uid://c0vpeh336qo" path="res://Scripts/Managers/RefereeAnimator.gd" id="9_refan"]
 
 [node name="CombatScene" type="Node" unique_id=199260502]
@@ -21,7 +23,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("6_stf1")
+texture = ExtResource("10_ah")
 expand_mode = 1
 stretch_mode = 6
 
@@ -35,16 +37,11 @@ z_as_relative = false
 position = Vector2(640, 450)
 texture = ExtResource("7_flr1")
 
-[node name="RefereeSprite" type="Sprite2D" parent="." unique_id=199260507]
-z_index = -4
+[node name="RefereeSkeleton" parent="." instance=ExtResource("11_ref") unique_id=199260999]
+z_index = -3
 z_as_relative = false
-position = Vector2(640, 100)
-scale = Vector2(0.544, 0.544)
-texture = ExtResource("8_refsh")
-hframes = 8
-vframes = 4
-script = ExtResource("9_refan")
-sprite_sheet = ExtResource("8_refsh")
+position = Vector2(640, 200.0)
+scale = Vector2(1.35, 1.35)
 
 [node name="StadiumLightLeft" type="PointLight2D" parent="." unique_id=199260508]
 position = Vector2(180, 95)
