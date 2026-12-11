@@ -4,7 +4,6 @@
 [ext_resource type="Script" uid="uid://ckrwak40gkg" path="res://Scripts/Managers/BuildingManager.gd" id="2_pt32d"]
 [ext_resource type="Script" uid="uid://c3gz6m0eaml" path="res://UIManager.gd" id="3_a6mtw"]
 [ext_resource type="PackedScene" uid="uid://s3n0ctjce5ou" path="res://Scenes/ShopUI.tscn" id="4_shp1"]
-[ext_resource type="Script" uid="uid://cgfdvqmmdyn" path="res://Scripts/Managers/WorldBackground.gd" id="5_wbg1a"]
 [ext_resource type="PackedScene" uid="uid://b22j7bw3int" path="res://BuildingInfoPanel.tscn" id="6_bip1a"]
 [ext_resource type="PackedScene" uid="uid://cphi6c7yyve" path="res://Scenes/UI/DNASplicerUI.tscn" id="7_dna1a"]
 [ext_resource type="PackedScene" uid="uid://crwgt6zj2fi" path="res://Scenes/UI/RosterUI.tscn" id="8_rost1"]
@@ -22,10 +21,6 @@ ground_texture = ExtResource("11_islnd")
 z_index = -50
 z_as_relative = false
 texture = ExtResource("11_islnd")
-
-[node name="WorldBackground" type="CanvasLayer" parent="." unique_id=180419201]
-layer = -100
-script = ExtResource("5_wbg1a")
 
 [node name="BuildingManager" type="Node2D" parent="." unique_id=1412945094]
 script = ExtResource("2_pt32d")
