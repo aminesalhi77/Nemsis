@@ -2,6 +2,7 @@
 """Offline checks for grounded terrain, placement bounds and the starter shop."""
 from pathlib import Path
 import math
+import hashlib
 import re
 import subprocess
 from PIL import Image
@@ -19,7 +20,10 @@ path = ROOT / 'Assets/Environment/GroundedMap_BG.png'
 with Image.open(path) as image:
     image.verify()
 with Image.open(path) as image:
-    assert image.size == (2730, 1536), image.size  # 2x resample; calibrated source size
+    assert image.size == (2730, 1536), image.size  # calibrated texture dimensions
+    # The center of the previously approved clear grass remains pixel-exact.
+    grass = image.convert('RGB').crop((1100, 500, 1600, 1000))
+    assert hashlib.sha256(grass.tobytes()).hexdigest() == '05ca9bc6dc27652aa27856ee1915ebc9b8e397de3a584b6a72aa7e5163dfe103'
 assert Path(str(path) + '.import').is_file()
 world, scene = read('Scripts/Managers/WorldMap.gd'), read('Scenes/worldmap.tscn')
 assert '@export var map_radius: int = 20:' in world and 'map_radius = 20' in scene
