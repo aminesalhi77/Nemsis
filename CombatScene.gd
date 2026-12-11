@@ -143,6 +143,11 @@ var round_badge_label: Label
 var league_banner_label: Label
 var attack_button: Button
 var gene_move_picker: OptionButton
+var gene_attack_grid: GridContainer
+var gene_chart_button: Button
+var gene_chart_dialog: AcceptDialog
+var _attack_button_actor: CharacterStats = null
+var _pending_attack_id: String = ""
 var _gene_picker_actor: CharacterStats
 var special_button: Button
 var speed_button: Button
@@ -289,6 +294,7 @@ func _ready() -> void:
 
 	turn_manager.player_team = p_team
 	turn_manager.enemy_team = e_team
+	turn_manager.defer_damage_until_impact = true
 
 	# Connect skeletal referee to combat presentation events (setup only; no rule-body change)
 	var sk_ref : Node = get_node_or_null("RefereeSkeleton")
@@ -463,7 +469,7 @@ func _layout_combat_hud_regions(ui_size: Vector2) -> void:
 	action_center.offset_left = -edge - actions_w
 	var action_bottom: float = -68 if stack_actions else -edge
 	action_center.offset_bottom = action_bottom
-	action_center.offset_top = action_bottom - action_h
+	action_center.offset_top = action_bottom - action_h * 1.7
 	if gene_move_picker:
 		gene_move_picker.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 		gene_move_picker.offset_left = -edge - actions_w
@@ -471,6 +477,15 @@ func _layout_combat_hud_regions(ui_size: Vector2) -> void:
 		gene_move_picker.offset_bottom = action_bottom - action_h - 6
 		gene_move_picker.offset_top = action_bottom - action_h - 50
 		gene_move_picker.add_theme_font_size_override("font_size", 13 if short_screen else 16)
+	if gene_attack_grid:
+		gene_attack_grid.custom_minimum_size = Vector2(actions_w, 0)
+		for child in gene_attack_grid.get_children():
+			if child is Button:
+				child.custom_minimum_size = Vector2(maxf(90.0, (actions_w - 6.0) * 0.5), maxf(54.0, action_h * 0.8))
+	if gene_chart_button:
+		gene_chart_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		gene_chart_button.position = Vector2(edge + 154, edge)
+		gene_chart_button.size = Vector2(92, 44)
 	var action_width: float = (actions_w - 12) * 0.5
 	for button in [attack_button, special_button]:
 		button.custom_minimum_size = Vector2(action_width, action_h)
@@ -812,6 +827,8 @@ func select_enemy_target(enemy_fighter: CharacterStats) -> void:
 		return
 	if turn_manager and not turn_manager.enemy_team.has(enemy_fighter):
 		return
+	if _is_animating_turn or _presentation_busy or _match_over:
+		return
 	current_target = enemy_fighter
 	_has_manual_target_click = true
 	if AudioManager:
@@ -819,6 +836,8 @@ func select_enemy_target(enemy_fighter: CharacterStats) -> void:
 	_refresh_target_indicator_arrow()
 	_refresh_all_fighter_cards()
 	_update_action_buttons()
+	if not _pending_attack_id.is_empty():
+		_execute_combat_step(false)
 
 func _ensure_valid_current_target() -> void:
 	if not turn_manager:
@@ -1207,6 +1226,10 @@ func _build_stats_from_mutant_dict(data: Dictionary) -> CharacterStats:
 	var st := CharacterStats.new(
 		m_name, hp, atk, def_val, spd, elem_enum, m_id, m_family, m_trait, m_tier, m_level, m_rarity, m_atk_type, m_prefix
 	)
+	var source_genes: Variant = data.get("genes", [])
+	if source_genes is Array:
+		for gene in source_genes:
+			st.genes.append(str(gene))
 	st.is_boss = bool(data.get("is_boss", false))
 	return st
 
@@ -1515,6 +1538,7 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 		float(fighter.current_mana)
 	)
 	_skin_combat_meter(mana_bar, Color("28BDE8"))
+	mana_bar.visible = false
 	vb.add_child(mana_bar)
 
 	floating_bars[fighter] = {
@@ -1700,6 +1724,16 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	gene_move_picker.tooltip_text = "Choose the gene attack's motion/delivery. Strike and Special keep their existing damage and mana rules; elemental damage still uses the primary element."
 	gene_move_picker.item_selected.connect(_on_gene_move_selected)
 	_ui_root.add_child(gene_move_picker)
+	attack_button.visible = false
+	special_button.visible = false
+	gene_move_picker.visible = false
+	gene_attack_grid = GridContainer.new()
+	gene_attack_grid.name = "GeneAttackGrid"
+	gene_attack_grid.columns = 2
+	gene_attack_grid.add_theme_constant_override("h_separation", 6)
+	gene_attack_grid.add_theme_constant_override("v_separation", 6)
+	strike_row.add_child(gene_attack_grid)
+	_setup_gene_chart()
 	_build_fighter_side_cards(p_team, e_team)
 	# No battle-log Control is created: the arena and action affordances own this band.
 	_build_end_modal(_ui_root, ui_theme)
@@ -1819,6 +1853,7 @@ func _make_fighter_card(fighter: CharacterStats, is_player: bool, parent: VBoxCo
 	var mana_bar: TextureProgressBar = UIManagerScript.create_texture_progress_bar(
 		UI_MANA_BAR_BG_PATH, UI_MANA_BAR_FILL_PATH, Vector2(0, 5), float(CharacterStats.MAX_MANA), float(fighter.current_mana))
 	_skin_combat_meter(mana_bar, Color("28BDE8"))
+	mana_bar.visible = false
 	body.add_child(mana_bar)
 	var stats_label: Label = _combat_card_label(body, "SPD %d   ATK %d" % [fighter.speed, fighter.attack], Color("B8C7DE"))
 	var ring := Panel.new()
@@ -1926,7 +1961,7 @@ func _refresh_side_cards() -> void:
 			hp_txt.text = "%d/%d" % [shown_hp, c.max_health]
 		if mana_bar:
 			mana_bar.value = float(c.current_mana)
-		panel.tooltip_text = "%s • Lv.%d • %s\nHP %d/%d • MANA %d/%d\nSPD %d • ATK %d" % [c.character_name, c.mutant_level, c.rarity, shown_hp, c.max_health, c.current_mana, CharacterStats.MAX_MANA, c.speed, c.attack]
+		panel.tooltip_text = "%s • Lv.%d • %s\nHP %d/%d\nSPD %d • ATK %d" % [c.character_name, c.mutant_level, c.rarity, shown_hp, c.max_health, c.speed, c.attack]
 
 func _load_combat_hud_icon(icon_path: String) -> Texture2D:
 	if ResourceLoader.exists(icon_path):
@@ -2166,7 +2201,116 @@ func _refresh_all_fighter_cards() -> void:
 
 ## Disables the action row while a beat is playing (never leaves it stuck: the
 ## regular refresh re-enables whatever the rules allow).
+func _setup_gene_chart() -> void:
+	gene_chart_button = Button.new()
+	gene_chart_button.name = "GeneRadar"
+	gene_chart_button.text = "GENE RADAR"
+	gene_chart_button.tooltip_text = "Show attack gene strengths and weaknesses"
+	gene_chart_button.add_theme_font_size_override("font_size", 11)
+	UIManagerScript.style_small_chrome_button(gene_chart_button)
+	_ui_root.add_child(gene_chart_button)
+	gene_chart_dialog = AcceptDialog.new()
+	gene_chart_dialog.title = "GENE RADAR"
+	gene_chart_dialog.ok_button_text = "CLOSE"
+	gene_chart_dialog.min_size = Vector2i(360, 390)
+	_ui_root.add_child(gene_chart_dialog)
+	var chart_body := VBoxContainer.new()
+	chart_body.add_theme_constant_override("separation", 3)
+	gene_chart_dialog.add_child(chart_body)
+	var legend := Label.new()
+	legend.text = "ATTACK → TARGET FIRST GENE\nRed: +50%  •  Gold: +25%\nReverse arrows: −50% / −25%"
+	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	chart_body.add_child(legend)
+	var radar := GeneRadarView.new()
+	radar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	radar.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	chart_body.add_child(radar)
+	var explanation := Label.new()
+	explanation.text = "Other matchups are neutral."
+	explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	chart_body.add_child(explanation)
+	gene_chart_button.pressed.connect(func() -> void: gene_chart_dialog.popup_centered())
+
+func _gene_matchup_text(gene: String, strong: bool) -> String:
+	var lines: PackedStringArray = []
+	for entry in GeneMatchups.matchups(gene):
+		var multiplier: float = float(entry["multiplier"])
+		if (strong and multiplier > 1.0) or (not strong and multiplier < 1.0):
+			var percent: int = int(round((multiplier - 1.0) * 100.0))
+			lines.append("%s %s%d%%" % [str(entry["gene"]), "+" if percent > 0 else "", percent])
+	return ", ".join(lines) if not lines.is_empty() else "None"
+
+func _gene_chart_text() -> String:
+	var lines: PackedStringArray = ["Attack gene → target's FIRST gene", ""]
+	for gene in GeneMatchups.CHART.data.get("genes", []):
+		lines.append("%s   Strong: %s   |   Weak: %s" % [gene, _gene_matchup_text(str(gene), true), _gene_matchup_text(str(gene), false)])
+	lines.append("\nAll other matchups are neutral. Damage = attack damage × matchup.")
+	return "\n".join(lines)
+
+func _refresh_attack_buttons(actor: CharacterStats, enabled: bool) -> void:
+	if not gene_attack_grid:
+		return
+	if _attack_button_actor != actor:
+		_attack_button_actor = actor
+		for child in gene_attack_grid.get_children():
+			gene_attack_grid.remove_child(child)
+			child.queue_free()
+		if actor:
+			for move in MutantMoves.for_fighter(actor):
+				var button := Button.new()
+				var gene: String = str(move.get("gene", ""))
+				button.text = "%s (%s)\n+ %s\n− %s" % [str(move.get("name", "Attack")), gene if not gene.is_empty() else "Neutral", _gene_matchup_text(gene, true), _gene_matchup_text(gene, false)]
+				button.tooltip_text = "Strong: %s\nWeak: %s\nChoose an attack, then tap a target." % [_gene_matchup_text(gene, true), _gene_matchup_text(gene, false)]
+				button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				button.add_theme_font_size_override("font_size", 10)
+				button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				button.custom_minimum_size = Vector2(170, 58)
+				_style_action_button(button, COMBAT_STRIKE_PATH)
+				var id: String = str(move.get("id", ""))
+				button.pressed.connect(func() -> void: _choose_gene_attack(id))
+				gene_attack_grid.add_child(button)
+		if is_inside_tree():
+			_apply_responsive_layout()
+	for button in gene_attack_grid.get_children():
+		if button is Button:
+			button.disabled = not enabled
+
+func _choose_gene_attack(attack_id: String) -> void:
+	if not turn_manager or _is_animating_turn or _presentation_busy or _match_over or is_auto_battle:
+		return
+	var actor := turn_manager.get_current_actor()
+	if not actor or not turn_manager.is_player_combatant(actor):
+		return
+	if not visual_controller.select_gene_move(actor, attack_id):
+		return
+	_pending_attack_id = attack_id
+	_has_manual_target_click = false
+	_refresh_target_indicator_arrow()
+	if round_badge_label:
+		round_badge_label.text = "CHOOSE A TARGET"
+
+func _set_attack_presentation(active: bool) -> void:
+	if active:
+		if turn_indicator_arrow: turn_indicator_arrow.visible = false
+		if target_indicator_arrow: target_indicator_arrow.visible = false
+	if _ui_root:
+		_ui_root.visible = not active
+	for fighter in floating_bars:
+		var holder: Node2D = floating_bars[fighter].get("anchor") as Node2D
+		if holder:
+			holder.visible = not active
+	if combat_camera:
+		var tween := create_tween().set_parallel(true)
+		tween.tween_property(combat_camera, "zoom", Vector2.ONE * (1.08 if active else 1.0), 0.18 / _presentation_scale())
+		if not active:
+			tween.tween_property(combat_camera, "position", _viewport_size * 0.5, 0.18 / _presentation_scale())
+
 func _set_combat_buttons_enabled(enabled: bool) -> void:
+	if gene_attack_grid:
+		for button in gene_attack_grid.get_children():
+			if button is Button:
+				button.disabled = not enabled
 	if gene_move_picker and not enabled:
 		gene_move_picker.disabled = true
 	if attack_button:
@@ -2177,49 +2321,15 @@ func _set_combat_buttons_enabled(enabled: bool) -> void:
 		flex_button.disabled = true
 
 func _update_action_buttons() -> void:
-	if not turn_manager or not turn_manager.combat_active:
-		_set_combat_buttons_enabled(false)
-		if special_button:
-			special_button.disabled = true
-		if flex_button:
-			flex_button.disabled = true
-		return
-
-	var actor: CharacterStats = turn_manager.get_current_actor()
-	if not actor or _is_animating_turn or _presentation_busy or _match_over:
-		_set_combat_buttons_enabled(false)
-		if special_button:
-			special_button.disabled = true
-		if flex_button:
-			flex_button.disabled = true
-		return
-
-	var actor_is_player: bool = turn_manager.is_player_combatant(actor)
-	_refresh_gene_picker(actor, actor_is_player and not is_auto_battle)
-	if not actor_is_player:
-		# Enemies act automatically — never show an "Enemy Turn" button!
-		attack_button.disabled = true
-		attack_button.text = "STRIKE\n+25 MANA"
-		special_button.disabled = true
-		special_button.text = "SPECIAL\n100 MANA"
-		if flex_button:
-			flex_button.disabled = true
-		return
-
-	attack_button.disabled = is_auto_battle
+	if attack_button: attack_button.hide()
+	if special_button: special_button.hide()
+	if gene_move_picker: gene_move_picker.hide()
+	var actor: CharacterStats = turn_manager.get_current_actor() if turn_manager and turn_manager.combat_active else null
+	var enabled: bool = actor != null and turn_manager.is_player_combatant(actor) and not is_auto_battle and not _is_animating_turn and not _presentation_busy and not _match_over
+	_refresh_attack_buttons(actor if enabled else null, enabled)
 	if flex_button:
-		# The FLEX button only appears for champions that actually have a Flex
-		# sheet, so it never looks broken on the others.
-		flex_button.visible = visual_controller != null and visual_controller.has_flex(actor)
-		flex_button.disabled = is_auto_battle or not flex_button.visible
-	attack_button.text = "STRIKE\n+25 MANA"
-
-	if actor.can_use_special() and not is_auto_battle:
-		special_button.disabled = false
-		special_button.text = "SPECIAL\nREADY"
-	else:
-		special_button.disabled = true
-		special_button.text = "SPECIAL\n%d/100" % actor.current_mana
+		flex_button.visible = enabled and visual_controller != null and visual_controller.has_flex(actor)
+		flex_button.disabled = not flex_button.visible
 
 func _refresh_gene_picker(actor: CharacterStats, enabled: bool) -> void:
 	if not gene_move_picker:
@@ -2305,7 +2415,7 @@ func _schedule_next_automated_turn() -> void:
 			return
 		var cur_is_player: bool = turn_manager.is_player_combatant(cur_actor)
 		if (not cur_is_player) or is_auto_battle:
-			_execute_combat_step(cur_actor.can_use_special())
+			_execute_combat_step(false)
 
 func _on_flex_pressed() -> void:
 	if _presentation_busy or _match_over or not turn_manager:
@@ -2337,38 +2447,35 @@ func _on_special_button_pressed() -> void:
 		return
 	_execute_combat_step(true)
 
-func _execute_combat_step(use_special: bool) -> void:
-	if not turn_manager or not turn_manager.combat_active or _is_animating_turn:
+func _execute_combat_step(_use_special: bool) -> void:
+	if not turn_manager or not turn_manager.combat_active or _is_animating_turn or _match_over or _presentation_busy:
 		return
-	if _match_over or _presentation_busy:
+	var actor: CharacterStats = turn_manager.get_current_actor()
+	if not actor:
 		return
+	var move_id: String = _pending_attack_id
+	if move_id.is_empty():
+		var first: Dictionary = MutantMoves.find(actor)
+		move_id = str(first.get("id", ""))
+	if visual_controller:
+		visual_controller.select_gene_move(actor, move_id)
+	turn_manager.selected_attack_id = move_id
+	_pending_attack_id = ""
 	_is_animating_turn = true
 	_update_action_buttons()
-
-	var actor: CharacterStats = turn_manager.get_current_actor()
-	if actor and actor.can_use_special():
-		var actor_is_player: bool = turn_manager.is_player_combatant(actor)
-		var will_special: bool = use_special or (not actor_is_player)
-		if will_special:
-			if referee_sprite:
-				referee_sprite.set_referee_state(RefereeAnimator.RefereeState.SHOUTING)
-			await _play_cinematic_ultimate_intro(actor)
-
-	if turn_manager and turn_manager.combat_active:
-		_ensure_valid_current_target()
-		turn_manager.execute_turn(use_special, current_target)
-	else:
-		_is_animating_turn = false
-		_update_action_buttons()
+	_ensure_valid_current_target()
+	turn_manager.execute_turn(false, current_target)
 
 func _on_round_started(_round_number: int, _turn_order: Array[CharacterStats]) -> void:
 	_refresh_turn_order_bar()
 
 func _on_turn_ready(active_combatant: CharacterStats, is_player_team: bool) -> void:
+	_pending_attack_id = ""
 	if is_player_team:
 		_ensure_valid_current_target()
 	_refresh_target_indicator_arrow()
-	_move_turn_arrow_to_actor(active_combatant, is_player_team)
+	if not _is_animating_turn and not _presentation_busy:
+		_move_turn_arrow_to_actor(active_combatant, is_player_team)
 	_refresh_all_fighter_cards()
 
 	# If it's an Enemy's turn (or Auto-Battle is active) and nothing is currently
@@ -2402,10 +2509,13 @@ func _on_attack_performed(
 	)
 
 	_presentation_busy = true
+	_set_attack_presentation(true)
 
 	# Fires on the drawn contact frame of the attack sheet (see CombatVisualController).
 	var impact_fx := func() -> void:
-		# Commit the real HP for this target now that the blow has landed.
+		# Apply rules and resolve defeat at the visible contact frame.
+		if turn_manager:
+			turn_manager.commit_attack_impact()
 		if defender:
 			_presentation_hp[defender] = defender.current_health
 		if involves_legendary or was_special:
@@ -2436,6 +2546,11 @@ func _on_attack_performed(
 	_hit_stop_active = false
 	_presentation_busy = false
 	_is_animating_turn = false
+	_set_attack_presentation(false)
+	if turn_manager and turn_manager.combat_active:
+		var next_actor: CharacterStats = turn_manager.get_current_actor()
+		if next_actor:
+			_move_turn_arrow_to_actor(next_actor, turn_manager.is_player_combatant(next_actor))
 	_ensure_valid_current_target()
 	_refresh_target_indicator_arrow()
 	_refresh_all_fighter_cards()

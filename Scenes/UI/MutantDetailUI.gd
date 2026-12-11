@@ -122,7 +122,7 @@ func _build_ui() -> void:
 	gauges.add_theme_constant_override("separation", 16)
 	stats.add_child(gauges)
 	var gauge_titles: Array[Label] = []
-	for kind in ["HEALTH CAPACITY", "SPECIAL MANA"]:
+	for kind in ["HEALTH CAPACITY"]:
 		var gauge := VBoxContainer.new()
 		gauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		gauges.add_child(gauge)
@@ -149,11 +149,11 @@ func _build_ui() -> void:
 			_mana_value = amount
 			detail_mana_bar = bar
 	var stat_row := GridContainer.new()
-	stat_row.columns = 4
+	stat_row.columns = 3
 	stat_row.add_theme_constant_override("h_separation", 12)
 	stat_row.add_theme_constant_override("v_separation", 10)
 	stats.add_child(stat_row)
-	for key in ["HP", "ATK", "DEF", "SPD"]:
+	for key in ["HP", "ATK", "SPD"]:
 		var item := VBoxContainer.new()
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		stat_row.add_child(item)
@@ -265,7 +265,7 @@ func show_mutant_detail(mutant_dict: Dictionary) -> void:
 		rarity_label.add_theme_color_override("font_color", _rarity_color(m_rarity))
 	if subtitle_label:
 		subtitle_label.text = "Lv.%d · Tier %d · %s · %s" % [m_lvl, m_tier, m_fam, m_elem]
-	var values: Array[int] = [cur_hp, int(mutant_dict.get("attack", 30)), int(mutant_dict.get("defense", 10)), int(mutant_dict.get("speed", 50))]
+	var values: Array[int] = [cur_hp, int(mutant_dict.get("attack", 30)), int(mutant_dict.get("speed", 50))]
 	for i in range(_stat_values.size()):
 		_stat_values[i].text = str(values[i])
 	if detail_hp_bar:

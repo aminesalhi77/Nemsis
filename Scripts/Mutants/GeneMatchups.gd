@@ -1,6 +1,6 @@
 extends RefCounted
 class_name GeneMatchups
-## Original seven-gene chart. This is rules data, not battle integration yet.
+## Original seven-gene chart, shared by battle damage, buttons, and radar.
 ## Compare the selected attack gene with the defender's FIRST listed gene.
 
 const CHART: JSON = preload("res://Data/gene_matchups.json")

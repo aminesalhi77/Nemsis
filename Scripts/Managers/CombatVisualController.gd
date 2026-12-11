@@ -268,12 +268,16 @@ func _play_gene_choreography(
 	var target_point: Vector2 = MoveChoreography.aim_point(source, target_anim, str(move["animation"]))
 	if not director.start(source, root_slot if root_slot else source, target_point, str(move["animation"])):
 		director.queue_free()
-		return
-	AudioManager.play_combat_attack(was_special)
-	if await director.wait_for_contact():
 		_apply_impact_visuals(defender, target_anim, damage, elemental_mult, was_special, attacker.element, false)
 		if impact_callback.is_valid():
 			await impact_callback.call()
+		return
+	AudioManager.play_combat_attack(was_special)
+	await director.wait_for_contact()
+	# Commit exactly once even if an animation fails to report its contact frame.
+	_apply_impact_visuals(defender, target_anim, damage, elemental_mult, was_special, attacker.element, false)
+	if impact_callback.is_valid():
+		await impact_callback.call()
 	await director.wait_for_completion()
 	director.queue_free()
 

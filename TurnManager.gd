@@ -6,6 +6,7 @@ signal turn_ready(active_combatant: CharacterStats, is_player_team: bool)
 signal turn_ended_without_attack(actor: CharacterStats, reason: String)
 signal attack_performed(attacker: CharacterStats, defender: CharacterStats, damage: int, elemental_mult: float, was_special: bool)
 signal mana_changed(combatant: CharacterStats, new_mana: int)
+signal attack_impact_committed()
 signal status_effects_changed(combatant: CharacterStats)
 signal status_effect_triggered(combatant: CharacterStats, status_name: String, damage: int, skipped_turn: bool)
 signal combatant_defeated(combatant: CharacterStats, was_player_team: bool)
@@ -17,6 +18,9 @@ signal combat_ended(player_won: bool)
 var turn_queue: Array[CharacterStats] = []
 var current_round: int = 0
 var combat_active: bool = false
+var selected_attack_id: String = ""
+var defer_damage_until_impact: bool = false
+var _pending_impact: Dictionary = {}
 
 const MAX_QUEUE_ADVANCE_ITERS: int = 16
 
@@ -129,7 +133,7 @@ func _advance_to_next_living_turn() -> void:
 		# Safety: drop invalid front entry and continue loop
 		turn_queue.pop_front()
 
-func execute_turn(use_special: bool = false, preferred_target: CharacterStats = null) -> void:
+func execute_turn(_use_special: bool = false, preferred_target: CharacterStats = null) -> void:
 	if not combat_active:
 		turn_ended_without_attack.emit(null, "combat_inactive")
 		return
@@ -210,11 +214,10 @@ func execute_turn(use_special: bool = false, preferred_target: CharacterStats = 
 		turn_ended_without_attack.emit(actor, "no_valid_target")
 		return
 
-	var will_special: bool = false
-	if actor.can_use_special():
-		will_special = use_special or (not actor_is_player)
-
-	perform_attack(actor, target, will_special)
+	perform_attack(actor, target, false)
+	selected_attack_id = ""
+	if not _pending_impact.is_empty():
+		await attack_impact_committed
 
 	_prune_dead_from_queue()
 	if not target.is_alive():
@@ -271,75 +274,33 @@ func _check_combat_end() -> bool:
 
 	return false
 
-func perform_attack(attacker: CharacterStats, defender: CharacterStats, is_special: bool = false) -> void:
-	var raw_damage: float = float(attacker.attack) - float(defender.defense) * 0.55
-	var elemental_multiplier: float = get_elemental_multiplier(attacker.element, defender.element)
-	var special_mult: float = 2.5 if is_special else 1.0
-
-	var attacker_formation_mult: float = 1.10 if attacker.formation_slot == CharacterStats.FormationSlot.FLANK else 1.0
-	var defender_formation_mult: float = 0.90 if defender.formation_slot == CharacterStats.FormationSlot.VANGUARD else 1.0
-
-	var combined_mult: float = elemental_multiplier * attacker_formation_mult * defender_formation_mult * special_mult
-	var final_damage: int = maxi(4, int(round(maxf(4.0, raw_damage) * combined_mult)))
-
-	if is_special:
-		attacker.consume_all_mana()
-	else:
-		attacker.gain_mana(CharacterStats.MANA_PER_BASIC_ATTACK)
-	mana_changed.emit(attacker, attacker.current_mana)
-
-	defender.take_damage(final_damage)
-	if defender.is_alive():
-		_try_inflict_status_effect(attacker, defender, is_special)
-	else:
-		defender.clear_status_effects()
-		status_effects_changed.emit(defender)
+func perform_attack(attacker: CharacterStats, defender: CharacterStats, _is_special: bool = false) -> void:
+	var move: Dictionary = MutantMoves.find(attacker, selected_attack_id)
+	var attack_gene: String = str(move.get("gene", ""))
+	var defender_gene: String = MutantMoves.first_gene(defender)
+	var elemental_multiplier: float = GeneMatchups.multiplier(attack_gene, defender_gene)
+	var base_damage: int = maxi(0, int(move.get("damage", attacker.attack)))
+	var final_damage: int = maxi(0, int(round(float(base_damage) * elemental_multiplier)))
+	_pending_impact = {"defender": defender, "damage": final_damage}
+	if not defer_damage_until_impact:
+		commit_attack_impact()
 	if AudioManager:
-		AudioManager.play_combat_attack(is_special)
-	attack_performed.emit(attacker, defender, final_damage, elemental_multiplier, is_special)
+		AudioManager.play_combat_attack(false)
+	attack_performed.emit(attacker, defender, final_damage, elemental_multiplier, false)
 
-func _try_inflict_status_effect(attacker: CharacterStats, defender: CharacterStats, is_special: bool) -> void:
-	var proc_chance: float = 0.65 if is_special else 0.30
-	if randf() > proc_chance:
+func commit_attack_impact() -> void:
+	if _pending_impact.is_empty():
 		return
+	var defender: CharacterStats = _pending_impact.get("defender") as CharacterStats
+	var damage: int = int(_pending_impact.get("damage", 0))
+	_pending_impact.clear()
+	if defender and defender.is_alive():
+		defender.take_damage(damage)
+		if not defender.is_alive():
+			defender.clear_status_effects()
+			status_effects_changed.emit(defender)
+	attack_impact_committed.emit()
 
-	match attacker.element:
-		CharacterStats.Element.FIRE, CharacterStats.Element.PRISM:
-			defender.burn_turns = maxi(defender.burn_turns, 3 if is_special else 2)
-			status_effects_changed.emit(defender)
-		CharacterStats.Element.WATER, CharacterStats.Element.AETHER:
-			defender.freeze_turns = maxi(defender.freeze_turns, 1)
-			status_effects_changed.emit(defender)
-		CharacterStats.Element.EARTH, CharacterStats.Element.UMBRA, CharacterStats.Element.MECHA:
-			defender.poison_turns = maxi(defender.poison_turns, 3 if is_special else 2)
-			status_effects_changed.emit(defender)
-
+# Compatibility helper for older callers. New combat uses the selected move gene.
 func get_elemental_multiplier(attacker_element: CharacterStats.Element, defender_element: CharacterStats.Element) -> float:
-	if attacker_element == CharacterStats.Element.NEUTRAL or defender_element == CharacterStats.Element.NEUTRAL:
-		return 1.0
-
-	var strong_map: Dictionary = {
-		CharacterStats.Element.FIRE: CharacterStats.Element.EARTH,
-		CharacterStats.Element.EARTH: CharacterStats.Element.WATER,
-		CharacterStats.Element.WATER: CharacterStats.Element.MECHA,
-		CharacterStats.Element.MECHA: CharacterStats.Element.AETHER,
-		CharacterStats.Element.AETHER: CharacterStats.Element.UMBRA,
-		CharacterStats.Element.UMBRA: CharacterStats.Element.PRISM,
-		CharacterStats.Element.PRISM: CharacterStats.Element.FIRE
-	}
-
-	var weak_map: Dictionary = {
-		CharacterStats.Element.FIRE: CharacterStats.Element.WATER,
-		CharacterStats.Element.EARTH: CharacterStats.Element.FIRE,
-		CharacterStats.Element.WATER: CharacterStats.Element.EARTH,
-		CharacterStats.Element.MECHA: CharacterStats.Element.WATER,
-		CharacterStats.Element.AETHER: CharacterStats.Element.MECHA,
-		CharacterStats.Element.UMBRA: CharacterStats.Element.AETHER,
-		CharacterStats.Element.PRISM: CharacterStats.Element.UMBRA
-	}
-
-	if strong_map.get(attacker_element, -1) == defender_element:
-		return 1.5
-	if weak_map.get(attacker_element, -1) == defender_element:
-		return 0.5
-	return 1.0
+	return GeneMatchups.multiplier(MutantMoves._element_gene(attacker_element), MutantMoves._element_gene(defender_element))
