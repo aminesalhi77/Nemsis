@@ -244,12 +244,20 @@ func _sync_reviewed_identity(instance: Dictionary, template_id: String) -> void:
 			var value: Variant = canonical[key]
 			instance[key] = value.duplicate(true) if value is Array or value is Dictionary else value
 
+# Shop-only larva definitions must not change starter or daily reward pools.
+func _legacy_mutant_ids() -> Array:
+	var ids: Array = []
+	for mutant_id in mutant_catalog:
+		if not bool((mutant_catalog[mutant_id] as Dictionary).get("shop_larva_only", false)):
+			ids.append(mutant_id)
+	return ids
+
 func _seed_starting_mutants(count: int) -> void:
 	owned_mutants.clear()
 	var tier1_templates: Array[Dictionary] = []
 	for m_id in mutant_catalog.keys():
 		var info: Dictionary = mutant_catalog[m_id]
-		if int(info.get("tier", 1)) == 1:
+		if int(info.get("tier", 1)) == 1 and not bool(info.get("shop_larva_only", false)):
 			tier1_templates.append(info)
 
 	tier1_templates.shuffle()
@@ -290,7 +298,7 @@ func apply_loaded_save_data(data: Dictionary) -> void:
 
 	if data.has("owned_mutants") and data["owned_mutants"] is Array and not (data["owned_mutants"] as Array).is_empty():
 		owned_mutants.clear()
-		var cat_keys: Array = mutant_catalog.keys()
+		var cat_keys: Array = _legacy_mutant_ids()
 		var fallback_idx: int = 0
 		for item in data["owned_mutants"]:
 			if item is Dictionary:
@@ -1167,8 +1175,9 @@ func _roll_new_daily_deal(now_unix: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = day_bucket * 2654435761
 	var is_egg: bool = (rng.randf() < 0.65)
-	if is_egg and not mutant_catalog.is_empty():
-		var keys: Array = mutant_catalog.keys()
+	var eligible: Array = _legacy_mutant_ids()
+	if is_egg and not eligible.is_empty():
+		var keys: Array = eligible
 		var pick_id: String = str(keys[rng.randi_range(0, keys.size() - 1)])
 		var tpl: Dictionary = mutant_catalog[pick_id]
 		var gem_price: int = 12 if str(tpl.get("rarity", "Common")) in ["Common", "Rare"] else 22

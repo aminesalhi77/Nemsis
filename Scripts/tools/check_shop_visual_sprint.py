@@ -33,8 +33,11 @@ assert '"inventory": GameManager.inventory.duplicate(true)' in save
 assert 'inventory = (data["inventory"] as Dictionary).duplicate(true)' in manager
 for name in ('LARVA_PRICES', 'LARVA_HATCH_HOURS'):
     pattern = r'const ' + name + r': Dictionary = \{[^}]*\}'
-    assert re.search(pattern, data).group() == re.search(pattern, old_data).group(), name
-for identity, visual in [('Cheester', 'Rare'), ('Crystalline Sovereign', 'Epic'), ('Wolfskin Warden', 'Legendary')]:
+    current = dict(re.findall(r'"(Common|Rare|Epic|Legendary)":\s*(\d+)', re.search(pattern, data).group()))
+    previous = dict(re.findall(r'"(Common|Rare|Epic|Legendary)":\s*(\d+)', re.search(pattern, old_data).group()))
+    assert all(current[k] == v for k, v in previous.items()), name
+    assert current['Common'] == ('20' if name == 'LARVA_PRICES' else '1')
+for identity, visual in [('Cheester', 'Rare'), ('Crystalline Sovereign', 'Legendary'), ('Wolfskin Warden', 'Epic')]:
     assert re.search(r'"name": "' + identity + r'".*?"visual_rarity": "' + visual + '"', data, re.S), identity
 for rarity in ('Common', 'Rare', 'Epic', 'Legendary'):
     path = root / 'Assets/UI/ShopKit' / f'UI_Card_Frame_{rarity}.png'
@@ -69,4 +72,4 @@ assert 'HATCH  ✦' not in shop
 assert 'manager.start_placement(scene, 0)' in building_purchase
 assert shop.count('start_placement(') == 1
 assert 'ShopCard.gd' in (root / 'Scenes/ShopCard.tscn').read_text()
-print('PASS: visual layout, placement routing, larva inventory guards and unchanged hatch tables')
+print('PASS: visual layout, placement routing, larva inventory guards and unchanged existing hatch prices and new common tier')

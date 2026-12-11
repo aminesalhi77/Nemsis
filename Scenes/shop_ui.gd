@@ -71,6 +71,42 @@ const MUTANT_ART: Dictionary = {
 		"rig": "res://Assets/Mutants/WolfskinWarden/WolfskinWarden_Rig.json",
 		"motion": "res://Assets/Mutants/WolfskinWarden/WolfskinWarden_Motion.json",
 	},
+	"Pyro": {
+		"rig": "res://Assets/Mutants/Pyro/Pyro_Rig.json",
+		"motion": "res://Assets/Mutants/Pyro/Pyro_Motion.json",
+	},
+	"Aqua": {
+		"rig": "res://Assets/Mutants/Aqua/Aqua_Rig.json",
+		"motion": "res://Assets/Mutants/Aqua/Aqua_Motion.json",
+	},
+	"Terra": {
+		"rig": "res://Assets/Mutants/Terra/Terra_Rig.json",
+		"motion": "res://Assets/Mutants/Terra/Terra_Motion.json",
+	},
+	"Aether": {
+		"rig": "res://Assets/Mutants/Aether/Aether_Rig.json",
+		"motion": "res://Assets/Mutants/Aether/Aether_Motion.json",
+	},
+	"Umbra": {
+		"rig": "res://Assets/Mutants/Umbra/Umbra_Rig.json",
+		"motion": "res://Assets/Mutants/Umbra/Umbra_Motion.json",
+	},
+	"Mecha": {
+		"rig": "res://Assets/Mutants/Mecha/Mecha_Rig.json",
+		"motion": "res://Assets/Mutants/Mecha/Mecha_Motion.json",
+	},
+	"Prism": {
+		"rig": "res://Assets/Mutants/Prism/Prism_Rig.json",
+		"motion": "res://Assets/Mutants/Prism/Prism_Motion.json",
+	},
+	"Abyssal Diver": {
+		"rig": "res://Assets/Mutants/AbyssalDiver/AbyssalDiver_Rig.json",
+		"motion": "res://Assets/Mutants/AbyssalDiver/AbyssalDiver_Motion.json",
+	},
+	"Skeleton King": {
+		"rig": "res://Assets/Mutants/SkeletonKing/SkeletonKing_Rig.json",
+		"motion": "res://Assets/Mutants/SkeletonKing/SkeletonKing_Motion.json",
+	},
 }
 
 var _root: Control

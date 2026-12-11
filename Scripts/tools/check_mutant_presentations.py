@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASELINE = '2bc344e'
 GENES = {'Pyro', 'Aqua', 'Terra', 'Aether', 'Umbra', 'Mecha', 'Prism'}
 GENE_COUNTS = {'Common': 1, 'Rare': 2, 'Epic': 3, 'Legendary': 4}
+NEW_LARVA_IDS = {f'mutant_{i:03}' for i in range(101, 111)} - {'mutant_108'}
 
 
 def before(path):
@@ -30,7 +31,7 @@ def main():
         assert len(entries) == len(new['mutants']), 'duplicate catalog identity'
         # One new mutant since the baseline (mutant_011), plus the rigged
         # Epic review entry mutant_072.
-        added = len([i for i in ('mutant_011', 'mutant_072') if i not in old_entries])
+        added = len([i for i in {'mutant_011', 'mutant_072'} | NEW_LARVA_IDS if i not in old_entries])
         assert len(entries) == len(old_entries) + added, (len(entries), len(old_entries))
         for key in old:
             if key == 'mutants':
@@ -44,14 +45,14 @@ def main():
                 continue
             assert new[key] == old[key], (path, key)
         for identity, mutant in entries.items():
-            if identity not in {'mutant_011', 'mutant_063', 'mutant_072'}:
+            if identity not in {'mutant_011', 'mutant_063', 'mutant_072'} | NEW_LARVA_IDS:
                 assert mutant == old_entries[identity], identity
                 continue
             if identity in old_entries:
                 for key in old_entries[identity]:
                     if key not in {'rarity', 'lore'}:
                         assert mutant[key] == old_entries[identity][key], (identity, key)
-            if path.endswith('game_data.json') or 'genes' not in mutant:
+            if (path.endswith('game_data.json') and identity not in NEW_LARVA_IDS) or 'genes' not in mutant:
                 # The gene contract lives in the catalog only; game_data is the
                 # trimmed runtime copy and never carries gene data.
                 continue
@@ -75,6 +76,13 @@ def main():
     new_functions = functions((ROOT/'GameManager.gd').read_text())
     for name, body in old_functions.items():
         changed = new_functions[name]
+        if name == '_seed_starting_mutants':
+            assert 'and not bool(info.get("shop_larva_only", false))' in changed
+            changed = changed.replace(' and not bool(info.get("shop_larva_only", false))', '')
+        if name == '_roll_new_daily_deal':
+            changed = changed.replace('\tvar eligible: Array = _legacy_mutant_ids()\n', '')
+            changed = changed.replace('if is_egg and not eligible.is_empty():', 'if is_egg and not mutant_catalog.is_empty():')
+            changed = changed.replace('var keys: Array = eligible', 'var keys: Array = mutant_catalog.keys()')
         if name == '_create_mutant_instance':
             changed = changed.replace('\t_sync_reviewed_identity(inst, tpl_id)\n', '')
         if name in ('has_placed_building_type', 'get_inventory_count', 'purchase_mutant_larva'):
@@ -88,11 +96,12 @@ def main():
             assert guard in changed, 'missing inventory safety guard'
             changed = changed.replace(guard, '', 1)
         if name == 'apply_loaded_save_data':
+            changed = changed.replace('var cat_keys: Array = _legacy_mutant_ids()', 'var cat_keys: Array = mutant_catalog.keys()')
             changed = changed.replace('\t\t\t\t\t_sync_reviewed_identity(m_dict, tid)\n', '')
         assert changed == body, f'Unexpected gameplay/progression change: GameManager:{name}'
     for path in ['TurnManager.gd', 'Scripts/Managers/SaveManager.gd']:
         assert (ROOT/path).read_text() == before(path), path
-    print(f'PASS: all {len(old_functions)} existing GameManager functions unchanged except metadata hooks and the guarded future inventory items; TurnManager/SaveManager unchanged')
+    print(f'PASS: all {len(old_functions)} existing GameManager functions unchanged except metadata hooks, shop-only pool guards and the guarded future inventory items; TurnManager/SaveManager unchanged')
     base = ROOT/'Assets/Mutants/CrystallineSovereign'
     rig = json.loads((base/'Sovereign_Rig.json').read_text())
     motion = json.loads((base/'Sovereign_Motion.json').read_text())
