@@ -1,0 +1,401 @@
+{
+  "name": "Umbra",
+  "master": "Umbra_Keyed.png",
+  "master_size": [
+    1280,
+    740
+  ],
+  "parts": {
+    "head": {
+      "image": "Parts/umbra_head.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        301,
+        228
+      ],
+      "pivot": [
+        145,
+        187
+      ],
+      "joint_in_master": [
+        625,
+        210
+      ]
+    },
+    "fist_l": {
+      "image": "Parts/umbra_fist_l.png",
+      "parent": "arm_l",
+      "z": 46,
+      "size": [
+        263,
+        314
+      ],
+      "pivot": [
+        198,
+        125
+      ],
+      "joint_in_master": [
+        220,
+        425
+      ]
+    },
+    "fist_r": {
+      "image": "Parts/umbra_fist_r.png",
+      "parent": "arm_r",
+      "z": 47,
+      "size": [
+        281,
+        314
+      ],
+      "pivot": [
+        80,
+        125
+      ],
+      "joint_in_master": [
+        1060,
+        425
+      ]
+    },
+    "shoulder_l": {
+      "image": "Parts/umbra_shoulder_l.png",
+      "parent": "torso",
+      "z": 35,
+      "size": [
+        250,
+        244
+      ],
+      "pivot": [
+        169,
+        173
+      ],
+      "joint_in_master": [
+        440,
+        220
+      ]
+    },
+    "shoulder_r": {
+      "image": "Parts/umbra_shoulder_r.png",
+      "parent": "torso",
+      "z": 36,
+      "size": [
+        229,
+        219
+      ],
+      "pivot": [
+        99,
+        148
+      ],
+      "joint_in_master": [
+        840,
+        220
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/umbra_arm_l.png",
+      "parent": "shoulder_l",
+      "z": 30,
+      "size": [
+        289,
+        206
+      ],
+      "pivot": [
+        203,
+        59
+      ],
+      "joint_in_master": [
+        350,
+        290
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/umbra_arm_r.png",
+      "parent": "shoulder_r",
+      "z": 31,
+      "size": [
+        271,
+        198
+      ],
+      "pivot": [
+        90,
+        66
+      ],
+      "joint_in_master": [
+        930,
+        290
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/umbra_leg_l.png",
+      "parent": "root",
+      "z": 17,
+      "size": [
+        241,
+        314
+      ],
+      "pivot": [
+        125,
+        45
+      ],
+      "joint_in_master": [
+        510,
+        465
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/umbra_leg_r.png",
+      "parent": "root",
+      "z": 18,
+      "size": [
+        272,
+        312
+      ],
+      "pivot": [
+        98,
+        45
+      ],
+      "joint_in_master": [
+        720,
+        465
+      ]
+    },
+    "cape": {
+      "image": "Parts/umbra_cape.png",
+      "parent": "torso",
+      "z": 8,
+      "size": [
+        206,
+        284
+      ],
+      "pivot": [
+        145,
+        43
+      ],
+      "joint_in_master": [
+        440,
+        315
+      ]
+    },
+    "tail": {
+      "image": "Parts/umbra_tail.png",
+      "parent": "root",
+      "z": 5,
+      "size": [
+        94,
+        52
+      ],
+      "pivot": [
+        145,
+        34
+      ],
+      "joint_in_master": [
+        445,
+        590
+      ]
+    },
+    "torso": {
+      "image": "Parts/umbra_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        982,
+        502
+      ],
+      "pivot": [
+        491,
+        226
+      ],
+      "joint_in_master": [
+        625,
+        425
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/umbra_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        73,
+        73
+      ],
+      "pivot": [
+        36,
+        36
+      ],
+      "joint_in_master": [
+        625,
+        210
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/umbra_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        71,
+        71
+      ],
+      "pivot": [
+        35,
+        35
+      ],
+      "joint_in_master": [
+        440,
+        220
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/umbra_seam_shoulder_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        71,
+        71
+      ],
+      "pivot": [
+        35,
+        35
+      ],
+      "joint_in_master": [
+        840,
+        220
+      ]
+    },
+    "seam_elbow_l": {
+      "image": "Parts/umbra_seam_elbow_l.png",
+      "parent": "shoulder_l",
+      "z": 0,
+      "size": [
+        59,
+        59
+      ],
+      "pivot": [
+        29,
+        29
+      ],
+      "joint_in_master": [
+        350,
+        290
+      ]
+    },
+    "seam_elbow_r": {
+      "image": "Parts/umbra_seam_elbow_r.png",
+      "parent": "shoulder_r",
+      "z": 0,
+      "size": [
+        59,
+        59
+      ],
+      "pivot": [
+        29,
+        29
+      ],
+      "joint_in_master": [
+        930,
+        290
+      ]
+    },
+    "seam_wrist_l": {
+      "image": "Parts/umbra_seam_wrist_l.png",
+      "parent": "arm_l",
+      "z": 0,
+      "size": [
+        65,
+        65
+      ],
+      "pivot": [
+        32,
+        32
+      ],
+      "joint_in_master": [
+        220,
+        425
+      ]
+    },
+    "seam_wrist_r": {
+      "image": "Parts/umbra_seam_wrist_r.png",
+      "parent": "arm_r",
+      "z": 0,
+      "size": [
+        65,
+        65
+      ],
+      "pivot": [
+        32,
+        32
+      ],
+      "joint_in_master": [
+        1060,
+        425
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/umbra_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        65,
+        65
+      ],
+      "pivot": [
+        32,
+        32
+      ],
+      "joint_in_master": [
+        510,
+        465
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/umbra_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        65,
+        65
+      ],
+      "pivot": [
+        32,
+        32
+      ],
+      "joint_in_master": [
+        720,
+        465
+      ]
+    },
+    "seam_cape": {
+      "image": "Parts/umbra_seam_cape.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        440,
+        315
+      ]
+    },
+    "seam_tailbase": {
+      "image": "Parts/umbra_seam_tailbase.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        445,
+        590
+      ]
+    }
+  }
+}
