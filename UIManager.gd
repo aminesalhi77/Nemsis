@@ -1125,7 +1125,20 @@ func _setup_unified_top_hud() -> void:
 	var profile_row := HBoxContainer.new()
 	profile_row.add_theme_constant_override("separation", 8)
 	_hud_margin(_profile_panel, 8).add_child(profile_row)
-	profile_row.add_child(_hud_icon(UI_COMMANDER_MEDALLION_PATH, 48))
+	var avatar_column := VBoxContainer.new()
+	avatar_column.name = "AvatarAndXP"
+	avatar_column.add_theme_constant_override("separation", 1)
+	profile_row.add_child(avatar_column)
+	avatar_column.add_child(_hud_icon(UI_COMMANDER_MEDALLION_PATH, 40))
+	var xp := ProgressBar.new()
+	xp.name = "PlaceholderXP"
+	xp.custom_minimum_size = Vector2(40, 6)
+	xp.show_percentage = false
+	xp.value = 50.0
+	xp.tooltip_text = "XP: placeholder, not connected to progression"
+	xp.add_theme_stylebox_override("background", create_flat_plate_stylebox(Color("211a19"), Color("100d0b"), 1, 2, 0, 0))
+	xp.add_theme_stylebox_override("fill", create_flat_plate_stylebox(Color("f4bf3d"), Color("ad7620"), 1, 2, 0, 0))
+	avatar_column.add_child(xp)
 	var profile_text := VBoxContainer.new()
 	profile_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	profile_text.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1157,10 +1170,10 @@ func _setup_unified_top_hud() -> void:
 	gold_label = gold_pair[1]
 	var gems_pair: Array = _hud_resource("Gems", "res://Assets/UI/Icons/Icon_Gem_Purple.png", Color("C58AFF"))
 	gems_label = gems_pair[1]
-	var shards_pair: Array = _hud_resource("Shards", "res://Assets/UI/Icons/Icon_Shard_Cyan.png", PALETTE_CYAN_ACCENT)
+	var shards_pair: Array = _hud_resource("Shards", "res://Assets/UI/Icons/Icon_Gem_Purple.png", Color("B76EFF"))
 	_shards_label = shards_pair[1]
-	_shards_label.text = "--"
-	(shards_pair[0] as Control).tooltip_text = "Shards — not available in this build"
+	_shards_label.text = "0"
+	(shards_pair[0] as Control).tooltip_text = "Shards: placeholder value (not connected)"
 	(shards_pair[2] as Button).disabled = true
 	(shards_pair[2] as Button).tooltip_text = "Shards are not available in this build"
 
@@ -1387,9 +1400,8 @@ func _setup_world_bottom_nav() -> void:
 		"res://Assets/UI/Icons/Icon_Arena_Swords.png"))
 	bottom_nav_row.add_child(_make_nav_tab("NavShopButton", "SHOP", _on_shop_pressed,
 		"res://Assets/UI/ShopKit/UI_Category_Boosters.png"))
-	var clan: Button = _make_nav_tab("NavClanButton", "CLAN", func() -> void: pass,
+	var clan: Button = _make_nav_tab("NavClanButton", "CLAN", func() -> void: _show_toast("Clans coming soon!", PALETTE_GOLD_BRIGHT),
 		"res://Assets/UI/Icons/Icon_Shield_Gold.png")
-	clan.disabled = true
 	clan.tooltip_text = "Clan is coming later"
 	bottom_nav_row.add_child(clan)
 
@@ -2049,7 +2061,9 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 	commander_label.add_theme_font_size_override("font_size", 9 if ui_size.x < 390 or tight_landscape else (10 if ultra_narrow else 14))
 	commander_level_label.add_theme_font_size_override("font_size", 9 if compact_header else 11)
 	var profile_row: HBoxContainer = _profile_panel.get_child(0).get_child(0) as HBoxContainer
-	(profile_row.get_child(0) as TextureRect).custom_minimum_size = Vector2(24 if ui_size.x < 390 or tight_landscape else 32, 44) if compact_header else Vector2(48, 48)
+	var avatar_column: VBoxContainer = profile_row.get_child(0) as VBoxContainer
+	(avatar_column.get_child(0) as TextureRect).custom_minimum_size = Vector2(24 if ui_size.x < 390 or tight_landscape else 32, 38) if compact_header else Vector2(40, 40)
+	(avatar_column.get_child(1) as ProgressBar).custom_minimum_size.x = 24 if compact_header else 40
 	_profile_panel.tooltip_text = "Commander level reflects Town Hall level"
 	_utility_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_utility_row.offset_left = -utility_width
@@ -2118,7 +2132,7 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 
 	# The CTA is a separate bottom-centred control above the five-tab dock.
 	if is_instance_valid(_battle_button):
-		var battle_width: float = minf(360.0, maxf(160.0, ui_size.x * 0.45))
+		var battle_width: float = minf(460.0, maxf(160.0, ui_size.x * 0.58))
 		var battle_height: float = 50.0 if short_screen else 68.0
 		_battle_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 		_battle_button.offset_left = -battle_width * 0.5

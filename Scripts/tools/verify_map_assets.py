@@ -17,14 +17,14 @@ def functions(source):
     return {m.group(1): m.group(0) for m in re.finditer(r'^func (\w+)\([^\n]*\).*?(?=^func |\Z)', source, re.M | re.S)}
 
 assets = [f'Assets/Environment/Decorations/Env_{name}.png' for name in ('Waterfall_Base', 'Crystal_Cluster', 'Stone_Steps', 'Dirt_Path')]
-assets += ['Assets/UI/WorldMap/UI_BattleButton_Gold.png', 'Assets/UI/Theme/UI_Menu_Dock_BG.png']
+assets += ['Assets/Environment/NewLushIsland.png', 'Assets/UI/WorldMap/UI_BattleButton_Gold.png', 'Assets/UI/Theme/UI_Menu_Dock_BG.png']
 for asset in assets:
     path = ROOT / asset
     with Image.open(path) as img:
         img.verify()
     with Image.open(path) as img:
         assert img.width > 0 and img.height > 0, asset
-        if '/Decorations/Env_' in asset or '/WorldMap/' in asset:
+        if '/Decorations/Env_' in asset or '/WorldMap/' in asset or asset.endswith('NewLushIsland.png'):
             assert img.mode == 'RGBA' and img.getchannel('A').getextrema() == (0, 255), asset
     assert Path(str(path) + '.import').is_file(), asset
 
@@ -34,7 +34,7 @@ world = read('Scripts/Managers/WorldMap.gd')
 old_world = previous('Scripts/Managers/WorldMap.gd')
 current_functions, old_functions = functions(world), functions(old_world)
 for name, body in old_functions.items():
-    if name not in ('_update_cosmetic_border', '_draw'):
+    if name not in ('_update_cosmetic_border', '_draw', '_update_cliff_accents', '_add_cliff_sprite', '_setup_environment_materials_and_nodes'):
         assert current_functions.get(name) == body, f'Nonvisual world function changed: {name}'
 assert 'decor.rebuild(map_radius' in world and '_update_cliff_accents()' in current_functions['_update_cosmetic_border']
 for name in ('_update_cliff_accents', '_add_cliff_sprite'):
@@ -53,7 +53,10 @@ for radius in (1, 13, 30, 100):
     assert len(set(samples)) == count <= 100
 hud = read('UIManager.gd')
 assert all(x in hud for x in ('NavBaseButton', 'NavRosterButton', 'NavBattleButton', 'NavShopButton', 'NavClanButton'))
-assert 'clan.disabled = true' in hud
+assert 'Clans coming soon!' in hud and 'clan.disabled = true' not in hud
+assert '_shards_label.text = "0"' in hud and 'xp.value = 50.0' in hud
+assert 'res://Assets/Environment/NewLushIsland.png' in world and 'show_subtle_grid_lines: bool = false' in world
+assert 'var waterfalls: Array[Vector2i]' in world and 'Env_Stone_Steps.png' in world
 assert '_battle_button.pressed.connect(_on_fight_pressed)' in hud
 assert 'main_node.go_to_combat()' in hud
 assert 'selected.offset_top = -15' in hud and 'create_menu_dock_stylebox()' in hud

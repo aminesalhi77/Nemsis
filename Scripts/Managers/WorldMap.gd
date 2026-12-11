@@ -1,13 +1,13 @@
 extends Node2D
 class_name WorldMap
 
-const FLOATING_ISLAND_TEX_PATH: String = "res://Assets/Environment/FloatingIsland_CoC.png"
+const FLOATING_ISLAND_TEX_PATH: String = "res://Assets/Environment/NewLushIsland.png"
 const FLOATING_ISLAND_FALLBACK_PATH: String = "res://Assets/Environment/FloatingIsland.png"
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 const EdgeDecor = preload("res://Scripts/UI/IslandEdgeDecor.gd")
 # Measured flat-grass footprint in the 1254px CoC island source, excluding cliffs.
-const GRASS_CENTER := Vector2(632.0, 520.0)
-const GRASS_HALF_SIZE := Vector2(552.0, 380.0)
+const GRASS_CENTER := Vector2(685.0, 290.0)
+const GRASS_HALF_SIZE := Vector2(425.0, 232.0)
 
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
@@ -35,7 +35,7 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
 @export_group("Environment Images")
 @export var island_base_texture: Texture2D
-@export var show_subtle_grid_lines: bool = true
+@export var show_subtle_grid_lines: bool = false
 
 @export_group("Sanctuary Obstacles")
 @export var min_starting_obstacles: int = 5
@@ -122,7 +122,7 @@ func _setup_environment_materials_and_nodes() -> void:
 	if ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
 		key_shader = load(BLACK_KEY_SHADER_PATH) as Shader
 
-	# Prefer the new Clash of Clans FloatingIsland_CoC.png asset over any legacy inspector texture
+	# Prefer the authored lush island over the scene inspector texture.
 	if ResourceLoader.exists(FLOATING_ISLAND_TEX_PATH):
 		island_base_texture = load(FLOATING_ISLAND_TEX_PATH) as Texture2D
 	elif not island_base_texture and ResourceLoader.exists(FLOATING_ISLAND_FALLBACK_PATH):
@@ -203,11 +203,22 @@ func _update_cliff_accents() -> void:
 	var waterfall_path := "res://Assets/Environment/Decorations/Env_Waterfall_Base.png"
 	var steps_path := "res://Assets/Environment/Decorations/Env_Stone_Steps.png"
 	var dirt_path := "res://Assets/Environment/Decorations/Env_Dirt_Path.png"
+	var crystal_path := "res://Assets/Environment/Decorations/Env_Crystal_Cluster.png"
 	var edge: int = map_radius + 1
-	for cell in [Vector2i(-edge, edge), Vector2i(edge, -edge)]:
+	# Coordinates are outside the buildable grid; sprites never register obstacles.
+	var waterfalls: Array[Vector2i] = [Vector2i(-edge, edge), Vector2i(edge, -edge), Vector2i(edge, edge)]
+	for cell in waterfalls:
 		_add_cliff_sprite(container, waterfall_path, cell, tile_height * 4.0, 0.08)
-	_add_cliff_sprite(container, dirt_path, Vector2i(edge, 2), tile_height * 1.0, 0.5)
-	_add_cliff_sprite(container, steps_path, Vector2i(edge, 1), tile_height * 1.25, 0.65)
+	var details: Array[Dictionary] = [
+		{"path": dirt_path, "cell": Vector2i(edge, 2), "height": 1.8, "anchor": 0.5},
+		{"path": steps_path, "cell": Vector2i(edge, 1), "height": 2.0, "anchor": 0.65},
+		{"path": steps_path, "cell": Vector2i(edge, 3), "height": 1.7, "anchor": 0.65},
+		{"path": crystal_path, "cell": Vector2i(-edge, 4), "height": 1.8, "anchor": 1.0},
+		{"path": crystal_path, "cell": Vector2i(4, edge), "height": 1.8, "anchor": 1.0},
+	]
+	for detail in details:
+		var detail_cell: Vector2i = detail["cell"]
+		_add_cliff_sprite(container, str(detail["path"]), detail_cell, tile_height * float(detail["height"]), float(detail["anchor"]))
 
 
 func _add_cliff_sprite(container: Node2D, path: String, cell: Vector2i, height: float, anchor_y: float) -> void:
@@ -218,6 +229,7 @@ func _add_cliff_sprite(container: Node2D, path: String, cell: Vector2i, height: 
 		return
 	var sprite := Sprite2D.new()
 	sprite.texture = tex
+	sprite.z_index = 0
 	sprite.centered = false
 	sprite.offset = Vector2(-tex.get_width() * 0.5, -tex.get_height() * anchor_y)
 	sprite.scale = Vector2.ONE * height / float(tex.get_height())
