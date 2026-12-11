@@ -813,7 +813,7 @@ func _make_building_card(entry: Dictionary) -> Control:
 	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
 	var required_th: int = GameManager.get_required_th_for_building(scene_name)
 	var card_art: String = "res://Assets/UI/ShopKit/" + "Building_%s.png" % scene_name
-	if not ResourceLoader.exists(card_art):
+	if scene_name == "TownHall" or not ResourceLoader.exists(card_art):
 		card_art = ShopDataScript.building_art(str(entry["art"]))
 	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), card_art)
 	card.rarity_label.visible = false

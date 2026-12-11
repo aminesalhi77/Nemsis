@@ -1,12 +1,23 @@
-[gd_scene format=3 uid="uid://br6frgha30l"]
+[gd_scene load_steps=12 format=3 uid="uid://br6frgha30l"]
 
 [ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_6f6gf"]
 [ext_resource type="Texture2D" uid="uid://bhjqthb6fgf8t" path="res://Assets/Buildings/Town Hall.png" id="2_b11nw"]
+
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_02.png" id="th_02"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_03.png" id="th_03"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_04.png" id="th_04"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_05.png" id="th_05"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_06.png" id="th_06"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_07.png" id="th_07"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_08.png" id="th_08"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_09.png" id="th_09"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_10.png" id="th_10"]
 
 [node name="TownHall" type="Node2D" unique_id=526175091]
 script = ExtResource("1_6f6gf")
 building_name = "TownHall"
 grid_size = Vector2i(4, 4)
+level_textures = Array[Texture2D]([ExtResource("2_b11nw"), ExtResource("th_02"), ExtResource("th_03"), ExtResource("th_04"), ExtResource("th_05"), ExtResource("th_06"), ExtResource("th_07"), ExtResource("th_08"), ExtResource("th_09"), ExtResource("th_10")])
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=420526392]
 scale = Vector2(0.2, 0.2)
