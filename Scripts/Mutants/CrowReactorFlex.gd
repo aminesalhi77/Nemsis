@@ -3,10 +3,12 @@ extends Node2D
 ## The same absolute time controls flight, catch, return and accents; no tweens.
 const SURFACE_MAPPER = preload("res://Scripts/Mutants/CrowReactorSurfaceMapper.gd")
 var active: bool = false
+var variant: String = "flex"
 var elapsed: float = 0.0
 var pack := Vector2.ZERO
 var left_hand := Vector2.ZERO
 var right_hand := Vector2.ZERO
+var mask := Vector2.ZERO
 
 func sample(motion: String, at: float, parts: Dictionary) -> void:
 	active = motion == "flex" and parts.has("pack") and parts.has("claws_l") and parts.has("claws_r")
@@ -18,12 +20,14 @@ func sample(motion: String, at: float, parts: Dictionary) -> void:
 	queue_redraw()
 
 func sample_surface(motion: String, at: float, size: Vector2, angles: Dictionary, root_pose: Transform2D) -> void:
-	active = motion == "flex"
+	active = motion == "flex" or motion == "flex_spark"
+	variant = motion
 	elapsed = at
 	if active:
 		pack = root_pose * SURFACE_MAPPER.map_point(Vector2(340, 95), size, angles)
 		left_hand = root_pose * SURFACE_MAPPER.map_point(Vector2(110, 768), size, angles)
 		right_hand = root_pose * SURFACE_MAPPER.map_point(Vector2(700, 713), size, angles)
+		mask = root_pose * SURFACE_MAPPER.map_point(Vector2(590, 225), size, angles)
 	queue_redraw()
 
 func _flight(a: Vector2, b: Vector2, time: float, start: float, end: float, arc: float) -> Vector2:
@@ -47,6 +51,9 @@ func _capsule_at(time: float) -> Vector2:
 
 func _draw() -> void:
 	if not active:
+		return
+	if variant == "flex_spark":
+		_draw_spark()
 		return
 	var visible: float = smoothstep(.5, .7, elapsed) * (1.0 - smoothstep(6.35, 6.6, elapsed))
 	if visible > .001:
@@ -84,3 +91,52 @@ func _draw() -> void:
 		for i in range(6):
 			var drift := Vector2(sin(i * 3.0 + elapsed * 2.0) * (8.0 + return_age * 15.0), -return_age * (18.0 + i * 4.0))
 			draw_circle(pack + drift, 5.0 + return_age * 7.0, Color(.57, .82, .26, fade * .12))
+
+# Spark positions are reconstructed from the current surface anchors and the
+# preview clock, with no particles, random state, tweens or hidden cutouts.
+func _spark_at(time: float) -> Vector2:
+	var near_mask: Vector2 = mask + Vector2(100, -90)
+	var left_target: Vector2 = left_hand + Vector2(95, -145)
+	var right_target: Vector2 = right_hand + Vector2(-80, -150)
+	if time < 1.5:
+		return _flight(pack, near_mask, time, .55, 1.5, 55.0)
+	if time < 2.65:
+		return _flight(near_mask, left_target, time, 1.5, 2.65, 70.0)
+	if time < 3.85:
+		return _flight(left_target, right_target, time, 2.65, 3.85, 110.0)
+	if time < 4.35:
+		return _flight(right_target, (left_target + right_target) * .5, time, 3.85, 4.35, 45.0)
+	if time < 5.2:
+		return _flight((left_target + right_target) * .5, near_mask, time, 4.35, 5.2, 75.0)
+	return _flight(near_mask, pack, time, 5.2, 6.8, 85.0)
+
+func _draw_spark() -> void:
+	var visible: float = smoothstep(.5, .75, elapsed) * (1.0 - smoothstep(6.65, 6.95, elapsed))
+	if visible > .001:
+		var point: Vector2 = _spark_at(elapsed)
+		for i in range(1, 9):
+			var old_time: float = maxf(.55, elapsed - float(i) * .075)
+			var trail: Vector2 = _spark_at(old_time)
+			var alpha: float = visible * (1.0 - float(i) / 9.0)
+			draw_circle(trail, 4.0 + float(i) * 1.5, Color(.44, .95, .12, alpha * .12))
+			if i % 2 == 0:
+				draw_circle(trail + Vector2(sin(elapsed * 8.0 + i) * 8.0, cos(elapsed * 6.0 + i) * 6.0), 2.0, Color(1.0, .55, .12, alpha * .65))
+		for i in range(4, 0, -1):
+			draw_circle(point, 8.0 + i * 8.0, Color(.55, 1.0, .15, visible * .045))
+		draw_circle(point, 5.0, Color(.88, 1.0, .56, visible))
+		draw_line(point + Vector2(-10, 0), point + Vector2(10, 0), Color(.8, 1.0, .4, visible * .8), 2.0, true)
+		draw_line(point + Vector2(0, -10), point + Vector2(0, 10), Color(.8, 1.0, .4, visible * .8), 2.0, true)
+	for event in [.65, 4.35, 5.2]:
+		var age: float = elapsed - event
+		if age >= 0.0 and age < .65:
+			var point: Vector2 = _spark_at(event)
+			var fade: float = 1.0 - age / .65
+			draw_arc(point, 10.0 + age * 75.0, 0.0, TAU, 32, Color(.7, 1.0, .3, fade * .65), 2.5, true)
+			for i in range(8):
+				var ray := Vector2.from_angle(float(i) * TAU / 8.0)
+				var at: Vector2 = point + ray * (8.0 + age * 65.0)
+				draw_line(at, at + ray * 8.0, Color(1.0, .7, .24, fade * .7), 2.0, true)
+			if event == .65:
+				for i in range(5):
+					var drift := Vector2(sin(i * 4.0) * age * 25.0, -age * (25.0 + i * 7.0))
+					draw_circle(pack + drift, 8.0 + age * 18.0, Color(.55, .8, .25, fade * .13))

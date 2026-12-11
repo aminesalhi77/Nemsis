@@ -645,7 +645,7 @@ func _sync_art() -> void:
 				var joint: Vector2 = effect.get_meta("crow_joint")
 				effect.position = root_pose * CROW_SURFACE_MAPPER.map_point(joint + offset, master_size, surface_angles)
 		if is_instance_valid(_crow_flex):
-			_crow_flex.call("sample_surface", state, elapsed, master_size, surface_angles, root_pose)
+			_crow_flex.call("sample_surface", personality_motion if state == "flex" else state, elapsed, master_size, surface_angles, root_pose)
 		if is_instance_valid(_crow_defeat):
 			var reactor_point: Vector2 = root_pose * CROW_SURFACE_MAPPER.map_point(Vector2(340, 220), master_size, surface_angles)
 			_crow_defeat.call("sample", state, elapsed, reactor_point)
