@@ -10,6 +10,7 @@ var _tint: Color
 var _role: String = "travel"
 var _cheese: bool
 var _terra: bool
+var _aether: bool
 
 func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
 	_out = []
@@ -18,6 +19,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_socket = socket_query
 	_cheese = str(context["identity"]) == "Cheester"
 	_terra = str(context["identity"]) == "Terra"
+	_aether = str(context["identity"]) == "Aether"
 	_tint = _palette(str(spec["gene"]))
 	var fps: float = float(spec["fps"])
 	var frame: float = seconds * fps
@@ -38,6 +40,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_pyro_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 		elif str(spec["gene"]) == "Aqua":
 			_aqua_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
+		elif _aether:
+			_aether_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 	_role = "travel"
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
@@ -52,6 +56,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
 			elif str(spec["gene"]) == "Aqua":
 				_aqua_surge(muzzle, muzzle.lerp(target, reach), fade)
+			elif _aether:
+				_aether_gale(muzzle, muzzle.lerp(target, reach), fade)
 			else:
 				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 	if delivery == "ground_wave" and seconds >= release:
@@ -68,7 +74,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			"Pyro": _pyro_impact(target, age)
 			"Aqua": _aqua_impact(target, age)
 			"Umbra": _fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
-			"Aether": _landing(target, age)
+			"Aether":
+				if _aether:
+					_aether_impact(target, age)
+				else:
+					_landing(target, age)
 			"Mecha": _reactor_impact(target, direction, age)
 			"Terra":
 				_earth_impact(target, age)
@@ -155,6 +165,67 @@ func _punch(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) ->
 # Warm flame and embers are sampled from the same absolute attack clock.
 # Aqua is a rolling torrent with foamy crests, bubbles and a broad splash.
 # Every packet is a pure function of the shared attack/scrub time.
+# Aether's celestial gale: wide transparent wind bands, stars and drifting
+# filaments, all reconstructed from the same time used by body and impact.
+func _aether_charge(point: Vector2, charge: float) -> void:
+	_light(point, (60.0 + charge * 110.0) * _unit, Color("8acfff"), charge * .34)
+	_stamp("flare", point, Vector2.ONE * (30.0 + charge * 45.0) * _unit, _time * .8, Color(Color("f2fdff"), charge * .7), "add")
+	for i in range(3):
+		var rotation: float = _time * (1.6 if i % 2 == 0 else -1.3)
+		_arc(point, (16.0 + i * 10.0 + charge * 15.0) * _unit, rotation, rotation + PI * 1.65, Color("bfefff"), charge * .6, (1.4 + charge) * _unit, .7)
+	for i in range(12):
+		var phase: float = fposmod(_time * 1.1 + i / 12.0, 1.0)
+		var angle: float = i * TAU / 12.0 - _time * 1.5
+		var at: Vector2 = point + Vector2.from_angle(angle) * (46.0 - 28.0 * phase) * _unit
+		_stamp("flare", at, Vector2.ONE * (5.0 + charge * 7.0) * _unit, angle, Color(Color("e7faff"), charge * sin(phase * PI) * .65), "add")
+
+func _aether_gale(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length() < _unit:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	# Three independent broad ribbons with an illuminated thin crest.
+	for strand in range(3):
+		var previous_a := Vector2.ZERO
+		var previous_b := Vector2.ZERO
+		for i in range(25):
+			var u: float = float(i) / 24.0
+			var sweep: float = sin(u * 15.0 - _time * 8.0 + strand * 2.1) * (7.0 + u * 23.0) * _unit
+			var center: Vector2 = start.lerp(end, u) + normal * (sweep + (strand - 1.0) * 17.0 * u * _unit)
+			var width: float = (5.0 + u * 17.0) * _unit
+			var a: Vector2 = center + normal * width
+			var b: Vector2 = center - normal * width
+			if i > 0:
+				var edge := Color(.35, .7, 1.0, opacity * .12)
+				var glow := Color(.72, .94, 1.0, opacity * .24)
+				_triangle(previous_a, previous_b, a, edge, glow, edge)
+				_triangle(previous_b, b, a, glow, glow, edge)
+				_line(PackedVector2Array([previous_a, a]), Color(Color("d6f6ff"), opacity * .55), 1.8 * _unit, "add")
+			previous_a = a
+			previous_b = b
+			if i % 8 == 0:
+				_stamp("glow", center, Vector2.ONE * (20.0 + u * 35.0) * _unit, 0.0, Color(Color("80d8ff"), opacity * .18), "add")
+	for i in range(18):
+		var phase: float = fposmod(_time * 1.3 + i * .137, 1.0)
+		var position: Vector2 = start.lerp(end, phase) + normal * sin(i * 4.0 + _time * 4.0) * (8.0 + phase * 45.0) * _unit
+		_stamp("flare", position, Vector2.ONE * (6.0 + 5.0 * _hash(i)) * _unit, _time + i, Color(Color("f0fdff"), opacity * sin(phase * PI) * .8), "add")
+	_light(end, 95.0 * _unit, Color("8cdcff"), opacity * .28)
+
+func _aether_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .9)
+	if fade <= 0.0:
+		return
+	_light(point, (105.0 + age * 90.0) * _unit, Color("b7eaff"), fade * .4)
+	if age < .3:
+		_stamp("flare", point, Vector2.ONE * (75.0 + age * 95.0) * _unit, age * 2.0, Color(Color("effdff"), _fade(age, .3) * .8), "add")
+	for i in range(3):
+		_arc(point, (12.0 + age * (100.0 + i * 25.0)) * _unit, age * (1.0 + i), age * (1.0 + i) + TAU * .8, Color("c7f4ff"), fade * .65, (1.4 + i * .5) * _unit, 1.0 - i * .18)
+	for i in range(20):
+		var direction := Vector2.from_angle(i * TAU / 20.0 + _hash(i) * .25)
+		var at: Vector2 = point + direction * age * (45.0 + _hash(i + 10) * 95.0) * _unit + Vector2(0, -age * age * 12.0) * _unit
+		_stamp("flare", at, Vector2.ONE * (5.0 + _hash(i) * 8.0) * _unit, age + i, Color(Color("effdff"), fade * .7), "add")
+
 func _aqua_charge(point: Vector2, charge: float) -> void:
 	_light(point, (45.0 + 95.0 * charge) * _unit, Color("35cfee"), charge * .38)
 	for ring in range(3):

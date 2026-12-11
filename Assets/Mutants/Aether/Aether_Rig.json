@@ -1,0 +1,299 @@
+{
+  "name": "Aether",
+  "master": "Aether_Keyed.png",
+  "master_size": [
+    680,
+    743
+  ],
+  "parts": {
+    "hair": {
+      "image": "Parts/aether_hair.png",
+      "parent": "head",
+      "z": 32,
+      "size": [
+        335,
+        199
+      ],
+      "pivot": [
+        303,
+        131
+      ],
+      "joint_in_master": [
+        382,
+        150
+      ]
+    },
+    "head": {
+      "image": "Parts/aether_head.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        306,
+        305
+      ],
+      "pivot": [
+        121,
+        262
+      ],
+      "joint_in_master": [
+        449,
+        305
+      ]
+    },
+    "scarf": {
+      "image": "Parts/aether_scarf.png",
+      "parent": "torso",
+      "z": 8,
+      "size": [
+        253,
+        106
+      ],
+      "pivot": [
+        200,
+        67
+      ],
+      "joint_in_master": [
+        335,
+        320
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/aether_arm_l.png",
+      "parent": "torso",
+      "z": 34,
+      "size": [
+        177,
+        263
+      ],
+      "pivot": [
+        141,
+        16
+      ],
+      "joint_in_master": [
+        330,
+        362
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/aether_arm_r.png",
+      "parent": "torso",
+      "z": 35,
+      "size": [
+        204,
+        250
+      ],
+      "pivot": [
+        48,
+        29
+      ],
+      "joint_in_master": [
+        498,
+        365
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/aether_leg_l.png",
+      "parent": "root",
+      "z": 16,
+      "size": [
+        202,
+        281
+      ],
+      "pivot": [
+        140,
+        40
+      ],
+      "joint_in_master": [
+        359,
+        490
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/aether_leg_r.png",
+      "parent": "root",
+      "z": 17,
+      "size": [
+        186,
+        251
+      ],
+      "pivot": [
+        40,
+        44
+      ],
+      "joint_in_master": [
+        442,
+        492
+      ]
+    },
+    "tail": {
+      "image": "Parts/aether_tail.png",
+      "parent": "root",
+      "z": 5,
+      "size": [
+        210,
+        364
+      ],
+      "pivot": [
+        230,
+        299
+      ],
+      "joint_in_master": [
+        257,
+        569
+      ]
+    },
+    "torso": {
+      "image": "Parts/aether_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        456,
+        674
+      ],
+      "pivot": [
+        271,
+        433
+      ],
+      "joint_in_master": [
+        405,
+        450
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/aether_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        449,
+        305
+      ]
+    },
+    "seam_hair": {
+      "image": "Parts/aether_seam_hair.png",
+      "parent": "head",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        382,
+        150
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/aether_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        330,
+        362
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/aether_seam_shoulder_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        498,
+        365
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/aether_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        53,
+        53
+      ],
+      "pivot": [
+        26,
+        26
+      ],
+      "joint_in_master": [
+        359,
+        490
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/aether_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        53,
+        53
+      ],
+      "pivot": [
+        26,
+        26
+      ],
+      "joint_in_master": [
+        442,
+        492
+      ]
+    },
+    "seam_tailbase": {
+      "image": "Parts/aether_seam_tailbase.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        257,
+        569
+      ]
+    },
+    "seam_scarf": {
+      "image": "Parts/aether_seam_scarf.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        45,
+        45
+      ],
+      "pivot": [
+        22,
+        22
+      ],
+      "joint_in_master": [
+        335,
+        320
+      ]
+    }
+  }
+}
