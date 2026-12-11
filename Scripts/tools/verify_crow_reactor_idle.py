@@ -32,7 +32,7 @@ for background in ('#81909e', '#211c19'):
     source.alpha_composite(master)
     rebuilt.alpha_composite(reconstructed)
     assert ImageChops.difference(source.convert('RGB'), rebuilt.convert('RGB')).getbbox() is None
-assert set(motion['animations']) == {'idle', 'flex', 'attack', 'attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro'}
+assert set(motion['animations']) == {'idle', 'flex', 'attack', 'attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro', 'flex_spark'}
 spec = motion['animations']['idle']; poses = spec['poses']; frames = [pose['frame'] for pose in poses]
 assert spec['loop'] and frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
 assert poses[0]['bones'] == poses[-1]['bones'] and len(poses) >= 20
@@ -91,7 +91,7 @@ def warp(uv, angles):
     return x-dx, y-dy
 
 minimum = 1.0
-for name in ('idle', 'flex', 'attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro'):
+for name in ('idle', 'flex', 'flex_spark', 'attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro'):
     for pose in motion['animations'][name]['poses']:
         bones = pose['bones']
         def angle(bone):
@@ -143,7 +143,7 @@ def pose_angles(pose):
     def angle(name): return math.radians(bones.get(name, {}).get('angle', 0))
     return (angle('torso'), angle('head'), angle('pack'), angle('arm_l') + angle('forearm_l'),
             angle('arm_r') + angle('forearm_r'), angle('claws_l'), angle('claws_r'))
-for a, b in [pair for name in ('attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro') for pair in zip(motion['animations'][name]['poses'], motion['animations'][name]['poses'][1:])]:
+for a, b in [pair for name in ('attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro', 'flex_spark') for pair in zip(motion['animations'][name]['poses'], motion['animations'][name]['poses'][1:])]:
     aa, bb = pose_angles(a), pose_angles(b)
     for step in range(5):
         t = step / 4
@@ -217,3 +217,15 @@ assert all(a['frame'] < b['frame'] for a,b in zip(fposes, fposes[1:]))
 assert all(set(p['bones']) <= set(parts) | {'root'} for p in fposes)
 assert all(part in composer for part in ('_crow_pyro = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Pyro"', '_crow_furnace_charge(', '_crow_furnace_plume(', '_crow_furnace_impact('))
 print('PASS: Crow Pyro attack timing, interpolated warp and identity-specific furnace routing (static only)')
+
+spark = motion['animations']['flex_spark']
+assert flex['variants'] == ['flex', 'flex_spark']
+assert spark['personality'] and not spark['loop'] and spark['interpolation'] == 'linear'
+assert (spark['fps'], spark['frames']) == (flex['fps'], flex['frames']) == (24, 192)
+sp = spark['poses']
+assert sp[0]['frame'] == 0 and sp[-1]['frame'] == 192 and sp[0]['bones'] == sp[-1]['bones'] == {}
+assert all(a['frame'] < b['frame'] for a, b in zip(sp, sp[1:]))
+assert all(set(p['bones']) <= set(parts) | {'root'} for p in sp)
+assert 'personality_motion if state == "flex" else state' in rig_code
+assert all(s in flex_code for s in ('motion == "flex_spark"', 'variant == "flex_spark"', '_spark_at(', '_draw_spark()', 'root_pose * SURFACE_MAPPER.map_point(Vector2(590, 225)'))
+print('PASS: Crow spark personality variant timing, interpolated surface and sampled prop routing (static only)')
