@@ -2102,6 +2102,649 @@
           "bones": {}
         }
       ]
+    },
+    "attack_aether": {
+      "label": "Celestial Coil",
+      "gene": "Aether",
+      "delivery": "ranged",
+      "frames": 96,
+      "fps": 24,
+      "impact": 47,
+      "release": 29,
+      "sustain_end": 51,
+      "socket": "jaw",
+      "tip": [
+        70,
+        0
+      ],
+      "loop": false,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 9,
+          "bones": {
+            "body_1": {
+              "angle": -3
+            },
+            "body_2": {
+              "angle": 4
+            },
+            "body_3": {
+              "angle": -5
+            },
+            "body_4": {
+              "angle": 3
+            },
+            "body_5": {
+              "angle": -5
+            },
+            "body_6": {
+              "angle": -6
+            },
+            "neck": {
+              "angle": -9
+            },
+            "head": {
+              "angle": -5
+            },
+            "jaw": {
+              "angle": 4
+            },
+            "tail": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 19,
+          "bones": {
+            "body_1": {
+              "angle": -5
+            },
+            "body_2": {
+              "angle": 7
+            },
+            "body_3": {
+              "angle": -8
+            },
+            "body_4": {
+              "angle": 5,
+              "move": [
+                -5,
+                5
+              ]
+            },
+            "body_5": {
+              "angle": -8
+            },
+            "body_6": {
+              "angle": -10
+            },
+            "neck": {
+              "angle": -14
+            },
+            "head": {
+              "angle": -10
+            },
+            "jaw": {
+              "angle": 10
+            },
+            "tail": {
+              "angle": 12
+            },
+            "tail_flame": {
+              "angle": 9
+            }
+          }
+        },
+        {
+          "frame": 27,
+          "bones": {
+            "body_1": {
+              "angle": -6
+            },
+            "body_2": {
+              "angle": 8
+            },
+            "body_3": {
+              "angle": -9
+            },
+            "body_4": {
+              "angle": 6,
+              "move": [
+                -8,
+                5
+              ]
+            },
+            "body_5": {
+              "angle": -10
+            },
+            "body_6": {
+              "angle": -11
+            },
+            "neck": {
+              "angle": -15
+            },
+            "head": {
+              "angle": -12
+            },
+            "jaw": {
+              "angle": 14
+            },
+            "tail": {
+              "angle": 14
+            },
+            "tail_flame": {
+              "angle": 12
+            }
+          }
+        },
+        {
+          "frame": 29,
+          "bones": {
+            "body_1": {
+              "angle": -4
+            },
+            "body_2": {
+              "angle": 6
+            },
+            "body_3": {
+              "angle": -6
+            },
+            "body_4": {
+              "angle": 4
+            },
+            "body_5": {
+              "angle": -4
+            },
+            "body_6": {
+              "angle": -3
+            },
+            "neck": {
+              "angle": 2
+            },
+            "head": {
+              "angle": -5
+            },
+            "jaw": {
+              "angle": 16
+            },
+            "tail": {
+              "angle": 11
+            },
+            "tail_flame": {
+              "angle": 12
+            }
+          }
+        },
+        {
+          "frame": 35,
+          "bones": {
+            "body_1": {
+              "angle": 5
+            },
+            "body_2": {
+              "angle": -6
+            },
+            "body_3": {
+              "angle": 8
+            },
+            "body_4": {
+              "angle": -5,
+              "move": [
+                10,
+                -5
+              ]
+            },
+            "body_5": {
+              "angle": 8
+            },
+            "body_6": {
+              "angle": 10
+            },
+            "neck": {
+              "angle": 14
+            },
+            "head": {
+              "angle": 12
+            },
+            "jaw": {
+              "angle": 18
+            },
+            "tail": {
+              "angle": -7
+            },
+            "tail_flame": {
+              "angle": -10
+            }
+          }
+        },
+        {
+          "frame": 47,
+          "bones": {
+            "body_1": {
+              "angle": 3
+            },
+            "body_2": {
+              "angle": -4
+            },
+            "body_3": {
+              "angle": 5
+            },
+            "body_4": {
+              "angle": -3,
+              "move": [
+                6,
+                -2
+              ]
+            },
+            "body_5": {
+              "angle": 5
+            },
+            "body_6": {
+              "angle": 7
+            },
+            "neck": {
+              "angle": 8
+            },
+            "head": {
+              "angle": 7
+            },
+            "jaw": {
+              "angle": 10
+            },
+            "tail": {
+              "angle": -12
+            },
+            "tail_flame": {
+              "angle": -14
+            }
+          }
+        },
+        {
+          "frame": 58,
+          "bones": {
+            "body_1": {
+              "angle": -2
+            },
+            "body_2": {
+              "angle": 3
+            },
+            "body_3": {
+              "angle": -4
+            },
+            "body_4": {
+              "angle": 2
+            },
+            "body_5": {
+              "angle": -4
+            },
+            "body_6": {
+              "angle": -5
+            },
+            "neck": {
+              "angle": -6
+            },
+            "head": {
+              "angle": -7
+            },
+            "jaw": {
+              "angle": 5
+            },
+            "tail": {
+              "angle": 7
+            },
+            "tail_flame": {
+              "angle": 9
+            }
+          }
+        },
+        {
+          "frame": 72,
+          "bones": {
+            "body_2": {
+              "angle": -1
+            },
+            "body_3": {
+              "angle": 2
+            },
+            "body_4": {
+              "angle": -1
+            },
+            "body_5": {
+              "angle": 2
+            },
+            "neck": {
+              "angle": 3
+            },
+            "head": {
+              "angle": 2
+            },
+            "tail": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 96,
+          "bones": {}
+        }
+      ]
+    },
+    "attack_terra": {
+      "label": "Furnace Fault",
+      "gene": "Terra",
+      "delivery": "ground_wave",
+      "frames": 96,
+      "fps": 24,
+      "impact": 47,
+      "release": 30,
+      "socket": "jaw",
+      "tip": [
+        70,
+        0
+      ],
+      "loop": false,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 9,
+          "bones": {
+            "body_2": {
+              "angle": 3
+            },
+            "body_3": {
+              "angle": -2
+            },
+            "body_4": {
+              "angle": -3
+            },
+            "body_5": {
+              "angle": -5
+            },
+            "body_6": {
+              "angle": -7
+            },
+            "neck": {
+              "angle": -9
+            },
+            "head": {
+              "angle": -5
+            },
+            "jaw": {
+              "angle": 4
+            },
+            "tail": {
+              "angle": 6
+            }
+          }
+        },
+        {
+          "frame": 20,
+          "bones": {
+            "body_2": {
+              "angle": 6
+            },
+            "body_3": {
+              "angle": -4
+            },
+            "body_4": {
+              "angle": -6,
+              "move": [
+                -5,
+                3
+              ]
+            },
+            "body_5": {
+              "angle": -8
+            },
+            "body_6": {
+              "angle": -10
+            },
+            "neck": {
+              "angle": -14
+            },
+            "head": {
+              "angle": -11
+            },
+            "jaw": {
+              "angle": 8
+            },
+            "tail": {
+              "angle": 10
+            },
+            "tail_flame": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 27,
+          "bones": {
+            "body_2": {
+              "angle": 7
+            },
+            "body_3": {
+              "angle": -5
+            },
+            "body_4": {
+              "angle": -7,
+              "move": [
+                -7,
+                4
+              ]
+            },
+            "body_5": {
+              "angle": -9
+            },
+            "body_6": {
+              "angle": -12
+            },
+            "neck": {
+              "angle": -16
+            },
+            "head": {
+              "angle": -13
+            },
+            "jaw": {
+              "angle": 11
+            },
+            "tail": {
+              "angle": 12
+            },
+            "tail_flame": {
+              "angle": 10
+            }
+          }
+        },
+        {
+          "frame": 30,
+          "bones": {
+            "body_2": {
+              "angle": 1
+            },
+            "body_3": {
+              "angle": 4
+            },
+            "body_4": {
+              "angle": 7,
+              "move": [
+                8,
+                10
+              ]
+            },
+            "body_5": {
+              "angle": 8
+            },
+            "body_6": {
+              "angle": 10
+            },
+            "neck": {
+              "angle": 15
+            },
+            "head": {
+              "angle": 16
+            },
+            "jaw": {
+              "angle": 15
+            },
+            "tail": {
+              "angle": 5
+            },
+            "tail_flame": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 35,
+          "bones": {
+            "body_2": {
+              "angle": -5
+            },
+            "body_3": {
+              "angle": 5
+            },
+            "body_4": {
+              "angle": 6,
+              "move": [
+                6,
+                8
+              ]
+            },
+            "body_5": {
+              "angle": 7
+            },
+            "body_6": {
+              "angle": 8
+            },
+            "neck": {
+              "angle": 9
+            },
+            "head": {
+              "angle": 10
+            },
+            "jaw": {
+              "angle": 12
+            },
+            "tail": {
+              "angle": -10
+            },
+            "tail_flame": {
+              "angle": -14
+            }
+          }
+        },
+        {
+          "frame": 47,
+          "bones": {
+            "body_2": {
+              "angle": 3
+            },
+            "body_3": {
+              "angle": -3
+            },
+            "body_4": {
+              "angle": -3,
+              "move": [
+                -3,
+                4
+              ]
+            },
+            "body_5": {
+              "angle": -4
+            },
+            "body_6": {
+              "angle": -5
+            },
+            "neck": {
+              "angle": -6
+            },
+            "head": {
+              "angle": -8
+            },
+            "jaw": {
+              "angle": 6
+            },
+            "tail": {
+              "angle": 7
+            },
+            "tail_flame": {
+              "angle": 10
+            }
+          }
+        },
+        {
+          "frame": 60,
+          "bones": {
+            "body_2": {
+              "angle": -2
+            },
+            "body_3": {
+              "angle": 2
+            },
+            "body_4": {
+              "angle": 2
+            },
+            "body_5": {
+              "angle": 3
+            },
+            "body_6": {
+              "angle": 4
+            },
+            "neck": {
+              "angle": 4
+            },
+            "head": {
+              "angle": 4
+            },
+            "jaw": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": -5
+            },
+            "tail_flame": {
+              "angle": -7
+            }
+          }
+        },
+        {
+          "frame": 75,
+          "bones": {
+            "body_3": {
+              "angle": -1
+            },
+            "body_4": {
+              "angle": -1
+            },
+            "body_5": {
+              "angle": -2
+            },
+            "neck": {
+              "angle": -2
+            },
+            "head": {
+              "angle": -2
+            },
+            "tail": {
+              "angle": 3
+            }
+          }
+        },
+        {
+          "frame": 96,
+          "bones": {}
+        }
+      ]
     }
   }
 }
