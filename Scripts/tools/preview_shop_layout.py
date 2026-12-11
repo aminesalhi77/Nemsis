@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Render shop layout mockups from the real art on disk.
 
-Design-phase tool: produces the concept screens in Docs/Shop/ so the layout can
-be reviewed before any Godot scene code is written.
+Design-phase tool. Composites the authored 9-slice frame kit
+(UI_Card_Frame, UI_Nav_Dock, UI_Btn_*) with real building art, real mutant
+masters and the signature larva medallions, so the layout can be reviewed
+before any Godot scene code is written.
 
     python Scripts/tools/preview_shop_layout.py
 
-Everything is drawn at 1920x1080 (the project's UI reference resolution).
+Geometry below is measured from the art files themselves (see FRAME_* and
+DOCK_* constants) so content always lands inside the frames.
 """
 import os
 
@@ -17,9 +20,21 @@ W, H = 1920, 1080
 GOLD = (255, 206, 94)
 GOLD_D = (170, 122, 32)
 CREAM = (255, 241, 206)
+PLUM = (42, 18, 54)
 
-NAV_H = 168          # bottom navigation band
 CONTENT_TOP = 100
+TOP_BAR_H = 100
+
+# Measured from UI_Card_Frame.png (708x1165): transparent-free interior rect.
+FRAME_W, FRAME_H = 708, 1165
+FRAME_INSET = (24, 59, 23, 27)          # left, top, right, bottom
+
+# Measured from UI_Nav_Dock.png (2018x414): five slots, 213x192 each.
+DOCK_ART_W, DOCK_ART_H = 2018, 414
+DOCK_SLOT_CX = (258.5, 633.0, 1008.5, 1383.0, 1760.0)
+DOCK_SLOT_CY = 251.5
+DOCK_SLOT_W, DOCK_SLOT_H = 213, 192
+DOCK_RENDER_W = 1320
 
 
 def _font(size, bold=True):
@@ -38,13 +53,16 @@ def fr(size):
     return _font(size, False)
 
 
+def _tex(name):
+    return Image.open(f"{ROOT}/Assets/UI/Theme/{name}").convert("RGBA")
+
+
 def stage():
-    """Backdrop, cover-fitted to 1920x1080, with a light veil for contrast."""
-    bd = Image.open(f"{ROOT}/Assets/UI/Theme/Shop_Backdrop.png").convert("RGBA")
+    """Backdrop cover-fitted to 1920x1080 with a light veil for contrast."""
+    bd = _tex("Shop_Backdrop.png")
     scale = max(W / bd.width, H / bd.height)
     bd = bd.resize((int(bd.width * scale) + 1, int(bd.height * scale) + 1), Image.LANCZOS)
-    x = (bd.width - W) // 2
-    y = (bd.height - H) // 2
+    x, y = (bd.width - W) // 2, (bd.height - H) // 2
     base = bd.crop((x, y, x + W, y + H)).convert("RGBA")
     draw = ImageDraw.Draw(base, "RGBA")
     draw.rectangle([0, 0, W, H], fill=(12, 5, 20, 74))
@@ -55,20 +73,20 @@ def rr(draw, box, radius, fill=None, outline=None, width=2):
     draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
 
 
-# Buildings · Mutants · Decor · Armory · Boosters · (6th unresolved)
-# Five sections, one Buildings section, Mutants and Larvae are the same thing.
 CATS = [
-    ("Buildings", "Icon_Cat_Buildings.png"),
-    ("Mutants", "Icon_Cat_Mutants.png"),
-    ("Decor", "Icon_Cat_Decor.png"),
-    ("Armory", "Icon_Cat_Armory.png"),
-    ("Boosters", "Icon_Cat_Boosters.png"),
+    ("BUILDINGS", "Icon_Cat_Buildings.png"),
+    ("MUTANTS", "Icon_Cat_Mutants.png"),
+    ("DECOR", "Icon_Cat_Decor.png"),
+    ("ARMORY", "Icon_Cat_Armory.png"),
+    ("BOOSTERS", "Icon_Cat_Boosters.png"),
 ]
 
 
+# --------------------------------------------------------------------------- chrome
+
 def top_bar(draw):
-    draw.rectangle([0, 0, W, CONTENT_TOP], fill=(18, 8, 30, 238))
-    draw.line([0, CONTENT_TOP, W, CONTENT_TOP], fill=GOLD_D + (255,), width=3)
+    draw.rectangle([0, 0, W, TOP_BAR_H], fill=(18, 8, 30, 238))
+    draw.line([0, TOP_BAR_H, W, TOP_BAR_H], fill=GOLD_D + (255,), width=3)
     rr(draw, [726, 16, 1194, 86], 18, fill=(46, 20, 66, 255), outline=GOLD + (255,), width=3)
     draw.text((960, 51), "EMPIRE SHOP", font=fb(42), fill=GOLD, anchor="mm")
 
@@ -88,164 +106,149 @@ def top_bar(draw):
     draw.line([1874, 32, 1858, 68], fill=(255, 240, 235, 255), width=7)
 
 
-def bottom_nav(base, draw, active):
-    """Horizontal category slider pinned to the bottom edge."""
-    top = H - NAV_H
-    draw.rectangle([0, top, W, H], fill=(16, 7, 28, 246))
-    draw.line([0, top, W, top], fill=GOLD_D + (255,), width=3)
+def dock(base, draw, active_index):
+    """Composite the authored dock plate and seat icons in its slots."""
+    art = _tex("UI_Nav_Dock.png")
+    dw = DOCK_RENDER_W
+    dh = int(art.height * dw / art.width)
+    dx = (W - dw) // 2
+    dy = H - dh - 4
+    base.alpha_composite(art.resize((dw, dh), Image.LANCZOS), (dx, dy))
 
-    slot_w = 236
-    total = slot_w * len(CATS)
-    x0 = (W - total) // 2
-
-    for i, (name, icon) in enumerate(CATS):
-        on = name == active
-        cx = x0 + i * slot_w + slot_w // 2
+    k = dw / DOCK_ART_W
+    for i, (label, icon) in enumerate(CATS):
+        cx = dx + DOCK_SLOT_CX[i] * k
+        cy = dy + DOCK_SLOT_CY * k
+        sw, sh = DOCK_SLOT_W * k, DOCK_SLOT_H * k
+        on = i == active_index
         if on:
-            rr(draw, [cx - slot_w // 2 + 10, top + 10, cx + slot_w // 2 - 10, H - 10],
-               20, fill=(122, 30, 112, 255), outline=GOLD + (255,), width=3)
-            # slide indicator notch
-            draw.polygon([(cx - 16, top - 2), (cx + 16, top - 2), (cx, top + 20)],
-                         fill=GOLD + (255,))
-        ic = Image.open(f"{ROOT}/Assets/UI/Theme/{icon}").convert("RGBA").resize((66, 66), Image.LANCZOS)
-        base.alpha_composite(ic, (cx - 33, top + 24))
-        draw.text((cx, top + 120), name, font=fb(23) if on else fr(23),
+            rr(draw, [cx - sw / 2 + 3, cy - sh / 2 + 3, cx + sw / 2 - 3, cy + sh / 2 - 3],
+               10, fill=(122, 30, 112, 235), outline=GOLD + (255,), width=3)
+        ic = _tex(icon).resize((int(sh * 0.50), int(sh * 0.50)), Image.LANCZOS)
+        base.alpha_composite(ic, (int(cx - ic.width / 2), int(cy - sh / 2 + sh * 0.10)))
+        draw.text((cx, cy + sh * 0.30), label, font=fb(15) if on else fr(15),
                   fill=GOLD if on else (208, 194, 226), anchor="mm")
 
 
 def header(draw, title, subtitle):
-    draw.text((84, 150), title, font=fb(44), fill=CREAM, anchor="lm")
-    draw.text((84, 192), subtitle, font=fr(23), fill=(200, 182, 222), anchor="lm")
+    draw.text((84, 146), title, font=fb(40), fill=CREAM, anchor="lm")
+    draw.text((84, 182), subtitle, font=fr(21), fill=(200, 182, 222), anchor="lm")
 
 
-CW, CH, CARD_Y = 404, 640, 216
-STEP = CW + 28
-X0 = 84
+# --------------------------------------------------------------------------- kit pieces
+
+_BTN = {}
 
 
-def card_shell(draw, cx, rarity_col, featured=False, dim=False):
-    lift = -10 if featured else 0
-    box = [cx, CARD_Y + lift, cx + CW, CARD_Y + CH + lift]
-    fill = (26, 12, 40, 244) if not dim else (24, 12, 34, 232)
-    draw.rounded_rectangle(box, radius=24, fill=fill,
-                           outline=(rarity_col if featured else GOLD_D) + (255,),
-                           width=5 if featured else 3)
-    return lift
-
-
-def art_well(base, draw, cx, lift, height, art=None, art_path=None, pad=28):
-    box = [cx + 16, CARD_Y + 16 + lift, cx + CW - 16, CARD_Y + 16 + height + lift]
-    draw.rounded_rectangle(box, radius=18, fill=(44, 20, 66, 255),
-                           outline=GOLD_D + (255,), width=2)
-    if art_path:
-        im = Image.open(f"{ROOT}/Assets/{art_path}").convert("RGBA")
-        im.thumbnail((CW - pad * 2, height - pad), Image.LANCZOS)
-        base.alpha_composite(im, (cx + (CW - im.width) // 2,
-                                  CARD_Y + 16 + lift + (height - im.height) // 2))
-    elif art:
-        a = Image.open(f"{ROOT}/Assets/UI/Theme/{art}").convert("RGBA")
-        a = a.resize((height - 70, height - 70), Image.LANCZOS)
-        base.alpha_composite(a, (cx + (CW - a.width) // 2,
-                                 CARD_Y + 16 + lift + (height - a.height) // 2))
-    return box
-
-
-_BTN_CACHE = {}
-
-
-def _btn_art(name):
-    if name not in _BTN_CACHE:
-        _BTN_CACHE[name] = Image.open(f"{ROOT}/Assets/UI/Theme/{name}").convert("RGBA")
-    return _BTN_CACHE[name]
-
-
-def button(base, draw, cx, y, w, h, text, kind="primary", gem=False):
-    """Stretch real button art and overlay its label."""
-    art = _btn_art({"primary": "UI_Btn_Primary.png",
-                    "upgrade": "UI_Btn_Upgrade.png",
-                    "ghost": "UI_Btn_Ghost.png"}[kind])
-    pad = 12
-    scaled = art.resize((w + pad * 2, h + pad * 2), Image.LANCZOS)
-    base.alpha_composite(scaled, (cx - pad, y - pad))
+def button(base, draw, cx, y, w, h, text, kind="primary", gem=False, font_size=30):
+    if kind not in _BTN:
+        _BTN[kind] = _tex({"primary": "UI_Btn_Primary.png",
+                           "upgrade": "UI_Btn_Upgrade.png",
+                           "ghost": "UI_Btn_Ghost.png"}[kind])
+    art = _BTN[kind]
+    pad = 10
+    base.alpha_composite(art.resize((int(w) + pad * 2, int(h) + pad * 2), Image.LANCZOS),
+                         (int(cx - pad), int(y - pad)))
+    tx = cx + w // 2
     if gem:
-        gx = cx + 44
-        draw.polygon([(gx, y + h // 2 - 20), (gx + 17, y + h // 2), (gx, y + h // 2 + 20),
-                      (gx - 17, y + h // 2)],
+        gx = cx + 38
+        gy = y + h // 2
+        draw.polygon([(gx, gy - 17), (gx + 15, gy), (gx, gy + 17), (gx - 15, gy)],
                      fill=(120, 225, 255, 255), outline=(40, 120, 170, 255))
-        tx = cx + w // 2 + 18
-    else:
-        tx = cx + w // 2
+        tx += 16
     ink = (46, 26, 6) if kind != "ghost" else (206, 194, 220)
-    draw.text((tx, y + h // 2), text, font=fb(33), fill=ink, anchor="mm")
+    draw.text((tx, y + h // 2), text, font=fb(font_size), fill=ink, anchor="mm")
 
 
-def price_button(base, draw, cx, y, text, enabled=True, gem=False):
-    button(base, draw, cx + 22, y, CW - 44, 88, text,
-           kind="primary" if enabled else "ghost", gem=gem)
+def card(base, x, y, w, h):
+    """Composite the authored card frame; return its usable interior rect."""
+    art = _tex("UI_Card_Frame.png").resize((int(w), int(h)), Image.LANCZOS)
+    base.alpha_composite(art, (x, y))
+    kx, ky = w / FRAME_W, h / FRAME_H
+    l, t, r, b = FRAME_INSET
+    ix, iy = x + l * kx, y + t * ky
+    iw, ih = w - (l + r) * kx, h - (t + b) * ky
+    return ix, iy, iw, ih
 
+
+def medallion(base, draw, cx, cy, r, larva):
+    """Larva inside a crisp gold ring."""
+    draw.ellipse([cx - r - 7, cy - r - 7, cx + r + 7, cy + r + 7], fill=(14, 6, 22, 255))
+    draw.ellipse([cx - r - 7, cy - r - 7, cx + r + 7, cy + r + 7],
+                 outline=(128, 92, 28, 255), width=6)
+    draw.ellipse([cx - r - 7, cy - r - 7, cx + r + 7, cy + r + 7],
+                 outline=GOLD + (255,), width=3)
+    lg = _tex(larva)
+    lg = lg.resize((int(r * 1.8), int(r * 1.8)), Image.LANCZOS)
+    mask = Image.new("L", lg.size, 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, lg.width - 1, lg.height - 1], fill=255)
+    base.paste(lg, (int(cx - lg.width / 2), int(cy - lg.height / 2)),
+               Image.composite(lg.split()[-1], Image.new("L", lg.size, 0), mask))
+    draw.ellipse([cx - r - 7, cy - r - 7, cx + r + 7, cy + r + 7],
+                 outline=(255, 232, 170, 120), width=2)
+
+
+CW, CH, CARD_Y, X0 = 396, 572, 200, 84
+STEP = CW + 26
+
+
+# --------------------------------------------------------------------------- screens
 
 def build_buildings(base, draw):
     top_bar(draw)
-    bottom_nav(base, draw, "Buildings")
-    header(draw, "BUILDINGS", "Buy once, then tap to upgrade — each level raises output")
+    header(draw, "BUILDINGS", "Buy once — then tap it in the sanctuary to upgrade")
 
     items = [
-        ("Gold Mine", "gold mine.png", (196, 150, 30), "25 Gold / 5s", "2x2", "BUY", "150", True),
-        ("Mana Well", "mana well.png", (196, 150, 30), "20 Mana / 5s", "2x2", "BUY", "250", True),
-        ("Blacksmith", "blacksmith.png", (196, 150, 30), "War Forge  +10 Style", "2x2", "OWNED", "Lv 2", False),
-        ("Defense Tower", "defense tower.png", (196, 150, 30), "Bastion  +10 Style", "1x1", "BUY", "250", False),
+        ("Gold Mine", "gold mine.png", "25 Gold / 5s", "2x2", "BUY", "150", True, False),
+        ("Mana Well", "mana well.png", "20 Mana / 5s", "2x2", "BUY", "250", True, False),
+        ("Blacksmith", "blacksmith.png", "War Forge  +10 Style", "2x2", "OWNED", "", True, True),
+        ("Defense Tower", "defense tower.png", "Bastion  +10 Style", "1x1", "BUY", "250", False, False),
     ]
-    for i, (name, art, col, desc, size, state, price, affordable) in enumerate(items):
+    for i, (name, art, desc, size, state, price, afford, owned) in enumerate(items):
         cx = X0 + i * STEP
-        owned = state == "OWNED"
-        lift = card_shell(draw, cx, (110, 220, 140) if owned else col, featured=owned)
-        art_well(base, draw, cx, lift, 340, art_path=f"Buildings/{art}")
+        ix, iy, iw, ih = card(base, cx, CARD_Y, CW, CH)
 
-        # footprint chip
-        rr(draw, [cx + 16, CARD_Y + 300 + lift, cx + 112, CARD_Y + 338 + lift], 12,
-           fill=(12, 6, 22, 255), outline=GOLD + (255,), width=2)
-        draw.text((cx + 64, CARD_Y + 319 + lift), size, font=fb(21), fill=GOLD, anchor="mm")
+        # art sits straight in the frame's interior
+        im = Image.open(f"{ROOT}/Assets/Buildings/{art}").convert("RGBA")
+        im.thumbnail((iw - 26, 300), Image.LANCZOS)
+        base.alpha_composite(im, (int(ix + (iw - im.width) / 2), int(iy + 8 + (300 - im.height) / 2)))
 
-        # level pips for owned buildings
-        if owned:
-            rr(draw, [cx + CW - 150, CARD_Y + 300 + lift, cx + CW - 16, CARD_Y + 338 + lift], 12,
-               fill=(18, 40, 26, 255), outline=(120, 220, 150, 255), width=2)
-            draw.text((cx + CW - 83, CARD_Y + 319 + lift), "Lv 2  ●●○", font=fb(20),
-                      fill=(150, 235, 175), anchor="mm")
-
-        draw.text((cx + CW // 2, CARD_Y + 386 + lift), name, font=fb(32), fill=CREAM, anchor="mm")
-        draw.text((cx + CW // 2, CARD_Y + 424 + lift), desc, font=fr(22),
-                  fill=(196, 178, 218), anchor="mm")
+        # footprint chip + level pips share one baseline row
+        rr(draw, [ix + 8, iy + 300, ix + 106, iy + 338], 10,
+           fill=(12, 6, 22, 240), outline=GOLD_D + (255,), width=2)
+        draw.text((ix + 57, iy + 319), size, font=fb(20), fill=GOLD, anchor="mm")
 
         if owned:
-            button(base, draw, cx + 22, CARD_Y + 468 + lift, CW - 44, 88,
-                   "UPGRADE  →  Lv 3", kind="upgrade")
-            draw.text((cx + CW // 2, CARD_Y + 596 + lift), "Tap the building in the sanctuary",
-                      font=fr(20), fill=(150, 190, 165), anchor="mm")
+            rr(draw, [ix + iw - 150, iy + 300, ix + iw - 8, iy + 338], 10,
+               fill=(14, 44, 28, 240), outline=(126, 226, 156, 255), width=2)
+            draw.text((ix + iw - 79, iy + 319), "Lv 2  ●●○", font=fb(19),
+                      fill=(156, 240, 180), anchor="mm")
+
+        draw.line([ix + 10, iy + 358, ix + iw - 10, iy + 358], fill=GOLD_D + (110,), width=2)
+        draw.text((ix + iw / 2, iy + 392), name, font=fb(29), fill=CREAM, anchor="mm")
+        draw.text((ix + iw / 2, iy + 424), desc, font=fr(20), fill=(196, 178, 218), anchor="mm")
+
+        if owned:
+            button(base, draw, ix + 16, iy + 452, iw - 32, 74, "UPGRADE  →  Lv 3", "upgrade", font_size=25)
         else:
-            price_button(base, draw, cx, CARD_Y + 468 + lift, price, enabled=affordable)
+            button(base, draw, ix + 16, iy + 452, iw - 32, 74, price,
+                   "primary" if afford else "ghost", font_size=29)
 
-    # horizontal slide arrows
-    for ax, ch in [(52, "<"), (W - 52, ">")]:
-        draw.ellipse([ax - 26, 500, ax + 26, 558], fill=(20, 8, 32, 255),
+    for ax, ch in [(46, "<"), (W - 46, ">")]:
+        draw.ellipse([ax - 24, 486, ax + 24, 542], fill=(20, 8, 32, 245),
                      outline=GOLD + (255,), width=3)
-        draw.text((ax, 528), ch, font=fb(32), fill=GOLD, anchor="mm")
-
-    for i in range(len(items)):
-        px = X0 + CW // 2 + i * STEP
-        draw.ellipse([px - 9, H - NAV_H - 30, px + 9, H - NAV_H - 12],
-                     fill=GOLD + (255,) if i == 0 else (88, 68, 108, 255))
+        draw.text((ax, 512), ch, font=fb(30), fill=GOLD, anchor="mm")
+    dock(base, draw, 0)
     return base
 
 
 def build_mutants(base, draw):
     top_bar(draw)
-    bottom_nav(base, draw, "Mutants")
-    header(draw, "MUTANTS", "Larvae hatch these — tap a card to watch it idle or flex")
+    header(draw, "MUTANTS", "Art holds the still — the play badge previews idle and flex")
 
     mons = [
-        ("Cheester", "Rare", (90, 200, 255), "Mechatron", "Mutants/Cheester/Cheester_Keyed.png",
-         "Larva_Cheester.png"),
+        ("Cheester", "Rare", (90, 200, 255), "Mechatron",
+         "Mutants/Cheester/Cheester_Keyed.png", "Larva_Cheester.png"),
         ("Crystalline Sovereign", "Legendary", (255, 186, 70), "Prismatic",
          "Mutants/CrystallineSovereign/Sovereign_Keyed.png", "Larva_Sovereign.png"),
         ("Wolfskin Warden", "Epic", (196, 120, 255), "Beastkin",
@@ -253,74 +256,54 @@ def build_mutants(base, draw):
     ]
     for i, (name, rarity, col, family, master, larva) in enumerate(mons):
         cx = X0 + i * STEP
-        lift = card_shell(draw, cx, col, featured=True)
-        art_well(base, draw, cx, lift, 400, art_path=master, pad=44)
+        ix, iy, iw, ih = card(base, cx, CARD_Y, CW, CH)
 
-        # idle/flex play badge
-        draw.ellipse([cx + 34, CARD_Y + 34 + lift, cx + 112, CARD_Y + 112 + lift],
-                     fill=(12, 6, 20, 220), outline=GOLD + (255,), width=3)
-        draw.polygon([(cx + 62, CARD_Y + 58 + lift), (cx + 62, CARD_Y + 88 + lift),
-                      (cx + 92, CARD_Y + 73 + lift)], fill=GOLD + (255,))
+        im = Image.open(f"{ROOT}/Assets/{master}").convert("RGBA")
+        im.thumbnail((iw - 60, 296), Image.LANCZOS)
+        base.alpha_composite(im, (int(ix + 8 + (iw - 60 - im.width) / 2), int(iy + 6 + (296 - im.height) / 2)))
+
+        # play badge: opens the idle/flex preview
+        bx, by = ix + 22, iy + 18
+        draw.ellipse([bx, by, bx + 62, by + 62], fill=(12, 6, 20, 235), outline=GOLD + (255,), width=3)
+        draw.polygon([(bx + 25, by + 18), (bx + 25, by + 44), (bx + 47, by + 31)], fill=GOLD + (255,))
 
         # rarity chip
-        rr(draw, [cx + 16, CARD_Y + 362 + lift, cx + 178, CARD_Y + 400 + lift], 12,
-           fill=(12, 6, 20, 255), outline=col + (255,), width=2)
-        draw.text((cx + 97, CARD_Y + 381 + lift), rarity.upper(), font=fb(21), fill=col, anchor="mm")
+        rr(draw, [ix + 8, iy + 274, ix + 150, iy + 312], 10,
+           fill=(12, 6, 20, 240), outline=col + (255,), width=2)
+        draw.text((ix + 79, iy + 293), rarity.upper(), font=fb(19), fill=col, anchor="mm")
 
-        # larva medallion, bottom-right of the art well
-        mcx, mcy, mr = cx + CW - 68, CARD_Y + 340 + lift, 62
-        draw.ellipse([mcx - mr - 10, mcy - mr - 10, mcx + mr + 10, mcy + mr + 10],
-                     fill=(16, 7, 26, 255), outline=GOLD + (255,), width=4)
-        draw.ellipse([mcx - mr - 2, mcy - mr - 2, mcx + mr + 2, mcy + mr + 2],
-                     fill=(40, 16, 60, 255), outline=GOLD_D + (255,), width=2)
-        lg = Image.open(f"{ROOT}/Assets/UI/Theme/{larva}").convert("RGBA")
-        lg = lg.resize((int(mr * 1.74), int(mr * 1.74)), Image.LANCZOS)
-        mask = Image.new("L", lg.size, 0)
-        ImageDraw.Draw(mask).ellipse([0, 0, lg.width - 1, lg.height - 1], fill=255)
-        base.paste(lg, (mcx - lg.width // 2, mcy - lg.height // 2),
-                   Image.composite(lg.split()[-1], Image.new("L", lg.size, 0), mask))
+        medallion(base, draw, ix + iw - 52, iy + 246, 44, larva)
 
-        draw.text((cx + CW // 2, CARD_Y + 446 + lift), name, font=fb(31), fill=CREAM, anchor="mm")
-        draw.text((cx + CW // 2, CARD_Y + 484 + lift), family, font=fr(22),
-                  fill=(198, 180, 220), anchor="mm")
+        draw.line([ix + 10, iy + 332, ix + iw - 10, iy + 332], fill=GOLD_D + (110,), width=2)
+        draw.text((ix + iw / 2, iy + 364), name, font=fb(26), fill=CREAM, anchor="mm")
+        draw.text((ix + iw / 2, iy + 396), family, font=fr(20), fill=(198, 180, 220), anchor="mm")
 
-        bw = (CW - 60) // 2
-        for j, (lbl, fill, edge) in enumerate([("IDLE", (40, 20, 60, 255), GOLD + (255,)),
-                                               ("FLEX", (196, 150, 30, 255), (255, 226, 140, 255))]):
-            bx = cx + 18 + j * (bw + 24)
-            draw.rounded_rectangle([bx, CARD_Y + 524 + lift, bx + bw, CARD_Y + 590 + lift],
-                                   radius=14, fill=fill, outline=edge, width=3)
-            draw.text((bx + bw // 2, CARD_Y + 557 + lift), lbl, font=fb(24),
-                      fill=(46, 26, 6) if j else CREAM, anchor="mm")
+        bw = int((iw - 36) / 2)
+        button(base, draw, ix + 12, iy + 434, bw, 68, "IDLE", "ghost", font_size=21)
+        button(base, draw, ix + 24 + bw, iy + 434, bw, 68, "FLEX", "primary", font_size=21)
 
-    for ax, ch in [(52, "<"), (W - 52, ">")]:
-        draw.ellipse([ax - 26, 500, ax + 26, 558], fill=(20, 8, 32, 255),
+    for ax, ch in [(46, "<"), (W - 46, ">")]:
+        draw.ellipse([ax - 24, 486, ax + 24, 542], fill=(20, 8, 32, 245),
                      outline=GOLD + (255,), width=3)
-        draw.text((ax, 528), ch, font=fb(32), fill=GOLD, anchor="mm")
-
-    for i in range(3):
-        px = X0 + CW // 2 + i * STEP
-        draw.ellipse([px - 9, H - NAV_H - 30, px + 9, H - NAV_H - 12],
-                     fill=GOLD + (255,) if i == 0 else (88, 68, 108, 255))
+        draw.text((ax, 512), ch, font=fb(30), fill=GOLD, anchor="mm")
+    dock(base, draw, 1)
     return base
 
 
 def main():
     out = os.path.join(ROOT, "Docs", "Shop")
     os.makedirs(out, exist_ok=True)
-
     for name, fn in (("tab_buildings", build_buildings), ("tab_mutants", build_mutants)):
         base, draw = stage()
         fn(base, draw)
-        path = os.path.join(out, f"{name}.png")
-        base.convert("RGB").save(path)
-        print(f"wrote {path}")
+        base.convert("RGB").save(os.path.join(out, f"{name}.png"))
+        print(f"wrote {name}.png")
 
     a = Image.open(os.path.join(out, "tab_buildings.png"))
     b = Image.open(os.path.join(out, "tab_mutants.png"))
-    sheet = Image.new("RGB", (W, a.height + b.height + 24), (8, 4, 14))
+    sheet = Image.new("RGB", (W, a.height + b.height + 20), (8, 4, 14))
     sheet.paste(a, (0, 0))
-    sheet.paste(b, (0, a.height + 24))
+    sheet.paste(b, (0, a.height + 20))
     sheet.save(os.path.join(out, "shop_concept.png"))
     print("wrote shop_concept.png")
 
