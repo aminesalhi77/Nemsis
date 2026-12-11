@@ -2,7 +2,7 @@ extends Node2D
 ## Purely cosmetic ring. No BuildingManager, RNG singleton, save or input access.
 const TEXTURES: Array[String] = [
 	"res://Assets/Environment/Decorations/Edge_Pine_Tree.png",
-	"res://Assets/Environment/Decorations/Edge_Crystal_Cluster.png",
+	"res://Assets/Environment/Decorations/Env_Crystal_Cluster.png",
 	"res://Assets/Environment/Decorations/Edge_Mossy_Rock.png"
 ]
 
@@ -25,8 +25,13 @@ func rebuild(radius: int, tile: Vector2) -> void:
 	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 		return a.x + a.y < b.x + b.y if a.x + a.y != b.x + b.y else a.x < b.x
 	)
-	for i in range(cells.size()):
-		var cell: Vector2i = cells[i]
+	# Evenly sample the whole perimeter rather than stopping halfway round.
+	# A fixed ceiling keeps the decorative node count bounded on large maps.
+	var count: int = mini(cells.size(), 100)
+	var i: int = 0
+	while i < count:
+		var sample: int = int(float(i) * float(cells.size()) / float(count))
+		var cell: Vector2i = cells[sample]
 		# Pines dominate the silhouette; low rocks maintain visibility in front.
 		var front: bool = cell.x + cell.y > edge * 0.5
 		var kind: int = 2 if front else 0
@@ -45,3 +50,4 @@ func rebuild(radius: int, tile: Vector2) -> void:
 		prop.position = Vector2((cell.x - cell.y) * tile.x * 0.5, (cell.x + cell.y) * tile.y * 0.5)
 		prop.flip_h = rng.randf() > 0.5
 		add_child(prop)
+		i += 1
