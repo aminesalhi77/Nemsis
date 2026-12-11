@@ -42,9 +42,9 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 @export var max_starting_obstacles: int = 10
 
 @export_group("Visuals & Colors")
-@export var grass_color: Color = Color(0.28, 0.56, 0.24, 0.035)
-@export var grass_alt_color: Color = Color(0.23, 0.48, 0.20, 0.055)
-@export var grass_border_color: Color = Color(0.14, 0.34, 0.12, 0.12)
+@export var grass_color: Color = Color(0.18, 0.35, 0.16, 0.08)
+@export var grass_alt_color: Color = Color(0.17, 0.33, 0.15, 0.08)
+@export var grass_border_color: Color = Color(0.10, 0.23, 0.10, 0.055)
 @export var hover_outline_color: Color = Color.WHITE
 @export var hover_outline_width: float = 2.0
 @export var hover_fill_color: Color = Color(1.0, 1.0, 1.0, 0.18)
@@ -185,6 +185,44 @@ func _update_cosmetic_border() -> void:
 		decor.z_as_relative = false
 		add_child(decor)
 	decor.rebuild(map_radius, Vector2(tile_width, tile_height))
+	_update_cliff_accents()
+
+
+func _update_cliff_accents() -> void:
+	# Cosmetic-only sprites: no collision, input, BuildingManager, or save data.
+	var container: Node2D = get_node_or_null("CosmeticCliffAccents") as Node2D
+	if not container:
+		container = Node2D.new()
+		container.name = "CosmeticCliffAccents"
+		container.z_index = -2
+		container.z_as_relative = false
+		add_child(container)
+	for child in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+	var waterfall_path := "res://Assets/Environment/Decorations/Env_Waterfall_Base.png"
+	var steps_path := "res://Assets/Environment/Decorations/Env_Stone_Steps.png"
+	var dirt_path := "res://Assets/Environment/Decorations/Env_Dirt_Path.png"
+	var edge: int = map_radius + 1
+	for cell in [Vector2i(-edge, edge), Vector2i(edge, -edge)]:
+		_add_cliff_sprite(container, waterfall_path, cell, tile_height * 4.0, 0.08)
+	_add_cliff_sprite(container, dirt_path, Vector2i(edge, 2), tile_height * 1.0, 0.5)
+	_add_cliff_sprite(container, steps_path, Vector2i(edge, 1), tile_height * 1.25, 0.65)
+
+
+func _add_cliff_sprite(container: Node2D, path: String, cell: Vector2i, height: float, anchor_y: float) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var tex: Texture2D = load(path) as Texture2D
+	if tex == null or tex.get_height() <= 0:
+		return
+	var sprite := Sprite2D.new()
+	sprite.texture = tex
+	sprite.centered = false
+	sprite.offset = Vector2(-tex.get_width() * 0.5, -tex.get_height() * anchor_y)
+	sprite.scale = Vector2.ONE * height / float(tex.get_height())
+	sprite.position = map_to_world(cell)
+	container.add_child(sprite)
 
 func _connect_style_score_signals() -> void:
 	if not GameManager.buildings_updated.is_connected(recalculate_style_score):
@@ -576,7 +614,7 @@ func _draw() -> void:
 		var left_pt: Vector2 = map_to_world(Vector2i(-map_radius, map_radius)) + Vector2(-tile_width * 0.5, 0.0)
 		draw_polyline(
 			PackedVector2Array([top_pt, right_pt, bottom_pt, left_pt, top_pt]),
-			Color(0.55, 0.88, 0.45, 0.10),
+			Color(0.35, 0.52, 0.28, 0.05),
 			2.0,
 			true
 		)

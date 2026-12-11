@@ -22,6 +22,7 @@ const UI_CHAMFER_BTN_DARK_PATH: String = "res://Assets/UI/Theme/UI_Chamfer_Btn_D
 const UI_HERO_PLAY_GOLD_PATH: String = "res://Assets/UI/Theme/UI_Hero_Play_Gold.png"
 const UI_BUTTON_GOLD_PATH: String = "res://Assets/UI/Theme/UI_Button_Gold_Pill.png"
 const UI_MENU_DOCK_BG_PATH: String = "res://Assets/UI/Theme/UI_Menu_Dock_BG.png"
+const WORLD_BATTLE_BUTTON_PATH: String = "res://Assets/UI/WorldMap/UI_BattleButton_Gold.png"
 const UI_SQUARE_SLOT_PATH: String = "res://Assets/UI/Theme/UI_Square_Slot.png"
 const UI_COMMANDER_MEDALLION_PATH: String = "res://Assets/UI/Theme/Commander_Avatar_Medallion.png"
 const UI_BAR_FRAME_PATH: String = "res://Assets/UI/Theme/UI_Strip_Clean.png"
@@ -190,6 +191,9 @@ var quest_progress_label: Label
 var bottom_nav_panel: PanelContainer
 var bottom_nav_row: HBoxContainer
 var _bottom_fade_tween: Tween
+var _battle_button: Button
+var _battle_pulse: Tween
+var _build_pulse: Tween
 
 # Slide-In Bottom Toast Notification
 var toast_panel: PanelContainer
@@ -222,7 +226,8 @@ func _ready() -> void:
 	_setup_left_action_stack()
 	_setup_quest_tracker_hud()
 	_ensure_sub_modals()
-	_setup_standardized_bottom_nav()
+	_setup_world_bottom_nav()
+	_setup_world_battle_button()
 	_setup_tutorial_arrow()
 	_setup_mailbox_popup()
 	_setup_attack_and_pvp_ui()
@@ -240,6 +245,7 @@ func _ready() -> void:
 	GameManager.arena_league_changed.connect(_on_arena_league_changed)
 	GameManager.building_upgraded.connect(_on_building_upgraded_toast)
 	GameManager.buildings_updated.connect(_refresh_tutorial_arrow_state)
+	GameManager.buildings_updated.connect(_update_build_pulse)
 	GameManager.faction_changed.connect(_on_faction_changed)
 	GameManager.mailbox_updated.connect(_refresh_mailbox_badge)
 	GameManager.gold_collected_from_building.connect(_on_gold_collected_floating_text)
@@ -257,6 +263,7 @@ func _ready() -> void:
 	_refresh_commander_profile()
 	_refresh_mailbox_badge()
 	_refresh_tutorial_arrow_state()
+	_update_build_pulse()
 	_refresh_day_clock()
 
 	apply_responsive_hud()
@@ -1269,12 +1276,28 @@ func _setup_left_action_stack() -> void:
 	# Height is derived from the children (3 x 52 + 2 x 8 gap); a fixed bottom
 	# would leave dead space the container cannot use.
 	_left_action_stack.offset_bottom = 74.0 + 3.0 * 52.0 + 2.0 * 8.0
-	_left_action_stack.add_theme_constant_override("separation", 8)
+	_left_action_stack.add_theme_constant_override("separation", 20)
 	_ensure_hud_root().add_child(_left_action_stack)
 
 	_left_action_stack.add_child(_make_side_action("BUILD", PALETTE_GOLD_BORDER, _on_shop_pressed))
 	_left_action_stack.add_child(_make_side_action("SHIELD", PALETTE_GOLD_BORDER, _on_base_tab_pressed))
 	_left_action_stack.add_child(_make_side_action("QUESTS", PALETTE_GOLD_BORDER, _on_left_quests_pressed))
+
+
+func _update_build_pulse() -> void:
+	if not is_instance_valid(_left_action_stack):
+		return
+	var button: Button = _left_action_stack.get_node_or_null("SideActionBuild") as Button
+	if button == null:
+		return
+	if GameManager.has_placed_town_hall():
+		if _build_pulse and _build_pulse.is_valid():
+			_build_pulse.kill()
+		button.modulate = Color.WHITE
+	elif not _build_pulse or not _build_pulse.is_valid():
+		_build_pulse = create_tween().set_loops()
+		_build_pulse.tween_property(button, "modulate", Color(1.18, 1.12, 0.85, 1.0), 1.0)
+		_build_pulse.tween_property(button, "modulate", Color.WHITE, 1.0)
 
 ## Large label plate used by the left action stack.
 func _make_side_action(label_text: String, accent: Color, action: Callable) -> Button:
@@ -1342,15 +1365,14 @@ func _setup_quest_tracker_hud() -> void:
 
 # --- WORLD MAP DESTINATIONS: BASE / ROSTER / ARENA / SHOP ---
 
-func _setup_standardized_bottom_nav() -> void:
+func _setup_world_bottom_nav() -> void:
 	var legacy_hbox: HBoxContainer = get_node_or_null("HBoxContainer") as HBoxContainer
 	if legacy_hbox:
 		legacy_hbox.hide()
 	bottom_nav_panel = PanelContainer.new()
 	bottom_nav_panel.name = "BottomNavBar"
 	bottom_nav_panel.theme = ui_theme
-	bottom_nav_panel.add_theme_stylebox_override("panel", create_flat_plate_stylebox(
-		PALETTE_SLATE_DEEP, PALETTE_GOLD_BORDER, 2, 10, 0, 0))
+	bottom_nav_panel.add_theme_stylebox_override("panel", create_menu_dock_stylebox())
 	_ensure_hud_root().add_child(bottom_nav_panel)
 	var margins: MarginContainer = _hud_margin(bottom_nav_panel, 8)
 	bottom_nav_row = HBoxContainer.new()
@@ -1364,7 +1386,12 @@ func _setup_standardized_bottom_nav() -> void:
 	bottom_nav_row.add_child(_make_nav_tab("NavBattleButton", "ARENA", _on_attack_menu_pressed,
 		"res://Assets/UI/Icons/Icon_Arena_Swords.png"))
 	bottom_nav_row.add_child(_make_nav_tab("NavShopButton", "SHOP", _on_shop_pressed,
-		"res://Assets/UI/Icons/Icon_Coin_Gold.png"))
+		"res://Assets/UI/ShopKit/UI_Category_Boosters.png"))
+	var clan: Button = _make_nav_tab("NavClanButton", "CLAN", func() -> void: pass,
+		"res://Assets/UI/Icons/Icon_Shield_Gold.png")
+	clan.disabled = true
+	clan.tooltip_text = "Clan is coming later"
+	bottom_nav_row.add_child(clan)
 
 func _make_nav_tab(tab_name: String, label_text: String, action: Callable, icon_path: String = "") -> Button:
 	var tab := Button.new()
@@ -1381,6 +1408,20 @@ func _make_nav_tab(tab_name: String, label_text: String, action: Callable, icon_
 		PALETTE_SLATE_HOVER, PALETTE_CYAN_ACCENT, 2, 6, 12, 4))
 	tab.toggle_mode = true
 	tab.button_pressed = tab_name == "NavBaseButton"
+	if tab_name == "NavBaseButton":
+		var selected := TextureRect.new()
+		selected.name = "SelectedPlate"
+		selected.texture = load("res://Assets/UI/ShopKit/UI_Dock_Active.png") as Texture2D
+		selected.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		selected.stretch_mode = TextureRect.STRETCH_SCALE
+		selected.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		selected.show_behind_parent = true
+		selected.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		selected.offset_top = -15
+		selected.offset_bottom = -15
+		tab.add_child(selected)
+		for state in ["normal", "hover", "pressed", "focus"]:
+			tab.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	tab.pressed.connect(func():
 		# BASE is the current screen; modal destinations do not leave a stale
 		# selected tab after they close. Focus still gets the keyboard highlight.
@@ -1388,6 +1429,39 @@ func _make_nav_tab(tab_name: String, label_text: String, action: Callable, icon_
 		action.call()
 	)
 	return tab
+
+
+func _setup_world_battle_button() -> void:
+	_battle_button = Button.new()
+	_battle_button.name = "WorldBattleButton"
+	_battle_button.text = "BATTLE"
+	_battle_button.tooltip_text = "Enter the arena"
+	_battle_button.focus_mode = Control.FOCUS_ALL
+	_battle_button.add_theme_font_size_override("font_size", 25)
+	_battle_button.add_theme_color_override("font_color", PALETTE_CREAM_TEXT)
+	_battle_button.add_theme_color_override("font_outline_color", Color.BLACK)
+	_battle_button.add_theme_constant_override("outline_size", 3)
+	style_button_icon(_battle_button, "res://Assets/UI/Icons/Icon_Arena_Swords.png")
+	_battle_button.add_theme_constant_override("icon_max_width", 36)
+	var texture: Texture2D = load(WORLD_BATTLE_BUTTON_PATH) as Texture2D
+	if texture:
+		for state in ["normal", "hover", "pressed", "focus"]:
+			var plate := StyleBoxTexture.new()
+			plate.texture = texture
+			plate.content_margin_left = 18
+			plate.content_margin_right = 18
+			plate.content_margin_top = 4
+			plate.content_margin_bottom = 4
+			_battle_button.add_theme_stylebox_override(state, plate)
+	else:
+		style_gold_button(_battle_button)
+	_ensure_hud_root().add_child(_battle_button)
+	_battle_button.resized.connect(func() -> void:
+		_battle_button.pivot_offset = _battle_button.size * 0.5)
+	_battle_button.pressed.connect(_on_fight_pressed)
+	_battle_pulse = create_tween().set_loops()
+	_battle_pulse.tween_property(_battle_button, "scale", Vector2(1.05, 1.05), 1.0).set_trans(Tween.TRANS_SINE)
+	_battle_pulse.tween_property(_battle_button, "scale", Vector2.ONE, 1.0).set_trans(Tween.TRANS_SINE)
 
 # --- AUTO-HIDE HUD ON MAP PANNING (20% while dragging, 100% when stopped) ---
 
@@ -1475,18 +1549,7 @@ func _show_toast(msg: String, col: Color) -> void:
 # --- UI SIGNAL HANDLERS ---
 
 func _hud_amount(amount: int) -> String:
-	# Four-character compact balances keep every + target 44px wide even on
-	# short landscape screens. Exact balances/capacity remain in tooltips.
-	if amount >= 1000000000:
-		return "%dB" % mini(999, int(amount / 1000000000.0))
-	if amount >= 10000000:
-		return "%dM" % int(amount / 1000000.0)
-	if amount >= 1000000:
-		return "%.1fM" % (floorf(amount / 100000.0) / 10.0)
-	if amount >= 10000:
-		return "%dK" % int(amount / 1000.0)
-	if amount >= 1000:
-		return "%.1fK" % (floorf(amount / 100.0) / 10.0)
+	# Show the exact amount; tooltip retains the full value at compact sizes.
 	return str(amount)
 
 func _refresh_gold_pill() -> void:
@@ -2015,7 +2078,7 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 	_left_action_stack.offset_left = margin
 	_left_action_stack.offset_right = margin + side_w
 	_left_action_stack.offset_top = stack_top
-	_left_action_stack.offset_bottom = stack_top + 3 * action_h + 16
+	_left_action_stack.offset_bottom = stack_top + 3 * action_h + 40
 	for child in _left_action_stack.get_children():
 		var button: Button = child as Button
 		button.custom_minimum_size = Vector2(side_w, action_h)
@@ -2045,12 +2108,24 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 	bottom_nav_row.add_theme_constant_override("separation", 6 if ultra_narrow else 10)
 	for child in bottom_nav_row.get_children():
 		var tab: Button = child as Button
-		tab.custom_minimum_size = Vector2((nav_width - 16 - (18 if ultra_narrow else 30)) / 4.0, 54)
+		tab.clip_text = true
+		tab.custom_minimum_size = Vector2(maxf(0.0, (nav_width - 52 - (24 if ultra_narrow else 40)) / 5.0), 48)
 		tab.add_theme_font_size_override("font_size", 11 if ultra_narrow else 18)
 		tab.add_theme_constant_override("icon_max_width", 26 if ultra_narrow else 36)
 		tab.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if ultra_narrow else VERTICAL_ALIGNMENT_CENTER
 		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if ultra_narrow else HORIZONTAL_ALIGNMENT_LEFT
 		_tune_hud_button(tab, 12, 4)
+
+	# The CTA is a separate bottom-centred control above the five-tab dock.
+	if is_instance_valid(_battle_button):
+		var battle_width: float = minf(360.0, maxf(160.0, ui_size.x * 0.45))
+		var battle_height: float = 50.0 if short_screen else 68.0
+		_battle_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_battle_button.offset_left = -battle_width * 0.5
+		_battle_button.offset_right = battle_width * 0.5
+		_battle_button.offset_bottom = -nav_height - 18.0
+		_battle_button.offset_top = _battle_button.offset_bottom - battle_height
+		_battle_button.add_theme_font_size_override("font_size", 18 if short_screen else 25)
 
 	# Details is a scrollable overlay so no existing status/action disappears.
 	_hud_details.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
@@ -2065,8 +2140,9 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 		toast_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 		toast_panel.offset_left = -toast_w * 0.5
 		toast_panel.offset_right = toast_w * 0.5
-		toast_panel.offset_top = -nav_height - 72
-		toast_panel.offset_bottom = -nav_height - 24
+		var toast_clearance: float = 50.0 if short_screen else 68.0
+		toast_panel.offset_top = -nav_height - toast_clearance - 76.0
+		toast_panel.offset_bottom = -nav_height - toast_clearance - 28.0
 
 	# --- Mailbox / attack menus: centred popups (PRESET_CENTER).
 	if mailbox_popup != null and is_instance_valid(mailbox_popup):
