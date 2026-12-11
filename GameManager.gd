@@ -1034,6 +1034,11 @@ const INVENTORY_CATALOG: Dictionary = {
 		"title": "Royal Gold Booster",
 		"desc": "Instantly grants +750 Gold into your Sanctuary treasury!"
 	},
+	"instant_builder": {
+		"name": "Chrono Speed Potion",
+		"title": "Chrono Speed Potion",
+		"desc": "Instantly finishes all active building upgrades on your Sanctuary!"
+	},
 	"xp_tome": {
 		"name": "Mutant Resonance Tome",
 		"title": "Mutant Resonance Tome",
@@ -1046,6 +1051,27 @@ const INVENTORY_CATALOG: Dictionary = {
 	}
 }
 const INVENTORY_ITEM_META: Dictionary = INVENTORY_CATALOG
+
+## Count of a consumable currently held, used by the shop's stock readout.
+func get_inventory_count(item_id: String) -> int:
+	return int(inventory.get(item_id, 0))
+
+
+## Buy a mutant larva with premium gems: spends, hatches straight into the
+## roster and reports what happened so the shop can react.
+func purchase_mutant_larva(mutant_id: String, gem_cost: int) -> Dictionary:
+	var tpl: Dictionary = mutant_catalog.get(mutant_id, {})
+	if tpl.is_empty():
+		return {"ok": false, "reason": "unknown_mutant"}
+	if not spend_gems(gem_cost):
+		return {"ok": false, "reason": "insufficient_gems"}
+	var hatched: Dictionary = _create_mutant_instance(tpl)
+	owned_mutants.append(hatched)
+	mutants_inventory_changed.emit()
+	if SaveManager:
+		SaveManager.save_game()
+	return {"ok": true, "mutant": hatched}
+
 
 func add_inventory_item(item_id: String, count: int = 1) -> void:
 	if count <= 0:

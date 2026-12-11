@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3 uid="uid://s3n0ctjce5ou"]
+
+[ext_resource type="Script" uid="uid://uf6qr2b8dhh7" path="res://Scenes/shop_ui.gd" id="1_shopui"]
+
+[node name="ShopUI" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_shopui")

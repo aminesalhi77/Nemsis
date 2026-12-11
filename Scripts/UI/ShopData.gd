@@ -1,0 +1,158 @@
+extends RefCounted
+class_name ShopData
+## Static content for the premium shop rebuilt in Scenes/shop_ui.gd.
+##
+## Everything the shop renders is declared here as plain data so a designer can
+## add an item without touching layout code. Costs and caps are NOT duplicated:
+## gold costs come from the live BUILDING_COSTS table in shop_ui.gd and the
+## per-town-hall caps come from GameManager, so the shop can never drift from
+## the sanctuary simulation.
+##
+## Sections intentionally with no entries yet (DECOR / ARMORY / BOOSTERS) render
+## an in-frame "restocking" state rather than empty frames. Fill CONTENT below
+## once the item art lands.
+
+const SECTION_BUILDINGS := "buildings"
+const SECTION_MUTANTS := "mutants"
+const SECTION_DECOR := "decor"
+const SECTION_ARMORY := "armory"
+const SECTION_BOOSTERS := "boosters"
+
+## Bottom dock, left to right. Icon art lives in Assets/UI/Theme/.
+const SECTIONS: Array[Dictionary] = [
+	{"id": SECTION_BUILDINGS, "label": "BUILDINGS", "icon": "Icon_Cat_Buildings.png"},
+	{"id": SECTION_MUTANTS, "label": "MUTANTS", "icon": "Icon_Cat_Mutants.png"},
+	{"id": SECTION_DECOR, "label": "DECOR", "icon": "Icon_Cat_Decor.png"},
+	{"id": SECTION_ARMORY, "label": "ARMORY", "icon": "Icon_Cat_Armory.png"},
+	{"id": SECTION_BOOSTERS, "label": "BOOSTERS", "icon": "Icon_Cat_Boosters.png"},
+]
+
+const SECTION_BLURBS: Dictionary = {
+	SECTION_BUILDINGS: "Buy once, then tap a building in the sanctuary to upgrade",
+	SECTION_MUTANTS: "Larvae hatch these — the play badge previews idle and flex",
+	SECTION_DECOR: "Style boosts that raise your sanctuary's gold yield",
+	SECTION_ARMORY: "Blades, armour and war banners for your warriors",
+	SECTION_BOOSTERS: "Consumables and instant rewards",
+}
+
+## Which GameManager "scene" each building card buys. Order is the card order.
+## "art" is the icon in Assets/Buildings/; "size" is the footprint shown on the
+## card. Costs are looked up live from BUILDING_COSTS.
+const BUILDING_CARDS: Array[Dictionary] = [
+	{
+		"scene": "GoldMine", "name": "Gold Mine", "art": "gold mine.png",
+		"size": "2x2", "blurb": "Steady gold income",
+	},
+	{
+		"scene": "ManaWell", "name": "Mana Well", "art": "mana well.png",
+		"size": "2x2", "blurb": "Font of arcane mana",
+	},
+	{
+		"scene": "Blacksmith", "name": "Blacksmith", "art": "blacksmith.png",
+		"size": "2x2", "blurb": "War Forge · +10 Style",
+	},
+	{
+		"scene": "DefenseTower", "name": "Defense Tower", "art": "defense tower.png",
+		"size": "1x1", "blurb": "Bastion · +10 Style",
+	},
+	{
+		"scene": "MilitaryBarracks", "name": "Military Barracks", "art": "military barrack.png",
+		"size": "2x2", "blurb": "Garrison · +10 Style",
+	},
+	{
+		"scene": "Aviary", "name": "Aetherian Aviary", "art": "aviary.png",
+		"size": "3x3", "blurb": "Aetherian habitat",
+	},
+]
+
+## Mutant cards. Only rigged identities are listed — the shop promises an
+## animated preview, so a mutant without a rig would be a broken card. Add the
+## remaining identities here as their rigs land.
+const MUTANT_CARDS: Array[Dictionary] = [
+	{
+		"id": "mutant_011", "name": "Cheester", "family": "Mechatron",
+		"rarity": "Rare", "accent": Color("5ac8ff"),
+		"larva": "Larva_Cheester.png",
+	},
+	{
+		"id": "mutant_063", "name": "Crystalline Sovereign", "family": "Prismatic",
+		"rarity": "Legendary", "accent": Color("ffba46"),
+		"larva": "Larva_Sovereign.png",
+	},
+	{
+		"id": "mutant_072", "name": "Wolfskin Warden", "family": "Beastkin",
+		"rarity": "Epic", "accent": Color("c478ff"),
+		"larva": "Larva_WolfskinWarden.png",
+	},
+]
+
+## Per-rarity larva pricing, in premium gems. Keyed by rarity, so the generic
+## "Mutant Larva" strip can price a hatch without a bespoke entry.
+const LARVA_PRICES: Dictionary = {
+	"Rare": 40,
+	"Epic": 95,
+	"Legendary": 180,
+}
+
+const LARVA_HATCH_HOURS: Dictionary = {
+	"Rare": 4,
+	"Epic": 10,
+	"Legendary": 22,
+}
+
+## Booster stock. "item" is a GameManager inventory id so buying routes through
+## the existing add_inventory_item() rather than inventing an economy.
+const BOOSTER_CARDS: Array[Dictionary] = [
+	{
+		"item": "gold_booster", "name": "Royal Gold Booster",
+		"blurb": "+750 gold, instantly", "gems": 12,
+	},
+	{
+		"item": "gem_pouch", "name": "Arcane Gem Pouch",
+		"blurb": "+8 premium gems", "gems": 18,
+	},
+	{
+		"item": "xp_tome", "name": "Mutant Resonance Tome",
+		"blurb": "Strongest mutant +1 level", "gems": 45,
+	},
+]
+
+const ART_THEME_DIR := "res://Assets/UI/Theme/"
+const ART_BUILDINGS_DIR := "res://Assets/Buildings/"
+
+## Which sections have authored item art. Sections not listed here show the
+## "restocking" placeholder so the screen never looks broken.
+const POPULATED_SECTIONS: Array[String] = [
+	SECTION_BUILDINGS, SECTION_MUTANTS, SECTION_BOOSTERS,
+]
+
+
+static func section_label(section_id: String) -> String:
+	for section in SECTIONS:
+		if str(section["id"]) == section_id:
+			return str(section["label"])
+	return section_id.to_upper()
+
+
+static func section_blurb(section_id: String) -> String:
+	return str(SECTION_BLURBS.get(section_id, ""))
+
+
+static func is_populated(section_id: String) -> bool:
+	return POPULATED_SECTIONS.has(section_id)
+
+
+static func theme_art(file_name: String) -> String:
+	return ART_THEME_DIR + file_name
+
+
+static func building_art(file_name: String) -> String:
+	return ART_BUILDINGS_DIR + file_name
+
+
+static func larva_price(rarity: String) -> int:
+	return int(LARVA_PRICES.get(rarity, 40))
+
+
+static func hatch_hours(rarity: String) -> int:
+	return int(LARVA_HATCH_HOURS.get(rarity, 4))

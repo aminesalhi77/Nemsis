@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://dpk14lqy2u5ex" path="res://Scripts/Managers/WorldMap.gd" id="1_pt32d"]
 [ext_resource type="Script" uid="uid://ckrwak40gkg" path="res://Scripts/Managers/BuildingManager.gd" id="2_pt32d"]
 [ext_resource type="Script" uid="uid://c3gz6m0eaml" path="res://UIManager.gd" id="3_a6mtw"]
-[ext_resource type="Script" uid="uid://b527l48kvdh" path="res://Scenes/shop_ui.gd" id="4_3h8wm"]
+[ext_resource type="PackedScene" uid="uid://s3n0ctjce5ou" path="res://Scenes/ShopUI.tscn" id="4_shp1"]
 [ext_resource type="Script" uid="uid://cgfdvqmmdyn" path="res://Scripts/Managers/WorldBackground.gd" id="5_wbg1a"]
 [ext_resource type="PackedScene" uid="uid://b22j7bw3int" path="res://BuildingInfoPanel.tscn" id="6_bip1a"]
 [ext_resource type="PackedScene" uid="uid://cphi6c7yyve" path="res://Scenes/UI/DNASplicerUI.tscn" id="7_dna1a"]
@@ -78,126 +78,7 @@ text = "Enter Battle"
 layout_mode = 2
 text = "Empire Shop"
 
-[node name="ShopUI" type="CanvasLayer" parent="." unique_id=334902581]
-layer = 10
-script = ExtResource("4_3h8wm")
-
-[node name="ModalBackdrop" type="ColorRect" parent="ShopUI" unique_id=199201104]
-visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.02, 0.05, 0.12, 0.62)
-
-[node name="PanelContainer" type="PanelContainer" parent="ShopUI" unique_id=699721392]
-visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -410.0
-offset_top = -300.0
-offset_right = 410.0
-offset_bottom = 300.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="ShopUI/PanelContainer" unique_id=707767808]
-layout_mode = 2
-
-[node name="HeaderBar" type="HBoxContainer" parent="ShopUI/PanelContainer/VBoxContainer" unique_id=199201105]
-layout_mode = 2
-alignment = 1
-
-[node name="TitleLabel" type="Label" parent="ShopUI/PanelContainer/VBoxContainer/HeaderBar" unique_id=199201106]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Empire Shop"
-
-[node name="CloseButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/HeaderBar" unique_id=199201107]
-custom_minimum_size = Vector2(44, 44)
-layout_mode = 2
-text = "X"
-
-[node name="GoldDivider" type="ColorRect" parent="ShopUI/PanelContainer/VBoxContainer" unique_id=199201108]
-custom_minimum_size = Vector2(0, 2)
-layout_mode = 2
-color = Color(0.88, 0.7, 0.26, 0.55)
-
-[node name="TabContainer" type="TabContainer" parent="ShopUI/PanelContainer/VBoxContainer" unique_id=296435980]
-layout_mode = 2
-size_flags_vertical = 3
-current_tab = 0
-
-[node name="Economy" type="GridContainer" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer" unique_id=1490367494]
-layout_mode = 2
-columns = 2
-metadata/_tab_index = 0
-
-[node name="GoldMineButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Economy" unique_id=892738858]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Gold Mine"
-
-[node name="MarketplaceButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Economy" unique_id=1372804838]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Marketplace"
-
-[node name="ManaWellButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Economy" unique_id=1372804899]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Mana Well"
-
-[node name="Military" type="GridContainer" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer" unique_id=875324486]
-visible = false
-layout_mode = 2
-columns = 2
-metadata/_tab_index = 1
-
-[node name="BarracksButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Military" unique_id=476698511]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Barracks"
-
-[node name="DefenseTowerButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Military" unique_id=1543793998]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "DefenseTower"
-
-[node name="BlacksmithButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Military" unique_id=1543793999]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Blacksmith"
-
-[node name="Core" type="GridContainer" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer" unique_id=653555579]
-visible = false
-layout_mode = 2
-columns = 2
-metadata/_tab_index = 2
-
-[node name="TownHallButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Core" unique_id=1527757690]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "TownHall"
-
-[node name="AviaryButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Core" unique_id=692248081]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Aviary"
-
-[node name="LavaLairButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Core" unique_id=692248082]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Lava Dragon Lair"
-
-[node name="DNASplicerButton" type="Button" parent="ShopUI/PanelContainer/VBoxContainer/TabContainer/Core" unique_id=692248083]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "DNA Splicer"
+[node name="ShopUI" parent="." unique_id=334902581 instance=ExtResource("4_shp1")]
 
 [node name="DNASplicerUI" parent="." unique_id=95099 instance=ExtResource("7_dna1a")]
 

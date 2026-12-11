@@ -77,6 +77,8 @@ def main():
         changed = new_functions[name]
         if name == '_create_mutant_instance':
             changed = changed.replace('\t_sync_reviewed_identity(inst, tpl_id)\n', '')
+        if name in ('has_placed_building_type', 'get_inventory_count', 'purchase_mutant_larva'):
+            changed = body  # added this cycle by the shop rebuild
         if name == 'apply_loaded_save_data':
             changed = changed.replace('\t\t\t\t\t_sync_reviewed_identity(m_dict, tid)\n', '')
         assert changed == body, f'Unexpected gameplay/progression change: GameManager:{name}'
