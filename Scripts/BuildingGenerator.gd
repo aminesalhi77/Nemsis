@@ -23,7 +23,7 @@ func _run() -> void:
 		{"name": "MilitaryBarracks", "file": "military barrack.png", "grid": Vector2i(2, 2)},
 		{"name": "Blacksmith", "file": "blacksmith.png", "grid": Vector2i(2, 2)},
 		{"name": "DefenseTower", "file": "defense tower.png", "grid": Vector2i(1, 1)},
-		{"name": "TownHall", "file": "Town Hall.png", "grid": Vector2i(4, 4)}
+		{"name": "TownHall", "file": "Town Hall.png", "grid": Vector2i(2, 2)}
 	]
 
 	for data in buildings_data:
