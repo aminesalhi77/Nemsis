@@ -8,7 +8,7 @@ class_name ShopData
 ## per-town-hall caps come from GameManager, so the shop can never drift from
 ## the sanctuary simulation.
 ##
-## Sections intentionally with no entries yet (DECOR / ARMORY / BOOSTERS) render
+## Sections intentionally with no entries yet (DECOR / ARMORY) render
 ## an in-frame "restocking" state rather than empty frames. Fill CONTENT below
 ## once the item art lands.
 
@@ -28,11 +28,11 @@ const SECTIONS: Array[Dictionary] = [
 ]
 
 const SECTION_BLURBS: Dictionary = {
-	SECTION_BUILDINGS: "Buy once, then tap a building in the sanctuary to upgrade",
-	SECTION_MUTANTS: "Larvae hatch these — the play badge previews idle and flex",
+	SECTION_BUILDINGS: "Buildings are stored in inventory for placement later",
+	SECTION_MUTANTS: "Buy larvae for your inventory · preview idle and flex",
 	SECTION_DECOR: "Style boosts that raise your sanctuary's gold yield",
 	SECTION_ARMORY: "Blades, armour and war banners for your warriors",
-	SECTION_BOOSTERS: "Consumables and instant rewards",
+	SECTION_BOOSTERS: "Consumables are stored in inventory for later use",
 }
 
 ## Which GameManager "scene" each building card buys. Order is the card order.
@@ -105,15 +105,15 @@ const LARVA_HATCH_HOURS: Dictionary = {
 const BOOSTER_CARDS: Array[Dictionary] = [
 	{
 		"item": "gold_booster", "name": "Royal Gold Booster",
-		"blurb": "+750 gold, instantly", "gems": 12,
+		"blurb": "Use later for +750 gold", "gems": 12,
 	},
 	{
 		"item": "gem_pouch", "name": "Arcane Gem Pouch",
-		"blurb": "+8 premium gems", "gems": 18,
+		"blurb": "Use later for +8 premium gems", "gems": 18,
 	},
 	{
 		"item": "xp_tome", "name": "Mutant Resonance Tome",
-		"blurb": "Strongest mutant +1 level", "gems": 45,
+		"blurb": "Use later to level a mutant", "gems": 45,
 	},
 ]
 

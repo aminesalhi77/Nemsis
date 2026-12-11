@@ -79,12 +79,20 @@ def main():
             changed = changed.replace('\t_sync_reviewed_identity(inst, tpl_id)\n', '')
         if name in ('has_placed_building_type', 'get_inventory_count', 'purchase_mutant_larva'):
             changed = body  # added this cycle by the shop rebuild
+        if name == 'use_inventory_item':
+            guard = ('\t# Buildings and larvae require dedicated placement/breeder flows. Never let\n'
+                     '\t# the legacy unknown-item fallback consume them before those flows exist.\n'
+                     '\tif item_id.begins_with("building:") or item_id.begins_with("larva:"):\n'
+                     '\t\tpurchase_failed.emit("This item will be usable from the future inventory interface.")\n'
+                     '\t\treturn ""\n')
+            assert guard in changed, 'missing inventory safety guard'
+            changed = changed.replace(guard, '', 1)
         if name == 'apply_loaded_save_data':
             changed = changed.replace('\t\t\t\t\t_sync_reviewed_identity(m_dict, tid)\n', '')
         assert changed == body, f'Unexpected gameplay/progression change: GameManager:{name}'
     for path in ['TurnManager.gd', 'Scripts/Managers/SaveManager.gd']:
         assert (ROOT/path).read_text() == before(path), path
-    print(f'PASS: all {len(old_functions)} existing GameManager functions unchanged except two metadata hooks; TurnManager/SaveManager unchanged')
+    print(f'PASS: all {len(old_functions)} existing GameManager functions unchanged except metadata hooks and the guarded future inventory items; TurnManager/SaveManager unchanged')
     base = ROOT/'Assets/Mutants/CrystallineSovereign'
     rig = json.loads((base/'Sovereign_Rig.json').read_text())
     motion = json.loads((base/'Sovereign_Motion.json').read_text())
