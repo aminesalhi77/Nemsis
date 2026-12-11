@@ -145,7 +145,7 @@ const MUTANT_CARDS: Array[Dictionary] = [
 	},
 	{
 		"id": "mutant_112", "name": "Ember Serpent", "family": "Elemental",
-		"rarity": "Common", "visual_rarity": "Common", "accent": Color("db7540"),
+		"rarity": "Legendary", "visual_rarity": "Legendary", "accent": Color("db7540"),
 		"larva": "Larva_EmberSerpent.png",
 	},
 	{

@@ -20,6 +20,8 @@ var _king: bool
 var _cavalier: bool
 var _serpent: bool
 var _serpent_dark: bool
+var _serpent_aether: bool
+var _serpent_terra: bool
 var _crow: bool
 var _crow_umbra: bool
 var _crow_pyro: bool
@@ -41,6 +43,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_cavalier = str(context["identity"]) == "DreadCavalier"
 	_serpent = str(context["identity"]) == "EmberSerpent"
 	_serpent_dark = _serpent and str(spec["gene"]) == "Umbra"
+	_serpent_aether = _serpent and str(spec["gene"]) == "Aether"
+	_serpent_terra = _serpent and str(spec["gene"]) == "Terra"
 	_crow = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Mecha"
 	_crow_umbra = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Umbra"
 	_crow_pyro = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Pyro"
@@ -59,9 +63,13 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	var delivery: String = str(spec["delivery"])
 	_role = "windup"
 	if frame > 3 and seconds < release:
-		if not _crow and not _crow_umbra and not _crow_pyro and not _serpent_dark:
+		if not _crow and not _crow_umbra and not _crow_pyro and not _serpent_dark and not _serpent_aether and not _serpent_terra:
 			_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
-		if _serpent_dark:
+		if _serpent_aether:
+			_serpent_celestial_charge(muzzle.lerp(home, .35), smoothstep(3.0, float(spec["release"]), frame))
+		elif _serpent_terra:
+			_serpent_fault_charge(home, smoothstep(3.0, float(spec["release"]), frame))
+		elif _serpent_dark:
 			_serpent_black_charge(muzzle, (target - muzzle).normalized() if muzzle.distance_squared_to(target) > .01 else direction, smoothstep(3.0, float(spec["release"]), frame))
 		elif _crow_pyro:
 			_crow_furnace_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
@@ -107,7 +115,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
 		var reach: float = clampf((seconds - release) / maxf(0.01, contact - release), 0, 1)
 		if fade > 0:
-			if _serpent_dark:
+			if _serpent_aether:
+				_serpent_celestial_surge(muzzle, muzzle.lerp(target, reach), fade)
+			elif _serpent_dark:
 				if seconds < contact:
 					var launch: Vector2 = _socket.call(release, tip)
 					_serpent_black_projectile(launch, target, reach)
@@ -144,7 +154,10 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			else:
 				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 	if delivery == "ground_wave" and seconds >= release:
-		_ground_wave(home, target, release, contact)
+		if _serpent_terra:
+			_serpent_fault_wave(home, target, release, contact)
+		else:
+			_ground_wave(home, target, release, contact)
 		if _terra:
 			_terra_faultline(home, target, release, contact)
 		if _grave and str(spec["gene"]) == "Terra":
@@ -198,7 +211,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				else:
 					_fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
 			"Aether":
-				if _cavalier:
+				if _serpent_aether:
+					_serpent_celestial_impact(target, direction, age)
+				elif _cavalier:
 					_cavalier_impact(target, age, "Aether")
 				elif _aether:
 					_aether_impact(target, age)
@@ -216,7 +231,10 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					if _king:
 						_king_impact(target, age, "Mecha")
 			"Terra":
-				_earth_impact(target, age)
+				if _serpent_terra:
+					_serpent_fault_impact(target, age)
+				else:
+					_earth_impact(target, age)
 				if _terra:
 					_terra_impact(target, age)
 				if _grave:
@@ -1463,3 +1481,91 @@ func _serpent_black_impact(point: Vector2, direction: Vector2, age: float) -> vo
 		_diamond(at, Vector2(3.0, 12.0) * _unit * fade, ray.angle(), Color(Color("d76e33") if i % 3 else Color("986285"), fade * .85), false)
 		if i % 3 == 0:
 			_stamp("smoke", at, Vector2.ONE * (30.0 + age * 55.0) * _unit, age + i, Color(Color("382126"), fade * .28))
+
+# Ember Serpent's Aether coil: celestial wind ribbons, not a second fireball.
+func _serpent_celestial_charge(point: Vector2, amount: float) -> void:
+	_light(point, (70.0 + 150.0 * amount) * _unit, Color("dcecff"), amount * .32)
+	for i in range(7):
+		var turn: float = _time * (1.2 if i % 2 == 0 else -1.4) + float(i) * .6
+		_arc(point, (22.0 + i * 12.0) * _unit, turn, turn + PI * 1.55, Color("f6dc91") if i % 3 == 0 else Color("b6dcf8"), amount * .65, 2.5 * _unit, .7)
+	for i in range(18):
+		var phase: float = fposmod(_time * 1.1 + float(i) / 18.0, 1.0)
+		var angle: float = float(i) * TAU / 18.0 - _time * 1.5
+		var at: Vector2 = point + Vector2.from_angle(angle) * (90.0 - phase * 65.0) * _unit
+		_diamond(at, Vector2(2.0, 6.0) * _unit, angle, Color(Color("fff3c1"), amount * sin(phase * PI) * .85), false)
+
+func _serpent_celestial_surge(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length_squared() < .01:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	for strand in range(11):
+		var points := PackedVector2Array()
+		for i in range(24):
+			var u: float = float(i) / 23.0
+			var bow: float = sin(u * PI) * (-35.0 + float(strand) * 7.0)
+			var wave: float = sin(u * 13.0 - _time * 5.0 + strand * .8) * (4.0 + u * 18.0)
+			points.append(start.lerp(end, u) + normal * (bow + wave) * _unit)
+		_line(points, Color(Color("fff0b1") if strand % 3 == 0 else Color("b4dcfa"), opacity * .48), (3.0 + (strand % 3) * 2.0) * _unit, "add")
+	for i in range(20):
+		var u: float = fposmod(_time * .8 + i * .137, 1.0)
+		var at: Vector2 = start.lerp(end, u) + normal * sin(_time * 3.0 + i) * (10.0 + 35.0 * u) * _unit
+		_diamond(at, Vector2(2.5, 7.0) * _unit, i + _time, Color(Color("fff5c8"), opacity * sin(u * PI) * .9), false)
+	for i in range(5):
+		var u: float = fposmod(_time * .7 + float(i) / 5.0, 1.0)
+		_broken_ring(start.lerp(end, u), (20.0 + u * 25.0) * _unit, .7, Color("c2eaff"), opacity * .55, 2.0 * _unit)
+	_light(end, 130.0 * _unit, Color("d8ebff"), opacity * .25)
+
+func _serpent_celestial_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 1.3)
+	if fade <= 0.0:
+		return
+	_light(point, (140.0 + age * 150.0) * _unit, Color("d8ecff"), fade * .4)
+	for i in range(6):
+		_broken_ring(point, (30.0 + age * (150.0 + i * 28.0)) * _unit, .75, Color("f8df9a") if i % 2 == 0 else Color("c3eaff"), fade * .75, (4.0 - i * .4) * _unit)
+	for i in range(28):
+		var ray: Vector2 = Vector2.from_angle(i * TAU / 28.0 + direction.angle())
+		var at: Vector2 = point + ray * age * (90.0 + _hash(i) * 170.0) * _unit
+		_diamond(at, Vector2(2.5, 8.0) * _unit * fade, ray.angle(), Color(Color("fff4bd"), fade * .85), false)
+
+# Furnace Fault travels across the floor as sequential eruptions, not an
+# instantaneous full-length ground decal. Each stone has its own sampled age.
+func _serpent_fault_charge(point: Vector2, amount: float) -> void:
+	_light(point, (80.0 + amount * 130.0) * _unit, Color("e9752b"), amount * .25)
+	for i in range(4):
+		_broken_ring(point, (24.0 + i * 18.0 + amount * 15.0) * _unit, .32, Color("df813b"), amount * .6, 2.5 * _unit)
+	for i in range(12):
+		var angle: float = i * TAU / 12.0
+		var at: Vector2 = point + Vector2(cos(angle), sin(angle) * .25) * (50.0 + 25.0 * amount) * _unit
+		_diamond(at, Vector2(2.0, 6.0) * _unit, angle, Color(Color("e7a150"), amount * .6), false)
+
+func _serpent_fault_wave(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	for i in range(14):
+		var u: float = float(i) / 13.0
+		var local_age: float = _time - lerpf(release, contact, u)
+		if local_age < 0.0 or local_age > 1.0:
+			continue
+		var fade: float = _fade(local_age, 1.0)
+		var at: Vector2 = start.lerp(target, u)
+		_stamp("smoke", at, Vector2(65.0 + local_age * 55.0, 35.0 + local_age * 45.0) * _unit, float(i), Color(Color("543826"), fade * .36))
+		_broken_ring(at, (18.0 + local_age * 65.0) * _unit, .3, Color("d36c2b"), fade * .7, 3.0 * _unit)
+		for shard in range(4):
+			var side: float = (float(shard) - 1.5) * 12.0
+			var up: float = sin(clampf(local_age / .7, 0.0, 1.0) * PI) * (28.0 + shard * 9.0)
+			var rock: Vector2 = at + Vector2(side, -up) * _unit
+			_diamond(rock, Vector2(6.0, 13.0) * _unit * fade, float(shard) * .5, Color(Color("704632"), fade), false)
+			_diamond(rock, Vector2(1.5, 7.0) * _unit * fade, float(shard) * .5, Color(Color("f29942"), fade * .75), false)
+
+func _serpent_fault_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 1.5)
+	if fade <= 0.0:
+		return
+	_stamp("smoke", point, Vector2(160.0 + age * 200.0, 75.0 + age * 100.0) * _unit, age, Color(Color("543524"), fade * .52))
+	_light(point, (150.0 + age * 150.0) * _unit, Color("ec8434"), fade * .32)
+	for i in range(6):
+		_broken_ring(point, (25.0 + age * (170.0 + i * 28.0)) * _unit, .35, Color("d5793a"), fade * .7, (4.0 - i * .4) * _unit)
+	for i in range(26):
+		var ray: Vector2 = Vector2.from_angle(i * TAU / 26.0)
+		var at: Vector2 = point + ray * age * (90.0 + _hash(i) * 180.0) * _unit + Vector2(0, age * age * 40.0) * _unit
+		_diamond(at, Vector2(4.0, 10.0) * _unit * fade, ray.angle(), Color(Color("ef9a48") if i % 3 == 0 else Color("704731"), fade * .9), false)

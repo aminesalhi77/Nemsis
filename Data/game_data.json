@@ -848,19 +848,22 @@
       "family": "Elemental",
       "attack_type": "Ranged",
       "tier": 1,
-      "rarity": "Common",
+      "rarity": "Legendary",
       "level": 1,
       "xp": 0,
-      "hp": 200,
-      "attack": 35,
-      "defense": 12,
+      "hp": 380,
+      "attack": 65,
+      "defense": 24,
       "speed": 45,
       "element": "Pyro",
       "trait": "Vigilant",
-      "lore": "Ember Serpent enters the arena. Larva identity and combat statistics are provisional.",
+      "lore": "Ember Serpent is a Legendary dragon of ember, shadow, celestial wind and molten stone. Combat statistics are provisional.",
       "sheet_prefix": "EmberSerpent",
       "genes": [
-        "Pyro"
+        "Pyro",
+        "Umbra",
+        "Aether",
+        "Terra"
       ],
       "gene_attacks": [
         {
@@ -869,6 +872,30 @@
           "name": "Ember Serpent Breath",
           "delivery": "ranged",
           "animation": "attack_pyro",
+          "status": "animated"
+        },
+        {
+          "id": "black_sun",
+          "gene": "Umbra",
+          "name": "Black Sun",
+          "delivery": "ranged",
+          "animation": "attack_umbra",
+          "status": "animated"
+        },
+        {
+          "id": "celestial_coil",
+          "gene": "Aether",
+          "name": "Celestial Coil",
+          "delivery": "ranged",
+          "animation": "attack_aether",
+          "status": "animated"
+        },
+        {
+          "id": "furnace_fault",
+          "gene": "Terra",
+          "name": "Furnace Fault",
+          "delivery": "ground_wave",
+          "animation": "attack_terra",
           "status": "animated"
         }
       ],

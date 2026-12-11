@@ -14,7 +14,7 @@ rows = [
     ('SkeletonKing', 'Skeleton King', 'Epic', ['Umbra', 'Terra', 'Mecha']),
     ('Gravebound', 'Gravebound', 'Rare', ['Umbra', 'Terra']),
     ('DreadCavalier', 'Dread Cavalier', 'Legendary', ['Umbra', 'Terra', 'Aether', 'Pyro']),
-    ('EmberSerpent', 'Ember Serpent', 'Common', ['Pyro']),
+    ('EmberSerpent', 'Ember Serpent', 'Legendary', ['Pyro', 'Umbra', 'Aether', 'Terra']),
     ('CrowReactor', 'Crow Reactor', 'Epic', ['Mecha', 'Umbra', 'Pyro']),
 ]
 shop = (root/'Scripts/UI/ShopData.gd').read_text()

@@ -46,7 +46,7 @@ assert 'visual_key = "EmberSerpent"' in (root / 'Scenes/Dev/EmberSerpentStudio.t
 assert 'actor.rig.play("roar", true)' in (root / 'Scripts/Mutants/CheesterStudio.gd').read_text()
 print('PASS: Ember Serpent cutout, looping spine, roar, fire and preview (static only)')
 
-# Black Sun is preview-only until the other two Legendary attacks are authored.
+# Legendary attacks share the preview clock; visual approval remains pending.
 dark = motion['animations']['attack_umbra']
 assert (dark['gene'], dark['delivery'], dark['fps'], dark['frames']) == ('Umbra', 'ranged', 24, 120)
 assert (dark['release'], dark['impact'], dark['sustain_end']) == (48, 72, 72)
@@ -74,3 +74,27 @@ for launch, target in (((0, 0), (700, 40)), ((30, 10), (-700, -20))):
     assert math.dist(position(0), charge) < 1e-8 and math.dist(position(1), target) < 1e-8
     assert math.dist(position(.5), target) < math.dist(position(0), target)
 print('PASS: Black Sun authored timing, identity routing and two-direction projectile trajectory (static only)')
+
+for key, gene, delivery, release, impact in (('attack_aether','Aether','ranged',29,47), ('attack_terra','Terra','ground_wave',30,47)):
+    spec = motion['animations'][key]
+    assert (spec['gene'], spec['delivery'], spec['fps'], spec['frames']) == (gene, delivery, 24, 96)
+    assert (spec['release'], spec['impact'], spec['socket'], spec['tip']) == (release, impact, 'jaw', [70,0])
+    frames = [pose['frame'] for pose in spec['poses']]
+    assert frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
+    assert release in frames and impact in frames and spec['poses'][0]['bones'] == spec['poses'][-1]['bones'] == {}
+    assert not spec['loop'] and spec['interpolation'] == 'linear'
+    assert all(set(p['bones']) <= set(parts) | {'root'} for p in spec['poses'])
+    assert max(abs(p['bones'].get('neck', {}).get('angle', 0)) for p in spec['poses']) >= 14
+for key in ('_serpent_aether = _serpent and str(spec["gene"]) == "Aether"', '_serpent_terra = _serpent and str(spec["gene"]) == "Terra"', '_serpent_celestial_charge(', '_serpent_celestial_surge(', '_serpent_celestial_impact(', '_serpent_fault_charge(', '_serpent_fault_wave(', '_serpent_fault_impact(', 'local_age: float = _time - lerpf(release, contact, u)'):
+    assert key in composer
+for path in ('Data/mutants.json', 'Data/game_data.json'):
+    entry = next(m for m in json.loads((root/path).read_text())['mutants'] if m['id'] == 'mutant_112')
+    assert entry['rarity'] == 'Legendary' and entry['genes'] == ['Pyro','Umbra','Aether','Terra']
+    assert [attack['animation'] for attack in entry['gene_attacks']] == ['attack_pyro','attack_umbra','attack_aether','attack_terra']
+    assert all(attack['status'] == 'animated' for attack in entry['gene_attacks'])
+shop = (root/'Scripts/UI/ShopData.gd').read_text()
+import re
+card = re.search(r'\{\s*"id": "mutant_112".*?\}', shop, re.S).group(0)
+assert '"rarity": "Legendary"' in card and '"visual_rarity": "Legendary"' in card
+assert '"Legendary": 180' in shop
+print('PASS: Celestial Coil, Furnace Fault and Legendary catalog/shop contracts (static only)')
