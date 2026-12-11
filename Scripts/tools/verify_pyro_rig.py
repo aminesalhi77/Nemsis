@@ -12,6 +12,9 @@ parts = rig['parts']
 master = Image.open(base / rig['master']).convert('RGBA')
 assert master.size == tuple(rig['master_size'])
 assert master.getchannel('A').getextrema() == (0, 255)
+# Formerly missing tail and right toes must survive the source cut.
+for point in ((42, 450), (35, 490), (540, 664)):
+    assert master.getchannel('A').getpixel(point) > 200, point
 assembled = Image.new('RGBA', master.size)
 for name, part in sorted(parts.items(), key=lambda item: item[1]['z']):
     seen = {name}
@@ -28,6 +31,13 @@ assert ImageChops.difference(master.getchannel('A'), assembled.getchannel('A')).
 assert set(motion['flame_parts']) <= set(parts)
 assert parts['jaw']['parent'] == 'head' and motion['pyro_mouth']
 assert motion['blink_eyes'] and set(motion['embers']) <= set(parts)
+assert motion['pyro_flex_fire'] and set(motion['flame_parts']) == set(parts)
+assert all('seam_' + name in parts for name in ('neck', 'shoulder_l', 'shoulder_r', 'hip_l', 'hip_r', 'tailbase'))
+flex = motion['animations']['flex']
+assert flex['frames'] == 96 and flex['fps'] == 24
+poses = {p['frame']: p['bones'] for p in flex['poses']}
+assert poses[36]['jaw']['angle'] >= 12 and poses[36]['orb']['move'][0] < -60
+assert poses[44]['orb']['scale'][0] < .1 and poses[88]['orb']['scale'] == [1, 1]
 assert any(p['bones'].get('jaw', {}).get('angle', 0) > 5 for p in motion['animations']['attack_pyro']['poses'])
 assert motion['animations']['defeat']['poses'][-1]['bones']['torso']['angle'] <= -35
 assert motion['animations']['defeat']['frames'] > motion['animations']['hurt']['frames']
@@ -45,9 +55,14 @@ assert motion['animations']['idle']['loop'] and not motion['animations']['flex']
 assert motion['animations']['flex']['personality']
 code = (root / 'Scripts/Mutants/MutantRig.gd').read_text()
 assert 'flame_parts' in code and 'flame_clock' in code and '_update_flame()' in code
-assert 'PyroMouth.gd' in code and 'PyroEmbers.gd' in code
+assert 'PyroMouth.gd' in code and 'PyroEmbers.gd' in code and 'PyroFlexFire.gd' in code
+assert 'set_shader_parameter("cooling", cooling)' in code
+assert 'effect.call("sample", _flame_clock, flare)' in code
 assert 'jaw.rotation' in (root / 'Scripts/Mutants/PyroMouth.gd').read_text()
 assert 'clock = time' in (root / 'Scripts/Mutants/PyroEmbers.gd').read_text()
-assert 'flame_clock' in (root / 'Scripts/Shaders/PyroFlame.gdshader').read_text()
+shader = (root / 'Scripts/Shaders/PyroFlame.gdshader').read_text()
+assert 'flame_clock' in shader and 'cooling' in shader and 'stone' in shader and 'crack' in shader
+composer = (root / 'Scripts/Mutants/AttackVFXComposer.gd').read_text()
+assert '_pyro_charge' in composer and '_pyro_flame' in composer and '_pyro_impact' in composer
 assert 'visual_key = "Pyro"' in (root / 'Scenes/Dev/PyroStudio.tscn').read_text()
 print('PASS: Pyro cutout reconstruction, hierarchy, motion contracts, flame clock and preview scene (static only)')

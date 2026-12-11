@@ -32,6 +32,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_role = "windup"
 	if frame > 3 and seconds < release:
 		_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
+		if str(spec["gene"]) == "Pyro":
+			_pyro_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 	_role = "travel"
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
@@ -137,41 +139,52 @@ func _punch(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) ->
 	_light(fist, 35 * _unit, _tint, fade * 0.3)
 
 # Warm flame and embers are sampled from the same absolute attack clock.
+func _pyro_charge(point: Vector2, charge: float) -> void:
+	var pulse: float = 0.88 + 0.12 * sin(_time * 17.0)
+	_light(point, (48.0 + 90.0 * charge) * _unit, Color("ff5a10"), charge * 0.4)
+	_stamp("glow", point, Vector2.ONE * (30.0 + 50.0 * charge) * _unit * pulse, 0.0, Color(Color("ff6a09"), charge * 0.55), "add")
+	_stamp("flare", point, Vector2.ONE * (16.0 + 36.0 * charge) * _unit, _time, Color(Color("fff0a1"), charge * 0.65), "add")
+	for i in range(9):
+		var angle: float = i * TAU / 9.0 + _time * 2.0
+		var distance: float = (30.0 + 20.0 * charge) * _unit
+		var at: Vector2 = point + Vector2.from_angle(angle) * distance
+		_streak(at, at.lerp(point, 0.42), Color("ffc85a"), charge * 0.75, 1.7 * _unit)
+
 func _pyro_flame(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
 	if delta.length() < _unit:
 		return
 	var direction: Vector2 = delta.normalized()
 	var normal: Vector2 = direction.orthogonal()
-	# Overlapping licks rather than a continuous laser; motion is entirely
-	# derived from the same sampled clock as the attack and scrubber.
-	for i in range(15):
-		var u: float = fposmod(_time * 1.35 + float(i) / 15.0, 1.0)
+	# A wide, rolling plume and hot core, not a narrow laser. All billows are
+	# sampled from the attack clock, including while paused or scrubbed.
+	for i in range(24):
+		var u: float = fposmod(_time * 1.35 + float(i) / 24.0, 1.0)
 		var envelope: float = sin(u * PI)
-		var curl: float = sin(i * 3.7 + _time * 7.0) * (3.0 + 10.0 * u) * _unit
+		var curl: float = sin(i * 3.7 + _time * 7.0) * (8.0 + 20.0 * u) * _unit
 		var point: Vector2 = start.lerp(end, u) + normal * curl
 		var alpha: float = opacity * envelope
-		var size: float = (0.65 + u * 0.5) * _unit
-		_stamp("smoke", point, Vector2(31, 24) * size, _time * 0.7 + i, Color(Color("542312"), alpha * 0.32), "mix")
-		_stamp("glow", point, Vector2(33, 21) * size, direction.angle(), Color(Color("fa4a09"), alpha * 0.52), "add")
-		_stamp("glow", point - direction * 3.0 * _unit, Vector2(16, 10) * size, direction.angle(), Color(Color("ffd35a"), alpha * 0.4), "add")
+		var size: float = (1.1 + u * 0.9) * _unit
+		_stamp("smoke", point, Vector2(56, 43) * size, _time * 0.7 + i, Color(Color("542312"), alpha * 0.31), "mix")
+		_stamp("glow", point, Vector2(58, 42) * size, direction.angle(), Color(Color("fa4a09"), alpha * 0.46), "add")
+		_stamp("glow", point - direction * 3.0 * _unit, Vector2(28, 19) * size, direction.angle(), Color(Color("ffd35a"), alpha * 0.35), "add")
 		if i % 2 == 0:
-			_streak(point, point - direction * (8.0 + u * 12.0) * _unit, Color("ffe6a0"), alpha * 0.75, 1.3 * _unit)
-	_light(end, 32.0 * _unit, Color("ff7a24"), opacity * 0.22)
+			_streak(point, point - direction * (14.0 + u * 22.0) * _unit, Color("ffe6a0"), alpha * 0.8, 2.1 * _unit)
+	_light(end, 110.0 * _unit, Color("ff6512"), opacity * 0.3)
 
 func _pyro_impact(point: Vector2, age: float) -> void:
-	var fade: float = _fade(age, 0.58)
+	var fade: float = _fade(age, 0.75)
 	if fade <= 0: return
-	_light(point, (34.0 + age * 70.0) * _unit, Color("ff792e"), fade * 0.38)
-	if age < 0.2:
-		_stamp("flare", point, Vector2.ONE * (32.0 + age * 80.0) * _unit, age * 2.0, Color(Color("fff1ad"), _fade(age, 0.2) * 0.75), "add")
-	_broken_ring(point, (9.0 + age * 65.0) * _unit, 0.7, Color("ff792e"), fade * 0.55, 2.0 * _unit)
-	for i in range(12):
-		var direction := Vector2.from_angle(i * TAU / 12.0 + _hash(i) * 0.2)
-		var at: Vector2 = point + direction * age * (35.0 + _hash(i + 13) * 55.0) * _unit + Vector2(0, -age * age * 22.0) * _unit
-		_streak(at, at - direction * (5.0 + age * 12.0) * _unit, Color("ffc45f"), fade * 0.85, 1.4 * _unit)
-		if i % 3 == 0:
-			_stamp("smoke", at, Vector2.ONE * (12.0 + age * 22.0) * _unit, age + i, Color(Color("59301d"), fade * 0.28))
+	_light(point, (110.0 + age * 100.0) * _unit, Color("ff6810"), fade * 0.5)
+	if age < 0.3:
+		_stamp("flare", point, Vector2.ONE * (70.0 + age * 100.0) * _unit, age * 2.0, Color(Color("fff1ad"), _fade(age, 0.3) * 0.8), "add")
+	_broken_ring(point, (18.0 + age * 130.0) * _unit, 0.7, Color("ff792e"), fade * 0.7, 3.0 * _unit)
+	for i in range(20):
+		var direction := Vector2.from_angle(i * TAU / 20.0 + _hash(i) * 0.2)
+		var at: Vector2 = point + direction * age * (70.0 + _hash(i + 13) * 110.0) * _unit + Vector2(0, -age * age * 35.0) * _unit
+		_streak(at, at - direction * (12.0 + age * 22.0) * _unit, Color("ffc45f"), fade * 0.85, 2.0 * _unit)
+		if i % 2 == 0:
+			_stamp("smoke", at, Vector2.ONE * (26.0 + age * 32.0) * _unit, age + i, Color(Color("59301d"), fade * 0.3))
 
 func _voidflame(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start

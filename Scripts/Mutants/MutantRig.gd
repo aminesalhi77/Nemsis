@@ -38,6 +38,7 @@ var _flame_materials: Array[ShaderMaterial] = []
 var _flame_clock: float = 0.0
 var _ember_nodes: Array[Node2D] = []
 var _mouth: Node2D
+var _flex_fire_nodes: Array[Node2D] = []
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -146,6 +147,16 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		(art["head"] as Sprite2D).add_child(_blink)
 		# Eyelid coordinates are local to the original head image, not its pivot.
 		_blink.position = (art["head"] as Sprite2D).get_meta("source_offset")
+	if bool(settings.get("pyro_flex_fire", false)):
+		for part_name in ["torso", "head"]:
+			if not art.has(part_name):
+				continue
+			var flex_fire: Node2D = preload("res://Scripts/Mutants/PyroFlexFire.gd").new()
+			flex_fire.name = "PersonalityFire"
+			flex_fire.set("eyes_only", part_name == "head")
+			flex_fire.position = -(joints[part_name] as Vector2)
+			(art[part_name] as Sprite2D).add_child(flex_fire)
+			_flex_fire_nodes.append(flex_fire)
 	if settings.has("core_glow"):
 		var core: Dictionary = settings["core_glow"]
 		var core_bone: String = str(core["bone"])
@@ -213,12 +224,12 @@ func play(motion_name: String, restart: bool = false, blend_time: float = 0.08) 
 	if state == "idle":
 		_reset_idle_delay()
 	_sync_art()
+	_update_flame()
 
 func advance(delta: float) -> void:
 	if player == null:
 		return
 	_flame_clock += delta
-	_update_flame()
 	if not finished:
 		elapsed += delta
 		player.advance(delta)
@@ -236,6 +247,7 @@ func advance(delta: float) -> void:
 		_idle_remaining -= delta
 		if _idle_remaining <= 0.0:
 			play("flex", true)
+	_update_flame()
 	_sync_art()
 	_update_defeat_visuals()
 	if _blink:
@@ -257,14 +269,21 @@ func seek_time(seconds: float) -> void:
 	queue_redraw()
 
 func _update_flame() -> void:
-	var strength: float = 1.0
-	if state == "defeat":
-		strength = 1.0 - 0.8 * clampf(elapsed / maxf(duration("defeat"), 0.001), 0.0, 1.0)
+	var cooling: float = smoothstep(0.35, maxf(0.36, duration("defeat") * 0.9), elapsed) if state == "defeat" else 0.0
+	var strength: float = 1.0 - 0.95 * cooling
+	# The fire appears after the swallow and fades before the normal pose returns.
+	var flare: float = 0.0
+	if state == "flex":
+		flare = smoothstep(1.75, 2.2, elapsed) * (1.0 - smoothstep(3.05, 3.85, elapsed))
 	for material in _flame_materials:
 		material.set_shader_parameter("flame_clock", _flame_clock)
 		material.set_shader_parameter("flame_strength", strength)
+		material.set_shader_parameter("cooling", cooling)
+		material.set_shader_parameter("flare", flare)
 	for embers in _ember_nodes:
-		embers.call("sample", _flame_clock, strength)
+		embers.call("sample", _flame_clock, strength * (1.0 + flare))
+	for effect in _flex_fire_nodes:
+		effect.call("sample", _flame_clock, flare)
 
 func duration(motion_name: String) -> float:
 	var spec: Dictionary = motions.get(motion_name, {})
