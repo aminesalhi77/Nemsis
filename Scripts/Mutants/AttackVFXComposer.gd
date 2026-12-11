@@ -20,6 +20,7 @@ var _king: bool
 var _cavalier: bool
 var _serpent: bool
 var _crow: bool
+var _crow_umbra: bool
 
 func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
 	_out = []
@@ -38,6 +39,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_cavalier = str(context["identity"]) == "DreadCavalier"
 	_serpent = str(context["identity"]) == "EmberSerpent"
 	_crow = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Mecha"
+	_crow_umbra = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Umbra"
 	_tint = _palette(str(spec["gene"]))
 	var fps: float = float(spec["fps"])
 	var frame: float = seconds * fps
@@ -53,9 +55,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	var delivery: String = str(spec["delivery"])
 	_role = "windup"
 	if frame > 3 and seconds < release:
-		if not _crow:
+		if not _crow and not _crow_umbra:
 			_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
-		if _crow:
+		if _crow_umbra:
+			_crow_shadow_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
+		elif _crow:
 			_crow_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 		elif _serpent:
 			_serpent_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
@@ -95,7 +99,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
 		var reach: float = clampf((seconds - release) / maxf(0.01, contact - release), 0, 1)
 		if fade > 0:
-			if _crow and str(spec["gene"]) == "Mecha":
+			if _crow_umbra:
+				_crow_shadow_flock(muzzle, muzzle.lerp(target, reach), fade)
+			elif _crow and str(spec["gene"]) == "Mecha":
 				_crow_discharge(muzzle, muzzle.lerp(target, reach), fade)
 			elif _serpent and str(spec["gene"]) == "Pyro":
 				_serpent_breath(muzzle, muzzle.lerp(target, reach), fade)
@@ -157,7 +163,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				if _diver:
 					_diver_impact(target, age, "Aqua")
 			"Umbra":
-				if _cavalier:
+				if _crow_umbra:
+					_crow_shadow_impact(target, direction, age)
+				elif _cavalier:
 					_cavalier_impact(target, age, "Umbra")
 				elif _king:
 					_grave_umbra_impact(target, direction, age)
@@ -1247,3 +1255,62 @@ func _crow_impact(point: Vector2, direction: Vector2, age: float) -> void:
 		_diamond(at, Vector2(3.0, 9.0) * _unit * fade, i + age * 5.0, Color(Color("c8fb85"), fade * .85), true)
 		if i % 3 == 0:
 			_stamp("smoke", at, Vector2.ONE * (30.0 + age * 55.0) * _unit, i + age, Color(Color("56763c"), fade * .27))
+
+# Blackout Flock uses procedural silhouettes; all geometry is clock-sampled.
+func _crow_shadow_charge(point: Vector2, amount: float) -> void:
+	_stamp("smoke", point, Vector2.ONE * (75.0 + amount * 120.0) * _unit, _time, Color(Color("211231"), amount * .68))
+	_light(point, (70.0 + amount * 110.0) * _unit, Color("814bb7"), amount * .23)
+	for i in range(6):
+		var phase: float = _time * (1.5 if i % 2 == 0 else -1.2) + i * .6
+		_arc(point, (24.0 + i * 13.0) * _unit, phase, phase + PI * 1.35, Color("ae6bdf") if i % 3 else Color("9bdc52"), amount * .7, 2.5 * _unit, .7)
+	for i in range(15):
+		var phase: float = fposmod(_time * 1.4 + i / 15.0, 1.0)
+		var angle: float = i * TAU / 15.0 - _time * 2.0
+		var at: Vector2 = point + Vector2.from_angle(angle) * (100.0 - phase * 75.0) * _unit
+		_diamond(at, Vector2(2.5, 8.0) * _unit, angle, Color(Color("caa1ea"), amount * sin(phase * PI)), false)
+
+func _crow_shadow_bird(point: Vector2, direction: Vector2, size: float, flap: float, opacity: float) -> void:
+	var side: Vector2 = direction.orthogonal()
+	var wing: float = .5 + .5 * absf(sin(flap))
+	var nose: Vector2 = point + direction * size
+	var tail: Vector2 = point - direction * size * .8
+	var left_tip: Vector2 = point - direction * size * .6 + side * size * (1.1 + wing)
+	var right_tip: Vector2 = point - direction * size * .6 - side * size * (1.1 + wing)
+	var ink := Color(Color("271332"), opacity * .9)
+	_triangle(nose, point + side * size * .3, tail, ink, ink, ink)
+	_triangle(nose, tail, point - side * size * .3, ink, ink, ink)
+	_triangle(point, left_tip, tail, ink, ink, ink)
+	_triangle(point, tail, right_tip, ink, ink, ink)
+	_line(PackedVector2Array([left_tip, point, nose, point, right_tip]), Color(Color("a66cce"), opacity * .65), maxf(1.0, size * .07), "add")
+
+func _crow_shadow_flock(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length_squared() < .01:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(12):
+		var u: float = float(i) / 11.0
+		var at: Vector2 = start.lerp(end, u)
+		_stamp("smoke", at, Vector2.ONE * (55.0 + u * 90.0) * _unit, i + _time, Color(Color("291638"), opacity * .3))
+	for i in range(18):
+		var u: float = .2 + .8 * fposmod(_time * .42 + float(i) * .137, 1.0)
+		var spread: float = sin(float(i) * 7.0 + _time * 2.4) * (12.0 + u * 62.0)
+		var at: Vector2 = start.lerp(end, u) + normal * spread * _unit
+		_crow_shadow_bird(at, direction, (13.0 + float(i % 5) * 3.0) * _unit, _time * 9.0 + i, opacity * sin(u * PI) * .9)
+	for i in range(5):
+		var u: float = fposmod(_time * .8 + float(i) / 5.0, 1.0)
+		_broken_ring(start.lerp(end, u), (22.0 + u * 25.0) * _unit, .65, Color("8d55bd"), opacity * .5, 2.0 * _unit)
+
+func _crow_shadow_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 1.35)
+	if fade <= 0.0:
+		return
+	_stamp("smoke", point, Vector2.ONE * (150.0 + age * 190.0) * _unit, age, Color(Color("1b1028"), fade * .7))
+	_light(point, (150.0 + age * 130.0) * _unit, Color("8843bc"), fade * .3)
+	for i in range(5):
+		_broken_ring(point, (35.0 + age * (170.0 + i * 28.0)) * _unit, .85, Color("b579dc"), fade * .75, (4.0 - i * .45) * _unit)
+	for i in range(24):
+		var ray: Vector2 = Vector2.from_angle(float(i) * TAU / 24.0 + direction.angle())
+		var at: Vector2 = point + ray * age * (95.0 + _hash(i) * 155.0) * _unit
+		_diamond(at, Vector2(3.0, 12.0) * _unit * fade, ray.angle(), Color(Color("9f71bd") if i % 4 else Color("9ad95a"), fade * .8), false)
