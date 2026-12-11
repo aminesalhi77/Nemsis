@@ -16,8 +16,8 @@ def block(source, name):
     assert match, name
     return match.group().strip()
 
-# Purchases now enter saved inventory; the placement and breeder interfaces
-# are intentionally future work. Guard against accidentally restoring direct use.
+# Non-starter purchases enter saved inventory; Town Hall is the explicit
+# zero-cost placement exception. The breeder interface remains future work.
 manager = (root / 'GameManager.gd').read_text()
 larva_purchase = block(manager, 'purchase_mutant_larva')
 building_purchase = block(shop, '_buy_building')
@@ -65,6 +65,8 @@ assert building_purchase.index('ResourceLoader.exists') < building_purchase.inde
 assert 'SaveManager.save_game()' in block(manager, 'add_inventory_item')
 assert 'purchase_failed.emit' in block(manager, 'use_inventory_item')
 assert 'BUY LARVA' in shop and 'use_gem_action()' in shop
-assert 'HATCH  ✦' not in shop and 'start_placement(' not in shop
+assert 'HATCH  ✦' not in shop
+assert 'manager.start_placement(scene, 0)' in block(shop, '_begin_free_town_hall')
+assert shop.count('start_placement(') == 1
 assert 'ShopCard.gd' in (root / 'Scenes/ShopCard.tscn').read_text()
 print('PASS: visual layout, inventory routing, persistence guards and unchanged hatch tables')

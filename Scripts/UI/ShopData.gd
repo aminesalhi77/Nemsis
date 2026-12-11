@@ -28,7 +28,7 @@ const SECTIONS: Array[Dictionary] = [
 ]
 
 const SECTION_BLURBS: Dictionary = {
-	SECTION_BUILDINGS: "Buildings are stored in inventory for placement later",
+	SECTION_BUILDINGS: "Place your free Town Hall; other buildings are stored for later",
 	SECTION_MUTANTS: "Buy larvae for your inventory · preview idle and flex",
 	SECTION_DECOR: "Style boosts that raise your sanctuary's gold yield",
 	SECTION_ARMORY: "Blades, armour and war banners for your warriors",
@@ -39,6 +39,10 @@ const SECTION_BLURBS: Dictionary = {
 ## "art" is the icon in Assets/Buildings/; "size" is the footprint shown on the
 ## card. Costs are looked up live from BUILDING_COSTS.
 const BUILDING_CARDS: Array[Dictionary] = [
+	{
+		"scene": "TownHall", "name": "Town Hall", "art": "Town Hall.png",
+		"size": "4x4", "blurb": "Free sanctuary headquarters",
+	},
 	{
 		"scene": "GoldMine", "name": "Gold Mine", "art": "gold mine.png",
 		"size": "2x2", "blurb": "Steady gold income",

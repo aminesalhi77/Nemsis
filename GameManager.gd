@@ -1079,6 +1079,19 @@ func add_inventory_item(item_id: String, count: int = 1) -> void:
 	if SaveManager:
 		SaveManager.save_game()
 
+# Called only after a previously stored starter Town Hall is placed. The
+# placement notification immediately persists both the building and inventory.
+func consume_stored_town_hall() -> void:
+	var item_id: String = "building:TownHall"
+	var count: int = int(inventory.get(item_id, 0))
+	if count <= 0:
+		return
+	if count == 1:
+		inventory.erase(item_id)
+	else:
+		inventory[item_id] = count - 1
+	inventory_changed.emit()
+
 func use_inventory_item(item_id: String) -> String:
 	# Buildings and larvae require dedicated placement/breeder flows. Never let
 	# the legacy unknown-item fallback consume them before those flows exist.

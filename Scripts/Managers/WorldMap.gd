@@ -1,45 +1,37 @@
 extends Node2D
 class_name WorldMap
 
-const FLOATING_ISLAND_TEX_PATH: String = "res://Assets/Environment/NewLushIsland.png"
-const FLOATING_ISLAND_FALLBACK_PATH: String = "res://Assets/Environment/FloatingIsland.png"
-const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
-const EdgeDecor = preload("res://Scripts/UI/IslandEdgeDecor.gd")
-# Measured flat-grass footprint in the 1254px CoC island source, excluding cliffs.
-const GRASS_CENTER := Vector2(683.0, 365.0)
-const GRASS_HALF_SIZE := Vector2(444.0, 273.0)
+const GROUND_TEX_PATH: String = "res://Assets/Environment/GroundedMap_BG.png"
+const FLOATING_ROCK_SCRIPT: Script = preload("res://Scripts/UI/FloatingRock.gd")
+const PORTAL_SHADER: Shader = preload("res://Scripts/Shaders/PortalShader.gdshader")
 
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
 @export_group("Grid Settings")
-@export var map_radius: int = 13:
+@export var map_radius: int = 20:
 	set(value):
 		map_radius = maxi(1, value)
-		_update_island_base_sprite()
+		_update_ground_and_border()
 		_update_camera_limits()
 		queue_redraw()
 
 @export var tile_width: float = 64.0:
 	set(value):
 		tile_width = maxf(8.0, value)
-		_update_island_base_sprite()
+		_update_ground_and_border()
 		_update_camera_limits()
 		queue_redraw()
 
 @export var tile_height: float = 64.0 * 380.0 / 552.0:
 	set(value):
 		tile_height = maxf(4.0, value)
-		_update_island_base_sprite()
+		_update_ground_and_border()
 		_update_camera_limits()
 		queue_redraw()
 
 @export_group("Environment Images")
-@export var island_base_texture: Texture2D
+@export var ground_texture: Texture2D
 @export var show_subtle_grid_lines: bool = false
-
-@export_group("Sanctuary Obstacles")
-@export var min_starting_obstacles: int = 5
-@export var max_starting_obstacles: int = 10
 
 @export_group("Visuals & Colors")
 @export var grass_color: Color = Color(0.18, 0.35, 0.16, 0.08)
@@ -55,9 +47,8 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 @export var max_zoom: float = 3.0
 @export var camera_bounds_margin: float = 220.0
 
-var island_base_image: Sprite2D
+var ground_image: Sprite2D
 var pvp_scout_container: Node2D
-var _black_key_material: ShaderMaterial
 
 var hovered_tile: Vector2i = Vector2i(-9999, -9999)
 var has_hover: bool = false
@@ -75,9 +66,8 @@ var _touch_pinch_distance: float = 0.0
 var style_score: int = 0
 
 func _ready() -> void:
-	_cleanup_legacy_border_containers()
-	_setup_environment_materials_and_nodes()
-	_update_island_base_sprite()
+	_setup_ground()
+	_update_ground_and_border()
 	_setup_camera()
 	_setup_background()
 	_connect_style_score_signals()
@@ -107,198 +97,123 @@ func _consume_menu_handoff() -> void:
 	elif requested == "shop" and ui.has_method("open_shop_panel"):
 		ui.call("open_shop_panel")
 
-func _cleanup_legacy_border_containers() -> void:
-	# Cleanly strip any legacy MountainContainer or WaterfallContainer nodes if present
-	for legacy_name in ["MountainContainer", "WaterfallContainer"]:
-		var legacy_node: Node = get_node_or_null(legacy_name)
-		if legacy_node:
-			legacy_node.queue_free()
+func _setup_ground() -> void:
+	ground_image = get_node_or_null("GroundedMap") as Sprite2D
+	if not ground_image:
+		ground_image = Sprite2D.new()
+		ground_image.name = "GroundedMap"
+		add_child(ground_image)
+	ground_image.z_index = -50
+	ground_image.z_as_relative = false
+	if ground_texture == null:
+		ground_texture = load(GROUND_TEX_PATH) as Texture2D
+	ground_image.texture = ground_texture
 
-func _setup_environment_materials_and_nodes() -> void:
-	# Environment art is alpha-baked offline (Scripts/tools/bake_mutant_sheets.py),
-	# so no chroma-key material is needed here. The shader is still attached as a
-	# fallback for any texture that has not been baked yet.
-	var key_shader: Shader = null
-	if ResourceLoader.exists(BLACK_KEY_SHADER_PATH):
-		key_shader = load(BLACK_KEY_SHADER_PATH) as Shader
 
-	# Prefer the authored lush island over the scene inspector texture.
-	if ResourceLoader.exists(FLOATING_ISLAND_TEX_PATH):
-		island_base_texture = load(FLOATING_ISLAND_TEX_PATH) as Texture2D
-	elif not island_base_texture and ResourceLoader.exists(FLOATING_ISLAND_FALLBACK_PATH):
-		island_base_texture = load(FLOATING_ISLAND_FALLBACK_PATH) as Texture2D
-
-	island_base_image = get_node_or_null("IslandBaseImage") as Sprite2D
-	if not island_base_image:
-		island_base_image = Sprite2D.new()
-		island_base_image.name = "IslandBaseImage"
-		add_child(island_base_image)
-		move_child(island_base_image, 0)
-
-	# Render IslandBaseImage strictly behind the isometric Clash of Clans buildable grid & buildings
-	island_base_image.z_index = -50
-	island_base_image.z_as_relative = false
-	if key_shader and island_texture_needs_key():
-		_black_key_material = ShaderMaterial.new()
-		_black_key_material.shader = key_shader
-		island_base_image.material = _black_key_material
-
-## True only for art that still carries the magenta background key.
-func island_texture_needs_key() -> bool:
-	var tex: Texture2D = island_base_texture
-	if tex == null and ResourceLoader.exists(FLOATING_ISLAND_TEX_PATH):
-		tex = load(FLOATING_ISLAND_TEX_PATH) as Texture2D
-	if tex == null:
-		return false
-	var img: Image = tex.get_image()
-	if img == null or img.is_empty():
-		return false
-	var probe: Color = img.get_pixel(2, 2)
-	return probe.a > 0.5 and probe.r > 0.8 and probe.b > 0.8 and probe.g < 0.25
-
-func _update_island_base_sprite() -> void:
-	if not island_base_image:
+func _update_ground_and_border() -> void:
+	if not is_inside_tree() or not ground_image or not ground_image.texture:
 		return
-	if island_base_texture:
-		island_base_image.texture = island_base_texture
-
-	if not island_base_image.texture:
-		return
-
-	# Fit the cell OUTER vertices, not the grid cell centres, to the grass diamond.
-	# Independent X/Y fitting also honours inspector tile-aspect overrides.
-	var half_grid := Vector2(tile_width, tile_height) * (float(map_radius) + 0.5)
-	var fit: Vector2 = half_grid / GRASS_HALF_SIZE
-	island_base_image.scale = fit
-	var texture_center: Vector2 = island_base_image.texture.get_size() * 0.5
-	island_base_image.position = (texture_center - GRASS_CENTER) * fit
-	_update_cosmetic_border()
-
-func _update_cosmetic_border() -> void:
-	if not is_inside_tree():
-		return
-	var decor: EdgeDecor = get_node_or_null("CosmeticIslandEdge") as EdgeDecor
-	if not decor:
-		decor = EdgeDecor.new()
-		decor.name = "CosmeticIslandEdge"
-		decor.z_index = -1
-		decor.z_as_relative = false
-		add_child(decor)
-	decor.rebuild(map_radius, Vector2(tile_width, tile_height))
-	_update_cliff_accents()
+	# Fill the full camera bounds, not only the buildable diamond, so panning
+	# never reveals the edges of a floating island or background rectangle.
+	var bounds: Rect2 = get_map_world_bounds()
+	ground_image.position = bounds.get_center()
+	ground_image.scale = bounds.size * 1.05 / ground_image.texture.get_size()
+	_rebuild_living_perimeter()
 
 
-func _update_cliff_accents() -> void:
-	# Cosmetic-only sprites: no collision, input, BuildingManager, or save data.
-	var container: Node2D = get_node_or_null("CosmeticCliffAccents") as Node2D
-	if not container:
-		container = Node2D.new()
-		container.name = "CosmeticCliffAccents"
-		container.z_index = -2
-		container.z_as_relative = false
-		add_child(container)
-	for child in container.get_children():
-		container.remove_child(child)
+func _rebuild_living_perimeter() -> void:
+	var border: Node2D = get_node_or_null("LivingPerimeter") as Node2D
+	if not border:
+		border = Node2D.new()
+		border.name = "LivingPerimeter"
+		border.z_index = -2
+		border.z_as_relative = false
+		add_child(border)
+	for child in border.get_children():
+		border.remove_child(child)
 		child.queue_free()
-	var waterfall_path := "res://Assets/Environment/Decorations/Env_Waterfall_Base.png"
-	var steps_path := "res://Assets/Environment/Decorations/Env_Stone_Steps.png"
-	var dirt_path := "res://Assets/Environment/Decorations/Env_Dirt_Path.png"
-	var crystal_path := "res://Assets/Environment/Decorations/Env_Crystal_Cluster.png"
-	var edge: int = map_radius + 1
-	# Coordinates are outside the buildable grid; sprites never register obstacles.
-	var waterfalls: Array[Vector2i] = [Vector2i(-edge, edge), Vector2i(edge, -edge), Vector2i(edge, edge)]
-	for cell in waterfalls:
-		_add_cliff_sprite(container, waterfall_path, cell, tile_height * 4.0, 0.08)
-	var details: Array[Dictionary] = [
-		{"path": dirt_path, "cell": Vector2i(edge, 2), "height": 1.8, "anchor": 0.5},
-		{"path": steps_path, "cell": Vector2i(edge, 1), "height": 2.0, "anchor": 0.65},
-		{"path": steps_path, "cell": Vector2i(edge, 3), "height": 1.7, "anchor": 0.65},
-		{"path": crystal_path, "cell": Vector2i(-edge, 4), "height": 1.8, "anchor": 1.0},
-		{"path": crystal_path, "cell": Vector2i(4, edge), "height": 1.8, "anchor": 1.0},
-	]
-	for detail in details:
-		var detail_cell: Vector2i = detail["cell"]
-		_add_cliff_sprite(container, str(detail["path"]), detail_cell, tile_height * float(detail["height"]), float(detail["anchor"]))
+	var e: int = map_radius + 2
+	_add_perimeter_prop(border, "Env_Portal_Arch", Vector2i(-e, -10), tile_height * 6.0)
+	_add_perimeter_prop(border, "Env_Portal_Arch", Vector2i(-10, -e), tile_height * 6.0)
+	for cell in [Vector2i(-e, 4), Vector2i(4, -e), Vector2i(e, 7), Vector2i(7, e)]:
+		_add_perimeter_prop(border, "Env_Crystal_Cluster", cell, tile_height * 2.2)
+	for cell in [Vector2i(-e, e), Vector2i(e, -e), Vector2i(e, e)]:
+		_add_perimeter_prop(border, "Env_Floating_Rock", cell, tile_height * 2.4)
+	for cell in [Vector2i(e, 1), Vector2i(1, e)]:
+		_add_perimeter_prop(border, "Env_Waterfall_Static", cell, tile_height * 4.0)
 
 
-func _add_cliff_sprite(container: Node2D, path: String, cell: Vector2i, height: float, anchor_y: float) -> void:
+func _add_perimeter_prop(border: Node2D, kind: String, cell: Vector2i, height: float) -> void:
+	var path: String = "res://Assets/Environment/Decorations/Living/" + kind + ".png"
 	if not ResourceLoader.exists(path):
 		return
 	var tex: Texture2D = load(path) as Texture2D
-	if tex == null or tex.get_height() <= 0:
+	if tex == null or tex.get_height() == 0:
 		return
 	var sprite := Sprite2D.new()
+	sprite.name = kind
 	sprite.texture = tex
-	sprite.z_index = 0
 	sprite.centered = false
-	sprite.offset = Vector2(-tex.get_width() * 0.5, -tex.get_height() * anchor_y)
-	sprite.scale = Vector2.ONE * height / float(tex.get_height())
+	sprite.offset = Vector2(-tex.get_width() * 0.5, -tex.get_height())
 	sprite.position = map_to_world(cell)
-	container.add_child(sprite)
-	if path.ends_with("Env_Waterfall_Base.png"):
-		_add_waterfall_particles(sprite, tex.get_size())
+	sprite.scale = Vector2.ONE * height / float(tex.get_height())
+	if kind == "Env_Floating_Rock":
+		sprite.set_script(FLOATING_ROCK_SCRIPT)
+	border.add_child(sprite)
+	if kind == "Env_Portal_Arch":
+		_add_portal_vortex(sprite, tex.get_size())
+	elif kind == "Env_Waterfall_Static":
+		_add_waterfall_flow(sprite, tex.get_size())
 
 
-func _add_waterfall_particles(waterfall: Sprite2D, texture_size: Vector2) -> void:
-	# Particle positions live in sprite coordinates, following its scale and root.
-	var drop: Texture2D = load("res://Assets/Environment/Particles/Water_Droplet.png") as Texture2D
-	if drop == null:
+func _add_portal_vortex(arch: Sprite2D, size: Vector2) -> void:
+	var image := Image.create(2, 2, false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var vortex := Sprite2D.new()
+	vortex.name = "SwirlingVortex"
+	vortex.texture = ImageTexture.create_from_image(image)
+	vortex.show_behind_parent = true
+	vortex.position = Vector2(size.x * 0.02, -size.y * 0.60)
+	vortex.scale = Vector2(size.x * 0.16, size.y * 0.19)
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.035
+	var noise_texture := NoiseTexture2D.new()
+	noise_texture.width = 128
+	noise_texture.height = 128
+	noise_texture.seamless = true
+	noise_texture.noise = noise
+	var material := ShaderMaterial.new()
+	material.shader = PORTAL_SHADER
+	material.set_shader_parameter("noise_tex", noise_texture)
+	vortex.material = material
+	arch.add_child(vortex)
+
+
+func _add_waterfall_flow(waterfall: Sprite2D, size: Vector2) -> void:
+	var drops: Texture2D = load("res://Assets/Environment/Particles/Water_Droplet.png") as Texture2D
+	if drops == null:
 		return
-	var top: float = waterfall.offset.y + texture_size.y * 0.12
-	var bottom: float = waterfall.offset.y + texture_size.y * 0.88
-	var fade := Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0, 0.12, 0.8, 1.0])
-	fade.colors = PackedColorArray([Color(0.7, 1.0, 1.0, 0.0), Color(0.75, 1.0, 1.0, 0.75), Color(0.6, 0.92, 1.0, 0.65), Color(0.6, 0.92, 1.0, 0.0)])
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = fade
-	var stream_material := ParticleProcessMaterial.new()
-	stream_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	stream_material.emission_box_extents = Vector3(texture_size.x * 0.13, 2.0, 0.0)
-	stream_material.particle_flag_disable_z = true
-	stream_material.gravity = Vector3(0, 980, 0)
-	stream_material.direction = Vector3(0, 1, 0)
-	stream_material.spread = 3.0
-	stream_material.initial_velocity_min = 0.0
-	stream_material.initial_velocity_max = 15.0
-	stream_material.scale_min = 0.4
-	stream_material.scale_max = 0.8
-	stream_material.color_ramp = ramp
-	var stream := GPUParticles2D.new()
-	stream.name = "WaterFlow"
-	stream.position = Vector2(0, top)
-	stream.texture = drop
-	stream.process_material = stream_material
-	stream.amount = 38
-	stream.lifetime = sqrt(2.0 * (bottom - top) / 980.0)
-	stream.preprocess = stream.lifetime
-	stream.local_coords = true
-	stream.visibility_rect = Rect2(-texture_size.x, -100, texture_size.x * 2.0, texture_size.y + 200)
-	stream.emitting = true
-	waterfall.add_child(stream)
-	var splash_material := ParticleProcessMaterial.new()
-	splash_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	splash_material.emission_box_extents = Vector3(texture_size.x * 0.12, 2.0, 0.0)
-	splash_material.particle_flag_disable_z = true
-	splash_material.gravity = Vector3(0, 980, 0)
-	splash_material.direction = Vector3(0, -1, 0)
-	splash_material.spread = 65.0
-	splash_material.initial_velocity_min = 90.0
-	splash_material.initial_velocity_max = 180.0
-	splash_material.scale_min = 0.2
-	splash_material.scale_max = 0.4
-	splash_material.color_ramp = ramp
-	var splash := GPUParticles2D.new()
-	splash.name = "WaterSplash"
-	splash.position = Vector2(0, bottom)
-	splash.texture = drop
-	splash.process_material = splash_material
-	splash.amount = 12
-	splash.lifetime = 0.4
-	splash.preprocess = splash.lifetime
-	splash.local_coords = true
-	splash.visibility_rect = Rect2(-texture_size.x, -150, texture_size.x * 2.0, 300)
-	splash.emitting = true
-	waterfall.add_child(splash)
+	var mat := ParticleProcessMaterial.new()
+	mat.particle_flag_disable_z = true
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	mat.emission_box_extents = Vector3(size.x * 0.12, 2, 0)
+	mat.gravity = Vector3(0, 980, 0)
+	mat.direction = Vector3(0, 1, 0)
+	mat.spread = 3.0
+	mat.scale_min = 0.35
+	mat.scale_max = 0.65
+	var particles := GPUParticles2D.new()
+	particles.name = "FallingWater"
+	particles.texture = drops
+	particles.process_material = mat
+	particles.position = Vector2(0, -size.y * 0.88)
+	particles.amount = 35
+	particles.lifetime = sqrt(2.0 * size.y * 0.74 / 980.0)
+	particles.preprocess = particles.lifetime
+	particles.local_coords = true
+	particles.visibility_rect = Rect2(-size.x, -50, size.x * 2, size.y + 100)
+	particles.emitting = true
+	waterfall.add_child(particles)
 
 func _connect_style_score_signals() -> void:
 	if not GameManager.buildings_updated.is_connected(recalculate_style_score):
@@ -313,39 +228,9 @@ func _initialize_sanctuary_entities() -> void:
 		if bm:
 			bm.restore_saved_world(GameManager.saved_buildings_snapshot, GameManager.saved_obstacles_snapshot)
 	else:
-		_spawn_initial_obstacles()
+		# New maps start clear. Saved obstacles are still restored for existing saves.
 		GameManager.sync_placed_buildings_snapshot()
 	recalculate_style_score()
-
-func _spawn_initial_obstacles() -> void:
-	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
-	if not bm:
-		return
-
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var count: int = rng.randi_range(min_starting_obstacles, max_starting_obstacles)
-
-	var candidate_cells: Array[Vector2i] = []
-	for x in range(-map_radius, map_radius + 1):
-		for y in range(-map_radius, map_radius + 1):
-			if abs(x) <= 3 and abs(y) <= 3:
-				continue
-			var cell := Vector2i(x, y)
-			if not bm.placed_buildings.has(cell):
-				candidate_cells.append(cell)
-
-	candidate_cells.shuffle()
-	var spawned: int = 0
-	for cell in candidate_cells:
-		if spawned >= count:
-			break
-		var obs := Obstacle.new()
-		obs.name = "Obstacle_%d_%d" % [cell.x, cell.y]
-		obs.obstacle_type = rng.randi_range(0, 3) as Obstacle.ObstacleType
-		obs.clear_cost = 50
-		if bm.register_obstacle(obs, cell):
-			spawned += 1
 
 func recalculate_style_score() -> int:
 	var unique_types: Dictionary = {}
@@ -631,8 +516,8 @@ func enter_pvp_scout_mode(rival_name: String, rival_buildings: Array[Dictionary]
 	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
 	if bm:
 		bm.visible = false
-	if island_base_image:
-		island_base_image.modulate = Color(1.0, 0.88, 0.90, 1.0)
+	if ground_image:
+		ground_image.modulate = Color(1.0, 0.88, 0.90, 1.0)
 
 	pvp_scout_container = Node2D.new()
 	pvp_scout_container.name = "PvPScoutContainer"
@@ -671,8 +556,8 @@ func exit_pvp_scout_mode(restore_tint: bool = true) -> void:
 	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
 	if bm:
 		bm.visible = true
-	if restore_tint and island_base_image:
-		island_base_image.modulate = Color.WHITE
+	if restore_tint and ground_image:
+		ground_image.modulate = Color.WHITE
 
 func _draw() -> void:
 	if show_subtle_grid_lines:
