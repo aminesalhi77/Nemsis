@@ -2,8 +2,11 @@ extends Node2D
 class_name WorldMap
 
 const GROUND_TEX_PATH: String = "res://Assets/Environment/GroundedMap_BG.png"
-const FLOATING_ROCK_SCRIPT: Script = preload("res://Scripts/UI/FloatingRock.gd")
-const PORTAL_SHADER: Shader = preload("res://Scripts/Shaders/PortalShader.gdshader")
+# Calibrated against the 1365x768 artwork: the clear dirt diamond is centred
+# here; its conservative half-extents exclude the painted perimeter ruins.
+const GROUND_SOURCE_SIZE := Vector2(1365.0, 768.0)
+const GROUND_FIELD_CENTER := Vector2(682.0, 365.0)
+const GROUND_FIELD_HALF := Vector2(460.0, 250.0)
 
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
@@ -11,22 +14,25 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 @export var map_radius: int = 20:
 	set(value):
 		map_radius = maxi(1, value)
-		_update_ground_and_border()
+		_update_ground()
 		_update_camera_limits()
+		_on_map_viewport_resized()
 		queue_redraw()
 
 @export var tile_width: float = 64.0:
 	set(value):
 		tile_width = maxf(8.0, value)
-		_update_ground_and_border()
+		_update_ground()
 		_update_camera_limits()
+		_on_map_viewport_resized()
 		queue_redraw()
 
 @export var tile_height: float = 64.0 * 380.0 / 552.0:
 	set(value):
 		tile_height = maxf(4.0, value)
-		_update_ground_and_border()
+		_update_ground()
 		_update_camera_limits()
+		_on_map_viewport_resized()
 		queue_redraw()
 
 @export_group("Environment Images")
@@ -43,9 +49,8 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
 @export_group("Camera Settings")
 @export var zoom_speed: float = 0.1
-@export var min_zoom: float = 0.5
+@export var min_zoom: float = 0.2
 @export var max_zoom: float = 3.0
-@export var camera_bounds_margin: float = 220.0
 
 var ground_image: Sprite2D
 var pvp_scout_container: Node2D
@@ -58,7 +63,6 @@ var _footprint_valid: bool = true
 var _show_footprint: bool = false
 
 var camera: Camera2D
-var background_layer: WorldBackground
 var is_dragging: bool = false
 var _touch_points: Dictionary = {}      # finger index -> last screen position
 var _touch_moved: float = 0.0
@@ -67,9 +71,8 @@ var style_score: int = 0
 
 func _ready() -> void:
 	_setup_ground()
-	_update_ground_and_border()
+	_update_ground()
 	_setup_camera()
-	_setup_background()
 	_connect_style_score_signals()
 	call_deferred("_initialize_sanctuary_entities")
 	queue_redraw()
@@ -110,110 +113,14 @@ func _setup_ground() -> void:
 	ground_image.texture = ground_texture
 
 
-func _update_ground_and_border() -> void:
+func _update_ground() -> void:
 	if not is_inside_tree() or not ground_image or not ground_image.texture:
 		return
-	# Fill the full camera bounds, not only the buildable diamond, so panning
-	# never reveals the edges of a floating island or background rectangle.
+	# A uniform scale preserves the authored composition. The field calibration
+	# maps all grid vertices into the empty dirt, not the decorative perimeter.
 	var bounds: Rect2 = get_map_world_bounds()
 	ground_image.position = bounds.get_center()
-	ground_image.scale = bounds.size * 1.05 / ground_image.texture.get_size()
-	_rebuild_living_perimeter()
-
-
-func _rebuild_living_perimeter() -> void:
-	var border: Node2D = get_node_or_null("LivingPerimeter") as Node2D
-	if not border:
-		border = Node2D.new()
-		border.name = "LivingPerimeter"
-		border.z_index = -2
-		border.z_as_relative = false
-		add_child(border)
-	for child in border.get_children():
-		border.remove_child(child)
-		child.queue_free()
-	var e: int = map_radius + 2
-	_add_perimeter_prop(border, "Env_Portal_Arch", Vector2i(-e, -10), tile_height * 6.0)
-	_add_perimeter_prop(border, "Env_Portal_Arch", Vector2i(-10, -e), tile_height * 6.0)
-	for cell in [Vector2i(-e, 4), Vector2i(4, -e), Vector2i(e, 7), Vector2i(7, e)]:
-		_add_perimeter_prop(border, "Env_Crystal_Cluster", cell, tile_height * 2.2)
-	for cell in [Vector2i(-e, e), Vector2i(e, -e), Vector2i(e, e)]:
-		_add_perimeter_prop(border, "Env_Floating_Rock", cell, tile_height * 2.4)
-	for cell in [Vector2i(e, 1), Vector2i(1, e)]:
-		_add_perimeter_prop(border, "Env_Waterfall_Static", cell, tile_height * 4.0)
-
-
-func _add_perimeter_prop(border: Node2D, kind: String, cell: Vector2i, height: float) -> void:
-	var path: String = "res://Assets/Environment/Decorations/Living/" + kind + ".png"
-	if not ResourceLoader.exists(path):
-		return
-	var tex: Texture2D = load(path) as Texture2D
-	if tex == null or tex.get_height() == 0:
-		return
-	var sprite := Sprite2D.new()
-	sprite.name = kind
-	sprite.texture = tex
-	sprite.centered = false
-	sprite.offset = Vector2(-tex.get_width() * 0.5, -tex.get_height())
-	sprite.position = map_to_world(cell)
-	sprite.scale = Vector2.ONE * height / float(tex.get_height())
-	if kind == "Env_Floating_Rock":
-		sprite.set_script(FLOATING_ROCK_SCRIPT)
-	border.add_child(sprite)
-	if kind == "Env_Portal_Arch":
-		_add_portal_vortex(sprite, tex.get_size())
-	elif kind == "Env_Waterfall_Static":
-		_add_waterfall_flow(sprite, tex.get_size())
-
-
-func _add_portal_vortex(arch: Sprite2D, size: Vector2) -> void:
-	var image := Image.create(2, 2, false, Image.FORMAT_RGBA8)
-	image.fill(Color.WHITE)
-	var vortex := Sprite2D.new()
-	vortex.name = "SwirlingVortex"
-	vortex.texture = ImageTexture.create_from_image(image)
-	vortex.show_behind_parent = true
-	vortex.position = Vector2(size.x * 0.02, -size.y * 0.60)
-	vortex.scale = Vector2(size.x * 0.16, size.y * 0.19)
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.035
-	var noise_texture := NoiseTexture2D.new()
-	noise_texture.width = 128
-	noise_texture.height = 128
-	noise_texture.seamless = true
-	noise_texture.noise = noise
-	var material := ShaderMaterial.new()
-	material.shader = PORTAL_SHADER
-	material.set_shader_parameter("noise_tex", noise_texture)
-	vortex.material = material
-	arch.add_child(vortex)
-
-
-func _add_waterfall_flow(waterfall: Sprite2D, size: Vector2) -> void:
-	var drops: Texture2D = load("res://Assets/Environment/Particles/Water_Droplet.png") as Texture2D
-	if drops == null:
-		return
-	var mat := ParticleProcessMaterial.new()
-	mat.particle_flag_disable_z = true
-	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	mat.emission_box_extents = Vector3(size.x * 0.12, 2, 0)
-	mat.gravity = Vector3(0, 980, 0)
-	mat.direction = Vector3(0, 1, 0)
-	mat.spread = 3.0
-	mat.scale_min = 0.35
-	mat.scale_max = 0.65
-	var particles := GPUParticles2D.new()
-	particles.name = "FallingWater"
-	particles.texture = drops
-	particles.process_material = mat
-	particles.position = Vector2(0, -size.y * 0.88)
-	particles.amount = 35
-	particles.lifetime = sqrt(2.0 * size.y * 0.74 / 980.0)
-	particles.preprocess = particles.lifetime
-	particles.local_coords = true
-	particles.visibility_rect = Rect2(-size.x, -50, size.x * 2, size.y + 100)
-	particles.emitting = true
-	waterfall.add_child(particles)
+	ground_image.scale = Vector2.ONE * (bounds.size.x / ground_image.texture.get_width())
 
 func _connect_style_score_signals() -> void:
 	if not GameManager.buildings_updated.is_connected(recalculate_style_score):
@@ -310,25 +217,35 @@ func _setup_camera() -> void:
 
 	camera.enabled = true
 	camera.position = Vector2.ZERO
-	camera.zoom = Vector2(1.2, 1.2)
 	camera.make_current()
 	_update_camera_limits()
+	var initial_zoom: float = _effective_min_zoom()
+	camera.zoom = Vector2(initial_zoom, initial_zoom)
+	if not get_viewport().size_changed.is_connected(_on_map_viewport_resized):
+		get_viewport().size_changed.connect(_on_map_viewport_resized)
 	_clamp_camera_position()
 
-func _setup_background() -> void:
-	background_layer = get_node_or_null("WorldBackground") as WorldBackground
-	if not background_layer:
-		background_layer = WorldBackground.new()
-		background_layer.name = "WorldBackground"
-		add_child(background_layer)
-	background_layer.set_camera(camera)
-
 func get_map_world_bounds() -> Rect2:
-	var outer_radius: int = map_radius + 2
-	var half_x: float = float(outer_radius + 1) * tile_width + camera_bounds_margin
-	var top_y: float = -float(outer_radius + 1) * tile_height - 90.0 - camera_bounds_margin
-	var bottom_y: float = float(outer_radius + 1) * tile_height + 240.0 + camera_bounds_margin
-	return Rect2(Vector2(-half_x, top_y), Vector2(half_x * 2.0, bottom_y - top_y))
+	var grid_half: Vector2 = Vector2(tile_width, tile_height) * (float(map_radius) + 0.5)
+	var art_scale: float = maxf(grid_half.x / GROUND_FIELD_HALF.x, grid_half.y / GROUND_FIELD_HALF.y)
+	var art_size: Vector2 = GROUND_SOURCE_SIZE * art_scale
+	var art_origin: Vector2 = -GROUND_FIELD_CENTER * art_scale
+	return Rect2(art_origin, art_size)
+
+
+func _effective_min_zoom() -> float:
+	# Never zoom out far enough to show an empty strip outside the terrain.
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var bounds: Rect2 = get_map_world_bounds()
+	return minf(max_zoom, maxf(min_zoom, maxf(view.x / bounds.size.x, view.y / bounds.size.y)))
+
+
+func _on_map_viewport_resized() -> void:
+	if not camera:
+		return
+	var z: float = clampf(camera.zoom.x, _effective_min_zoom(), max_zoom)
+	camera.zoom = Vector2(z, z)
+	_clamp_camera_position()
 
 func _update_camera_limits() -> void:
 	if not camera:
@@ -399,11 +316,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera.zoom += Vector2(zoom_speed, zoom_speed)
-			camera.zoom = camera.zoom.clamp(Vector2(min_zoom, min_zoom), Vector2(max_zoom, max_zoom))
+			camera.zoom = camera.zoom.clamp(Vector2(_effective_min_zoom(), _effective_min_zoom()), Vector2(max_zoom, max_zoom))
 			_clamp_camera_position()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			camera.zoom -= Vector2(zoom_speed, zoom_speed)
-			camera.zoom = camera.zoom.clamp(Vector2(min_zoom, min_zoom), Vector2(max_zoom, max_zoom))
+			camera.zoom = camera.zoom.clamp(Vector2(_effective_min_zoom(), _effective_min_zoom()), Vector2(max_zoom, max_zoom))
 			_clamp_camera_position()
 		elif event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE:
 			is_dragging = event.pressed
@@ -415,7 +332,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMagnifyGesture:
 		# Trackpads on desktop and pinch-zoom on Android both arrive as magnify.
 		var target_zoom: float = camera.zoom.x * event.factor
-		target_zoom = clampf(target_zoom, min_zoom, max_zoom)
+		target_zoom = clampf(target_zoom, _effective_min_zoom(), max_zoom)
 		camera.zoom = Vector2(target_zoom, target_zoom)
 		_clamp_camera_position()
 	elif event is InputEventScreenTouch:
@@ -438,7 +355,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_notify_hud_panning(false)
 			var dist: float = _current_pinch_distance()
 			if _touch_pinch_distance > 1.0 and dist > 1.0:
-				var z: float = clampf(camera.zoom.x * (dist / _touch_pinch_distance), min_zoom, max_zoom)
+				var z: float = clampf(camera.zoom.x * (dist / _touch_pinch_distance), _effective_min_zoom(), max_zoom)
 				camera.zoom = Vector2(z, z)
 				_clamp_camera_position()
 			_touch_pinch_distance = dist
