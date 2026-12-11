@@ -34,6 +34,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
 		if str(spec["gene"]) == "Pyro":
 			_pyro_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
+		elif str(spec["gene"]) == "Aqua":
+			_aqua_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 	_role = "travel"
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
@@ -46,6 +48,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		if fade > 0:
 			if str(spec["gene"]) == "Pyro":
 				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
+			elif str(spec["gene"]) == "Aqua":
+				_aqua_surge(muzzle, muzzle.lerp(target, reach), fade)
 			else:
 				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 	if delivery == "ground_wave" and seconds >= release:
@@ -58,6 +62,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		match str(spec["gene"]):
 			"Prism": _crystal_impact(target, direction, age)
 			"Pyro": _pyro_impact(target, age)
+			"Aqua": _aqua_impact(target, age)
 			"Umbra": _fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
 			"Aether": _landing(target, age)
 			"Mecha": _reactor_impact(target, direction, age)
@@ -67,6 +72,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 func _palette(gene: String) -> Color:
 	match gene:
 		"Pyro": return Color("ff7425")
+		"Aqua": return Color("35cfee")
 		"Prism": return Color("ce94ff")
 		"Umbra": return Color("a058ee")
 		"Aether": return Color("93edff")
@@ -139,6 +145,67 @@ func _punch(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) ->
 	_light(fist, 35 * _unit, _tint, fade * 0.3)
 
 # Warm flame and embers are sampled from the same absolute attack clock.
+# Aqua is a rolling torrent with foamy crests, bubbles and a broad splash.
+# Every packet is a pure function of the shared attack/scrub time.
+func _aqua_charge(point: Vector2, charge: float) -> void:
+	_light(point, (45.0 + 95.0 * charge) * _unit, Color("35cfee"), charge * .38)
+	for ring in range(3):
+		var radius: float = (10.0 + ring * 8.0 + charge * 14.0) * _unit
+		_arc(point, radius, _time * (2.0 if ring % 2 == 0 else -2.0), _time * (2.0 if ring % 2 == 0 else -2.0) + PI * 1.55, Color("b8faff"), charge * .6, (1.5 + charge) * _unit, .75)
+	for i in range(8):
+		var phase: float = fposmod(_time * 1.2 + i * .125, 1.0)
+		var angle: float = i * TAU / 8.0 + _time * 2.0
+		var at: Vector2 = point + Vector2.from_angle(angle) * (30.0 - phase * 18.0) * _unit
+		_stamp("glow", at, Vector2.ONE * (5.0 + charge * 5.0) * _unit, 0.0, Color(Color("aef9ff"), charge * sin(phase * PI) * .7), "add")
+
+func _aqua_surge(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length() < _unit:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	var previous_left := Vector2.ZERO
+	var previous_right := Vector2.ZERO
+	for i in range(25):
+		var u: float = float(i) / 24.0
+		var width: float = (14.0 + 34.0 * u) * _unit
+		var wave: float = (sin(u * 18.0 - _time * 11.0) * 7.0 + sin(u * 33.0 + _time * 7.0) * 3.0) * _unit * u
+		var center: Vector2 = start.lerp(end, u) + normal * wave
+		var left: Vector2 = center + normal * width
+		var right: Vector2 = center - normal * width
+		if i > 0:
+			var edge := Color(.04, .5, .72, .42 * opacity)
+			var middle := Color(.25, .85, .95, .5 * opacity)
+			_triangle(previous_left, previous_right, left, edge, middle, middle)
+			_triangle(previous_right, right, left, middle, edge, middle)
+			_line(PackedVector2Array([previous_left, left]), Color(Color("bffaff"), opacity * .68), 2.4 * _unit, "add")
+			_line(PackedVector2Array([previous_right, right]), Color(Color("66e2f5"), opacity * .58), 2.0 * _unit, "add")
+		previous_left = left
+		previous_right = right
+		if i % 3 == 0:
+			_stamp("glow", center, Vector2.ONE * (16.0 + u * 25.0) * _unit, 0.0, Color(Color("d9ffff"), opacity * .22), "add")
+	for i in range(16):
+		var phase: float = fposmod(_time * 1.7 + i * .083, 1.0)
+		var u: float = fposmod(phase + i * .17, 1.0)
+		var spread: float = (_hash(i) - .5) * (22.0 + 75.0 * u) * _unit
+		var point: Vector2 = start.lerp(end, u) + normal * spread
+		_streak(point, point - direction * (8.0 + u * 15.0) * _unit, Color("d8ffff"), opacity * sin(phase * PI) * .75, 1.6 * _unit)
+	_light(end, 110.0 * _unit, Color("39c7ec"), opacity * .3)
+
+func _aqua_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .85)
+	if fade <= 0: return
+	_light(point, (90.0 + age * 90.0) * _unit, Color("6deaff"), fade * .38)
+	_broken_ring(point, (12.0 + age * 120.0) * _unit, .65, Color("b9faff"), fade * .7, 2.8 * _unit)
+	_broken_ring(point, (5.0 + age * 75.0) * _unit, .8, Color("2ba9da"), fade * .65, 3.5 * _unit)
+	for i in range(22):
+		var angle: float = -PI + float(i) / 21.0 * PI
+		var speed: float = (55.0 + _hash(i + 11) * 95.0) * _unit
+		var position: Vector2 = point + Vector2.from_angle(angle) * speed * age + Vector2(0, 100.0 * age * age) * _unit
+		_streak(position, position + Vector2(0, 8.0 + 8.0 * age) * _unit, Color("b7fbff"), fade * .85, (1.5 + _hash(i) * 2.0) * _unit)
+		if i % 4 == 0:
+			_stamp("glow", position, Vector2.ONE * 11.0 * _unit, 0.0, Color(Color("e4ffff"), fade * .35), "add")
+
 func _pyro_charge(point: Vector2, charge: float) -> void:
 	var pulse: float = 0.88 + 0.12 * sin(_time * 17.0)
 	_light(point, (48.0 + 90.0 * charge) * _unit, Color("ff5a10"), charge * 0.4)

@@ -1,0 +1,316 @@
+{
+  "name": "Aqua",
+  "master": "Aqua_Keyed.png",
+  "master_size": [
+    890,
+    940
+  ],
+  "parts": {
+    "orb": {
+      "image": "Parts/aqua_orb.png",
+      "parent": "arm_l",
+      "z": 55,
+      "size": [
+        141,
+        131
+      ],
+      "pivot": [
+        79,
+        87
+      ],
+      "joint_in_master": [
+        125,
+        225
+      ]
+    },
+    "gill_l": {
+      "image": "Parts/aqua_gill_l.png",
+      "parent": "head",
+      "z": 32,
+      "size": [
+        83,
+        252
+      ],
+      "pivot": [
+        69,
+        203
+      ],
+      "joint_in_master": [
+        266,
+        243
+      ]
+    },
+    "gill_r": {
+      "image": "Parts/aqua_gill_r.png",
+      "parent": "head",
+      "z": 33,
+      "size": [
+        189,
+        292
+      ],
+      "pivot": [
+        6,
+        208
+      ],
+      "joint_in_master": [
+        484,
+        235
+      ]
+    },
+    "head": {
+      "image": "Parts/aqua_head.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        235,
+        215
+      ],
+      "pivot": [
+        119,
+        182
+      ],
+      "joint_in_master": [
+        380,
+        310
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/aqua_arm_l.png",
+      "parent": "torso",
+      "z": 35,
+      "size": [
+        325,
+        209
+      ],
+      "pivot": [
+        296,
+        84
+      ],
+      "joint_in_master": [
+        322,
+        353
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/aqua_arm_r.png",
+      "parent": "torso",
+      "z": 36,
+      "size": [
+        269,
+        346
+      ],
+      "pivot": [
+        35,
+        30
+      ],
+      "joint_in_master": [
+        475,
+        349
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/aqua_leg_l.png",
+      "parent": "root",
+      "z": 16,
+      "size": [
+        226,
+        367
+      ],
+      "pivot": [
+        171,
+        35
+      ],
+      "joint_in_master": [
+        360,
+        525
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/aqua_leg_r.png",
+      "parent": "root",
+      "z": 17,
+      "size": [
+        313,
+        429
+      ],
+      "pivot": [
+        36,
+        37
+      ],
+      "joint_in_master": [
+        430,
+        523
+      ]
+    },
+    "tail": {
+      "image": "Parts/aqua_tail.png",
+      "parent": "root",
+      "z": 5,
+      "size": [
+        456,
+        451
+      ],
+      "pivot": [
+        42,
+        295
+      ],
+      "joint_in_master": [
+        469,
+        621
+      ]
+    },
+    "torso": {
+      "image": "Parts/aqua_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        613,
+        457
+      ],
+      "pivot": [
+        209,
+        465
+      ],
+      "joint_in_master": [
+        396,
+        505
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/aqua_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        71,
+        71
+      ],
+      "pivot": [
+        35,
+        35
+      ],
+      "joint_in_master": [
+        380,
+        310
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/aqua_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        69,
+        69
+      ],
+      "pivot": [
+        34,
+        34
+      ],
+      "joint_in_master": [
+        322,
+        353
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/aqua_seam_shoulder_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        69,
+        69
+      ],
+      "pivot": [
+        34,
+        34
+      ],
+      "joint_in_master": [
+        475,
+        349
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/aqua_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        63,
+        63
+      ],
+      "pivot": [
+        31,
+        31
+      ],
+      "joint_in_master": [
+        360,
+        525
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/aqua_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        63,
+        63
+      ],
+      "pivot": [
+        31,
+        31
+      ],
+      "joint_in_master": [
+        430,
+        523
+      ]
+    },
+    "seam_tailbase": {
+      "image": "Parts/aqua_seam_tailbase.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        65,
+        65
+      ],
+      "pivot": [
+        32,
+        32
+      ],
+      "joint_in_master": [
+        469,
+        621
+      ]
+    },
+    "seam_gill_l": {
+      "image": "Parts/aqua_seam_gill_l.png",
+      "parent": "head",
+      "z": 0,
+      "size": [
+        41,
+        41
+      ],
+      "pivot": [
+        20,
+        20
+      ],
+      "joint_in_master": [
+        266,
+        243
+      ]
+    },
+    "seam_gill_r": {
+      "image": "Parts/aqua_seam_gill_r.png",
+      "parent": "head",
+      "z": 0,
+      "size": [
+        41,
+        41
+      ],
+      "pivot": [
+        20,
+        20
+      ],
+      "joint_in_master": [
+        484,
+        235
+      ]
+    }
+  }
+}
