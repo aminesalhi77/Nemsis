@@ -16,8 +16,21 @@ def block(source, name):
     assert match, name
     return match.group().strip()
 
-for name in ('_buy_larva', '_buy_booster', '_request_build', '_spawn'):
-    assert block(shop, name) == block(old_shop, name), f'economy path changed: {name}'
+# Purchases now enter saved inventory; the placement and breeder interfaces
+# are intentionally future work. Guard against accidentally restoring direct use.
+manager = (root / 'GameManager.gd').read_text()
+larva_purchase = block(manager, 'purchase_mutant_larva')
+building_purchase = block(shop, '_buy_building')
+assert '"larva:" + mutant_id' in larva_purchase and 'add_inventory_item(item_id, 1)' in larva_purchase
+assert 'owned_mutants.append' not in larva_purchase
+assert '"building:" + scene_name' in building_purchase and 'add_inventory_item(item_id, 1)' in building_purchase
+assert 'start_placement' not in building_purchase
+assert 'get_inventory_count(item_id) > 0' in building_purchase
+assert 'item_id.begins_with("building:")' in block(manager, 'use_inventory_item')
+assert 'item_id.begins_with("larva:")' in block(manager, 'use_inventory_item')
+save = (root / 'Scripts/Managers/SaveManager.gd').read_text()
+assert '"inventory": GameManager.inventory.duplicate(true)' in save
+assert 'inventory = (data["inventory"] as Dictionary).duplicate(true)' in manager
 for name in ('LARVA_PRICES', 'LARVA_HATCH_HOURS'):
     pattern = r'const ' + name + r': Dictionary = \{[^}]*\}'
     assert re.search(pattern, data).group() == re.search(pattern, old_data).group(), name
@@ -42,5 +55,16 @@ assert '_select_gene(gene)' in shop and 'plate.visible = active' in shop
 for visible_width in (1300.0, 1800.0, 1920.0):
     width = max(235.0, (visible_width - 3 * 28.0) / 4.0)
     assert abs(4 * width + 3 * 28.0 - visible_width) < 0.001
+# Every available building maps to real retained placement data and cropped art.
+for scene in ('GoldMine', 'ManaWell', 'Blacksmith', 'DefenseTower', 'MilitaryBarracks', 'Aviary'):
+    assert (root / f'Scenes/Buildings/{scene}.tscn').is_file(), scene
+    preview = root / f'Assets/UI/ShopKit/Building_{scene}.png'
+    assert preview.is_file() and preview.with_suffix('.png.import').is_file(), scene
+assert larva_purchase.index('mutant_catalog.get') < larva_purchase.index('spend_gems') < larva_purchase.index('add_inventory_item')
+assert building_purchase.index('ResourceLoader.exists') < building_purchase.index('spend_gold') < building_purchase.index('add_inventory_item')
+assert 'SaveManager.save_game()' in block(manager, 'add_inventory_item')
+assert 'purchase_failed.emit' in block(manager, 'use_inventory_item')
+assert 'BUY LARVA' in shop and 'use_gem_action()' in shop
+assert 'HATCH  ✦' not in shop and 'start_placement(' not in shop
 assert 'ShopCard.gd' in (root / 'Scenes/ShopCard.tscn').read_text()
-print('PASS: visual rarity frames and sizing; purchase functions and hatch tables unchanged')
+print('PASS: visual layout, inventory routing, persistence guards and unchanged hatch tables')

@@ -10,6 +10,7 @@ const FRAME_PATHS := {
 	"Legendary": "UI_Card_Frame_Legendary.png",
 }
 
+var rarity_label: Label
 var art_region: Control
 var slot_left: Label
 var slot_right: Label
@@ -75,7 +76,7 @@ func configure(rarity: String, name_text: String, subtitle: String, art_path: St
 	add_child(frame)
 	_zone(frame, 0.0, 0.0, 1.0, 1.0)
 
-	var rarity_label := _label(rarity.to_upper(), 18)
+	rarity_label = _label(rarity.to_upper(), 18)
 	add_child(rarity_label)
 	_zone(rarity_label, 0.22, 0.035, 0.78, 0.11)
 
@@ -112,6 +113,7 @@ func configure(rarity: String, name_text: String, subtitle: String, art_path: St
 	action = TextureButton.new()
 	action.texture_normal = _texture("UI_Button_Green_Normal.png")
 	action.texture_pressed = _texture("UI_Button_Green_Pressed.png")
+	action.texture_disabled = _texture("UI_Button_Stone_Normal.png")
 	action.ignore_texture_size = true
 	action.stretch_mode = TextureButton.STRETCH_SCALE
 	action.focus_mode = Control.FOCUS_NONE
@@ -126,6 +128,17 @@ func use_gold_action() -> void:
 	action.texture_normal = _texture("UI_Button_Coin_Normal.png")
 	action.texture_pressed = _texture("UI_Button_Coin_Pressed.png")
 	action_label.add_theme_color_override("font_color", Color("fff1ce"))
+
+
+func use_gem_action() -> void:
+	var icon := TextureRect.new()
+	icon.texture = load("res://Assets/UI/Theme/UI_Gem_Icon.png") as Texture2D
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	action.add_child(icon)
+	_zone(icon, 0.05, 0.12, 0.23, 0.88)
+	_zone(action_label, 0.24, 0.0, 0.97, 1.0)
 
 
 func set_preview_controls(on_idle: Callable, on_flex: Callable) -> void:

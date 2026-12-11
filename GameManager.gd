@@ -1057,20 +1057,18 @@ func get_inventory_count(item_id: String) -> int:
 	return int(inventory.get(item_id, 0))
 
 
-## Buy a mutant larva with premium gems: spends, hatches straight into the
-## roster and reports what happened so the shop can react.
+## Buy a larva for later use in the inventory/breeder. The stable item key
+## retains the catalog identity across saves without creating a roster mutant.
 func purchase_mutant_larva(mutant_id: String, gem_cost: int) -> Dictionary:
-	var tpl: Dictionary = mutant_catalog.get(mutant_id, {})
-	if tpl.is_empty():
+	if mutant_catalog.get(mutant_id, {}).is_empty():
 		return {"ok": false, "reason": "unknown_mutant"}
+	if gem_cost < 0:
+		return {"ok": false, "reason": "invalid_price"}
 	if not spend_gems(gem_cost):
 		return {"ok": false, "reason": "insufficient_gems"}
-	var hatched: Dictionary = _create_mutant_instance(tpl)
-	owned_mutants.append(hatched)
-	mutants_inventory_changed.emit()
-	if SaveManager:
-		SaveManager.save_game()
-	return {"ok": true, "mutant": hatched}
+	var item_id: String = "larva:" + mutant_id
+	add_inventory_item(item_id, 1)
+	return {"ok": true, "item_id": item_id}
 
 
 func add_inventory_item(item_id: String, count: int = 1) -> void:
@@ -1082,6 +1080,11 @@ func add_inventory_item(item_id: String, count: int = 1) -> void:
 		SaveManager.save_game()
 
 func use_inventory_item(item_id: String) -> String:
+	# Buildings and larvae require dedicated placement/breeder flows. Never let
+	# the legacy unknown-item fallback consume them before those flows exist.
+	if item_id.begins_with("building:") or item_id.begins_with("larva:"):
+		purchase_failed.emit("This item will be usable from the future inventory interface.")
+		return ""
 	var cur: int = int(inventory.get(item_id, 0))
 	if cur <= 0:
 		purchase_failed.emit("No %s left in Inventory!" % item_id)

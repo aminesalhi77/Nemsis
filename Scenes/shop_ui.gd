@@ -25,7 +25,6 @@ const ShopDataScript = preload("res://Scripts/UI/ShopData.gd")
 const ShopThemeScript = preload("res://Scripts/UI/ShopTheme.gd")
 const RIG_SCRIPT = preload("res://Scripts/Mutants/MutantRig.gd")
 
-const LARGE_GOLD_CONFIRM_THRESHOLD: int = 350
 const BACKDROP_PATH := "res://Assets/UI/Theme/Shop_Backdrop.png"
 const DOCK_PATH := "res://Assets/UI/ShopKit/UI_Dock.png"
 const CARD_SCENE = preload("res://Scenes/ShopCard.tscn")
@@ -74,8 +73,6 @@ const MUTANT_ART: Dictionary = {
 	},
 }
 
-@onready var _building_manager: BuildingManager = _resolve_building_manager()
-
 var _root: Control
 var _backdrop: TextureRect
 var _top_bar: PanelContainer
@@ -98,6 +95,7 @@ var _last_content_size := Vector2.ZERO
 var _filter_bar: HBoxContainer
 var _gene_filter := "All"
 var _filter_buttons: Dictionary = {}
+var _refresh_queued: bool = false
 
 
 func _ready() -> void:
@@ -319,6 +317,8 @@ func _build_content() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		var icon_path: String = "res://Assets/UI/ShopKit/" + ("UI_Filter_Inactive.png" if gene == "All" else "UI_Gene_%s.png" % gene)
 		button.texture_normal = load(icon_path) as Texture2D
+		if gene == "All":
+			button.modulate = Color("ffce5e")
 		var text := Label.new()
 		text.text = gene.to_upper()
 		text.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -355,6 +355,8 @@ func _build_content() -> void:
 
 	_card_row = HBoxContainer.new()
 	_card_row.name = "CardRow"
+	_card_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_card_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_card_row.add_theme_constant_override("separation", int(CARD_GAP))
 	_carousel.add_child(_card_row)
 
@@ -486,7 +488,7 @@ class _RigPreviewDriver extends Control:
 		set_process(true)
 
 	func _process(delta: float) -> void:
-		if rig == null:
+		if rig == null or not is_visible_in_tree():
 			return
 		if not _scale_applied:
 			_apply_scale()
@@ -520,11 +522,25 @@ class _RigPreviewDriver extends Control:
 
 
 func _connect_game_signals() -> void:
-	GameManager.gold_changed.connect(func(_g: int) -> void: _refresh_counters())
-	GameManager.gems_changed.connect(func(_gm: int) -> void: _refresh_counters())
+	GameManager.gold_changed.connect(func(_g: int) -> void: _schedule_refresh())
+	GameManager.gems_changed.connect(func(_gm: int) -> void: _schedule_refresh())
 	GameManager.buildings_updated.connect(_refresh_cards)
 	GameManager.town_hall_level_changed.connect(func(_lv: int) -> void: _refresh_cards())
 	GameManager.mutants_inventory_changed.connect(_refresh_cards)
+	GameManager.inventory_changed.connect(_schedule_refresh)
+
+
+func _schedule_refresh() -> void:
+	if _refresh_queued or not _visible:
+		return
+	_refresh_queued = true
+	_refresh_if_open.call_deferred()
+
+
+func _refresh_if_open() -> void:
+	_refresh_queued = false
+	if _visible:
+		_refresh_cards()
 
 
 # --------------------------------------------------------------------------- sections
@@ -603,6 +619,13 @@ func _refresh_cards() -> void:
 				_card_row.add_child(_make_booster_card(entry))
 		_:
 			_card_row.add_child(_make_restocking_card())
+	if _card_row.get_child_count() == 0:
+		var empty := Label.new()
+		empty.text = "No mutants available for this family yet."
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty.add_theme_font_size_override("font_size", 22)
+		_card_row.add_child(empty)
 	_resize_cards.call_deferred()
 	_update_arrows()
 
@@ -734,23 +757,28 @@ func _make_building_card(entry: Dictionary) -> Control:
 	var th_placed: bool = GameManager.has_placed_town_hall()
 	var th_level: int = GameManager.get_town_hall_level() if th_placed else 1
 	var built: int = GameManager.get_building_count_by_type(scene_name)
-	var cap: int = GameManager.get_max_building_count_for_th(scene_name, th_level)
+	var stored: int = GameManager.get_inventory_count("building:" + scene_name)
 	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
 	var required_th: int = GameManager.get_required_th_for_building(scene_name)
-	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), ShopDataScript.building_art(str(entry["art"])))
+	var card_art: String = "res://Assets/UI/ShopKit/" + "Building_%s.png" % scene_name
+	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), card_art)
+	card.rarity_label.visible = false
 	card.use_gold_action()
 	card.slot_left.text = str(entry["size"])
-	if built > 0:
-		card.slot_right.text = "%d/%d" % [built, cap]
-	if not th_placed and scene_name != "TownHall":
+	if stored > 0:
+		card.slot_right.text = "IN INVENTORY"
+		card.action_label.text = "OWNED"
+		card.action.disabled = true
+	elif built > 0:
+		card.slot_right.text = "PLACED"
+		card.action_label.text = "UPGRADE ON MAP"
+		card.action.pressed.connect(func() -> void: _explain_upgrade(str(entry["name"])))
+	elif not th_placed and scene_name != "TownHall":
 		card.action_label.text = "Build Town Hall first"
 		card.action.disabled = true
 	elif required_th > th_level:
 		card.action_label.text = "Town Hall Lv.%d" % required_th
 		card.action.disabled = true
-	elif built >= cap:
-		card.action_label.text = "AT LIMIT %d/%d" % [built, cap]
-		card.action.pressed.connect(func() -> void: _explain_upgrade(str(entry["name"])))
 	elif GameManager.current_gold < cost:
 		card.action_label.text = "Need %d gold" % cost
 		card.action.disabled = true
@@ -786,10 +814,13 @@ func _make_mutant_card(entry: Dictionary) -> Control:
 		medallion.offset_top = -84.0
 		medallion.offset_right = 84.0
 		medallion.offset_bottom = -4.0
+	var stored: int = GameManager.get_inventory_count("larva:" + str(entry["id"]))
+	card.slot_left.text = "OWNED %d" % stored
 	card.slot_right.text = "✦ %d" % ShopDataScript.larva_price(str(entry["rarity"]))
 	card.set_preview_controls(func() -> void: _preview_mutant(identity, "idle"),
 		func() -> void: _preview_mutant(identity, "flex"))
-	card.action_label.text = "HATCH  ✦ %d" % ShopDataScript.larva_price(str(entry["rarity"]))
+	card.use_gem_action()
+	card.action_label.text = "BUY LARVA %d" % ShopDataScript.larva_price(str(entry["rarity"]))
 	card.action.pressed.connect(func() -> void: _buy_larva(entry))
 	return card
 
@@ -881,18 +912,14 @@ func _preview_mutant(identity: String, motion: String) -> void:
 
 
 func _buy_larva(entry: Dictionary) -> void:
-	var rarity: String = str(entry["rarity"])
-	var price: int = ShopDataScript.larva_price(rarity)
+	var price: int = ShopDataScript.larva_price(str(entry["rarity"]))
 	var mutant_id: String = str(entry["id"])
-	var hours: int = ShopDataScript.hatch_hours(rarity)
 	ConfirmDialogScript.prompt(self,
-		"Hatch %s? Costs ✦ %d gems and adds %s to your roster (hatch time ~%d h)."
-		% [str(entry["name"]), price, str(entry["name"]), hours],
+		"Buy %s larva for ✦ %d gems? It will be stored, but using it requires the future inventory and breeder interfaces." % [str(entry["name"]), price],
 		func() -> void:
 			var result: Dictionary = GameManager.purchase_mutant_larva(mutant_id, price)
 			if bool(result.get("ok", false)):
-				_refresh_counters()
-				_refresh_cards()
+				_schedule_refresh()
 	)
 
 
@@ -906,10 +933,11 @@ func _make_booster_card(entry: Dictionary) -> Control:
 	}
 	var art_path: String = "res://Assets/UI/ShopKit/" + str(art_by_item.get(str(entry["item"]), "Art_Booster.png"))
 	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), art_path)
-	card.use_gold_action()
-	card.slot_left.text = "STOCK %d" % GameManager.get_inventory_count(str(entry["item"]))
+	card.rarity_label.visible = false
+	card.use_gem_action()
+	card.slot_left.text = "OWNED %d" % GameManager.get_inventory_count(str(entry["item"]))
 	var price: int = int(entry["gems"])
-	card.action_label.text = "✦ %d" % price
+	card.action_label.text = str(price)
 	card.action.disabled = GameManager.premium_gems < price
 	card.action.pressed.connect(func() -> void: _buy_booster(entry))
 	return card
@@ -917,10 +945,25 @@ func _make_booster_card(entry: Dictionary) -> Control:
 
 func _buy_booster(entry: Dictionary) -> void:
 	var price: int = int(entry["gems"])
+	ConfirmDialogScript.prompt(self,
+		"Buy %s for ✦ %d gems? It will be stored for use in the future inventory interface." % [str(entry["name"]), price],
+		func() -> void: _purchase_booster(entry))
+
+
+func _purchase_booster(entry: Dictionary) -> void:
+	var known: bool = false
+	for offer in ShopDataScript.BOOSTER_CARDS:
+		if str(offer["item"]) == str(entry["item"]) and int(offer["gems"]) == int(entry["gems"]):
+			known = true
+			break
+	if not known:
+		GameManager.purchase_failed.emit("This item is unavailable.")
+		return
+	var price: int = int(entry["gems"])
 	if not GameManager.spend_gems(price):
 		return
 	GameManager.add_inventory_item(str(entry["item"]), 1)
-	_refresh_cards()
+	_schedule_refresh()
 
 
 # --------------------------------------------------------------------------- placeholders
@@ -929,6 +972,7 @@ func _make_restocking_card() -> Control:
 	var art_name: String = "Art_Decor.png" if _current_section == ShopDataScript.SECTION_DECOR else "Art_Armory.png"
 	var art_path: String = "res://Assets/UI/ShopKit/" + art_name
 	var card = _new_card("Common", ShopDataScript.section_label(_current_section), "Restocking — new stock arrives soon.", art_path)
+	card.rarity_label.visible = false
 	card.action_label.text = "COMING SOON"
 	card.action.disabled = true
 	return card
@@ -1014,10 +1058,9 @@ func is_open() -> bool:
 
 
 func open_inventory_tab() -> void:
-	# Inventory folded into Boosters; the entry point is kept so existing
-	# callers keep working.
-	_select_section(ShopDataScript.SECTION_BOOSTERS)
-	open_shop()
+	# Keep the existing navigation entry point honest until the dedicated
+	# inventory interface is implemented. Do not redirect players to a store.
+	GameManager.purchase_failed.emit("The inventory interface is coming later. Your purchases are saved.")
 
 
 func _set_visible(state: bool) -> void:
@@ -1038,60 +1081,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _resolve_building_manager() -> BuildingManager:
-	var parent := get_parent()
-	if parent == null:
-		return null
-	return parent.get_node_or_null("BuildingManager") as BuildingManager
-
-
 func _request_build(scene_name: String, requires_th_lv2: bool) -> void:
 	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
-	if cost >= LARGE_GOLD_CONFIRM_THRESHOLD:
-		ConfirmDialogScript.prompt(self, "Spend %d gold to construct this building?" % cost,
-			func() -> void: _spawn(scene_name, requires_th_lv2))
-	else:
-		_spawn(scene_name, requires_th_lv2)
+	ConfirmDialogScript.prompt(self,
+		"Buy this building for %d gold? It will be stored, but placement requires the future inventory interface." % cost,
+		func() -> void: _buy_building(scene_name, requires_th_lv2))
 
 
-func _spawn(scene_name: String, requires_th_lv2: bool = false) -> void:
-	var is_th: bool = scene_name.to_lower() == "townhall"
+func _buy_building(scene_name: String, requires_th_lv2: bool = false) -> void:
+	# Recheck the state when confirmation completes; a queued building counts
+	# as owned so a second click cannot buy another copy before placement.
+	if not BUILDING_COSTS.has(scene_name):
+		GameManager.purchase_failed.emit("This building is unavailable.")
+		return
+	var path: String = "res://Scenes/Buildings/" + scene_name + ".tscn"
+	if not ResourceLoader.exists(path):
+		GameManager.purchase_failed.emit("This building is unavailable.")
+		return
 	var th_placed: bool = GameManager.has_placed_town_hall()
-	if not is_th and not th_placed:
+	if scene_name.to_lower() != "townhall" and not th_placed:
 		GameManager.purchase_failed.emit("Place your Town Hall first to unlock Sanctuary construction!")
 		return
-
-	var th_lv: int = GameManager.get_town_hall_level() if th_placed else 1
-	var req_th: int = maxi(GameManager.get_required_th_for_building(scene_name),
-		2 if requires_th_lv2 else 1)
-	if req_th > th_lv:
-		GameManager.purchase_failed.emit("Requires Town Hall Level %d!" % req_th)
+	var th_level: int = GameManager.get_town_hall_level() if th_placed else 1
+	var required: int = maxi(GameManager.get_required_th_for_building(scene_name), 2 if requires_th_lv2 else 1)
+	if required > th_level:
+		GameManager.purchase_failed.emit("Requires Town Hall Level %d!" % required)
 		return
-
-	var built: int = GameManager.get_building_count_by_type(scene_name)
-	var cap: int = GameManager.get_max_building_count_for_th(scene_name, th_lv)
-	if built >= cap:
-		GameManager.purchase_failed.emit(
-			"Max %s (%d/%d) built for Town Hall Lv.%d!" % [scene_name, built, cap, th_lv])
+	var item_id: String = "building:" + scene_name
+	if GameManager.get_inventory_count(item_id) > 0 or GameManager.get_building_count_by_type(scene_name) > 0:
+		GameManager.purchase_failed.emit("You already own this building.")
 		return
-
-	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
-	if cost > 0 and not GameManager.spend_gold(cost):
+	var cost: int = int(BUILDING_COSTS[scene_name])
+	if not GameManager.spend_gold(cost):
 		return
-
-	var path := "res://Scenes/Buildings/" + scene_name + ".tscn"
-	if not ResourceLoader.exists(path):
-		push_error("Could not find building scene: " + path)
-		return
-	var scene: PackedScene = load(path) as PackedScene
-	if scene == null:
-		push_error("Could not load building scene: " + path)
-		return
-
-	close_shop()
-	if _building_manager == null:
-		_building_manager = _resolve_building_manager()
-	if _building_manager:
-		_building_manager.start_placement(scene, cost)
-	else:
-		push_error("ShopUI could not find BuildingManager to start placement")
+	GameManager.add_inventory_item(item_id, 1)
+	_schedule_refresh()
