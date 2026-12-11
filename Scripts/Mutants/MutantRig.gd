@@ -13,6 +13,7 @@ const PYRO_FLAME_SHADER: Shader = preload("res://Scripts/Shaders/PyroFlame.gdsha
 const AQUA_WATER_SHADER: Shader = preload("res://Scripts/Shaders/AquaWater.gdshader")
 const AETHER_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/AetherGlow.gdshader")
 const UMBRA_SHADOW_SHADER: Shader = preload("res://Scripts/Shaders/UmbraShadow.gdshader")
+const MECHA_POWER_SHADER: Shader = preload("res://Scripts/Shaders/MechaPower.gdshader")
 
 var native_faces_left: bool = false
 var skeleton: Skeleton2D
@@ -50,6 +51,8 @@ var _aether_materials: Array[ShaderMaterial] = []
 var _aether_wisps: Array[Node2D] = []
 var _umbra_materials: Array[ShaderMaterial] = []
 var _umbra_wisps: Array[Node2D] = []
+var _mecha_materials: Array[ShaderMaterial] = []
+var _mecha_systems: Array[Node2D] = []
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -148,6 +151,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			shadow.shader = UMBRA_SHADOW_SHADER
 			sprite.material = shadow
 			_umbra_materials.append(shadow)
+		if part_name in settings.get("mecha_parts", []):
+			var power := ShaderMaterial.new()
+			power.shader = MECHA_POWER_SHADER
+			sprite.material = power
+			_mecha_materials.append(power)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
 	if bool(settings.get("aqua_ambient", false)):
@@ -186,6 +194,17 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			if not is_foreground:
 				move_child(wisps, _art_layer.get_index())
 			_umbra_wisps.append(wisps)
+	if bool(settings.get("mecha_ambient", false)) and art.has("torso"):
+		var core: Node2D = preload("res://Scripts/Mutants/MechaSystems.gd").new()
+		core.name = "ReactorSystems"
+		(art["torso"] as Sprite2D).add_child(core)
+		_mecha_systems.append(core)
+	if bool(settings.get("mecha_personality", false)) and art.has("fist_r"):
+		var gear: Node2D = preload("res://Scripts/Mutants/MechaSystems.gd").new()
+		gear.name = "MaintenanceGear"
+		gear.set("gear_mode", true)
+		(art["fist_r"] as Sprite2D).add_child(gear)
+		_mecha_systems.append(gear)
 	if bool(settings.get("pyro_mouth", false)) and art.has("head") and bones.has("jaw"):
 		_mouth = preload("res://Scripts/Mutants/PyroMouth.gd").new()
 		_mouth.name = "MouthInterior"
@@ -372,6 +391,18 @@ func _update_flame() -> void:
 		wisps.call("sample", _flame_clock, state, elapsed, duration("defeat"))
 	if not _umbra_wisps.is_empty() and _blink:
 		_blink.modulate = Color(1.0, 1.0, 1.0, 1.0 - cooling)
+	var reactor_charge: float = 0.0
+	if state.begins_with("attack"):
+		reactor_charge = smoothstep(.12, .8, elapsed) * (1.0 - smoothstep(1.0, 1.8, elapsed))
+	var reactor_hurt: float = (1.0 - smoothstep(.05, .75, elapsed)) if state == "hurt" else 0.0
+	var reactor_power: float = 1.0 - cooling
+	for material in _mecha_materials:
+		material.set_shader_parameter("power_clock", _flame_clock)
+		material.set_shader_parameter("power_level", reactor_power)
+		material.set_shader_parameter("charge", reactor_charge)
+		material.set_shader_parameter("hurt", reactor_hurt)
+	for system in _mecha_systems:
+		system.call("sample", _flame_clock, state, elapsed, reactor_power)
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)
 		material.set_shader_parameter("dissolve", cooling)

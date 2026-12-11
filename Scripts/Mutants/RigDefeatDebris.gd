@@ -18,7 +18,7 @@ func capture(sources: Dictionary, settings: Dictionary, master_size: Vector2) ->
 	var compact: bool = bool(settings.get("pile", false))
 	var limit: float = master_size.x * float(settings.get("spread_limit", 0.14))
 	for part_name in sources:
-		if _theme == "terra" and str(part_name).begins_with("seam_"):
+		if _theme in ["terra", "mecha"] and str(part_name).begins_with("seam_"):
 			continue
 		var source: Sprite2D = sources[part_name] as Sprite2D
 		if source.texture == null:
@@ -26,6 +26,8 @@ func capture(sources: Dictionary, settings: Dictionary, master_size: Vector2) ->
 		var piece := Sprite2D.new()
 		piece.name = "Debris_" + str(part_name)
 		piece.texture = source.texture
+		if _theme == "mecha":
+			piece.material = source.material
 		# Rotate about the visible part's center, not its former bone socket.
 		var dimensions: Vector2 = source.texture.get_size()
 		var start: Transform2D = source.transform
