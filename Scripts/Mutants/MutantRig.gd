@@ -14,6 +14,7 @@ const AQUA_WATER_SHADER: Shader = preload("res://Scripts/Shaders/AquaWater.gdsha
 const AETHER_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/AetherGlow.gdshader")
 const UMBRA_SHADOW_SHADER: Shader = preload("res://Scripts/Shaders/UmbraShadow.gdshader")
 const MECHA_POWER_SHADER: Shader = preload("res://Scripts/Shaders/MechaPower.gdshader")
+const PRISM_REFRACTION_SHADER: Shader = preload("res://Scripts/Shaders/PrismRefraction.gdshader")
 
 var native_faces_left: bool = false
 var skeleton: Skeleton2D
@@ -53,6 +54,8 @@ var _umbra_materials: Array[ShaderMaterial] = []
 var _umbra_wisps: Array[Node2D] = []
 var _mecha_materials: Array[ShaderMaterial] = []
 var _mecha_systems: Array[Node2D] = []
+var _prism_materials: Array[ShaderMaterial] = []
+var _prism_systems: Array[Node2D] = []
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -156,6 +159,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			power.shader = MECHA_POWER_SHADER
 			sprite.material = power
 			_mecha_materials.append(power)
+		if part_name in settings.get("prism_parts", []):
+			var prism := ShaderMaterial.new()
+			prism.shader = PRISM_REFRACTION_SHADER
+			sprite.material = prism
+			_prism_materials.append(prism)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
 	if bool(settings.get("aqua_ambient", false)):
@@ -205,6 +213,18 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		gear.set("gear_mode", true)
 		(art["fist_r"] as Sprite2D).add_child(gear)
 		_mecha_systems.append(gear)
+	if bool(settings.get("prism_ambient", false)) and art.has("torso"):
+		var glints: Node2D = preload("res://Scripts/Mutants/PrismSystems.gd").new()
+		glints.name = "CrystalGlints"
+		(art["torso"] as Sprite2D).add_child(glints)
+		_prism_systems.append(glints)
+	if bool(settings.get("prism_personality", false)):
+		var crystal: Node2D = preload("res://Scripts/Mutants/PrismSystems.gd").new()
+		crystal.name = "PersonalityCrystal"
+		crystal.set("foreground", true)
+		crystal.position = Vector2(-master_size.x * 0.5, -master_size.y)
+		add_child(crystal)
+		_prism_systems.append(crystal)
 	if bool(settings.get("pyro_mouth", false)) and art.has("head") and bones.has("jaw"):
 		_mouth = preload("res://Scripts/Mutants/PyroMouth.gd").new()
 		_mouth.name = "MouthInterior"
@@ -403,6 +423,18 @@ func _update_flame() -> void:
 		material.set_shader_parameter("hurt", reactor_hurt)
 	for system in _mecha_systems:
 		system.call("sample", _flame_clock, state, elapsed, reactor_power)
+	var prism_charge: float = 0.0
+	if state.begins_with("attack"):
+		prism_charge = smoothstep(.15, .7, elapsed) * (1.0 - smoothstep(1.15, 1.9, elapsed))
+	var prism_hurt: float = (1.0 - smoothstep(.05, .75, elapsed)) if state == "hurt" else 0.0
+	var prism_light: float = 1.0 - cooling
+	for material in _prism_materials:
+		material.set_shader_parameter("prism_clock", _flame_clock)
+		material.set_shader_parameter("light_level", prism_light)
+		material.set_shader_parameter("charge", prism_charge)
+		material.set_shader_parameter("hurt", prism_hurt)
+	for system in _prism_systems:
+		system.call("sample", _flame_clock, state, elapsed, prism_light)
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)
 		material.set_shader_parameter("dissolve", cooling)
