@@ -42,7 +42,7 @@ func _ready() -> void:
 	eyebrow.add_theme_color_override("font_color", Color("76dcf2"))
 	header.add_child(eyebrow)
 	var title := Label.new()
-	title.text = {"Cheester": "CHEESTER", "CrystallineSovereign": "CRYSTALLINE SOVEREIGN", "Pyro": "PYRO", "Aqua": "AQUA", "Terra": "TERRA", "Aether": "AETHER", "Umbra": "UMBRA", "Mecha": "MECHA", "Prism": "PRISM", "Gravebound": "GRAVEBOUND", "AbyssalDiver": "ABYSSAL DIVER", "SkeletonKing": "SKELETON KING", "DreadCavalier": "DREAD CAVALIER"}.get(visual_key, visual_key.to_upper())
+	title.text = {"Cheester": "CHEESTER", "CrystallineSovereign": "CRYSTALLINE SOVEREIGN", "Pyro": "PYRO", "Aqua": "AQUA", "Terra": "TERRA", "Aether": "AETHER", "Umbra": "UMBRA", "Mecha": "MECHA", "Prism": "PRISM", "Gravebound": "GRAVEBOUND", "AbyssalDiver": "ABYSSAL DIVER", "SkeletonKing": "SKELETON KING", "DreadCavalier": "DREAD CAVALIER", "EmberSerpent": "EMBER SERPENT"}.get(visual_key, visual_key.to_upper())
 	title.add_theme_font_size_override("font_size", 30)
 	header.add_child(title)
 	_readout = Label.new()
@@ -71,6 +71,8 @@ func _ready() -> void:
 	_footer.add_child(controls)
 	for state in ["idle", "hurt", "defeat", "flex"]:
 		_button(controls, "PERSONALITY" if state == "flex" else state.to_upper(), _play.bind(state))
+	if actor.rig.motions.has("roar"):
+		_button(controls, "ROAR", _play.bind("roar"))
 	_button(controls, "PAUSE / RESUME", func() -> void: _set_paused(not _paused))
 	_button(controls, "+1/24 SEC", _step)
 	var toggles := HFlowContainer.new()
@@ -177,6 +179,8 @@ func _play(key: String) -> void:
 		var spec: Dictionary = actor.rig.motions[key]
 		director.start(actor, _source_slot, MoveChoreography.aim_point(actor, opponent, key), key)
 		director.effect.effects_enabled = _vfx
+	elif key == "roar" and actor.rig.motions.has("roar"):
+		actor.rig.play("roar", true)
 	elif key != "idle":
 		actor.play_animation(key)
 	_set_paused(false)

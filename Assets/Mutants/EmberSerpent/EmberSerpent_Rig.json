@@ -1,0 +1,452 @@
+{
+  "name": "EmberSerpent",
+  "master": "EmberSerpent_Keyed.png",
+  "master_size": [
+    1225,
+    695
+  ],
+  "parts": {
+    "jaw": {
+      "image": "Parts/serpent_jaw.png",
+      "parent": "head",
+      "z": 51,
+      "size": [
+        131,
+        98
+      ],
+      "pivot": [
+        27,
+        42
+      ],
+      "joint_in_master": [
+        1042,
+        320
+      ]
+    },
+    "head": {
+      "image": "Parts/serpent_head.png",
+      "parent": "neck",
+      "z": 50,
+      "size": [
+        436,
+        367
+      ],
+      "pivot": [
+        195,
+        241
+      ],
+      "joint_in_master": [
+        965,
+        255
+      ]
+    },
+    "front_hand": {
+      "image": "Parts/serpent_front_hand.png",
+      "parent": "neck",
+      "z": 43,
+      "size": [
+        247,
+        196
+      ],
+      "pivot": [
+        70,
+        95
+      ],
+      "joint_in_master": [
+        995,
+        465
+      ]
+    },
+    "front_leg": {
+      "image": "Parts/serpent_front_leg.png",
+      "parent": "body_6",
+      "z": 44,
+      "size": [
+        230,
+        308
+      ],
+      "pivot": [
+        70,
+        94
+      ],
+      "joint_in_master": [
+        835,
+        470
+      ]
+    },
+    "back_leg": {
+      "image": "Parts/serpent_back_leg.png",
+      "parent": "body_2",
+      "z": 44,
+      "size": [
+        178,
+        307
+      ],
+      "pivot": [
+        80,
+        80
+      ],
+      "joint_in_master": [
+        340,
+        420
+      ]
+    },
+    "rear_leg": {
+      "image": "Parts/serpent_rear_leg.png",
+      "parent": "body_3",
+      "z": 18,
+      "size": [
+        168,
+        240
+      ],
+      "pivot": [
+        10,
+        65
+      ],
+      "joint_in_master": [
+        425,
+        420
+      ]
+    },
+    "tail_flame": {
+      "image": "Parts/serpent_tail_flame.png",
+      "parent": "tail",
+      "z": 34,
+      "size": [
+        297,
+        233
+      ],
+      "pivot": [
+        171,
+        183
+      ],
+      "joint_in_master": [
+        185,
+        230
+      ]
+    },
+    "neck": {
+      "image": "Parts/serpent_neck.png",
+      "parent": "body_6",
+      "z": 38,
+      "size": [
+        227,
+        136
+      ],
+      "pivot": [
+        80,
+        171
+      ],
+      "joint_in_master": [
+        875,
+        415
+      ]
+    },
+    "tail": {
+      "image": "Parts/serpent_tail.png",
+      "parent": "body_1",
+      "z": 30,
+      "size": [
+        109,
+        253
+      ],
+      "pivot": [
+        99,
+        95
+      ],
+      "joint_in_master": [
+        130,
+        350
+      ]
+    },
+    "body_1": {
+      "image": "Parts/serpent_body_1.png",
+      "parent": "body_2",
+      "z": 30,
+      "size": [
+        120,
+        248
+      ],
+      "pivot": [
+        90,
+        149
+      ],
+      "joint_in_master": [
+        230,
+        420
+      ]
+    },
+    "body_2": {
+      "image": "Parts/serpent_body_2.png",
+      "parent": "body_3",
+      "z": 30,
+      "size": [
+        120,
+        529
+      ],
+      "pivot": [
+        75,
+        294
+      ],
+      "joint_in_master": [
+        335,
+        420
+      ]
+    },
+    "body_3": {
+      "image": "Parts/serpent_body_3.png",
+      "parent": "body_4",
+      "z": 30,
+      "size": [
+        140,
+        146
+      ],
+      "pivot": [
+        70,
+        132
+      ],
+      "joint_in_master": [
+        450,
+        345
+      ]
+    },
+    "body_4": {
+      "image": "Parts/serpent_body_4.png",
+      "parent": "root",
+      "z": 30,
+      "size": [
+        140,
+        337
+      ],
+      "pivot": [
+        70,
+        137
+      ],
+      "joint_in_master": [
+        590,
+        350
+      ]
+    },
+    "body_5": {
+      "image": "Parts/serpent_body_5.png",
+      "parent": "body_4",
+      "z": 30,
+      "size": [
+        100,
+        509
+      ],
+      "pivot": [
+        30,
+        338
+      ],
+      "joint_in_master": [
+        690,
+        410
+      ]
+    },
+    "body_6": {
+      "image": "Parts/serpent_body_6.png",
+      "parent": "body_5",
+      "z": 30,
+      "size": [
+        298,
+        502
+      ],
+      "pivot": [
+        35,
+        384
+      ],
+      "joint_in_master": [
+        795,
+        470
+      ]
+    },
+    "seam_body1": {
+      "image": "Parts/serpent_seam_body1.png",
+      "parent": "body_2",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        230,
+        420
+      ]
+    },
+    "seam_body2": {
+      "image": "Parts/serpent_seam_body2.png",
+      "parent": "body_3",
+      "z": 0,
+      "size": [
+        53,
+        53
+      ],
+      "pivot": [
+        26,
+        26
+      ],
+      "joint_in_master": [
+        335,
+        420
+      ]
+    },
+    "seam_body3": {
+      "image": "Parts/serpent_seam_body3.png",
+      "parent": "body_4",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        450,
+        345
+      ]
+    },
+    "seam_body5": {
+      "image": "Parts/serpent_seam_body5.png",
+      "parent": "body_4",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        690,
+        410
+      ]
+    },
+    "seam_body6": {
+      "image": "Parts/serpent_seam_body6.png",
+      "parent": "body_5",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        795,
+        470
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/serpent_seam_neck.png",
+      "parent": "body_6",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        875,
+        415
+      ]
+    },
+    "seam_head": {
+      "image": "Parts/serpent_seam_head.png",
+      "parent": "neck",
+      "z": 0,
+      "size": [
+        53,
+        53
+      ],
+      "pivot": [
+        26,
+        26
+      ],
+      "joint_in_master": [
+        965,
+        255
+      ]
+    },
+    "seam_jaw": {
+      "image": "Parts/serpent_seam_jaw.png",
+      "parent": "head",
+      "z": 0,
+      "size": [
+        35,
+        35
+      ],
+      "pivot": [
+        17,
+        17
+      ],
+      "joint_in_master": [
+        1042,
+        320
+      ]
+    },
+    "seam_frontleg": {
+      "image": "Parts/serpent_seam_frontleg.png",
+      "parent": "body_6",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        835,
+        470
+      ]
+    },
+    "seam_backleg": {
+      "image": "Parts/serpent_seam_backleg.png",
+      "parent": "body_2",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        340,
+        420
+      ]
+    },
+    "seam_tail": {
+      "image": "Parts/serpent_seam_tail.png",
+      "parent": "body_1",
+      "z": 0,
+      "size": [
+        47,
+        47
+      ],
+      "pivot": [
+        23,
+        23
+      ],
+      "joint_in_master": [
+        130,
+        350
+      ]
+    }
+  }
+}

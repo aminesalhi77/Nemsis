@@ -15,6 +15,7 @@ const AETHER_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/AetherGlow.gds
 const UMBRA_SHADOW_SHADER: Shader = preload("res://Scripts/Shaders/UmbraShadow.gdshader")
 const MECHA_POWER_SHADER: Shader = preload("res://Scripts/Shaders/MechaPower.gdshader")
 const PRISM_REFRACTION_SHADER: Shader = preload("res://Scripts/Shaders/PrismRefraction.gdshader")
+const EMBER_SERPENT_SHADER: Shader = preload("res://Scripts/Shaders/EmberSerpentGlow.gdshader")
 const GRAVEBOUND_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/GraveboundGlow.gdshader")
 
 var native_faces_left: bool = false
@@ -62,6 +63,8 @@ var _grave_ambient: Array[Node2D] = []
 var _diver_ambient: Node2D
 var _king_ambient: Array[Node2D] = []
 var _cavalier_ambient: Array[Node2D] = []
+var _serpent_materials: Array[ShaderMaterial] = []
+var _serpent_ambient: Array[Node2D] = []
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -175,8 +178,24 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			grave.shader = GRAVEBOUND_GLOW_SHADER
 			sprite.material = grave
 			_grave_materials.append(grave)
+		if part_name in settings.get("serpent_parts", []):
+			var ember := ShaderMaterial.new()
+			ember.shader = EMBER_SERPENT_SHADER
+			sprite.material = ember
+			_serpent_materials.append(ember)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
+	if bool(settings.get("serpent_ambient", false)):
+		for item in [["head", "head", Vector2(90, 40)], ["tail_flame", "tail", Vector2(-30, -30)], ["body_3", "spine", Vector2(0, -55)], ["body_6", "spine", Vector2(0, -45)]]:
+			var part_name: String = item[0]
+			if not art.has(part_name):
+				continue
+			var ember: Node2D = preload("res://Scripts/Mutants/EmberSerpentAmbient.gd").new()
+			ember.name = "Embers_" + part_name
+			ember.set("mode", item[1])
+			ember.position = item[2]
+			(art[part_name] as Sprite2D).add_child(ember)
+			_serpent_ambient.append(ember)
 	if bool(settings.get("cavalier_ambient", false)):
 		for item in [["horse_head", "horse", Vector2(25, -5)], ["rider_head", "rider", Vector2(0, -28)], ["mane", "mane", Vector2(20, -75)], ["scythe", "scythe", Vector2(-210, -155)]]:
 			var part_name: String = item[0]
@@ -498,6 +517,17 @@ func _update_flame() -> void:
 		aura.call("sample", _flame_clock, state, elapsed, grave_power)
 	for aura in _cavalier_ambient:
 		aura.call("sample", _flame_clock, state, elapsed, grave_power)
+	var serpent_flare: float = 0.0
+	if state == "roar" or state.begins_with("attack"):
+		serpent_flare = smoothstep(.2, .9, elapsed) * (1.0 - smoothstep(1.7, 2.9, elapsed))
+	var serpent_hurt: float = (1.0 - smoothstep(.05, .75, elapsed)) if state == "hurt" else 0.0
+	for material in _serpent_materials:
+		material.set_shader_parameter("ember_clock", _flame_clock)
+		material.set_shader_parameter("ember_power", 1.0 - cooling)
+		material.set_shader_parameter("flare", serpent_flare)
+		material.set_shader_parameter("hurt", serpent_hurt)
+	for ember in _serpent_ambient:
+		ember.call("sample", _flame_clock, state, elapsed, 1.0 - cooling)
 	if is_instance_valid(_diver_ambient):
 		_diver_ambient.call("sample", _flame_clock, state, elapsed, 1.0 - cooling)
 	for material in _water_materials:
