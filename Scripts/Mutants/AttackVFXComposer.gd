@@ -14,6 +14,7 @@ var _aether: bool
 var _umbra: bool
 var _mecha: bool
 var _prism: bool
+var _grave: bool
 
 func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
 	_out = []
@@ -26,6 +27,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_umbra = str(context["identity"]) == "Umbra"
 	_mecha = str(context["identity"]) == "Mecha"
 	_prism = str(context["identity"]) == "Prism"
+	_grave = str(context["identity"]) == "Gravebound"
 	_tint = _palette(str(spec["gene"]))
 	var fps: float = float(spec["fps"])
 	var frame: float = seconds * fps
@@ -46,6 +48,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_pyro_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 		elif str(spec["gene"]) == "Aqua":
 			_aqua_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
+		elif _grave:
+			_grave_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
 		elif _aether:
 			_aether_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 		elif _umbra:
@@ -70,6 +74,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
 			elif str(spec["gene"]) == "Aqua":
 				_aqua_surge(muzzle, muzzle.lerp(target, reach), fade)
+			elif _grave and str(spec["gene"]) == "Umbra":
+				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 			elif _aether:
 				_aether_gale(muzzle, muzzle.lerp(target, reach), fade)
 			elif _umbra:
@@ -82,6 +88,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_ground_wave(home, target, release, contact)
 		if _terra:
 			_terra_faultline(home, target, release, contact)
+		if _grave and str(spec["gene"]) == "Terra":
+			_grave_faultline(home, target, release, contact)
 	if delivery == "leap":
 		_aerial(context["feet"], home, direction, seconds, float(spec["travel_start"]) / fps, contact)
 	_role = "impact"
@@ -96,7 +104,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			"Pyro": _pyro_impact(target, age)
 			"Aqua": _aqua_impact(target, age)
 			"Umbra":
-				if _umbra:
+				if _grave:
+					_grave_umbra_impact(target, direction, age)
+				elif _umbra:
 					_umbra_impact(target, direction, age)
 				else:
 					_fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
@@ -113,6 +123,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_earth_impact(target, age)
 				if _terra:
 					_terra_impact(target, age)
+				if _grave:
+					_grave_terra_impact(target, age)
 	return _out
 
 func _palette(gene: String) -> Color:
@@ -815,3 +827,69 @@ func _hash(seed: int) -> float:
 
 func _fade(age: float, duration: float) -> float:
 	return clampf(1 - age / duration, 0, 1)
+
+func _grave_charge(point: Vector2, amount: float, gene: String) -> void:
+	var color := Color("a15cbb") if gene == "Umbra" else Color("b79572")
+	_light(point, (75.0 + amount * 120.0) * _unit, color, amount * .3)
+	for i in range(5):
+		var rotation: float = _time * (1.4 if i % 2 == 0 else -1.8)
+		_arc(point, (20.0 + i * 10.0 + amount * 20.0) * _unit, rotation, rotation + TAU * .7, color, amount * .55, 2.0 * _unit, .62)
+	for i in range(12):
+		var phase: float = fposmod(_time * .9 + i / 12.0, 1.0)
+		var at: Vector2 = point + Vector2.from_angle(i * TAU / 12.0 + _time) * (75.0 - phase * 55.0) * _unit
+		_stamp("smoke", at, Vector2.ONE * (18.0 + phase * 10.0) * _unit, i, Color(color.darkened(.35), amount * sin(phase * PI) * .45))
+
+func _grave_surge(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length_squared() < .01:
+		return
+	var normal: Vector2 = delta.normalized().orthogonal()
+	for strand in range(7):
+		var points := PackedVector2Array()
+		for j in range(16):
+			var u: float = float(j) / 15.0
+			points.append(start.lerp(end, u) + normal * ((strand - 3.0) * (3.0 + 9.0 * u) + sin(u * 15.0 - _time * 7.0 + strand) * (5.0 + u * 12.0)) * _unit)
+		_line(points, Color(Color("a552ca"), opacity * (.25 if strand % 2 == 0 else .55)), (5.0 if strand % 2 == 0 else 2.5) * _unit, "add")
+	for i in range(10):
+		var u: float = float(i) / 10.0
+		var at: Vector2 = start.lerp(end, u) + normal * sin(_time * 5.0 + i) * 15.0 * _unit
+		_stamp("smoke", at, Vector2.ONE * (40.0 + u * 75.0) * _unit, i + _time, Color(Color("2c1838"), opacity * .6))
+	# Three spectral talons fan out at the advancing front.
+	var direction: Vector2 = delta.normalized()
+	for i in range(3):
+		var root: Vector2 = end + normal * (i - 1.0) * 25.0 * _unit
+		var claw := PackedVector2Array([root - direction * 35.0 * _unit, root + normal * (i - 1.0) * 12.0 * _unit, root + direction * 38.0 * _unit])
+		_line(claw, Color(Color("d793ef"), opacity * .8), 5.0 * _unit, "add")
+
+func _grave_umbra_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .9)
+	if fade <= 0.0:
+		return
+	_light(point, (140.0 + age * 100.0) * _unit, Color("b75ad5"), fade * .38)
+	for i in range(5):
+		_arc(point, (100.0 - age * 70.0 + i * 10.0) * _unit, age * (2.0 + i), age * (2.0 + i) + TAU * .8, Color("c87adf"), fade * .65, 3.0 * _unit, .75)
+	for i in range(20):
+		var ray: Vector2 = Vector2.from_angle(i * TAU / 20.0 + direction.angle())
+		_diamond(point + ray * age * (90.0 + _hash(i) * 100.0) * _unit, Vector2(3, 9) * _unit * fade, i + age * 4.0, Color(Color("9253ab"), fade), true)
+
+func _grave_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	for i in range(1, 17):
+		var u: float = float(i) / 16.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age > .8:
+			continue
+		var point: Vector2 = start.lerp(target, u)
+		_rock(point, age, 220 + i, 1.6, true)
+		_dust(point, age, .8, 250 + i, 1.6)
+		_broken_ring(point, (10.0 + age * 55.0) * _unit, .28, Color("aa75b3"), _fade(age, .8) * .45, 2.0 * _unit)
+
+func _grave_terra_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 1.0)
+	if fade <= 0.0:
+		return
+	for i in range(4):
+		_broken_ring(point, (20.0 + age * (125.0 + i * 35.0)) * _unit, .25, Color("b2a08a"), fade * .6, (3.0 - i * .4) * _unit)
+	for i in range(18):
+		_rock(point, age, 300 + i, 2.0, true)
+	for i in range(10):
+		_dust(point, age, 1.0, 330 + i, 1.8)

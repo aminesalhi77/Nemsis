@@ -1,0 +1,1080 @@
+{
+  "version": 1,
+  "grave_parts": [
+    "head",
+    "claw_l",
+    "claw_r",
+    "gravestone",
+    "shoulder_l",
+    "shoulder_r",
+    "arm_l",
+    "arm_r",
+    "leg_l",
+    "leg_r",
+    "tail",
+    "torso",
+    "seam_neck",
+    "seam_shoulder_l",
+    "seam_shoulder_r",
+    "seam_grave",
+    "seam_elbow_l",
+    "seam_elbow_r",
+    "seam_wrist_l",
+    "seam_wrist_r",
+    "seam_hip_l",
+    "seam_hip_r",
+    "seam_tailbase"
+  ],
+  "grave_ambient": true,
+  "joint_support": {
+    "head": 24,
+    "shoulder_l": 26,
+    "shoulder_r": 26,
+    "arm_l": 22,
+    "arm_r": 22,
+    "claw_l": 22,
+    "claw_r": 22,
+    "leg_l": 25,
+    "leg_r": 25
+  },
+  "animations": {
+    "idle": {
+      "frames": 80,
+      "fps": 16,
+      "loop": true,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 20,
+          "bones": {
+            "torso": {
+              "angle": -0.9,
+              "move": [
+                0,
+                -3
+              ],
+              "scale": [
+                1.008,
+                1.008
+              ]
+            },
+            "head": {
+              "angle": 1.3
+            },
+            "shoulder_l": {
+              "angle": -1
+            },
+            "gravestone": {
+              "angle": 0.6
+            },
+            "arm_r": {
+              "angle": 1
+            },
+            "tail": {
+              "angle": 1
+            }
+          }
+        },
+        {
+          "frame": 40,
+          "bones": {
+            "torso": {
+              "angle": 0.8,
+              "move": [
+                0,
+                -7
+              ],
+              "scale": [
+                1.012,
+                1.012
+              ]
+            },
+            "head": {
+              "angle": -1.5
+            },
+            "shoulder_l": {
+              "angle": 1
+            },
+            "gravestone": {
+              "angle": -0.7
+            },
+            "arm_l": {
+              "angle": 0.8
+            },
+            "tail": {
+              "angle": -2
+            }
+          }
+        },
+        {
+          "frame": 60,
+          "bones": {
+            "torso": {
+              "angle": 0.3,
+              "move": [
+                0,
+                -2
+              ]
+            },
+            "head": {
+              "angle": -0.5
+            },
+            "gravestone": {
+              "angle": 0.4
+            },
+            "tail": {
+              "angle": 1
+            }
+          }
+        },
+        {
+          "frame": 80,
+          "bones": {}
+        }
+      ]
+    },
+    "attack": {
+      "label": "Gravebound Grasp",
+      "gene": "Umbra",
+      "delivery": "ranged",
+      "frames": 60,
+      "fps": 24,
+      "impact": 30,
+      "release": 18,
+      "sustain_end": 34,
+      "socket": "claw_r",
+      "tip": [
+        50,
+        15
+      ],
+      "loop": false,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "torso": {
+              "angle": -5,
+              "move": [
+                -8,
+                6
+              ]
+            },
+            "head": {
+              "angle": 4
+            },
+            "shoulder_r": {
+              "angle": -6
+            },
+            "arm_r": {
+              "angle": -12
+            },
+            "claw_r": {
+              "angle": -8
+            },
+            "shoulder_l": {
+              "angle": 3
+            },
+            "gravestone": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 15,
+          "bones": {
+            "torso": {
+              "angle": -9,
+              "move": [
+                -15,
+                10
+              ],
+              "scale": [
+                0.98,
+                1.03
+              ]
+            },
+            "head": {
+              "angle": 7
+            },
+            "shoulder_r": {
+              "angle": -10
+            },
+            "arm_r": {
+              "angle": -20
+            },
+            "claw_r": {
+              "angle": -12
+            },
+            "gravestone": {
+              "angle": 6
+            },
+            "tail": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 18,
+          "bones": {
+            "torso": {
+              "angle": 9,
+              "move": [
+                14,
+                -3
+              ],
+              "scale": [
+                1.03,
+                1
+              ]
+            },
+            "head": {
+              "angle": -7
+            },
+            "shoulder_r": {
+              "angle": 12
+            },
+            "arm_r": {
+              "angle": 18
+            },
+            "claw_r": {
+              "angle": 12,
+              "move": [
+                8,
+                -5
+              ]
+            },
+            "gravestone": {
+              "angle": -8
+            },
+            "tail": {
+              "angle": -8
+            }
+          }
+        },
+        {
+          "frame": 30,
+          "bones": {
+            "torso": {
+              "angle": 6,
+              "move": [
+                9,
+                -2
+              ]
+            },
+            "head": {
+              "angle": -4
+            },
+            "arm_r": {
+              "angle": 13
+            },
+            "claw_r": {
+              "angle": 8,
+              "move": [
+                5,
+                -2
+              ]
+            },
+            "gravestone": {
+              "angle": -5
+            },
+            "tail": {
+              "angle": -5
+            }
+          }
+        },
+        {
+          "frame": 43,
+          "bones": {
+            "torso": {
+              "angle": -2,
+              "move": [
+                -2,
+                3
+              ]
+            },
+            "head": {
+              "angle": 2
+            },
+            "gravestone": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": 3
+            }
+          }
+        },
+        {
+          "frame": 60,
+          "bones": {}
+        }
+      ]
+    },
+    "attack_umbra": {
+      "label": "Gravebound Grasp",
+      "gene": "Umbra",
+      "delivery": "ranged",
+      "frames": 60,
+      "fps": 24,
+      "impact": 30,
+      "release": 18,
+      "sustain_end": 34,
+      "socket": "claw_r",
+      "tip": [
+        50,
+        15
+      ],
+      "loop": false,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "torso": {
+              "angle": -5,
+              "move": [
+                -8,
+                6
+              ]
+            },
+            "head": {
+              "angle": 4
+            },
+            "shoulder_r": {
+              "angle": -6
+            },
+            "arm_r": {
+              "angle": -12
+            },
+            "claw_r": {
+              "angle": -8
+            },
+            "shoulder_l": {
+              "angle": 3
+            },
+            "gravestone": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 15,
+          "bones": {
+            "torso": {
+              "angle": -9,
+              "move": [
+                -15,
+                10
+              ],
+              "scale": [
+                0.98,
+                1.03
+              ]
+            },
+            "head": {
+              "angle": 7
+            },
+            "shoulder_r": {
+              "angle": -10
+            },
+            "arm_r": {
+              "angle": -20
+            },
+            "claw_r": {
+              "angle": -12
+            },
+            "gravestone": {
+              "angle": 6
+            },
+            "tail": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 18,
+          "bones": {
+            "torso": {
+              "angle": 9,
+              "move": [
+                14,
+                -3
+              ],
+              "scale": [
+                1.03,
+                1
+              ]
+            },
+            "head": {
+              "angle": -7
+            },
+            "shoulder_r": {
+              "angle": 12
+            },
+            "arm_r": {
+              "angle": 18
+            },
+            "claw_r": {
+              "angle": 12,
+              "move": [
+                8,
+                -5
+              ]
+            },
+            "gravestone": {
+              "angle": -8
+            },
+            "tail": {
+              "angle": -8
+            }
+          }
+        },
+        {
+          "frame": 30,
+          "bones": {
+            "torso": {
+              "angle": 6,
+              "move": [
+                9,
+                -2
+              ]
+            },
+            "head": {
+              "angle": -4
+            },
+            "arm_r": {
+              "angle": 13
+            },
+            "claw_r": {
+              "angle": 8,
+              "move": [
+                5,
+                -2
+              ]
+            },
+            "gravestone": {
+              "angle": -5
+            },
+            "tail": {
+              "angle": -5
+            }
+          }
+        },
+        {
+          "frame": 43,
+          "bones": {
+            "torso": {
+              "angle": -2,
+              "move": [
+                -2,
+                3
+              ]
+            },
+            "head": {
+              "angle": 2
+            },
+            "gravestone": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": 3
+            }
+          }
+        },
+        {
+          "frame": 60,
+          "bones": {}
+        }
+      ]
+    },
+    "attack_terra": {
+      "label": "Tombstone Tremor",
+      "gene": "Terra",
+      "delivery": "ground_wave",
+      "frames": 60,
+      "fps": 24,
+      "impact": 30,
+      "release": 18,
+      "sustain_end": 34,
+      "socket": "claw_l",
+      "tip": [
+        -35,
+        25
+      ],
+      "loop": false,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "torso": {
+              "angle": 4,
+              "move": [
+                7,
+                6
+              ]
+            },
+            "head": {
+              "angle": -4
+            },
+            "shoulder_l": {
+              "angle": 8
+            },
+            "arm_l": {
+              "angle": 12
+            },
+            "claw_l": {
+              "angle": 8
+            },
+            "gravestone": {
+              "angle": -5
+            },
+            "tail": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 15,
+          "bones": {
+            "torso": {
+              "angle": 8,
+              "move": [
+                14,
+                10
+              ],
+              "scale": [
+                1.02,
+                0.97
+              ]
+            },
+            "head": {
+              "angle": -6
+            },
+            "shoulder_l": {
+              "angle": 14
+            },
+            "arm_l": {
+              "angle": 20
+            },
+            "claw_l": {
+              "angle": 12
+            },
+            "gravestone": {
+              "angle": -8
+            },
+            "tail": {
+              "angle": -7
+            }
+          }
+        },
+        {
+          "frame": 18,
+          "bones": {
+            "torso": {
+              "angle": -10,
+              "move": [
+                -14,
+                15
+              ],
+              "scale": [
+                1.03,
+                0.96
+              ]
+            },
+            "head": {
+              "angle": 7
+            },
+            "shoulder_l": {
+              "angle": -15
+            },
+            "arm_l": {
+              "angle": -20
+            },
+            "claw_l": {
+              "angle": -12,
+              "move": [
+                -6,
+                24
+              ]
+            },
+            "gravestone": {
+              "angle": 9
+            },
+            "tail": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 30,
+          "bones": {
+            "torso": {
+              "angle": -7,
+              "move": [
+                -9,
+                12
+              ]
+            },
+            "head": {
+              "angle": 4
+            },
+            "arm_l": {
+              "angle": -14
+            },
+            "claw_l": {
+              "angle": -8,
+              "move": [
+                -4,
+                12
+              ]
+            },
+            "gravestone": {
+              "angle": 6
+            },
+            "tail": {
+              "angle": 5
+            }
+          }
+        },
+        {
+          "frame": 43,
+          "bones": {
+            "torso": {
+              "angle": 2,
+              "move": [
+                2,
+                3
+              ]
+            },
+            "head": {
+              "angle": -2
+            },
+            "gravestone": {
+              "angle": -3
+            },
+            "tail": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 60,
+          "bones": {}
+        }
+      ]
+    },
+    "hurt": {
+      "frames": 22,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 4,
+          "bones": {
+            "root": {
+              "angle": 0,
+              "move": [
+                -10,
+                0
+              ]
+            },
+            "torso": {
+              "angle": -7,
+              "move": [
+                -6,
+                8
+              ]
+            },
+            "head": {
+              "angle": -8
+            },
+            "shoulder_l": {
+              "angle": 5
+            },
+            "shoulder_r": {
+              "angle": 5
+            },
+            "gravestone": {
+              "angle": -4
+            },
+            "arm_r": {
+              "angle": 6
+            },
+            "tail": {
+              "angle": 6
+            }
+          }
+        },
+        {
+          "frame": 11,
+          "bones": {
+            "torso": {
+              "angle": 3,
+              "move": [
+                2,
+                2
+              ]
+            },
+            "head": {
+              "angle": 4
+            },
+            "gravestone": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 22,
+          "bones": {}
+        }
+      ]
+    },
+    "defeat": {
+      "frames": 88,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 10,
+          "bones": {
+            "torso": {
+              "angle": -5,
+              "move": [
+                -3,
+                8
+              ]
+            },
+            "head": {
+              "angle": 6
+            },
+            "gravestone": {
+              "angle": -5
+            },
+            "tail": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 22,
+          "bones": {
+            "root": {
+              "angle": -2,
+              "move": [
+                0,
+                8
+              ]
+            },
+            "torso": {
+              "angle": -16,
+              "move": [
+                -5,
+                28
+              ]
+            },
+            "head": {
+              "angle": 12
+            },
+            "shoulder_l": {
+              "angle": 6
+            },
+            "arm_l": {
+              "angle": -8
+            },
+            "arm_r": {
+              "angle": 9
+            },
+            "gravestone": {
+              "angle": -9
+            },
+            "tail": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 30,
+          "bones": {
+            "root": {
+              "angle": -4,
+              "move": [
+                0,
+                12
+              ]
+            },
+            "torso": {
+              "angle": -27,
+              "move": [
+                -8,
+                45
+              ]
+            },
+            "head": {
+              "angle": 19
+            },
+            "arm_l": {
+              "angle": -12
+            },
+            "arm_r": {
+              "angle": 14
+            },
+            "gravestone": {
+              "angle": -12
+            },
+            "leg_l": {
+              "angle": -8
+            },
+            "leg_r": {
+              "angle": 8
+            },
+            "tail": {
+              "angle": 12
+            }
+          }
+        },
+        {
+          "frame": 58,
+          "bones": {
+            "root": {
+              "angle": -4,
+              "move": [
+                0,
+                12
+              ]
+            },
+            "torso": {
+              "angle": -27,
+              "move": [
+                -8,
+                45
+              ]
+            },
+            "head": {
+              "angle": 19
+            },
+            "arm_l": {
+              "angle": -12
+            },
+            "arm_r": {
+              "angle": 14
+            },
+            "gravestone": {
+              "angle": -12
+            },
+            "leg_l": {
+              "angle": -8
+            },
+            "leg_r": {
+              "angle": 8
+            },
+            "tail": {
+              "angle": 12
+            }
+          }
+        },
+        {
+          "frame": 88,
+          "bones": {
+            "root": {
+              "angle": -4,
+              "move": [
+                0,
+                12
+              ]
+            },
+            "torso": {
+              "angle": -27,
+              "move": [
+                -8,
+                45
+              ]
+            },
+            "head": {
+              "angle": 19
+            },
+            "arm_l": {
+              "angle": -12
+            },
+            "arm_r": {
+              "angle": 14
+            },
+            "gravestone": {
+              "angle": -12
+            },
+            "leg_l": {
+              "angle": -8
+            },
+            "leg_r": {
+              "angle": 8
+            },
+            "tail": {
+              "angle": 12
+            }
+          }
+        }
+      ],
+      "breakup": {
+        "frame": 30,
+        "seed": 3691,
+        "spread_limit": 0.19,
+        "pile": true,
+        "theme": "grave"
+      }
+    },
+    "flex": {
+      "frames": 120,
+      "fps": 24,
+      "loop": false,
+      "personality": true,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 16,
+          "bones": {
+            "head": {
+              "angle": -5
+            },
+            "gravestone": {
+              "angle": 3
+            },
+            "shoulder_r": {
+              "angle": -2
+            },
+            "arm_r": {
+              "angle": -4
+            },
+            "tail": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 32,
+          "bones": {
+            "head": {
+              "angle": 7
+            },
+            "arm_r": {
+              "angle": 9
+            },
+            "claw_r": {
+              "angle": 4
+            },
+            "gravestone": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 48,
+          "bones": {
+            "head": {
+              "angle": 9
+            },
+            "arm_r": {
+              "angle": 14
+            },
+            "claw_r": {
+              "angle": 5
+            },
+            "gravestone": {
+              "angle": -5
+            },
+            "tail": {
+              "angle": 5
+            }
+          }
+        },
+        {
+          "frame": 64,
+          "bones": {
+            "head": {
+              "angle": -4
+            },
+            "arm_r": {
+              "angle": -8
+            },
+            "claw_r": {
+              "angle": -4
+            },
+            "gravestone": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 80,
+          "bones": {
+            "head": {
+              "angle": 4
+            },
+            "arm_r": {
+              "angle": 5
+            },
+            "claw_r": {
+              "angle": 3
+            },
+            "gravestone": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 98,
+          "bones": {
+            "head": {
+              "angle": -2
+            },
+            "gravestone": {
+              "angle": 2
+            },
+            "tail": {
+              "angle": 2
+            }
+          }
+        },
+        {
+          "frame": 120,
+          "bones": {}
+        }
+      ]
+    }
+  }
+}

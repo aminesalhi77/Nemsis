@@ -15,6 +15,7 @@ const AETHER_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/AetherGlow.gds
 const UMBRA_SHADOW_SHADER: Shader = preload("res://Scripts/Shaders/UmbraShadow.gdshader")
 const MECHA_POWER_SHADER: Shader = preload("res://Scripts/Shaders/MechaPower.gdshader")
 const PRISM_REFRACTION_SHADER: Shader = preload("res://Scripts/Shaders/PrismRefraction.gdshader")
+const GRAVEBOUND_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/GraveboundGlow.gdshader")
 
 var native_faces_left: bool = false
 var skeleton: Skeleton2D
@@ -56,6 +57,8 @@ var _mecha_materials: Array[ShaderMaterial] = []
 var _mecha_systems: Array[Node2D] = []
 var _prism_materials: Array[ShaderMaterial] = []
 var _prism_systems: Array[Node2D] = []
+var _grave_materials: Array[ShaderMaterial] = []
+var _grave_ambient: Array[Node2D] = []
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -164,6 +167,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			prism.shader = PRISM_REFRACTION_SHADER
 			sprite.material = prism
 			_prism_materials.append(prism)
+		if part_name in settings.get("grave_parts", []):
+			var grave := ShaderMaterial.new()
+			grave.shader = GRAVEBOUND_GLOW_SHADER
+			sprite.material = grave
+			_grave_materials.append(grave)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
 	if bool(settings.get("aqua_ambient", false)):
@@ -225,6 +233,16 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		crystal.position = Vector2(-master_size.x * 0.5, -master_size.y)
 		add_child(crystal)
 		_prism_systems.append(crystal)
+	if bool(settings.get("grave_ambient", false)):
+		for is_foreground in [false, true]:
+			var ambience: Node2D = preload("res://Scripts/Mutants/GraveboundAmbient.gd").new()
+			ambience.name = "ForeGraveWisps" if is_foreground else "BackGraveWisps"
+			ambience.set("foreground", is_foreground)
+			ambience.position = Vector2(-master_size.x * 0.5, -master_size.y)
+			add_child(ambience)
+			if not is_foreground:
+				move_child(ambience, _art_layer.get_index())
+			_grave_ambient.append(ambience)
 	if bool(settings.get("pyro_mouth", false)) and art.has("head") and bones.has("jaw"):
 		_mouth = preload("res://Scripts/Mutants/PyroMouth.gd").new()
 		_mouth.name = "MouthInterior"
@@ -435,6 +453,18 @@ func _update_flame() -> void:
 		material.set_shader_parameter("hurt", prism_hurt)
 	for system in _prism_systems:
 		system.call("sample", _flame_clock, state, elapsed, prism_light)
+	var grave_charge: float = 0.0
+	if state.begins_with("attack"):
+		grave_charge = smoothstep(.15, .72, elapsed) * (1.0 - smoothstep(1.25, 2.0, elapsed))
+	var grave_hurt: float = (1.0 - smoothstep(.05, .75, elapsed)) if state == "hurt" else 0.0
+	var grave_power: float = 1.0 - cooling
+	for material in _grave_materials:
+		material.set_shader_parameter("grave_clock", _flame_clock)
+		material.set_shader_parameter("grave_power", grave_power)
+		material.set_shader_parameter("charge", grave_charge)
+		material.set_shader_parameter("hurt", grave_hurt)
+	for ambience in _grave_ambient:
+		ambience.call("sample", _flame_clock, state, elapsed, grave_power)
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)
 		material.set_shader_parameter("dissolve", cooling)
