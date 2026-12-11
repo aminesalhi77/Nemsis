@@ -19,6 +19,7 @@ var _diver: bool
 var _king: bool
 var _cavalier: bool
 var _serpent: bool
+var _serpent_dark: bool
 var _crow: bool
 var _crow_umbra: bool
 var _crow_pyro: bool
@@ -39,6 +40,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_king = str(context["identity"]) == "SkeletonKing"
 	_cavalier = str(context["identity"]) == "DreadCavalier"
 	_serpent = str(context["identity"]) == "EmberSerpent"
+	_serpent_dark = _serpent and str(spec["gene"]) == "Umbra"
 	_crow = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Mecha"
 	_crow_umbra = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Umbra"
 	_crow_pyro = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Pyro"
@@ -57,9 +59,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	var delivery: String = str(spec["delivery"])
 	_role = "windup"
 	if frame > 3 and seconds < release:
-		if not _crow and not _crow_umbra and not _crow_pyro:
+		if not _crow and not _crow_umbra and not _crow_pyro and not _serpent_dark:
 			_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
-		if _crow_pyro:
+		if _serpent_dark:
+			_serpent_black_charge(muzzle, (target - muzzle).normalized() if muzzle.distance_squared_to(target) > .01 else direction, smoothstep(3.0, float(spec["release"]), frame))
+		elif _crow_pyro:
 			_crow_furnace_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 		elif _crow_umbra:
 			_crow_shadow_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
@@ -103,7 +107,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
 		var reach: float = clampf((seconds - release) / maxf(0.01, contact - release), 0, 1)
 		if fade > 0:
-			if _crow_pyro:
+			if _serpent_dark:
+				if seconds < contact:
+					var launch: Vector2 = _socket.call(release, tip)
+					_serpent_black_projectile(launch, target, reach)
+			elif _crow_pyro:
 				_crow_furnace_plume(muzzle, muzzle.lerp(target, reach), fade)
 			elif _crow_umbra:
 				_crow_shadow_flock(muzzle, muzzle.lerp(target, reach), fade)
@@ -171,7 +179,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				if _diver:
 					_diver_impact(target, age, "Aqua")
 			"Umbra":
-				if _crow_umbra:
+				if _serpent_dark:
+					_serpent_black_impact(target, direction, age)
+				elif _crow_umbra:
 					_crow_shadow_impact(target, direction, age)
 				elif _cavalier:
 					_cavalier_impact(target, age, "Umbra")
@@ -1378,3 +1388,78 @@ func _crow_furnace_impact(point: Vector2, direction: Vector2, age: float) -> voi
 		_diamond(at, Vector2(3.0, 12.0) * _unit * fade, ray.angle(), Color(Color("f6c65b") if i % 4 else Color("a4ed5b"), fade * .9), true)
 		if i % 4 == 0:
 			_stamp("smoke", at, Vector2.ONE * (25.0 + age * 55.0) * _unit, i + age, Color(Color("55431f"), fade * .28))
+
+# Black Sun is a detached moving projectile, not a beam. Its core, curling
+# flames, ring phases and impact all come from the absolute sampled clock.
+func _serpent_black_orb(center: Vector2, radius: float, opacity: float) -> void:
+	if radius <= .1 or opacity <= .001:
+		return
+	var pulse: float = 1.0 + .07 * sin(_time * 9.0) + .035 * sin(_time * 17.0)
+	radius *= pulse
+	_stamp("smoke", center, Vector2.ONE * radius * 2.8, _time * .45, Color(Color("271a2e"), opacity * .48))
+	_light(center, radius * 3.1, Color("a94d28"), opacity * .2)
+	var core := PackedVector2Array()
+	for i in range(32):
+		var angle: float = float(i) * TAU / 32.0
+		var ripple: float = 1.0 + .045 * sin(angle * 5.0 + _time * 7.0)
+		core.append(center + Vector2.from_angle(angle) * radius * ripple)
+	_poly(core, Color(Color("100a16"), opacity * .96))
+	for i in range(10):
+		var angle: float = float(i) * TAU / 10.0 + _time * .55
+		var a: Vector2 = Vector2.from_angle(angle)
+		var b: Vector2 = Vector2.from_angle(angle + .3 + .13 * sin(_time * 5.0 + i))
+		var c: Vector2 = Vector2.from_angle(angle + .52)
+		var tip: Vector2 = center + b * radius * (1.25 + .28 * sin(_time * 8.0 + i * 1.7))
+		var ink := Color(Color("291426") if i % 2 == 0 else Color("381a1d"), opacity * .9)
+		_triangle(center + a * radius * .72, tip, center + c * radius * .78, ink, ink, ink)
+	for i in range(7):
+		var angle: float = float(i) * TAU / 7.0 - _time * (1.1 if i % 2 == 0 else -.7)
+		_arc(center, radius * (.42 + .08 * (i % 4)), angle, angle + .8, Color("d56630") if i % 3 == 0 else Color("71375f"), opacity * .7, maxf(1.0, radius * .045), .8)
+	for i in range(8):
+		var angle: float = i * TAU / 8.0 + _time * (1.2 if i % 2 == 0 else -.9)
+		var at: Vector2 = center + Vector2.from_angle(angle) * radius * (1.1 + .2 * sin(_time * 6.0 + i))
+		_diamond(at, Vector2.ONE * radius * .04, angle, Color(Color("e97935"), opacity * .7), false)
+
+func _serpent_black_charge(muzzle: Vector2, forward: Vector2, amount: float) -> void:
+	var radius: float = (5.0 + 43.0 * amount) * _unit
+	# The edge touches the mouth as it grows rather than engulfing the head.
+	var center: Vector2 = muzzle + forward * radius * .72
+	_serpent_black_orb(center, radius, clampf(amount * 4.0, 0.0, 1.0))
+	for i in range(5):
+		var phase: float = _time * (1.4 if i % 2 == 0 else -1.1) + i * .5
+		_arc(center, radius * (1.3 + i * .19), phase, phase + PI * 1.25, Color("8b4b75"), amount * .55, 2.0 * _unit, .72)
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.1 + float(i) / 14.0, 1.0)
+		var angle: float = i * TAU / 14.0 - _time * 2.0
+		var at: Vector2 = center + Vector2.from_angle(angle) * radius * (2.2 - phase * 1.2)
+		_stamp("smoke", at, Vector2.ONE * (10.0 + phase * 17.0) * _unit, angle, Color(Color("382331"), amount * sin(phase * PI) * .35))
+
+func _serpent_black_projectile(launch: Vector2, target: Vector2, reach: float) -> void:
+	var delta: Vector2 = target - launch
+	var direction: Vector2 = delta.normalized() if delta.length_squared() > .01 else Vector2.RIGHT
+	var center: Vector2 = launch.lerp(target, clampf(reach, 0.0, 1.0)) + direction * 48.0 * _unit * (1.0 - reach) * .72
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(14, 0, -1):
+		var u: float = float(i) / 14.0
+		var point: Vector2 = center - direction * u * minf(delta.length() * reach, 260.0 * _unit) + normal * sin(_time * 6.0 + i * 1.7) * u * 18.0 * _unit
+		_stamp("smoke", point, Vector2.ONE * (42.0 + u * 60.0) * _unit, _time + i, Color(Color("2a1a22"), (1.0 - u) * .34))
+		if i % 2 == 0:
+			_diamond(point, Vector2(2.0, 8.0) * _unit, direction.angle(), Color(Color("bd5125"), (1.0 - u) * .6), false)
+	_serpent_black_orb(center, 48.0 * _unit, 1.0)
+
+func _serpent_black_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 1.8)
+	if fade <= 0.0:
+		return
+	_stamp("smoke", point, Vector2.ONE * (140.0 + age * 220.0) * _unit, age * .6, Color(Color("241824"), fade * .65))
+	_light(point, (140.0 + age * 220.0) * _unit, Color("c95728"), fade * .32)
+	if age < .26:
+		_stamp("flare", point, Vector2.ONE * (90.0 + age * 250.0) * _unit, direction.angle(), Color(Color("ef944a"), _fade(age, .26) * .65), "add")
+	for i in range(7):
+		_broken_ring(point, (30.0 + age * (150.0 + float(i) * 30.0)) * _unit, .72, Color("8b4963") if i % 2 == 0 else Color("d66b31"), fade * .7, (4.0 - float(i) * .4) * _unit)
+	for i in range(30):
+		var ray: Vector2 = Vector2.from_angle(float(i) * TAU / 30.0 + direction.angle() + _hash(i) * .25)
+		var at: Vector2 = point + ray * age * (100.0 + _hash(i + 31) * 180.0) * _unit + Vector2(0, age * age * 30.0) * _unit
+		_diamond(at, Vector2(3.0, 12.0) * _unit * fade, ray.angle(), Color(Color("d76e33") if i % 3 else Color("986285"), fade * .85), false)
+		if i % 3 == 0:
+			_stamp("smoke", at, Vector2.ONE * (30.0 + age * 55.0) * _unit, age + i, Color(Color("382126"), fade * .28))
