@@ -8,6 +8,7 @@ const ENTRIES: Dictionary = {
 	"Cheester": {"id": "mutant_011", "folder": "Cheester/", "rig": "Cheester_Rig.json", "motion": "Cheester_Motion.json", "master": "Cheester_Keyed.png", "portrait": Rect2(960, 0, 740, 690)},
 	"CrystallineSovereign": {"id": "mutant_063", "folder": "CrystallineSovereign/", "rig": "Sovereign_Rig.json", "motion": "Sovereign_Motion.json", "master": "Sovereign_Keyed.png", "portrait": Rect2(245, 0, 430, 470)},
 	"WolfskinWarden": {"id": "mutant_072", "folder": "WolfskinWarden/", "rig": "WolfskinWarden_Rig.json", "motion": "WolfskinWarden_Motion.json", "master": "WolfskinWarden_Keyed.png", "portrait": Rect2(520, 0, 410, 480)},
+	"CrowReactor": {"id": "", "folder": "CrowReactor/", "rig": "CrowReactor_Rig.json", "motion": "CrowReactor_Motion.json", "master": "CrowReactor_Keyed.png", "portrait": Rect2(400, 100, 380, 340)},
 	"EmberSerpent": {"id": "", "folder": "EmberSerpent/", "rig": "EmberSerpent_Rig.json", "motion": "EmberSerpent_Motion.json", "master": "EmberSerpent_Keyed.png", "portrait": Rect2(820, 0, 390, 350)},
 	"DreadCavalier": {"id": "", "folder": "DreadCavalier/", "rig": "DreadCavalier_Rig.json", "motion": "DreadCavalier_Motion.json", "master": "DreadCavalier_Keyed.png", "portrait": Rect2(475, 10, 170, 200)},
 	"SkeletonKing": {"id": "", "folder": "SkeletonKing/", "rig": "SkeletonKing_Rig.json", "motion": "SkeletonKing_Motion.json", "master": "SkeletonKing_Keyed.png", "portrait": Rect2(420, 20, 145, 225)},

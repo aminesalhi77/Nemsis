@@ -1,0 +1,33 @@
+extends Node2D
+## Attached to the tank or the mask, sampled by the same clock as the body.
+var mode: String = "tank"
+var clock: float = 0.0
+func sample(time: float) -> void:
+	clock = time
+	queue_redraw()
+func _draw() -> void:
+	var cycle: float = .65 + .35 * sin(clock * TAU / 6.0 - .6)
+	if mode == "eye":
+		draw_circle(Vector2.ZERO, 18.0, Color(.45, .95, .08, .07 * cycle))
+		draw_circle(Vector2.ZERO, 8.0, Color(.65, 1.0, .18, .12 * cycle))
+		return
+	if mode == "core":
+		for i in range(4, 0, -1):
+			draw_circle(Vector2.ZERO, 25.0 + i * 13.0, Color(.44, .88, .08, .012 * cycle))
+		for i in range(7):
+			var phase: float = fposmod(clock / 3.0 + i * .19, 1.0)
+			var at := Vector2(sin(clock * TAU / 3.0 + i * 2.0) * 14.0, 25.0 - phase * 48.0)
+			draw_circle(at, 2.0 + 2.0 * (1.0 - phase), Color(.68, .95, .24, sin(phase * PI) * .24 * cycle))
+		return
+	# A brief vent is timed to the pressure twitch around 7.5 seconds.
+	var t: float = fposmod(clock, 12.0)
+	var vent: float = smoothstep(6.85, 7.35, t) * (1.0 - smoothstep(8.1, 9.25, t))
+	for i in range(10):
+		var phase: float = fposmod(clock / 3.0 + i * .137, 1.0)
+		var at := Vector2(sin(clock * TAU / 3.0 + i * 3.0) * (4.0 + phase * 17.0), -phase * (35.0 + i * 2.0))
+		var alpha: float = sin(phase * PI) * (0.055 + .15 * vent)
+		draw_circle(at, 5.0 + phase * 12.0, Color(.55, .8, .25, alpha))
+	for i in range(4):
+		var phase: float = fposmod(clock / 3.0 + i * .29, 1.0)
+		var at := Vector2(sin(i * 5.0 + clock * TAU / 3.0) * 15.0, -phase * 34.0)
+		draw_line(at, at + Vector2(2, -5), Color(.85, 1.0, .45, sin(phase * PI) * vent * .5), 1.5, true)

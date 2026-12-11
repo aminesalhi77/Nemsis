@@ -15,6 +15,7 @@ const AETHER_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/AetherGlow.gds
 const UMBRA_SHADOW_SHADER: Shader = preload("res://Scripts/Shaders/UmbraShadow.gdshader")
 const MECHA_POWER_SHADER: Shader = preload("res://Scripts/Shaders/MechaPower.gdshader")
 const PRISM_REFRACTION_SHADER: Shader = preload("res://Scripts/Shaders/PrismRefraction.gdshader")
+const CROW_REACTOR_SHADER: Shader = preload("res://Scripts/Shaders/CrowReactorGlow.gdshader")
 const EMBER_SERPENT_SHADER: Shader = preload("res://Scripts/Shaders/EmberSerpentGlow.gdshader")
 const GRAVEBOUND_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/GraveboundGlow.gdshader")
 
@@ -65,6 +66,8 @@ var _king_ambient: Array[Node2D] = []
 var _cavalier_ambient: Array[Node2D] = []
 var _serpent_materials: Array[ShaderMaterial] = []
 var _serpent_ambient: Array[Node2D] = []
+var _crow_materials: Array[ShaderMaterial] = []
+var _crow_ambient: Array[Node2D] = []
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -183,8 +186,24 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			ember.shader = EMBER_SERPENT_SHADER
 			sprite.material = ember
 			_serpent_materials.append(ember)
+		if part_name in settings.get("crow_parts", []):
+			var reactor := ShaderMaterial.new()
+			reactor.shader = CROW_REACTOR_SHADER
+			sprite.material = reactor
+			_crow_materials.append(reactor)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
+	if bool(settings.get("crow_ambient", false)):
+		for item in [["pack", "core", Vector2(-145, -70)], ["pack", "vent", Vector2(-190, -225)], ["head", "eye", Vector2(75, -120)]]:
+			var part_name: String = item[0]
+			if not art.has(part_name):
+				continue
+			var effect: Node2D = preload("res://Scripts/Mutants/CrowReactorIdle.gd").new()
+			effect.name = "Reactor_" + str(item[1])
+			effect.set("mode", item[1])
+			effect.position = item[2]
+			(art[part_name] as Sprite2D).add_child(effect)
+			_crow_ambient.append(effect)
 	if bool(settings.get("serpent_ambient", false)):
 		for item in [["head", "head", Vector2(90, 40)], ["tail_flame", "tail", Vector2(-30, -30)], ["body_3", "spine", Vector2(0, -55)], ["body_6", "spine", Vector2(0, -45)]]:
 			var part_name: String = item[0]
@@ -530,6 +549,10 @@ func _update_flame() -> void:
 		ember.call("sample", _flame_clock, state, elapsed, 1.0 - cooling)
 	if is_instance_valid(_diver_ambient):
 		_diver_ambient.call("sample", _flame_clock, state, elapsed, 1.0 - cooling)
+	for material in _crow_materials:
+		material.set_shader_parameter("reactor_clock", _flame_clock)
+	for effect in _crow_ambient:
+		effect.call("sample", _flame_clock)
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)
 		material.set_shader_parameter("dissolve", cooling)

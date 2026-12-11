@@ -42,13 +42,13 @@ func _ready() -> void:
 	eyebrow.add_theme_color_override("font_color", Color("76dcf2"))
 	header.add_child(eyebrow)
 	var title := Label.new()
-	title.text = {"Cheester": "CHEESTER", "CrystallineSovereign": "CRYSTALLINE SOVEREIGN", "Pyro": "PYRO", "Aqua": "AQUA", "Terra": "TERRA", "Aether": "AETHER", "Umbra": "UMBRA", "Mecha": "MECHA", "Prism": "PRISM", "Gravebound": "GRAVEBOUND", "AbyssalDiver": "ABYSSAL DIVER", "SkeletonKing": "SKELETON KING", "DreadCavalier": "DREAD CAVALIER", "EmberSerpent": "EMBER SERPENT"}.get(visual_key, visual_key.to_upper())
+	title.text = {"Cheester": "CHEESTER", "CrystallineSovereign": "CRYSTALLINE SOVEREIGN", "Pyro": "PYRO", "Aqua": "AQUA", "Terra": "TERRA", "Aether": "AETHER", "Umbra": "UMBRA", "Mecha": "MECHA", "Prism": "PRISM", "Gravebound": "GRAVEBOUND", "AbyssalDiver": "ABYSSAL DIVER", "SkeletonKing": "SKELETON KING", "DreadCavalier": "DREAD CAVALIER", "EmberSerpent": "EMBER SERPENT", "CrowReactor": "CROW REACTOR — IDLE STUDY"}.get(visual_key, visual_key.to_upper())
 	title.add_theme_font_size_override("font_size", 30)
 	header.add_child(title)
 	_readout = Label.new()
 	header.add_child(_readout)
 	var note := Label.new()
-	note.text = "Body + delivery + contact + VFX share one clock. The opponent is a rehearsal target.\nDisable VFX to inspect weight and follow-through. No damage is dealt in this lab."
+	note.text = "Idle study: body and reactor effects share one clock. Other animations are not built yet." if visual_key == "CrowReactor" else "Body + delivery + contact + VFX share one clock. The opponent is a rehearsal target.\nDisable VFX to inspect weight and follow-through. No damage is dealt in this lab."
 	note.add_theme_font_size_override("font_size", 14)
 	note.add_theme_color_override("font_color", Color("9baec6"))
 	header.add_child(note)
@@ -70,19 +70,21 @@ func _ready() -> void:
 	var controls := HFlowContainer.new()
 	_footer.add_child(controls)
 	for state in ["idle", "hurt", "defeat", "flex"]:
-		_button(controls, "PERSONALITY" if state == "flex" else state.to_upper(), _play.bind(state))
+		if actor.rig.motions.has(state):
+			_button(controls, "PERSONALITY" if state == "flex" else state.to_upper(), _play.bind(state))
 	if actor.rig.motions.has("roar"):
 		_button(controls, "ROAR", _play.bind("roar"))
 	_button(controls, "PAUSE / RESUME", func() -> void: _set_paused(not _paused))
 	_button(controls, "+1/24 SEC", _step)
 	var toggles := HFlowContainer.new()
 	_footer.add_child(toggles)
-	_check(toggles, "VFX", true, func(value: bool) -> void:
-		_vfx = value
-		if is_instance_valid(director):
-			director.effect.effects_enabled = value
-			director.effect.sample(director.elapsed)
-	)
+	if visual_key != "CrowReactor":
+		_check(toggles, "VFX", true, func(value: bool) -> void:
+			_vfx = value
+			if is_instance_valid(director):
+				director.effect.effects_enabled = value
+				director.effect.sample(director.elapsed)
+		)
 	_check(toggles, "BONES", false, func(value: bool) -> void:
 		actor.rig.debug_bones = value
 		actor.rig.queue_redraw()
@@ -91,7 +93,8 @@ func _ready() -> void:
 		_face_left = value
 		_layout()
 	)
-	_check(toggles, "PERSONALITY 4–9s", false, func(value: bool) -> void: actor.rig.auto_flex = value)
+	if actor.rig.motions.has("flex"):
+		_check(toggles, "PERSONALITY 4–9s", false, func(value: bool) -> void: actor.rig.auto_flex = value)
 	var speed := HSlider.new()
 	speed.min_value = 0.25
 	speed.max_value = 2
