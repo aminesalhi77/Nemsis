@@ -9,6 +9,7 @@ signal motion_finished(state_name: String)
 const DEFAULT_RIG: String = "res://Assets/Mutants/Cheester/Cheester_Rig.json"
 const DEFAULT_MOTION: String = "res://Assets/Mutants/Cheester/Cheester_Motion.json"
 const MASTER: String = "res://Assets/Mutants/Cheester/Cheester_Keyed.png"
+const PYRO_FLAME_SHADER: Shader = preload("res://Scripts/Shaders/PyroFlame.gdshader")
 
 var native_faces_left: bool = false
 var skeleton: Skeleton2D
@@ -33,6 +34,8 @@ var defeat_debris: RigDefeatDebris
 var _defeat_settings: Dictionary = {}
 var _socket_tracks: Dictionary = {}
 var _joint_support: Dictionary = {}
+var _flame_materials: Array[ShaderMaterial] = []
+var _flame_clock: float = 0.0
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -111,6 +114,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		sprite.set_meta("source_offset", source_origin - (joints[part_name] as Vector2))
 		sprite.set_meta("runtime_path", image_path)
 		sprite.set_meta("source_path", rig_path.get_base_dir().path_join(str(part["image"])))
+		if part_name in settings.get("flame_parts", []):
+			var fire := ShaderMaterial.new()
+			fire.shader = PYRO_FLAME_SHADER
+			sprite.material = fire
+			_flame_materials.append(fire)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
 	if art.has("head") and settings.has("blink_eyes"):
@@ -191,6 +199,8 @@ func play(motion_name: String, restart: bool = false, blend_time: float = 0.08) 
 func advance(delta: float) -> void:
 	if player == null:
 		return
+	_flame_clock += delta
+	_update_flame()
 	if not finished:
 		elapsed += delta
 		player.advance(delta)
@@ -219,12 +229,22 @@ func advance(delta: float) -> void:
 
 func seek_time(seconds: float) -> void:
 	elapsed = clampf(seconds, 0.0, duration(state))
+	_flame_clock = elapsed
+	_update_flame()
 	player.seek(elapsed, true)
 	_sync_art()
 	if state == "defeat":
 		finished = elapsed >= duration(state)
 	_update_defeat_visuals()
 	queue_redraw()
+
+func _update_flame() -> void:
+	var strength: float = 1.0
+	if state == "defeat":
+		strength = 1.0 - 0.8 * clampf(elapsed / maxf(duration("defeat"), 0.001), 0.0, 1.0)
+	for material in _flame_materials:
+		material.set_shader_parameter("flame_clock", _flame_clock)
+		material.set_shader_parameter("flame_strength", strength)
 
 func duration(motion_name: String) -> float:
 	var spec: Dictionary = motions.get(motion_name, {})

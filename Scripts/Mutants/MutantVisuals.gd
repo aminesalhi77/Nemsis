@@ -8,6 +8,7 @@ const ENTRIES: Dictionary = {
 	"Cheester": {"id": "mutant_011", "folder": "Cheester/", "rig": "Cheester_Rig.json", "motion": "Cheester_Motion.json", "master": "Cheester_Keyed.png", "portrait": Rect2(960, 0, 740, 690)},
 	"CrystallineSovereign": {"id": "mutant_063", "folder": "CrystallineSovereign/", "rig": "Sovereign_Rig.json", "motion": "Sovereign_Motion.json", "master": "Sovereign_Keyed.png", "portrait": Rect2(245, 0, 430, 470)},
 	"WolfskinWarden": {"id": "mutant_072", "folder": "WolfskinWarden/", "rig": "WolfskinWarden_Rig.json", "motion": "WolfskinWarden_Motion.json", "master": "WolfskinWarden_Keyed.png", "portrait": Rect2(520, 0, 410, 480)},
+	"Pyro": {"id": "", "folder": "Pyro/", "rig": "Pyro_Rig.json", "motion": "Pyro_Motion.json", "master": "Pyro_Keyed.png", "portrait": Rect2(230, 0, 310, 315)},
 	"Unrigged": {"id": "", "folder": "Unrigged/", "rig": "Placeholder_Rig.json", "motion": "Placeholder_Motion.json", "master": "Placeholder.svg", "portrait": Rect2(64, 0, 384, 440)}
 }
 
