@@ -1,0 +1,520 @@
+{
+  "name": "DreadCavalier",
+  "master": "DreadCavalier_Keyed.png",
+  "master_size": [
+    980,
+    815
+  ],
+  "parts": {
+    "rider_head": {
+      "image": "Parts/cavalier_rider_head.png",
+      "parent": "rider",
+      "z": 46,
+      "size": [
+        99,
+        112
+      ],
+      "pivot": [
+        43,
+        96
+      ],
+      "joint_in_master": [
+        550,
+        115
+      ]
+    },
+    "rider_hand_l": {
+      "image": "Parts/cavalier_rider_hand_l.png",
+      "parent": "rider_arm_l",
+      "z": 49,
+      "size": [
+        71,
+        86
+      ],
+      "pivot": [
+        42,
+        33
+      ],
+      "joint_in_master": [
+        407,
+        278
+      ]
+    },
+    "rider_hand_r": {
+      "image": "Parts/cavalier_rider_hand_r.png",
+      "parent": "rider_arm_r",
+      "z": 49,
+      "size": [
+        81,
+        91
+      ],
+      "pivot": [
+        37,
+        50
+      ],
+      "joint_in_master": [
+        657,
+        240
+      ]
+    },
+    "scythe": {
+      "image": "Parts/cavalier_scythe.png",
+      "parent": "rider_hand_l",
+      "z": 41,
+      "size": [
+        619,
+        447
+      ],
+      "pivot": [
+        373,
+        261
+      ],
+      "joint_in_master": [
+        405,
+        280
+      ]
+    },
+    "rider_arm_l": {
+      "image": "Parts/cavalier_rider_arm_l.png",
+      "parent": "rider",
+      "z": 40,
+      "size": [
+        132,
+        173
+      ],
+      "pivot": [
+        86,
+        53
+      ],
+      "joint_in_master": [
+        455,
+        148
+      ]
+    },
+    "rider_arm_r": {
+      "image": "Parts/cavalier_rider_arm_r.png",
+      "parent": "rider",
+      "z": 40,
+      "size": [
+        92,
+        137
+      ],
+      "pivot": [
+        29,
+        45
+      ],
+      "joint_in_master": [
+        605,
+        145
+      ]
+    },
+    "rider": {
+      "image": "Parts/cavalier_rider.png",
+      "parent": "horse_body",
+      "z": 39,
+      "size": [
+        221,
+        438
+      ],
+      "pivot": [
+        101,
+        292
+      ],
+      "joint_in_master": [
+        535,
+        375
+      ]
+    },
+    "horse_head": {
+      "image": "Parts/cavalier_horse_head.png",
+      "parent": "horse_neck",
+      "z": 37,
+      "size": [
+        145,
+        251
+      ],
+      "pivot": [
+        55,
+        135
+      ],
+      "joint_in_master": [
+        855,
+        270
+      ]
+    },
+    "mane": {
+      "image": "Parts/cavalier_mane.png",
+      "parent": "horse_neck",
+      "z": 30,
+      "size": [
+        206,
+        168
+      ],
+      "pivot": [
+        58,
+        147
+      ],
+      "joint_in_master": [
+        740,
+        230
+      ]
+    },
+    "horse_neck": {
+      "image": "Parts/cavalier_horse_neck.png",
+      "parent": "horse_body",
+      "z": 29,
+      "size": [
+        216,
+        186
+      ],
+      "pivot": [
+        48,
+        90
+      ],
+      "joint_in_master": [
+        680,
+        320
+      ]
+    },
+    "tail": {
+      "image": "Parts/cavalier_tail.png",
+      "parent": "horse_body",
+      "z": 6,
+      "size": [
+        322,
+        241
+      ],
+      "pivot": [
+        301,
+        65
+      ],
+      "joint_in_master": [
+        345,
+        390
+      ]
+    },
+    "leg_back_l": {
+      "image": "Parts/cavalier_leg_back_l.png",
+      "parent": "horse_body",
+      "z": 16,
+      "size": [
+        196,
+        323
+      ],
+      "pivot": [
+        115,
+        45
+      ],
+      "joint_in_master": [
+        345,
+        485
+      ]
+    },
+    "leg_back_r": {
+      "image": "Parts/cavalier_leg_back_r.png",
+      "parent": "horse_body",
+      "z": 17,
+      "size": [
+        170,
+        272
+      ],
+      "pivot": [
+        77,
+        35
+      ],
+      "joint_in_master": [
+        450,
+        505
+      ]
+    },
+    "leg_front_l": {
+      "image": "Parts/cavalier_leg_front_l.png",
+      "parent": "horse_body",
+      "z": 18,
+      "size": [
+        171,
+        383
+      ],
+      "pivot": [
+        78,
+        75
+      ],
+      "joint_in_master": [
+        705,
+        485
+      ]
+    },
+    "leg_front_r": {
+      "image": "Parts/cavalier_leg_front_r.png",
+      "parent": "horse_body",
+      "z": 19,
+      "size": [
+        112,
+        269
+      ],
+      "pivot": [
+        42,
+        60
+      ],
+      "joint_in_master": [
+        795,
+        470
+      ]
+    },
+    "cloak": {
+      "image": "Parts/cavalier_cloak.png",
+      "parent": "rider",
+      "z": 8,
+      "size": [
+        282,
+        182
+      ],
+      "pivot": [
+        298,
+        -7
+      ],
+      "joint_in_master": [
+        455,
+        180
+      ]
+    },
+    "horse_body": {
+      "image": "Parts/cavalier_horse_body.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        733,
+        706
+      ],
+      "pivot": [
+        402,
+        442
+      ],
+      "joint_in_master": [
+        580,
+        495
+      ]
+    },
+    "seam_rider": {
+      "image": "Parts/cavalier_seam_rider.png",
+      "parent": "horse_body",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        535,
+        375
+      ]
+    },
+    "seam_rider_neck": {
+      "image": "Parts/cavalier_seam_rider_neck.png",
+      "parent": "rider",
+      "z": 0,
+      "size": [
+        47,
+        47
+      ],
+      "pivot": [
+        23,
+        23
+      ],
+      "joint_in_master": [
+        550,
+        115
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/cavalier_seam_shoulder_l.png",
+      "parent": "rider",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        455,
+        148
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/cavalier_seam_shoulder_r.png",
+      "parent": "rider",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        605,
+        145
+      ]
+    },
+    "seam_hand_l": {
+      "image": "Parts/cavalier_seam_hand_l.png",
+      "parent": "rider_arm_l",
+      "z": 0,
+      "size": [
+        45,
+        45
+      ],
+      "pivot": [
+        22,
+        22
+      ],
+      "joint_in_master": [
+        407,
+        278
+      ]
+    },
+    "seam_hand_r": {
+      "image": "Parts/cavalier_seam_hand_r.png",
+      "parent": "rider_arm_r",
+      "z": 0,
+      "size": [
+        45,
+        45
+      ],
+      "pivot": [
+        22,
+        22
+      ],
+      "joint_in_master": [
+        657,
+        240
+      ]
+    },
+    "seam_horse_neck": {
+      "image": "Parts/cavalier_seam_horse_neck.png",
+      "parent": "horse_body",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        680,
+        320
+      ]
+    },
+    "seam_horse_head": {
+      "image": "Parts/cavalier_seam_horse_head.png",
+      "parent": "horse_neck",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        855,
+        270
+      ]
+    },
+    "seam_tail": {
+      "image": "Parts/cavalier_seam_tail.png",
+      "parent": "horse_body",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        345,
+        390
+      ]
+    },
+    "seam_back_l": {
+      "image": "Parts/cavalier_seam_back_l.png",
+      "parent": "horse_body",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        345,
+        485
+      ]
+    },
+    "seam_back_r": {
+      "image": "Parts/cavalier_seam_back_r.png",
+      "parent": "horse_body",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        450,
+        505
+      ]
+    },
+    "seam_front_l": {
+      "image": "Parts/cavalier_seam_front_l.png",
+      "parent": "horse_body",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        705,
+        485
+      ]
+    },
+    "seam_front_r": {
+      "image": "Parts/cavalier_seam_front_r.png",
+      "parent": "horse_body",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        795,
+        470
+      ]
+    }
+  }
+}
