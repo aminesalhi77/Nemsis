@@ -254,7 +254,7 @@
         {
           "id": "prismatic_cleave",
           "gene": "Prism",
-          "name": "Sovereign\u2019s Cleave",
+          "name": "Sovereign’s Cleave",
           "delivery": "melee",
           "animation": "attack_prism",
           "status": "animated",
@@ -417,6 +417,330 @@
       "trait": "Ruthless",
       "lore": "An Epic Beastkin gladiator who took his pelt from the dire wolf that raised him, and has worn its skull as a crown ever since. The white streaks in his black hair are the only part of him the arena has never managed to bloody. He carries a chipped broadsword he refuses to name, and howls before every kill so the pack he left behind knows where he is.",
       "sheet_prefix": "WolfskinWarden"
+    },
+    {
+      "id": "mutant_101",
+      "name": "Pyro",
+      "family": "Elemental",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Common",
+      "level": 1,
+      "xp": 0,
+      "hp": 200,
+      "attack": 35,
+      "defense": 12,
+      "speed": 45,
+      "element": "Pyro",
+      "trait": "Vigilant",
+      "lore": "Pyro enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "Pyro",
+      "genes": [
+        "Pyro"
+      ],
+      "gene_attacks": [
+        {
+          "id": "cinder_cast",
+          "gene": "Pyro",
+          "name": "Cinder Cast",
+          "delivery": "ranged",
+          "animation": "attack_pyro",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_102",
+      "name": "Aqua",
+      "family": "Elemental",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Common",
+      "level": 1,
+      "xp": 0,
+      "hp": 200,
+      "attack": 35,
+      "defense": 12,
+      "speed": 45,
+      "element": "Aqua",
+      "trait": "Vigilant",
+      "lore": "Aqua enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "Aqua",
+      "genes": [
+        "Aqua"
+      ],
+      "gene_attacks": [
+        {
+          "id": "tidal_surge",
+          "gene": "Aqua",
+          "name": "Tidal Surge",
+          "delivery": "ranged",
+          "animation": "attack_aqua",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_103",
+      "name": "Terra",
+      "family": "Elemental",
+      "attack_type": "Melee",
+      "tier": 1,
+      "rarity": "Common",
+      "level": 1,
+      "xp": 0,
+      "hp": 200,
+      "attack": 35,
+      "defense": 12,
+      "speed": 45,
+      "element": "Terra",
+      "trait": "Vigilant",
+      "lore": "Terra enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "Terra",
+      "genes": [
+        "Terra"
+      ],
+      "gene_attacks": [
+        {
+          "id": "faultline_slam",
+          "gene": "Terra",
+          "name": "Faultline Slam",
+          "delivery": "ground_wave",
+          "animation": "attack_terra",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_104",
+      "name": "Aether",
+      "family": "Elemental",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Common",
+      "level": 1,
+      "xp": 0,
+      "hp": 200,
+      "attack": 35,
+      "defense": 12,
+      "speed": 45,
+      "element": "Aether",
+      "trait": "Vigilant",
+      "lore": "Aether enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "Aether",
+      "genes": [
+        "Aether"
+      ],
+      "gene_attacks": [
+        {
+          "id": "celestial_gale",
+          "gene": "Aether",
+          "name": "Celestial Gale",
+          "delivery": "ranged",
+          "animation": "attack_aether",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_105",
+      "name": "Umbra",
+      "family": "Voidspawn",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Common",
+      "level": 1,
+      "xp": 0,
+      "hp": 200,
+      "attack": 35,
+      "defense": 12,
+      "speed": 45,
+      "element": "Umbra",
+      "trait": "Vigilant",
+      "lore": "Umbra enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "Umbra",
+      "genes": [
+        "Umbra"
+      ],
+      "gene_attacks": [
+        {
+          "id": "abyssal_maw",
+          "gene": "Umbra",
+          "name": "Abyssal Maw",
+          "delivery": "ranged",
+          "animation": "attack_umbra",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_106",
+      "name": "Mecha",
+      "family": "Mechatron",
+      "attack_type": "Melee",
+      "tier": 1,
+      "rarity": "Common",
+      "level": 1,
+      "xp": 0,
+      "hp": 200,
+      "attack": 35,
+      "defense": 12,
+      "speed": 45,
+      "element": "Mecha",
+      "trait": "Vigilant",
+      "lore": "Mecha enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "Mecha",
+      "genes": [
+        "Mecha"
+      ],
+      "gene_attacks": [
+        {
+          "id": "reactor_breaker",
+          "gene": "Mecha",
+          "name": "Reactor Breaker",
+          "delivery": "melee",
+          "animation": "attack_mecha",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_107",
+      "name": "Prism",
+      "family": "Prismatic",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Common",
+      "level": 1,
+      "xp": 0,
+      "hp": 200,
+      "attack": 35,
+      "defense": 12,
+      "speed": 45,
+      "element": "Prism",
+      "trait": "Vigilant",
+      "lore": "Prism enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "Prism",
+      "genes": [
+        "Prism"
+      ],
+      "gene_attacks": [
+        {
+          "id": "spectrum_fracture",
+          "gene": "Prism",
+          "name": "Spectrum Fracture",
+          "delivery": "ranged",
+          "animation": "attack_prism",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_109",
+      "name": "Abyssal Diver",
+      "family": "Biomech",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Epic",
+      "level": 1,
+      "xp": 0,
+      "hp": 320,
+      "attack": 55,
+      "defense": 20,
+      "speed": 45,
+      "element": "Aqua",
+      "trait": "Vigilant",
+      "lore": "Abyssal Diver enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "AbyssalDiver",
+      "genes": [
+        "Aqua",
+        "Mecha",
+        "Umbra"
+      ],
+      "gene_attacks": [
+        {
+          "id": "abyssal_pressure_jet",
+          "gene": "Aqua",
+          "name": "Abyssal Pressure Jet",
+          "delivery": "ranged",
+          "animation": "attack_aqua",
+          "status": "animated"
+        },
+        {
+          "id": "piston_breaker",
+          "gene": "Mecha",
+          "name": "Piston Breaker",
+          "delivery": "melee",
+          "animation": "attack_mecha",
+          "status": "animated"
+        },
+        {
+          "id": "hadal_grasp",
+          "gene": "Umbra",
+          "name": "Hadal Grasp",
+          "delivery": "ranged",
+          "animation": "attack_umbra",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_110",
+      "name": "Skeleton King",
+      "family": "Voidspawn",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Epic",
+      "level": 1,
+      "xp": 0,
+      "hp": 320,
+      "attack": 55,
+      "defense": 20,
+      "speed": 45,
+      "element": "Umbra",
+      "trait": "Vigilant",
+      "lore": "Skeleton King enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "SkeletonKing",
+      "genes": [
+        "Umbra",
+        "Terra",
+        "Mecha"
+      ],
+      "gene_attacks": [
+        {
+          "id": "royal_eclipse",
+          "gene": "Umbra",
+          "name": "Royal Eclipse",
+          "delivery": "ranged",
+          "animation": "attack_umbra",
+          "status": "animated"
+        },
+        {
+          "id": "crownfall_rupture",
+          "gene": "Terra",
+          "name": "Crownfall Rupture",
+          "delivery": "ground_wave",
+          "animation": "attack_terra",
+          "status": "animated"
+        },
+        {
+          "id": "sovereign_drive",
+          "gene": "Mecha",
+          "name": "Sovereign Drive",
+          "delivery": "melee",
+          "animation": "attack_mecha",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
     }
   ],
   "traits": {

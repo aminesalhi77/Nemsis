@@ -80,25 +80,72 @@ const MUTANT_CARDS: Array[Dictionary] = [
 	},
 	{
 		"id": "mutant_063", "name": "Crystalline Sovereign", "family": "Prismatic",
-		"rarity": "Legendary", "visual_rarity": "Epic", "accent": Color("c478ff"),
+		"rarity": "Legendary", "visual_rarity": "Legendary", "accent": Color("c478ff"),
 		"larva": "Larva_Sovereign.png",
 	},
 	{
 		"id": "mutant_072", "name": "Wolfskin Warden", "family": "Beastkin",
-		"rarity": "Epic", "visual_rarity": "Legendary", "accent": Color("d95570"),
+		"rarity": "Epic", "visual_rarity": "Epic", "accent": Color("d95570"),
 		"larva": "Larva_WolfskinWarden.png",
+	},
+	{
+		"id": "mutant_101", "name": "Pyro", "family": "Elemental",
+		"rarity": "Common", "visual_rarity": "Common", "accent": Color("f7793c"),
+		"larva": "Larva_Pyro.png",
+	},
+	{
+		"id": "mutant_102", "name": "Aqua", "family": "Elemental",
+		"rarity": "Common", "visual_rarity": "Common", "accent": Color("54cdea"),
+		"larva": "Larva_Aqua.png",
+	},
+	{
+		"id": "mutant_103", "name": "Terra", "family": "Elemental",
+		"rarity": "Common", "visual_rarity": "Common", "accent": Color("bd9865"),
+		"larva": "Larva_Terra.png",
+	},
+	{
+		"id": "mutant_104", "name": "Aether", "family": "Elemental",
+		"rarity": "Common", "visual_rarity": "Common", "accent": Color("e4d79f"),
+		"larva": "Larva_Aether.png",
+	},
+	{
+		"id": "mutant_105", "name": "Umbra", "family": "Voidspawn",
+		"rarity": "Common", "visual_rarity": "Common", "accent": Color("a87bd7"),
+		"larva": "Larva_Umbra.png",
+	},
+	{
+		"id": "mutant_106", "name": "Mecha", "family": "Mechatron",
+		"rarity": "Common", "visual_rarity": "Common", "accent": Color("63cbd9"),
+		"larva": "Larva_Mecha.png",
+	},
+	{
+		"id": "mutant_107", "name": "Prism", "family": "Prismatic",
+		"rarity": "Common", "visual_rarity": "Common", "accent": Color("cfb1ea"),
+		"larva": "Larva_Prism.png",
+	},
+	{
+		"id": "mutant_109", "name": "Abyssal Diver", "family": "Biomech",
+		"rarity": "Epic", "visual_rarity": "Epic", "accent": Color("53acba"),
+		"larva": "Larva_AbyssalDiver.png",
+	},
+	{
+		"id": "mutant_110", "name": "Skeleton King", "family": "Voidspawn",
+		"rarity": "Epic", "visual_rarity": "Epic", "accent": Color("a181bd"),
+		"larva": "Larva_SkeletonKing.png",
 	},
 ]
 
 ## Per-rarity larva pricing, in premium gems. Keyed by rarity, so the generic
 ## "Mutant Larva" strip can price a hatch without a bespoke entry.
 const LARVA_PRICES: Dictionary = {
+	"Common": 20, # Provisional until economy tuning.
 	"Rare": 40,
 	"Epic": 95,
 	"Legendary": 180,
 }
 
 const LARVA_HATCH_HOURS: Dictionary = {
+	"Common": 1, # Provisional; breeder interface is not implemented.
 	"Rare": 4,
 	"Epic": 10,
 	"Legendary": 22,
