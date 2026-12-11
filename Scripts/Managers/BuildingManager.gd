@@ -293,6 +293,8 @@ func _try_place_building() -> void:
 		if AudioManager:
 			AudioManager.play_building_place()
 		if was_new_placement:
+			if bool(placed_ref.get_meta("consume_stored_town_hall", false)):
+				GameManager.consume_stored_town_hall()
 			GameManager.notify_building_placed(placed_ref)
 		elif SaveManager:
 			SaveManager.save_game()

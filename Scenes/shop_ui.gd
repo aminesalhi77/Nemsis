@@ -761,11 +761,17 @@ func _make_building_card(entry: Dictionary) -> Control:
 	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
 	var required_th: int = GameManager.get_required_th_for_building(scene_name)
 	var card_art: String = "res://Assets/UI/ShopKit/" + "Building_%s.png" % scene_name
+	if not ResourceLoader.exists(card_art):
+		card_art = ShopDataScript.building_art(str(entry["art"]))
 	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), card_art)
 	card.rarity_label.visible = false
 	card.use_gold_action()
 	card.slot_left.text = str(entry["size"])
-	if stored > 0:
+	if scene_name == "TownHall" and built == 0:
+		card.slot_right.text = "IN INVENTORY" if stored > 0 else "FREE"
+		card.action_label.text = "PLACE FREE"
+		card.action.pressed.connect(_begin_free_town_hall)
+	elif stored > 0:
 		card.slot_right.text = "IN INVENTORY"
 		card.action_label.text = "OWNED"
 		card.action.disabled = true
@@ -1079,6 +1085,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _visible and event.is_action_pressed("ui_cancel"):
 		close_shop()
 		get_viewport().set_input_as_handled()
+
+
+# Town Hall is the one free starter exception to inventory-first purchases.
+# Existing stored Town Halls are consumed only after successful placement.
+func _begin_free_town_hall() -> void:
+	if GameManager.has_placed_town_hall():
+		GameManager.purchase_failed.emit("Town Hall is already placed.")
+		return
+	var world: Node = get_parent()
+	var manager: BuildingManager = world.get_node_or_null("BuildingManager") as BuildingManager if world else null
+	var scene: PackedScene = load("res://Scenes/Buildings/TownHall.tscn") as PackedScene
+	if manager == null or scene == null or manager.buildings_container == null:
+		GameManager.purchase_failed.emit("Town Hall placement is unavailable.")
+		return
+	manager.start_placement(scene, 0)
+	if manager.current_ghost == null:
+		return
+	if GameManager.get_inventory_count("building:TownHall") > 0:
+		manager.current_ghost.set_meta("consume_stored_town_hall", true)
+	close_shop()
 
 
 func _request_build(scene_name: String, requires_th_lv2: bool) -> void:
