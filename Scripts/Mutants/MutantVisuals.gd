@@ -8,6 +8,7 @@ const ENTRIES: Dictionary = {
 	"Cheester": {"id": "mutant_011", "folder": "Cheester/", "rig": "Cheester_Rig.json", "motion": "Cheester_Motion.json", "master": "Cheester_Keyed.png", "portrait": Rect2(960, 0, 740, 690)},
 	"CrystallineSovereign": {"id": "mutant_063", "folder": "CrystallineSovereign/", "rig": "Sovereign_Rig.json", "motion": "Sovereign_Motion.json", "master": "Sovereign_Keyed.png", "portrait": Rect2(245, 0, 430, 470)},
 	"WolfskinWarden": {"id": "mutant_072", "folder": "WolfskinWarden/", "rig": "WolfskinWarden_Rig.json", "motion": "WolfskinWarden_Motion.json", "master": "WolfskinWarden_Keyed.png", "portrait": Rect2(520, 0, 410, 480)},
+	"Prism": {"id": "", "folder": "Prism/", "rig": "Prism_Rig.json", "motion": "Prism_Motion.json", "master": "Prism_Keyed.png", "portrait": Rect2(210, 5, 340, 300)},
 	"Mecha": {"id": "", "folder": "Mecha/", "rig": "Mecha_Rig.json", "motion": "Mecha_Motion.json", "master": "Mecha_Keyed.png", "portrait": Rect2(330, 15, 290, 265)},
 	"Umbra": {"id": "", "folder": "Umbra/", "rig": "Umbra_Rig.json", "motion": "Umbra_Motion.json", "master": "Umbra_Keyed.png", "portrait": Rect2(480, 10, 300, 235)},
 	"Aether": {"id": "", "folder": "Aether/", "rig": "Aether_Rig.json", "motion": "Aether_Motion.json", "master": "Aether_Keyed.png", "portrait": Rect2(320, 90, 300, 260)},

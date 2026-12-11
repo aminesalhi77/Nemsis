@@ -1,0 +1,265 @@
+{
+  "name": "Prism",
+  "master": "Prism_Keyed.png",
+  "master_size": [
+    600,
+    720
+  ],
+  "parts": {
+    "head": {
+      "image": "Parts/prism_head.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        331,
+        321
+      ],
+      "pivot": [
+        173,
+        280
+      ],
+      "joint_in_master": [
+        389,
+        300
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/prism_arm_l.png",
+      "parent": "torso",
+      "z": 34,
+      "size": [
+        147,
+        275
+      ],
+      "pivot": [
+        106,
+        59
+      ],
+      "joint_in_master": [
+        245,
+        365
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/prism_arm_r.png",
+      "parent": "torso",
+      "z": 35,
+      "size": [
+        177,
+        213
+      ],
+      "pivot": [
+        49,
+        22
+      ],
+      "joint_in_master": [
+        449,
+        355
+      ]
+    },
+    "shoulder_l": {
+      "image": "Parts/prism_shoulder_l.png",
+      "parent": "torso",
+      "z": 36,
+      "size": [
+        127,
+        124
+      ],
+      "pivot": [
+        72,
+        79
+      ],
+      "joint_in_master": [
+        292,
+        330
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/prism_leg_l.png",
+      "parent": "root",
+      "z": 16,
+      "size": [
+        171,
+        272
+      ],
+      "pivot": [
+        90,
+        43
+      ],
+      "joint_in_master": [
+        260,
+        473
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/prism_leg_r.png",
+      "parent": "root",
+      "z": 17,
+      "size": [
+        180,
+        241
+      ],
+      "pivot": [
+        60,
+        50
+      ],
+      "joint_in_master": [
+        395,
+        475
+      ]
+    },
+    "tail": {
+      "image": "Parts/prism_tail.png",
+      "parent": "root",
+      "z": 5,
+      "size": [
+        141,
+        216
+      ],
+      "pivot": [
+        190,
+        178
+      ],
+      "joint_in_master": [
+        220,
+        554
+      ]
+    },
+    "torso": {
+      "image": "Parts/prism_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        241,
+        328
+      ],
+      "pivot": [
+        68,
+        109
+      ],
+      "joint_in_master": [
+        350,
+        430
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/prism_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        389,
+        300
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/prism_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        292,
+        330
+      ]
+    },
+    "seam_arm_l": {
+      "image": "Parts/prism_seam_arm_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        245,
+        365
+      ]
+    },
+    "seam_arm_r": {
+      "image": "Parts/prism_seam_arm_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        449,
+        355
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/prism_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        260,
+        473
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/prism_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        395,
+        475
+      ]
+    },
+    "seam_tailbase": {
+      "image": "Parts/prism_seam_tailbase.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        220,
+        554
+      ]
+    }
+  }
+}

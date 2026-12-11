@@ -48,6 +48,6 @@ for key in ('power_clock', 'power_level', 'charge', 'hurt'):
 composer = (root / 'Scripts/Mutants/AttackVFXComposer.gd').read_text()
 assert all(key in composer for key in ('_mecha_charge', '_mecha_drive', '_mecha_impact'))
 debris = (root / 'Scripts/Mutants/RigDefeatDebris.gd').read_text()
-assert '_theme == "mecha"' in debris and 'piece.material = source.material' in debris
+assert '_theme in ["mecha", "prism"]' in debris and 'piece.material = source.material' in debris
 assert 'visual_key = "Mecha"' in (root / 'Scenes/Dev/MechaStudio.tscn').read_text()
 print('PASS: Mecha cutout, hierarchy, gear motion, shutdown and reactor VFX contracts (static only)')

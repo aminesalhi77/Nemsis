@@ -18,7 +18,7 @@ func capture(sources: Dictionary, settings: Dictionary, master_size: Vector2) ->
 	var compact: bool = bool(settings.get("pile", false))
 	var limit: float = master_size.x * float(settings.get("spread_limit", 0.14))
 	for part_name in sources:
-		if _theme in ["terra", "mecha"] and str(part_name).begins_with("seam_"):
+		if _theme in ["terra", "mecha", "prism"] and str(part_name).begins_with("seam_"):
 			continue
 		var source: Sprite2D = sources[part_name] as Sprite2D
 		if source.texture == null:
@@ -26,7 +26,7 @@ func capture(sources: Dictionary, settings: Dictionary, master_size: Vector2) ->
 		var piece := Sprite2D.new()
 		piece.name = "Debris_" + str(part_name)
 		piece.texture = source.texture
-		if _theme == "mecha":
+		if _theme in ["mecha", "prism"]:
 			piece.material = source.material
 		# Rotate about the visible part's center, not its former bone socket.
 		var dimensions: Vector2 = source.texture.get_size()
@@ -64,12 +64,12 @@ func capture(sources: Dictionary, settings: Dictionary, master_size: Vector2) ->
 			_origin = start.origin
 	# Paint small cheese crumbs, armor chips and short-lived cyan reactor sparks.
 	for i in range(28):
-		var earthy: bool = _theme == "terra"
+		var compact_chips: bool = _theme in ["terra", "prism"]
 		_chips.append({
 			"start": _origin + Vector2(rng.randf_range(-100, 100), rng.randf_range(-70, 70)),
-			"end": Vector2(rng.randf_range(-master_size.x * (0.2 if earthy else 0.3), master_size.x * (0.2 if earthy else 0.3)), -rng.randf_range(8, 28)),
-			"arc": rng.randf_range(40, 110) if earthy else rng.randf_range(300, 640), "flight": rng.randf_range(0.48, 0.88),
-			"size": rng.randf_range(5, 13) if earthy else rng.randf_range(13, 28), "angle": rng.randf_range(-PI, PI),
+			"end": Vector2(rng.randf_range(-master_size.x * (0.2 if compact_chips else 0.3), master_size.x * (0.2 if compact_chips else 0.3)), -rng.randf_range(8, 28)),
+			"arc": rng.randf_range(40, 110) if compact_chips else rng.randf_range(300, 640), "flight": rng.randf_range(0.48, 0.88),
+			"size": rng.randf_range(5, 13) if compact_chips else rng.randf_range(13, 28), "angle": rng.randf_range(-PI, PI),
 			"spin": rng.randf_range(-7, 7), "kind": i % 3
 		})
 	sample(0)
@@ -105,10 +105,15 @@ func _support_height(dimensions: Vector2, piece_scale: Vector2, angle: float, sk
 
 func _draw() -> void:
 	# A single reactor discharge, never a repeated full-screen flash.
-	if _age < 0.16 and _theme != "terra":
+	if _age < 0.16 and _theme not in ["terra", "prism"]:
 		var discharge: float = 1.0 - _age / 0.16
 		draw_circle(_origin, lerpf(360, 55, discharge), Color(0.25, 1, 1, discharge * 0.7), false, 12, true)
 		draw_circle(_origin, 95 * discharge, Color(0.82, 1, 1, discharge * 0.85))
+	if _theme == "prism" and _age < 0.35:
+		var sparkle: float = 1.0 - _age / .35
+		for i in range(3):
+			var color := Color.from_hsv(float(i) / 3.0 + .1, .65, 1.0, sparkle * .6)
+			draw_arc(_origin, (50.0 + _age * (140.0 + i * 35.0)), 0.0, TAU, 32, color, 3.0, true)
 	for chip in _chips:
 		var kind: int = int(chip["kind"])
 		var life: float = 0.45 if kind == 2 else 1.0
@@ -120,6 +125,8 @@ func _draw() -> void:
 		var angle: float = float(chip["angle"]) + float(chip["spin"]) * _age
 		var radius: float = float(chip["size"])
 		var color: Color = [Color("806849"), Color("aa9069"), Color("66543e")][kind] if _theme == "terra" else [Color("e9ad38"), Color("73929f"), Color("58f2ff")][kind]
+		if _theme == "prism":
+			color = [Color("ff96d2"), Color("8bebff"), Color("ffd987")][kind]
 		color.a = clampf((life - _age) * 4, 0, 1)
 		var points := PackedVector2Array()
 		for corner in range(3):
