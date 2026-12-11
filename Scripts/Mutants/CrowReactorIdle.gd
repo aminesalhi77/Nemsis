@@ -13,6 +13,8 @@ func _draw() -> void:
 	var charge: float = smoothstep(.15, 1.05, elapsed) * (1.0 - smoothstep(1.9, 3.2, elapsed)) if state.begins_with("attack") else 0.0
 	var leak: float = (1.0 - smoothstep(.12, 1.25, elapsed)) if state == "hurt" else 0.0
 	var cycle: float = .65 + .35 * sin(clock * TAU / 6.0 - .6) + .35 * charge + .35 * leak
+	if state == "defeat":
+		cycle = lerpf(cycle + .6 * smoothstep(.25, .8, elapsed), .12, smoothstep(1.8, 4.0, elapsed))
 	if mode == "eye":
 		draw_circle(Vector2.ZERO, 18.0, Color(.45, .95, .08, .07 * cycle))
 		draw_circle(Vector2.ZERO, 8.0, Color(.65, 1.0, .18, .12 * cycle))
@@ -28,6 +30,8 @@ func _draw() -> void:
 	# A brief vent is timed to the pressure twitch around 7.5 seconds.
 	var t: float = fposmod(clock, 12.0)
 	var vent: float = smoothstep(6.85, 7.35, t) * (1.0 - smoothstep(8.1, 9.25, t))
+	if state == "defeat":
+		vent = smoothstep(.25, .8, elapsed) * (1.0 - smoothstep(1.8, 3.5, elapsed))
 	if state.begins_with("attack"):
 		vent = maxf(vent, charge)
 	vent = maxf(vent, leak)
@@ -44,6 +48,8 @@ func _draw() -> void:
 		var phase: float = fposmod(clock / 3.0 + i * .137, 1.0)
 		var at := Vector2(sin(clock * TAU / 3.0 + i * 3.0) * (4.0 + phase * 17.0), -phase * (35.0 + i * 2.0))
 		var alpha: float = sin(phase * PI) * (0.055 + .15 * vent)
+		if state == "defeat":
+			alpha *= 1.0 - smoothstep(2.5, 4.0, elapsed)
 		draw_circle(at, 5.0 + phase * 12.0, Color(.55, .8, .25, alpha))
 	for i in range(4):
 		var phase: float = fposmod(clock / 3.0 + i * .29, 1.0)
