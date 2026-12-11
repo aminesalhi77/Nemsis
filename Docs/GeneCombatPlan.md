@@ -1,34 +1,28 @@
-# Gene combat redesign — part 1: matchup rules
+# Gene combat migration
 
-This is **not yet connected to live combat**. Current Strike/Special and mana
-rules remain in place until the turn and presentation migration is complete.
-The seven existing genes form an original, symmetric matchup cycle in
-`Data/gene_matchups.json`. For each attacking gene, the next gene is +50%, the
-second next is +25%, the previous is -50%, and the second previous is -25%;
-the other two and the same gene are neutral. Reverse matchups are exact opposite
-percentage changes, not reciprocal multipliers. Unknown or missing genes are
-neutral rather than borrowing another gene.
+`Data/gene_matchups.json` is our original seven-gene chart. From the selected
+attack's gene, the next gene on the chart is +50% and the second is +25%;
+the previous is -50% and second previous is -25%. Same gene and the remaining
+two genes are neutral. Reverse matchups are opposite percentage changes, not
+reciprocal multipliers. The first gene of the target is the only defender gene
+used. Unknown genes are neutral, and later genes never replace an invalid first.
 
-Use the **chosen attack's gene** against the **first gene** of the defender;
-never combine or skip the defender's later genes. Base damage is multiplied
-once, rounded to the nearest integer and clamped to zero or above. The chart
-is provisional game balance, not copied from another game. It is one data
-source for later battle calculations, attack-button matchups and radar.
+The battle scene now offers each catalog-authored attack as a named button,
+shows its matchup strengths/weaknesses, and opens a chart from Gene Radar.
+Choosing an attack then an enemy drives that move's existing choreography;
+health is committed at impact, with the HUD hidden and a slight camera zoom.
+The scene's battle controls no longer use Strike/Special or a mana gauge, and
+battle damage no longer uses mana or defense. The retained fields and legacy
+signals are for compatibility, not a new resource or gear system.
 
-Follow-up work: migrate authored attacks and per-attack damage for every
-playable fighter; make the turn manager use attack IDs and first defender genes;
-remove mana/special/defense rules and interfaces; build named attack buttons,
-manual targeting and radar; connect movement, camera, input locking and damage
-at impact; then address XP and the future gear slot. Preserve saved identities,
-existing animations, and enemy/auto behavior. Godot runtime and device layout
-still require user review; do not represent this part as completed combat.
+All 16 currently authored mutants have rarity-matched move sets. Nine catalog
+entries have no authored moves and use one explicitly generic fallback so that
+legacy battles remain playable; they do not yet satisfy the rarity move counts.
+Until per-attack damage is authored, each move uses the fighter's existing
+attack stat. No new XP, equipment, attack balance or ability status effects are
+invented here. The nine fallback sets and per-attack damage need future work.
 
-## Part 2: catalog adapter
-
-`GeneCombatRoster` exposes named attacks by stable mutant ID, validates the
-rarity count, resolves the first gene, and previews a selected attack against a
-defender's first gene. The existing attack stat is the provisional base only
-when no attack-specific damage is authored; this is not final balance. Missing
-attack data is reported instead of fabricating moves. The current combat scene
-has not yet switched over; do not confuse this adapter with a completed combat
-migration. Some catalog mutants still need authored attacks before use here.
+Static checks cover chart invariants, catalog counts and source wiring. Existing
+older tests that assert Strike/Special or mana rules describe the prior system
+and must be revised. Godot runtime, combat/auto turns, impact timing, the radar,
+small-screen layout, animations and victory/defeat need PC verification.

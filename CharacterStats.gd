@@ -36,6 +36,7 @@ const MANA_PER_BASIC_ATTACK: int = 25
 @export var defense: int = 5
 @export var speed: int = 50
 @export var element: Element = Element.NEUTRAL
+@export var genes: Array[String] = []
 @export var character_trait: String = "Stoic"
 @export var formation_slot: FormationSlot = FormationSlot.CENTER
 

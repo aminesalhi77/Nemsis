@@ -1,6 +1,6 @@
 extends RefCounted
 class_name GeneCombatRoster
-## Preparing the replacement combat system. Does not alter live combat yet.
+## Catalog adapter for named gene attacks and matchup previews.
 ## Catalog names and ordering are authoritative; never invent missing attacks.
 
 const EXPECTED_ATTACKS: Dictionary = {"common": 1, "rare": 2, "epic": 3, "legendary": 4}
