@@ -133,6 +133,26 @@ const MUTANT_CARDS: Array[Dictionary] = [
 		"rarity": "Epic", "visual_rarity": "Epic", "accent": Color("a181bd"),
 		"larva": "Larva_SkeletonKing.png",
 	},
+	{
+		"id": "mutant_108", "name": "Gravebound", "family": "Voidspawn",
+		"rarity": "Rare", "visual_rarity": "Rare", "accent": Color("9da477"),
+		"larva": "Larva_Gravebound.png",
+	},
+	{
+		"id": "mutant_111", "name": "Dread Cavalier", "family": "Voidspawn",
+		"rarity": "Legendary", "visual_rarity": "Legendary", "accent": Color("d3755c"),
+		"larva": "Larva_DreadCavalier.png",
+	},
+	{
+		"id": "mutant_112", "name": "Ember Serpent", "family": "Elemental",
+		"rarity": "Common", "visual_rarity": "Common", "accent": Color("db7540"),
+		"larva": "Larva_EmberSerpent.png",
+	},
+	{
+		"id": "mutant_113", "name": "Crow Reactor", "family": "Biomech",
+		"rarity": "Epic", "visual_rarity": "Epic", "accent": Color("a7d251"),
+		"larva": "Larva_CrowReactor.png",
+	},
 ]
 
 ## Per-rarity larva pricing, in premium gems. Keyed by rarity, so the generic

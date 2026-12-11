@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASELINE = '2bc344e'
 GENES = {'Pyro', 'Aqua', 'Terra', 'Aether', 'Umbra', 'Mecha', 'Prism'}
 GENE_COUNTS = {'Common': 1, 'Rare': 2, 'Epic': 3, 'Legendary': 4}
-NEW_LARVA_IDS = {f'mutant_{i:03}' for i in range(101, 111)} - {'mutant_108'}
+NEW_LARVA_IDS = {f'mutant_{i:03}' for i in range(101, 114)}
 
 
 def before(path):
