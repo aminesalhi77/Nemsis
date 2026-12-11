@@ -42,13 +42,13 @@ func _ready() -> void:
 	eyebrow.add_theme_color_override("font_color", Color("76dcf2"))
 	header.add_child(eyebrow)
 	var title := Label.new()
-	title.text = {"Cheester": "CHEESTER", "CrystallineSovereign": "CRYSTALLINE SOVEREIGN", "Pyro": "PYRO", "Aqua": "AQUA", "Terra": "TERRA", "Aether": "AETHER", "Umbra": "UMBRA", "Mecha": "MECHA", "Prism": "PRISM", "Gravebound": "GRAVEBOUND", "AbyssalDiver": "ABYSSAL DIVER", "SkeletonKing": "SKELETON KING", "DreadCavalier": "DREAD CAVALIER", "EmberSerpent": "EMBER SERPENT", "CrowReactor": "CROW REACTOR — IDLE STUDY"}.get(visual_key, visual_key.to_upper())
+	title.text = {"Cheester": "CHEESTER", "CrystallineSovereign": "CRYSTALLINE SOVEREIGN", "Pyro": "PYRO", "Aqua": "AQUA", "Terra": "TERRA", "Aether": "AETHER", "Umbra": "UMBRA", "Mecha": "MECHA", "Prism": "PRISM", "Gravebound": "GRAVEBOUND", "AbyssalDiver": "ABYSSAL DIVER", "SkeletonKing": "SKELETON KING", "DreadCavalier": "DREAD CAVALIER", "EmberSerpent": "EMBER SERPENT", "CrowReactor": "CROW REACTOR — MOTION STUDY"}.get(visual_key, visual_key.to_upper())
 	title.add_theme_font_size_override("font_size", 30)
 	header.add_child(title)
 	_readout = Label.new()
 	header.add_child(_readout)
 	var note := Label.new()
-	note.text = "Idle, personality and Reactor Discharge share one clock. Other animations are not built yet." if visual_key == "CrowReactor" else "Body + delivery + contact + VFX share one clock. The opponent is a rehearsal target.\nDisable VFX to inspect weight and follow-through. No damage is dealt in this lab."
+	note.text = "Idle, personality, hurt and Reactor Discharge share one clock. Defeat is not built yet." if visual_key == "CrowReactor" else "Body + delivery + contact + VFX share one clock. The opponent is a rehearsal target.\nDisable VFX to inspect weight and follow-through. No damage is dealt in this lab."
 	note.add_theme_font_size_override("font_size", 14)
 	note.add_theme_color_override("font_color", Color("9baec6"))
 	header.add_child(note)

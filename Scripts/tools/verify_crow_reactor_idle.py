@@ -32,7 +32,7 @@ for background in ('#81909e', '#211c19'):
     source.alpha_composite(master)
     rebuilt.alpha_composite(reconstructed)
     assert ImageChops.difference(source.convert('RGB'), rebuilt.convert('RGB')).getbbox() is None
-assert set(motion['animations']) == {'idle', 'flex', 'attack', 'attack_mecha'}
+assert set(motion['animations']) == {'idle', 'flex', 'attack', 'attack_mecha', 'hurt'}
 spec = motion['animations']['idle']; poses = spec['poses']; frames = [pose['frame'] for pose in poses]
 assert spec['loop'] and frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
 assert poses[0]['bones'] == poses[-1]['bones'] and len(poses) >= 20
@@ -91,7 +91,7 @@ def warp(uv, angles):
     return x-dx, y-dy
 
 minimum = 1.0
-for name in ('idle', 'flex', 'attack_mecha'):
+for name in ('idle', 'flex', 'attack_mecha', 'hurt'):
     for pose in motion['animations'][name]['poses']:
         bones = pose['bones']
         def angle(bone):
@@ -143,7 +143,7 @@ def pose_angles(pose):
     def angle(name): return math.radians(bones.get(name, {}).get('angle', 0))
     return (angle('torso'), angle('head'), angle('pack'), angle('arm_l') + angle('forearm_l'),
             angle('arm_r') + angle('forearm_r'), angle('claws_l'), angle('claws_r'))
-for a, b in zip(poses, poses[1:]):
+for a, b in [pair for name in ('attack_mecha', 'hurt') for pair in zip(motion['animations'][name]['poses'], motion['animations'][name]['poses'][1:])]:
     aa, bb = pose_angles(a), pose_angles(b)
     for step in range(5):
         t = step / 4
@@ -166,3 +166,16 @@ assert '_crow_surface.transform = root_pose *' in rig_code
 composer = (root / 'Scripts/Mutants/AttackVFXComposer.gd').read_text()
 assert all(x in composer for x in ('_crow_charge(', '_crow_discharge(', '_crow_impact(', 'and str(spec["gene"]) == "Mecha"'))
 print('PASS: Crow attack timing, interpolated warp, mapped socket and VFX routing (static only)')
+
+# Hurt is a single deterministic, reversible preview clip, with visible lag.
+hurt = motion['animations']['hurt']
+assert hurt['frames'] == 36 and hurt['fps'] == 24 and not hurt['loop']
+assert hurt['interpolation'] == 'linear'
+assert [p['frame'] for p in hurt['poses']] == [0, 3, 7, 13, 20, 27, 36]
+assert hurt['poses'][0]['bones'] == hurt['poses'][-1]['bones'] == {}
+assert all(set(p['bones']) <= set(parts) | {'root'} for p in hurt['poses'])
+assert hurt['poses'][1]['bones']['head']['angle'] != hurt['poses'][2]['bones']['head']['angle']
+ambient = (root / 'Scripts/Mutants/CrowReactorIdle.gd').read_text()
+assert 'state == "hurt"' in ambient and 'draw_line(point, point - direction' in ambient
+assert 'elif state == "hurt":' in rig_code and 'power_charge = 1.0 - smoothstep' in rig_code
+print('PASS: Crow hurt timing, surface warp, lag and deterministic pressure burst (static only)')
