@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://dpk14lqy2u5ex" path="res://Scripts/Managers/WorldMap.gd" id="1_pt32d"]
 [ext_resource type="Script" uid="uid://ckrwak40gkg" path="res://Scripts/Managers/BuildingManager.gd" id="2_pt32d"]
 [ext_resource type="Script" uid="uid://c3gz6m0eaml" path="res://UIManager.gd" id="3_a6mtw"]
-[ext_resource type="PackedScene" uid="uid://shopuinemsis01" path="res://Scenes/ShopUI.tscn" id="4_shp1"]
+[ext_resource type="PackedScene" uid="uid://s3n0ctjce5ou" path="res://Scenes/ShopUI.tscn" id="4_shp1"]
 [ext_resource type="Script" uid="uid://cgfdvqmmdyn" path="res://Scripts/Managers/WorldBackground.gd" id="5_wbg1a"]
 [ext_resource type="PackedScene" uid="uid://b22j7bw3int" path="res://BuildingInfoPanel.tscn" id="6_bip1a"]
 [ext_resource type="PackedScene" uid="uid://cphi6c7yyve" path="res://Scenes/UI/DNASplicerUI.tscn" id="7_dna1a"]

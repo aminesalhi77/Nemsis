@@ -179,8 +179,23 @@ def check_worldmap_scene() -> None:
     for legacy in ("PanelContainer", "TabContainer", "HeaderBar", "GoldMineButton"):
         if re.search(rf'\[node name="{legacy}"[^\]]*parent="ShopUI', source):
             fail(f"worldmap.tscn: legacy shop node still present -> {legacy}")
-    if 'script = ExtResource("4_3h8wm")' not in source:
-        notes.append("worldmap.tscn: verify ShopUI script ext_resource id")
+    # ShopUI is now its own scene; the world map must instance it rather than
+    # declaring a bare CanvasLayer with an inline script.
+    if 'instance=ExtResource("4_shp1")' not in source:
+        fail("worldmap.tscn: ShopUI must instance res://Scenes/ShopUI.tscn")
+    if re.search(r'\[node name="ShopUI" type="CanvasLayer"', source):
+        fail("worldmap.tscn: ShopUI still declared inline instead of instanced")
+    for path in ("Scenes/ShopUI.tscn", "Scenes/shop_ui.gd"):
+        if not os.path.exists(os.path.join(ROOT, path)):
+            fail(f"missing shop scene file -> {path}")
+    scene = read("Scenes/ShopUI.tscn")
+    if 'path="res://Scenes/shop_ui.gd"' not in scene:
+        fail("ShopUI.tscn: does not attach shop_ui.gd")
+    # Godot's UID decoder accepts at most 13 characters and silently drops the
+    # rest, which would make the scene resolve to a different uid.
+    m = re.search(r'uid="uid://([^"]+)"', scene)
+    if m and len(m.group(1)) > 13:
+        fail(f"ShopUI.tscn: uid '{m.group(1)}' is {len(m.group(1))} chars, max 13")
 
 
 def check_stylebox_geometry() -> None:

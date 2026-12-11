@@ -105,6 +105,9 @@ func _ready() -> void:
 	_build_dock()
 	_connect_game_signals()
 	_select_section(_current_section, false)
+	# The shop is a full-screen takeover and lives in the world map scene.
+	# Without this it would build itself visible and cover the map on boot.
+	_set_visible(false)
 	_set_visible(false)
 	get_viewport().size_changed.connect(_on_viewport_resized)
 
@@ -796,11 +799,12 @@ func _make_larva_medallion(larva_file: String, diameter: float) -> Control:
 	larva.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_child(larva)
 
-	# Authored gold ring on top, so the larva reads as a badge not a sticker.
-	var ring_path := ShopThemeScript.RING_GOLD
-	if ResourceLoader.exists(ring_path):
+	# Only fall back to the standalone ring when the plate could not load;
+	# the plate already carries its own gold double ring, and drawing both
+	# produced a misaligned halo.
+	if not ResourceLoader.exists(plate_path) and ResourceLoader.exists(ShopThemeScript.RING_GOLD):
 		var ring := TextureRect.new()
-		ring.texture = load(ring_path) as Texture2D
+		ring.texture = load(ShopThemeScript.RING_GOLD) as Texture2D
 		ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1006,7 +1010,10 @@ func _set_visible(state: bool) -> void:
 		_root.visible = state
 	if state:
 		_refresh_counters()
-		_on_viewport_resized()
+		# Deferred: sizes are 0 until the tree has laid out, so calling this
+		# synchronously would compute the dock from a zero-height viewport.
+		_on_viewport_resized.call_deferred()
+		_update_arrows.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
