@@ -22,7 +22,15 @@
     "seam_wrist_l",
     "seam_wrist_r",
     "seam_hip_l",
-    "seam_hip_r"
+    "seam_hip_r",
+    "forearm_l",
+    "forearm_r",
+    "seam_forearm_l",
+    "seam_forearm_r",
+    "claws_l",
+    "seam_claws_l",
+    "claws_r",
+    "seam_claws_r"
   ],
   "crow_ambient": true,
   "joint_support": {
@@ -35,7 +43,11 @@
     "hand_l": 20,
     "hand_r": 20,
     "leg_l": 22,
-    "leg_r": 22
+    "leg_r": 22,
+    "forearm_l": 24,
+    "forearm_r": 24,
+    "claws_l": 18,
+    "claws_r": 18
   },
   "animations": {
     "idle": {
@@ -1386,20 +1398,16 @@
           "frame": 12,
           "bones": {
             "head": {
-              "angle": -10
+              "angle": -6
             },
             "torso": {
-              "angle": -3,
-              "move": [
-                -3,
-                2
-              ]
+              "angle": -1
             },
             "pack": {
-              "angle": 4
+              "angle": 1
             },
             "shoulder_r": {
-              "angle": -3
+              "angle": -2
             }
           }
         },
@@ -1407,35 +1415,37 @@
           "frame": 24,
           "bones": {
             "head": {
-              "angle": -14
+              "angle": -10
             },
             "torso": {
-              "angle": -5,
-              "move": [
-                -7,
-                4
-              ]
+              "angle": -2
             },
             "pack": {
-              "angle": 7
+              "angle": 2
             },
             "shoulder_l": {
-              "angle": -8
+              "angle": -4
             },
             "arm_l": {
-              "angle": -12
+              "angle": -5
             },
-            "hand_l": {
-              "angle": -7
+            "forearm_l": {
+              "angle": 8
             },
             "shoulder_r": {
-              "angle": -8
+              "angle": -4
             },
             "arm_r": {
-              "angle": -12
+              "angle": -6
             },
-            "hand_r": {
-              "angle": -8
+            "forearm_r": {
+              "angle": 8
+            },
+            "claws_l": {
+              "angle": 3
+            },
+            "claws_r": {
+              "angle": 2
             }
           }
         },
@@ -1443,61 +1453,49 @@
           "frame": 40,
           "bones": {
             "head": {
-              "angle": 9,
-              "move": [
-                4,
-                -3
-              ]
+              "angle": 6
             },
             "torso": {
-              "angle": 7,
-              "move": [
-                8,
-                -4
-              ]
+              "angle": 2
             },
             "pack": {
-              "angle": -7
+              "angle": -2
             },
             "shoulder_l": {
-              "angle": 12
+              "angle": 4
             },
             "arm_l": {
-              "angle": 22,
-              "move": [
-                0,
-                -15
-              ]
+              "angle": 8
+            },
+            "forearm_l": {
+              "angle": 12
             },
             "hand_l": {
-              "angle": 18,
-              "move": [
-                8,
-                -25
-              ]
+              "angle": 5
             },
             "shoulder_r": {
-              "angle": -12
+              "angle": -5
             },
             "arm_r": {
-              "angle": -20,
-              "move": [
-                -5,
-                -15
-              ]
+              "angle": -9
+            },
+            "forearm_r": {
+              "angle": 13
             },
             "hand_r": {
-              "angle": -18,
-              "move": [
-                -12,
-                -35
-              ]
+              "angle": 5
             },
             "leg_l": {
-              "angle": -3
+              "angle": -1
             },
             "leg_r": {
-              "angle": 4
+              "angle": 1
+            },
+            "claws_l": {
+              "angle": -5
+            },
+            "claws_r": {
+              "angle": -7
             }
           }
         },
@@ -1505,61 +1503,49 @@
           "frame": 56,
           "bones": {
             "head": {
-              "angle": 15,
-              "move": [
-                7,
-                2
-              ]
+              "angle": 10
             },
             "torso": {
-              "angle": 12,
-              "move": [
-                18,
-                9
-              ]
+              "angle": 3
             },
             "pack": {
-              "angle": -11
+              "angle": -3
             },
             "shoulder_l": {
-              "angle": 17
+              "angle": 6
             },
             "arm_l": {
-              "angle": 32,
-              "move": [
-                15,
-                -25
-              ]
+              "angle": 10
+            },
+            "forearm_l": {
+              "angle": 15
             },
             "hand_l": {
-              "angle": 24,
-              "move": [
-                28,
-                -55
-              ]
+              "angle": 8
             },
             "shoulder_r": {
-              "angle": -16
-            },
-            "arm_r": {
-              "angle": -26,
-              "move": [
-                -15,
-                -35
-              ]
-            },
-            "hand_r": {
-              "angle": -22,
-              "move": [
-                -28,
-                -75
-              ]
-            },
-            "leg_l": {
               "angle": -7
             },
+            "arm_r": {
+              "angle": -11
+            },
+            "forearm_r": {
+              "angle": 17
+            },
+            "hand_r": {
+              "angle": 8
+            },
+            "leg_l": {
+              "angle": -2
+            },
             "leg_r": {
-              "angle": 9
+              "angle": 2
+            },
+            "claws_l": {
+              "angle": -5
+            },
+            "claws_r": {
+              "angle": -7
             }
           }
         },
@@ -1567,60 +1553,48 @@
           "frame": 72,
           "bones": {
             "head": {
-              "angle": -13,
-              "move": [
-                -4,
-                3
-              ]
+              "angle": -9
             },
             "torso": {
-              "angle": -10,
-              "move": [
-                -16,
-                12
-              ]
+              "angle": -3
             },
             "pack": {
-              "angle": 10
+              "angle": 3
             },
             "shoulder_l": {
-              "angle": -14
+              "angle": -6
             },
             "arm_l": {
-              "angle": -23,
-              "move": [
-                -8,
-                -18
-              ]
+              "angle": -8
+            },
+            "forearm_l": {
+              "angle": -12
             },
             "hand_l": {
-              "angle": -16,
-              "move": [
-                -18,
-                -50
-              ]
+              "angle": -5
             },
             "shoulder_r": {
-              "angle": 17
+              "angle": 6
             },
             "arm_r": {
-              "angle": 30,
-              "move": [
-                0,
-                -35
-              ]
+              "angle": 10
+            },
+            "forearm_r": {
+              "angle": -15
             },
             "hand_r": {
-              "angle": 24,
-              "move": [
-                -45,
-                -85
-              ]
+              "angle": -7
             },
             "leg_l": {
-              "angle": 8
+              "angle": 2
             },
             "leg_r": {
+              "angle": -2
+            },
+            "claws_l": {
+              "angle": 3
+            },
+            "claws_r": {
               "angle": -7
             }
           }
@@ -1629,57 +1603,46 @@
           "frame": 88,
           "bones": {
             "head": {
-              "angle": -6
+              "angle": -5
             },
             "torso": {
-              "angle": -4,
-              "move": [
-                -7,
-                5
-              ]
+              "angle": -1
             },
             "pack": {
-              "angle": 5
+              "angle": 1
             },
             "shoulder_l": {
-              "angle": -8
+              "angle": -3
             },
             "arm_l": {
-              "angle": -13,
-              "move": [
-                0,
-                -15
-              ]
+              "angle": -4
             },
-            "hand_l": {
-              "angle": -10,
-              "move": [
-                -8,
-                -35
-              ]
+            "forearm_l": {
+              "angle": -6
             },
             "shoulder_r": {
-              "angle": 13
+              "angle": 5
             },
             "arm_r": {
-              "angle": 26,
-              "move": [
-                -10,
-                -45
-              ]
+              "angle": 9
+            },
+            "forearm_r": {
+              "angle": -13
             },
             "hand_r": {
-              "angle": 20,
-              "move": [
-                -45,
-                -110
-              ]
+              "angle": -6
             },
             "leg_l": {
-              "angle": 4
+              "angle": 1
             },
             "leg_r": {
-              "angle": -3
+              "angle": -1
+            },
+            "claws_l": {
+              "angle": 3
+            },
+            "claws_r": {
+              "angle": 6
             }
           }
         },
@@ -1687,39 +1650,30 @@
           "frame": 105,
           "bones": {
             "head": {
-              "angle": 6
+              "angle": 5
             },
             "torso": {
-              "angle": 2,
-              "move": [
-                2,
-                1
-              ]
+              "angle": 1
             },
             "pack": {
-              "angle": -2
+              "angle": -1
             },
             "shoulder_r": {
-              "angle": 10
-            },
-            "arm_r": {
-              "angle": 20,
-              "move": [
-                -8,
-                -40
-              ]
-            },
-            "hand_r": {
-              "angle": 12,
-              "move": [
-                -38,
-                -105
-              ]
-            },
-            "arm_l": {
               "angle": 4
             },
-            "hand_l": {
+            "arm_r": {
+              "angle": 8
+            },
+            "forearm_r": {
+              "angle": -12
+            },
+            "hand_r": {
+              "angle": -4
+            },
+            "claws_l": {
+              "angle": 3
+            },
+            "claws_r": {
               "angle": 6
             }
           }
@@ -1728,43 +1682,31 @@
           "frame": 120,
           "bones": {
             "head": {
-              "angle": -10
-            },
-            "torso": {
-              "angle": -5,
-              "move": [
-                -5,
-                2
-              ]
-            },
-            "pack": {
-              "angle": 6
-            },
-            "shoulder_r": {
-              "angle": -7
-            },
-            "arm_r": {
-              "angle": -18,
-              "move": [
-                -25,
-                -55
-              ]
-            },
-            "hand_r": {
-              "angle": -12,
-              "move": [
-                -75,
-                -125
-              ]
-            },
-            "shoulder_l": {
               "angle": -5
             },
-            "arm_l": {
-              "angle": -10
+            "torso": {
+              "angle": -1
             },
-            "hand_l": {
-              "angle": -7
+            "pack": {
+              "angle": 2
+            },
+            "shoulder_r": {
+              "angle": 3
+            },
+            "arm_r": {
+              "angle": 6
+            },
+            "forearm_r": {
+              "angle": -8
+            },
+            "hand_r": {
+              "angle": 3
+            },
+            "claws_l": {
+              "angle": 3
+            },
+            "claws_r": {
+              "angle": 6
             }
           }
         },
@@ -1772,40 +1714,31 @@
           "frame": 142,
           "bones": {
             "head": {
-              "angle": -13
+              "angle": -7
             },
             "torso": {
-              "angle": -7,
-              "move": [
-                -9,
-                4
-              ]
+              "angle": -2
             },
             "pack": {
-              "angle": 8
+              "angle": 3
             },
             "shoulder_r": {
-              "angle": -12
+              "angle": -2
             },
             "arm_r": {
-              "angle": -28,
-              "move": [
-                -40,
-                -70
-              ]
+              "angle": -4
+            },
+            "forearm_r": {
+              "angle": 5
             },
             "hand_r": {
-              "angle": -18,
-              "move": [
-                -110,
-                -170
-              ]
+              "angle": 4
             },
-            "shoulder_l": {
-              "angle": -8
+            "claws_l": {
+              "angle": 3
             },
-            "arm_l": {
-              "angle": -14
+            "claws_r": {
+              "angle": 2
             }
           }
         },
@@ -1813,34 +1746,31 @@
           "frame": 158,
           "bones": {
             "head": {
-              "angle": -5
+              "angle": -3
             },
             "torso": {
-              "angle": -3,
-              "move": [
-                -3,
-                1
-              ]
+              "angle": -1
             },
             "pack": {
-              "angle": 4
+              "angle": 1
             },
             "shoulder_r": {
-              "angle": -8
+              "angle": -2
             },
             "arm_r": {
-              "angle": -19,
-              "move": [
-                -25,
-                -35
-              ]
+              "angle": -3
+            },
+            "forearm_r": {
+              "angle": 5
             },
             "hand_r": {
-              "angle": 12,
-              "move": [
-                -65,
-                -90
-              ]
+              "angle": 4
+            },
+            "claws_l": {
+              "angle": 3
+            },
+            "claws_r": {
+              "angle": 2
             }
           }
         },
@@ -1848,31 +1778,25 @@
           "frame": 172,
           "bones": {
             "head": {
-              "angle": 7
+              "angle": 6
             },
             "torso": {
-              "angle": 3,
-              "move": [
-                3,
-                0
-              ]
+              "angle": 1
             },
             "pack": {
-              "angle": -3
+              "angle": -1
+            },
+            "shoulder_r": {
+              "angle": 2
             },
             "arm_r": {
-              "angle": -10,
-              "move": [
-                -10,
-                -15
-              ]
+              "angle": 3
+            },
+            "forearm_r": {
+              "angle": -4
             },
             "hand_r": {
-              "angle": 8,
-              "move": [
-                -20,
-                -35
-              ]
+              "angle": -2
             }
           }
         },
@@ -1880,13 +1804,13 @@
           "frame": 184,
           "bones": {
             "head": {
-              "angle": -4
+              "angle": -3
             },
             "torso": {
-              "angle": -1
+              "angle": 0
             },
             "pack": {
-              "angle": 2
+              "angle": 1
             }
           }
         },
