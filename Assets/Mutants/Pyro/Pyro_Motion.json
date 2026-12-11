@@ -1,0 +1,649 @@
+{
+  "version": 1,
+  "flame_parts": [
+    "head",
+    "tail",
+    "torso",
+    "arm_r",
+    "orb"
+  ],
+  "joint_support": {
+    "head": 17,
+    "arm_r": 16,
+    "arm_l": 16,
+    "leg_l": 18,
+    "leg_r": 18,
+    "tail": 16
+  },
+  "animations": {
+    "idle": {
+      "frames": 48,
+      "fps": 12,
+      "loop": true,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 12,
+          "bones": {
+            "torso": {
+              "angle": -1,
+              "move": [
+                0,
+                -4
+              ],
+              "scale": [
+                1.01,
+                1.01
+              ]
+            },
+            "head": {
+              "angle": 2
+            },
+            "tail": {
+              "angle": -2
+            },
+            "arm_r": {
+              "angle": -2
+            },
+            "orb": {
+              "angle": 3,
+              "move": [
+                0,
+                -3
+              ]
+            }
+          }
+        },
+        {
+          "frame": 24,
+          "bones": {
+            "torso": {
+              "angle": 0.7,
+              "move": [
+                0,
+                -7
+              ],
+              "scale": [
+                1.015,
+                1.015
+              ]
+            },
+            "head": {
+              "angle": -1.5
+            },
+            "tail": {
+              "angle": 2
+            },
+            "arm_l": {
+              "angle": 2
+            },
+            "orb": {
+              "angle": -3,
+              "move": [
+                0,
+                -5
+              ]
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "bones": {
+            "torso": {
+              "angle": 0.5,
+              "move": [
+                0,
+                -3
+              ]
+            },
+            "head": {
+              "angle": -1
+            },
+            "tail": {
+              "angle": 3
+            },
+            "arm_r": {
+              "angle": 2
+            },
+            "orb": {
+              "angle": 2,
+              "move": [
+                0,
+                -2
+              ]
+            }
+          }
+        },
+        {
+          "frame": 48,
+          "bones": {}
+        }
+      ]
+    },
+    "attack": {
+      "label": "Cinder Cast",
+      "gene": "Pyro",
+      "delivery": "ranged",
+      "frames": 36,
+      "fps": 24,
+      "impact": 19,
+      "release": 12,
+      "sustain_end": 22,
+      "socket": "orb",
+      "tip": [
+        0,
+        -30
+      ],
+      "loop": false,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 6,
+          "bones": {
+            "torso": {
+              "angle": -5,
+              "move": [
+                -10,
+                5
+              ]
+            },
+            "head": {
+              "angle": 4
+            },
+            "arm_r": {
+              "angle": 12
+            },
+            "tail": {
+              "angle": 5
+            },
+            "orb": {
+              "angle": -10,
+              "move": [
+                0,
+                -7
+              ]
+            }
+          }
+        },
+        {
+          "frame": 12,
+          "bones": {
+            "torso": {
+              "angle": 6,
+              "move": [
+                13,
+                -4
+              ]
+            },
+            "head": {
+              "angle": -5
+            },
+            "arm_r": {
+              "angle": -14
+            },
+            "orb": {
+              "angle": 10,
+              "move": [
+                5,
+                -4
+              ]
+            },
+            "tail": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 19,
+          "bones": {
+            "torso": {
+              "angle": 5,
+              "move": [
+                10,
+                -2
+              ]
+            },
+            "head": {
+              "angle": -3
+            },
+            "arm_r": {
+              "angle": -10
+            },
+            "orb": {
+              "angle": 5,
+              "move": [
+                5,
+                -2
+              ]
+            },
+            "tail": {
+              "angle": -6
+            }
+          }
+        },
+        {
+          "frame": 25,
+          "bones": {
+            "torso": {
+              "angle": -2,
+              "move": [
+                -3,
+                2
+              ]
+            },
+            "head": {
+              "angle": 2
+            },
+            "arm_r": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": 3
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "bones": {}
+        }
+      ]
+    },
+    "attack_pyro": {
+      "label": "Cinder Cast",
+      "gene": "Pyro",
+      "delivery": "ranged",
+      "frames": 36,
+      "fps": 24,
+      "impact": 19,
+      "release": 12,
+      "sustain_end": 22,
+      "socket": "orb",
+      "tip": [
+        0,
+        -30
+      ],
+      "loop": false,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 6,
+          "bones": {
+            "torso": {
+              "angle": -5,
+              "move": [
+                -10,
+                5
+              ]
+            },
+            "head": {
+              "angle": 4
+            },
+            "arm_r": {
+              "angle": 12
+            },
+            "tail": {
+              "angle": 5
+            },
+            "orb": {
+              "angle": -10,
+              "move": [
+                0,
+                -7
+              ]
+            }
+          }
+        },
+        {
+          "frame": 12,
+          "bones": {
+            "torso": {
+              "angle": 6,
+              "move": [
+                13,
+                -4
+              ]
+            },
+            "head": {
+              "angle": -5
+            },
+            "arm_r": {
+              "angle": -14
+            },
+            "orb": {
+              "angle": 10,
+              "move": [
+                5,
+                -4
+              ]
+            },
+            "tail": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 19,
+          "bones": {
+            "torso": {
+              "angle": 5,
+              "move": [
+                10,
+                -2
+              ]
+            },
+            "head": {
+              "angle": -3
+            },
+            "arm_r": {
+              "angle": -10
+            },
+            "orb": {
+              "angle": 5,
+              "move": [
+                5,
+                -2
+              ]
+            },
+            "tail": {
+              "angle": -6
+            }
+          }
+        },
+        {
+          "frame": 25,
+          "bones": {
+            "torso": {
+              "angle": -2,
+              "move": [
+                -3,
+                2
+              ]
+            },
+            "head": {
+              "angle": 2
+            },
+            "arm_r": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": 3
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "bones": {}
+        }
+      ]
+    },
+    "hurt": {
+      "frames": 14,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 3,
+          "bones": {
+            "root": {
+              "angle": 0,
+              "move": [
+                -10,
+                0
+              ]
+            },
+            "torso": {
+              "angle": -7,
+              "move": [
+                -5,
+                5
+              ]
+            },
+            "head": {
+              "angle": -6
+            },
+            "arm_r": {
+              "angle": 8
+            },
+            "arm_l": {
+              "angle": -6
+            },
+            "tail": {
+              "angle": 6
+            }
+          }
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "torso": {
+              "angle": 3,
+              "move": [
+                2,
+                1
+              ]
+            },
+            "head": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 14,
+          "bones": {}
+        }
+      ]
+    },
+    "defeat": {
+      "frames": 48,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 10,
+          "bones": {
+            "torso": {
+              "angle": -5,
+              "move": [
+                0,
+                10
+              ]
+            },
+            "head": {
+              "angle": 7
+            },
+            "arm_r": {
+              "angle": 9
+            },
+            "tail": {
+              "angle": 5
+            }
+          }
+        },
+        {
+          "frame": 25,
+          "bones": {
+            "root": {
+              "angle": -6,
+              "move": [
+                0,
+                5
+              ]
+            },
+            "torso": {
+              "angle": -13,
+              "move": [
+                0,
+                30
+              ]
+            },
+            "head": {
+              "angle": 15
+            },
+            "arm_l": {
+              "angle": -8
+            },
+            "arm_r": {
+              "angle": 16
+            },
+            "tail": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 48,
+          "bones": {
+            "root": {
+              "angle": -7,
+              "move": [
+                0,
+                5
+              ]
+            },
+            "torso": {
+              "angle": -16,
+              "move": [
+                0,
+                35
+              ]
+            },
+            "head": {
+              "angle": 17
+            },
+            "arm_l": {
+              "angle": -10
+            },
+            "arm_r": {
+              "angle": 18
+            },
+            "tail": {
+              "angle": 10
+            }
+          }
+        }
+      ]
+    },
+    "flex": {
+      "frames": 48,
+      "fps": 24,
+      "loop": false,
+      "personality": true,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "head": {
+              "angle": 5
+            },
+            "torso": {
+              "angle": -2
+            },
+            "arm_r": {
+              "angle": 5
+            },
+            "orb": {
+              "angle": 5,
+              "move": [
+                0,
+                -5
+              ]
+            },
+            "tail": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 18,
+          "bones": {
+            "head": {
+              "angle": -5
+            },
+            "arm_r": {
+              "angle": -4
+            },
+            "orb": {
+              "angle": 18,
+              "move": [
+                0,
+                -17
+              ]
+            },
+            "tail": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 27,
+          "bones": {
+            "head": {
+              "angle": -3
+            },
+            "arm_r": {
+              "angle": -3
+            },
+            "orb": {
+              "angle": -12,
+              "move": [
+                5,
+                -10
+              ]
+            },
+            "tail": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "bones": {
+            "head": {
+              "angle": 2
+            },
+            "orb": {
+              "angle": 8,
+              "move": [
+                0,
+                -3
+              ]
+            },
+            "tail": {
+              "angle": 2
+            }
+          }
+        },
+        {
+          "frame": 48,
+          "bones": {}
+        }
+      ]
+    }
+  }
+}

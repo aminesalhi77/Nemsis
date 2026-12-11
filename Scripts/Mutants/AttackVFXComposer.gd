@@ -42,7 +42,10 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
 		var reach: float = clampf((seconds - release) / maxf(0.01, contact - release), 0, 1)
 		if fade > 0:
-			_voidflame(muzzle, muzzle.lerp(target, reach), fade)
+			if str(spec["gene"]) == "Pyro":
+				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
+			else:
+				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 	if delivery == "ground_wave" and seconds >= release:
 		_ground_wave(home, target, release, contact)
 	if delivery == "leap":
@@ -52,6 +55,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		var age: float = seconds - contact
 		match str(spec["gene"]):
 			"Prism": _crystal_impact(target, direction, age)
+			"Pyro": _pyro_impact(target, age)
 			"Umbra": _fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
 			"Aether": _landing(target, age)
 			"Mecha": _reactor_impact(target, direction, age)
@@ -60,6 +64,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 
 func _palette(gene: String) -> Color:
 	match gene:
+		"Pyro": return Color("ff7425")
 		"Prism": return Color("ce94ff")
 		"Umbra": return Color("a058ee")
 		"Aether": return Color("93edff")
@@ -130,6 +135,27 @@ func _punch(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) ->
 		_streak(fist + normal * offset - direction * length, fist + normal * offset, _tint, fade * 0.6, (2 if i == 3 else 1) * _unit)
 	_arc(fist, 13 * _unit, direction.angle() - 1.2, direction.angle() + 1.2, Color("d8fbff"), fade * 0.75, 1.6 * _unit, 1)
 	_light(fist, 35 * _unit, _tint, fade * 0.3)
+
+# Warm flame and embers are sampled from the same absolute attack clock.
+func _pyro_flame(start: Vector2, end: Vector2, opacity: float) -> void:
+	if start.distance_to(end) < _unit:
+		return
+	var normal: Vector2 = (end - start).normalized().orthogonal()
+	for i in range(12):
+		var u: float = fposmod(_time * 1.7 + float(i) / 12.0, 1.0)
+		var point: Vector2 = start.lerp(end, u) + normal * sin(i * 2.3 + _time * 8.0) * 7.0 * u * _unit
+		var alpha: float = opacity * sin(u * PI)
+		_stamp("glow", point, Vector2(22, 15) * _unit * (0.6 + u), 0, Color(Color("ff7425"), alpha * 0.6), "add")
+		_stamp("spark", point, Vector2(12, 4) * _unit, (end - start).angle(), Color(Color("ffe4a0"), alpha * 0.75), "add")
+
+func _pyro_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.45)
+	if fade <= 0: return
+	_light(point, (20.0 + age * 45.0) * _unit, Color("ff792e"), fade * 0.4)
+	for i in range(10):
+		var direction := Vector2.from_angle(i * TAU / 10.0)
+		var at: Vector2 = point + direction * age * (35.0 + _hash(i) * 40.0) * _unit + Vector2(0, -age * age * 20.0) * _unit
+		_streak(at, at + direction * 8.0 * _unit, Color("ffb85a"), fade, _unit)
 
 func _voidflame(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start

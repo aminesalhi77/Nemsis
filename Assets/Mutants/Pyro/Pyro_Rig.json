@@ -1,0 +1,146 @@
+{
+  "name": "Pyro",
+  "master": "Pyro_Keyed.png",
+  "master_size": [
+    660,
+    730
+  ],
+  "parts": {
+    "orb": {
+      "image": "Parts/pyro_orb.png",
+      "parent": "arm_r",
+      "z": 55,
+      "size": [
+        92,
+        152
+      ],
+      "pivot": [
+        37,
+        125
+      ],
+      "joint_in_master": [
+        580,
+        330
+      ]
+    },
+    "head": {
+      "image": "Parts/pyro_head.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        270,
+        300
+      ],
+      "pivot": [
+        141,
+        274
+      ],
+      "joint_in_master": [
+        400,
+        293
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/pyro_arm_r.png",
+      "parent": "torso",
+      "z": 35,
+      "size": [
+        186,
+        125
+      ],
+      "pivot": [
+        16,
+        27
+      ],
+      "joint_in_master": [
+        465,
+        340
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/pyro_arm_l.png",
+      "parent": "torso",
+      "z": 34,
+      "size": [
+        116,
+        283
+      ],
+      "pivot": [
+        61,
+        21
+      ],
+      "joint_in_master": [
+        300,
+        320
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/pyro_leg_l.png",
+      "parent": "root",
+      "z": 15,
+      "size": [
+        157,
+        270
+      ],
+      "pivot": [
+        98,
+        34
+      ],
+      "joint_in_master": [
+        354,
+        476
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/pyro_leg_r.png",
+      "parent": "root",
+      "z": 16,
+      "size": [
+        115,
+        245
+      ],
+      "pivot": [
+        38,
+        34
+      ],
+      "joint_in_master": [
+        449,
+        474
+      ]
+    },
+    "tail": {
+      "image": "Parts/pyro_tail.png",
+      "parent": "root",
+      "z": 5,
+      "size": [
+        265,
+        322
+      ],
+      "pivot": [
+        275,
+        267
+      ],
+      "joint_in_master": [
+        297,
+        586
+      ]
+    },
+    "torso": {
+      "image": "Parts/pyro_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        340,
+        358
+      ],
+      "pivot": [
+        155,
+        144
+      ],
+      "joint_in_master": [
+        395,
+        445
+      ]
+    }
+  }
+}
