@@ -10,6 +10,7 @@ const DEFAULT_RIG: String = "res://Assets/Mutants/Cheester/Cheester_Rig.json"
 const DEFAULT_MOTION: String = "res://Assets/Mutants/Cheester/Cheester_Motion.json"
 const MASTER: String = "res://Assets/Mutants/Cheester/Cheester_Keyed.png"
 const PYRO_FLAME_SHADER: Shader = preload("res://Scripts/Shaders/PyroFlame.gdshader")
+const AQUA_WATER_SHADER: Shader = preload("res://Scripts/Shaders/AquaWater.gdshader")
 
 var native_faces_left: bool = false
 var skeleton: Skeleton2D
@@ -39,6 +40,8 @@ var _flame_clock: float = 0.0
 var _ember_nodes: Array[Node2D] = []
 var _mouth: Node2D
 var _flex_fire_nodes: Array[Node2D] = []
+var _water_materials: Array[ShaderMaterial] = []
+var _water_ambient: Node2D
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -122,8 +125,19 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			fire.shader = PYRO_FLAME_SHADER
 			sprite.material = fire
 			_flame_materials.append(fire)
+		if part_name in settings.get("water_parts", []):
+			var water := ShaderMaterial.new()
+			water.shader = AQUA_WATER_SHADER
+			sprite.material = water
+			_water_materials.append(water)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
+	if bool(settings.get("aqua_ambient", false)):
+		_water_ambient = preload("res://Scripts/Mutants/AquaAmbient.gd").new()
+		_water_ambient.name = "WaterAndRipples"
+		_water_ambient.position = Vector2(-master_size.x * 0.5, -master_size.y)
+		add_child(_water_ambient)
+		move_child(_water_ambient, _art_layer.get_index())
 	if bool(settings.get("pyro_mouth", false)) and art.has("head") and bones.has("jaw"):
 		_mouth = preload("res://Scripts/Mutants/PyroMouth.gd").new()
 		_mouth.name = "MouthInterior"
@@ -284,6 +298,13 @@ func _update_flame() -> void:
 		embers.call("sample", _flame_clock, strength * (1.0 + flare))
 	for effect in _flex_fire_nodes:
 		effect.call("sample", _flame_clock, flare)
+	for material in _water_materials:
+		material.set_shader_parameter("water_clock", _flame_clock)
+		material.set_shader_parameter("dissolve", cooling)
+	if _water_ambient:
+		_water_ambient.call("sample", _flame_clock, state, elapsed, duration("defeat"))
+		if _blink:
+			_blink.modulate = Color(1.0, 1.0, 1.0, 1.0 - cooling)
 
 func duration(motion_name: String) -> float:
 	var spec: Dictionary = motions.get(motion_name, {})
