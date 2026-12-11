@@ -45,7 +45,7 @@
       "parent": "torso",
       "z": 35,
       "size": [
-        186,
+        191,
         125
       ],
       "pivot": [
@@ -96,7 +96,7 @@
       "parent": "root",
       "z": 16,
       "size": [
-        115,
+        139,
         245
       ],
       "pivot": [
@@ -157,6 +157,108 @@
       "joint_in_master": [
         350,
         225
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/pyro_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        65,
+        65
+      ],
+      "pivot": [
+        32,
+        32
+      ],
+      "joint_in_master": [
+        400,
+        293
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/pyro_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        65,
+        65
+      ],
+      "pivot": [
+        32,
+        32
+      ],
+      "joint_in_master": [
+        300,
+        320
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/pyro_seam_shoulder_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        465,
+        340
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/pyro_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        354,
+        476
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/pyro_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        449,
+        474
+      ]
+    },
+    "seam_tailbase": {
+      "image": "Parts/pyro_seam_tailbase.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        297,
+        586
       ]
     }
   }
