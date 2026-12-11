@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://crwgt6zj2fi" path="res://Scenes/UI/RosterUI.tscn" id="8_rost1"]
 [ext_resource type="PackedScene" uid="uid://deyydjguw38" path="res://Scenes/UI/AchievementsUI.tscn" id="9_achv1"]
 [ext_resource type="PackedScene" uid="uid://cr2jvemd8lc" path="res://Scenes/UI/DailyLoginUI.tscn" id="10_dlog1"]
-[ext_resource type="Texture2D" path="res://Assets/Environment/FloatingIsland_CoC.png" id="11_islnd"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/NewLushIsland.png" id="11_islnd"]
 
 [node name="WorldMap" type="Node2D" unique_id=839876810]
 y_sort_enabled = true

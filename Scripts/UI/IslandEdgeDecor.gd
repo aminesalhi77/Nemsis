@@ -1,5 +1,6 @@
 extends Node2D
 ## Purely cosmetic ring. No BuildingManager, RNG singleton, save or input access.
+const TREE_WIND: Script = preload("res://Scripts/UI/TreeWind.gd")
 const TEXTURES: Array[String] = [
 	"res://Assets/Environment/Decorations/Edge_Pine_Tree.png",
 	"res://Assets/Environment/Decorations/Env_Crystal_Cluster.png",
@@ -49,5 +50,7 @@ func rebuild(radius: int, tile: Vector2) -> void:
 		prop.scale = Vector2.ONE * height / prop.texture.get_height()
 		prop.position = Vector2((cell.x - cell.y) * tile.x * 0.5, (cell.x + cell.y) * tile.y * 0.5)
 		prop.flip_h = rng.randf() > 0.5
+		if kind == 0:
+			prop.set_script(TREE_WIND)
 		add_child(prop)
 		i += 1
