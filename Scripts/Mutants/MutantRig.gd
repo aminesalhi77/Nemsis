@@ -60,6 +60,7 @@ var _prism_systems: Array[Node2D] = []
 var _grave_materials: Array[ShaderMaterial] = []
 var _grave_ambient: Array[Node2D] = []
 var _diver_ambient: Node2D
+var _king_ambient: Array[Node2D] = []
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -168,13 +169,23 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			prism.shader = PRISM_REFRACTION_SHADER
 			sprite.material = prism
 			_prism_materials.append(prism)
-		if part_name in settings.get("grave_parts", []):
+		if part_name in settings.get("grave_parts", []) or part_name in settings.get("king_parts", []):
 			var grave := ShaderMaterial.new()
 			grave.shader = GRAVEBOUND_GLOW_SHADER
 			sprite.material = grave
 			_grave_materials.append(grave)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
+	if bool(settings.get("king_ambient", false)):
+		for part_name in ["head", "staff"]:
+			if not art.has(part_name):
+				continue
+			var aura: Node2D = preload("res://Scripts/Mutants/SkeletonKingAmbient.gd").new()
+			aura.name = "RoyalStaffAura" if part_name == "staff" else "RoyalEyesAndWisp"
+			aura.set("staff_mode", part_name == "staff")
+			aura.position = Vector2(-60, -245) if part_name == "staff" else Vector2(0, -60)
+			(art[part_name] as Sprite2D).add_child(aura)
+			_king_ambient.append(aura)
 	if bool(settings.get("diver_ambient", false)):
 		_diver_ambient = preload("res://Scripts/Mutants/AbyssalDiverAmbient.gd").new()
 		_diver_ambient.name = "AbyssalBubbles"
@@ -471,6 +482,8 @@ func _update_flame() -> void:
 		material.set_shader_parameter("hurt", grave_hurt)
 	for ambience in _grave_ambient:
 		ambience.call("sample", _flame_clock, state, elapsed, grave_power)
+	for aura in _king_ambient:
+		aura.call("sample", _flame_clock, state, elapsed, grave_power)
 	if is_instance_valid(_diver_ambient):
 		_diver_ambient.call("sample", _flame_clock, state, elapsed, 1.0 - cooling)
 	for material in _water_materials:
