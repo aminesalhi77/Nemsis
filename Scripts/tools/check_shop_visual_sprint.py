@@ -32,6 +32,10 @@ assert 'CARD_GAP * 3.0) / 4.0' in shop
 for art in ('Art_Booster.png', 'Art_GemPouch.png', 'Art_Tome.png', 'Art_Decor.png', 'Art_Armory.png'):
     path = root / 'Assets/UI/ShopKit' / art
     assert art in shop and path.is_file() and path.with_suffix('.png.import').is_file(), art
+assert 'viewport_root.move_child(_backdrop, 2)' in shop
+assert 'fallback.color = Color("160c22")' in shop
+assert '_make_larva_medallion(str(entry.get("larva", "")), 64.0)' in shop
+assert 'medallion.offset_top = -84.0' in shop
 assert 'var active: bool = str(sid) == section_id' in shop
 assert 'stage_row.add_child(_left_arrow)' in shop and 'stage_row.add_child(_right_arrow)' in shop
 assert '_select_gene(gene)' in shop and 'plate.visible = active' in shop
