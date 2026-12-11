@@ -4,6 +4,11 @@ class_name Building
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 # Visual-only enlargement. Grid footprints and serialized positions stay intact.
 const WORLD_SPRITE_SCALE: float = 1.4
+# Sized against each level's artwork. Levels 8–10 are the largest complexes.
+const GROWING_FOOTPRINTS: Dictionary = {
+	"townhall": [2, 2, 2, 3, 3, 3, 3, 4, 4, 4],
+	"goldmine": [2, 2, 2, 3, 3, 3, 3, 4, 4, 4],
+}
 
 signal upgraded(building: Building, new_level: int)
 signal upgrade_started(building: Building, duration_sec: float)
@@ -278,7 +283,9 @@ func grows_with_level() -> bool:
 func footprint_for_level(level: int) -> Vector2i:
 	if not grows_with_level():
 		return grid_size
-	var side: int = mini(4, maxi(2, level + 1))
+	var key := building_name.to_lower().replace(" ", "")
+	var sizes: Array = GROWING_FOOTPRINTS[key]
+	var side: int = int(sizes[clampi(level - 1, 0, sizes.size() - 1)])
 	return Vector2i(maxi(grid_size.x, side), maxi(grid_size.y, side))
 
 func _building_manager() -> Variant:

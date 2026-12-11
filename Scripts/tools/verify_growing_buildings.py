@@ -16,7 +16,9 @@ scene = read('Scenes/Buildings/GoldMine.tscn')
 shop = read('Scripts/UI/ShopData.gd')
 assert 'grid_size = Vector2i(2, 2)' in scene
 assert '"size": "2x2 to 4x4"' in shop
-assert 'mini(4, maxi(2, level + 1))' in fn(building, 'footprint_for_level')
+assert 'GROWING_FOOTPRINTS[key]' in fn(building, 'footprint_for_level')
+for key in ('townhall', 'goldmine'):
+    assert f'"{key}": [2, 2, 2, 3, 3, 3, 3, 4, 4, 4]' in building
 assert 'maxi(grid_size.x, side)' in fn(building, 'footprint_for_level')
 assert fn(building, 'start_timed_upgrade').index('_space_for_next_level') < fn(building, 'start_timed_upgrade').index('GameManager.spend_gold')
 assert fn(building, 'rush_upgrade_with_gems').index('_space_for_next_level') < fn(building, 'rush_upgrade_with_gems').index('GameManager.spend_gems')
@@ -43,6 +45,7 @@ own={(x,y):'mine' for x,y in cells((0,0),2)}
 assert available((0,0),3,4,own,'mine')
 own[(2,2)]='other'; assert not available((0,0),3,4,own,'mine')
 assert not available((3,3),3,4,{},'mine')
-assert [min(4,max(2,n+1)) for n in range(1,5)] == [2,3,4,4]
-assert max(4, min(4,max(2,2))) == 4
+sizes = [2,2,2,3,3,3,3,4,4,4]
+assert sizes[:3] == [2,2,2] and sizes[3:7] == [3,3,3,3] and sizes[7:] == [4,4,4]
+assert max(4, sizes[1]) == 4
 print('PASS: ten Gold Mine textures, growth and blocked/legacy footprint guards (static/model only)')
