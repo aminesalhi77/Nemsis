@@ -61,6 +61,14 @@ assert 'TIME' in shader and 'texture(TEXTURE' in shader
 with Image.open(ROOT / 'Assets/Environment/Portal_Vortex.png') as image:
     assert image.size == (144, 190)
 assert (ROOT / 'Assets/Environment/Portal_Vortex.png.import').is_file()
+# The left platform uses a small crop of its own painted rune, not a new prop.
+rune = function(world, '_add_ground_rune')
+assert 'ground_image.add_child(rune)' in rune and 'Vector2(301.5, 147.5) * 2.0' in rune
+rune_shader = read('Scripts/Shaders/GroundedRune.gdshader')
+assert 'TIME' in rune_shader and 'texture(TEXTURE' in rune_shader
+with Image.open(ROOT / 'Assets/Environment/Ground_Rune.png') as image:
+    assert image.size == (110, 78)
+assert (ROOT / 'Assets/Environment/Ground_Rune.png.import').is_file()
 hud = read('UIManager.gd')
 nav = function(hud, '_setup_world_bottom_nav')
 assert all(x in nav for x in ('NavRosterButton', 'NavBattleButton', 'NavShopButton', 'NavClanButton'))
@@ -75,4 +83,4 @@ assert 'GameManager.add_inventory_item(item_id, 1)' in function(shop, '_buy_buil
 for file in ('CombatScene.gd', 'TurnManager.gd', 'GameManager.gd', 'Scenes/shop_ui.gd'):
     original = subprocess.check_output(['git', 'show', f'origin/main:{file}'], cwd=ROOT, text=True)
     assert read(file) == original, file
-print('PASS: calibrated ground, portal overlay, archived blockers, radius/camera geometry, free Town Hall and four-tab dock')
+print('PASS: calibrated ground, portal and rune overlays, archived blockers, radius/camera geometry, free Town Hall and four-tab dock')

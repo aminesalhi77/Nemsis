@@ -9,6 +9,8 @@ const GROUND_FIELD_CENTER := Vector2(1364.0, 730.0)
 const GROUND_FIELD_HALF := Vector2(920.0, 500.0)
 const PORTAL_TEXTURE: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
 const PORTAL_SHADER: Shader = preload("res://Scripts/Shaders/GroundedPortal.gdshader")
+const RUNE_TEXTURE: Texture2D = preload("res://Assets/Environment/Ground_Rune.png")
+const RUNE_SHADER: Shader = preload("res://Scripts/Shaders/GroundedRune.gdshader")
 
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
@@ -114,6 +116,7 @@ func _setup_ground() -> void:
 		ground_texture = load(GROUND_TEX_PATH) as Texture2D
 	ground_image.texture = ground_texture
 	_add_ground_portal()
+	_add_ground_rune()
 
 
 func _add_ground_portal() -> void:
@@ -129,6 +132,18 @@ func _add_ground_portal() -> void:
 	portal.material = material
 	ground_image.add_child(portal)
 
+
+func _add_ground_rune() -> void:
+	# Relight the existing platform glyph only; no new obstacle or input region.
+	var rune := Sprite2D.new()
+	rune.name = "AnimatedGroundRune"
+	rune.texture = RUNE_TEXTURE
+	rune.position = Vector2(301.5, 147.5) * 2.0 - GROUND_SOURCE_SIZE * 0.5
+	rune.z_index = 1
+	var material := ShaderMaterial.new()
+	material.shader = RUNE_SHADER
+	rune.material = material
+	ground_image.add_child(rune)
 
 func _update_ground() -> void:
 	if not is_inside_tree() or not ground_image or not ground_image.texture:
