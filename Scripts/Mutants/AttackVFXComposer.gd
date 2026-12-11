@@ -12,6 +12,7 @@ var _cheese: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
+var _mecha: bool
 
 func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
 	_out = []
@@ -22,6 +23,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
+	_mecha = str(context["identity"]) == "Mecha"
 	_tint = _palette(str(spec["gene"]))
 	var fps: float = float(spec["fps"])
 	var frame: float = seconds * fps
@@ -46,11 +48,15 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_aether_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 		elif _umbra:
 			_umbra_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
+		elif _mecha:
+			_mecha_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 	_role = "travel"
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
 	elif str(spec["gene"]) == "Mecha":
 		_punch(spec, frame, tip, direction)
+		if _mecha:
+			_mecha_drive(spec, frame, tip, direction)
 	if delivery == "ranged" and seconds >= release:
 		var until: float = float(spec.get("sustain_end", spec["impact"])) / fps
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
@@ -89,7 +95,10 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_aether_impact(target, age)
 				else:
 					_landing(target, age)
-			"Mecha": _reactor_impact(target, direction, age)
+			"Mecha":
+				_reactor_impact(target, direction, age)
+				if _mecha:
+					_mecha_impact(target, direction, age)
 			"Terra":
 				_earth_impact(target, age)
 				if _terra:
@@ -179,6 +188,55 @@ func _punch(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) ->
 # filaments, all reconstructed from the same time used by body and impact.
 # Umbra's own Abyssal Maw. Smoke stays in the alpha batch; violet edges and
 # core accents use the additive batch. Everything derives from sampled time.
+# Mecha's heavier reactor punch, identity-scoped so Cheester stays unchanged.
+# All rings, lightning and fragments are pure sampled-clock packets.
+func _mecha_charge(point: Vector2, amount: float) -> void:
+	_light(point, (55.0 + amount * 105.0) * _unit, Color("57eaff"), amount * .4)
+	_stamp("glow", point, Vector2.ONE * (32.0 + amount * 50.0) * _unit, 0.0, Color(Color("2dd8ff"), amount * .48), "add")
+	for i in range(3):
+		var rotation: float = _time * (2.0 if i % 2 == 0 else -1.6)
+		_arc(point, (17.0 + i * 10.0 + amount * 14.0) * _unit, rotation, rotation + TAU * .78, Color("b5faff"), amount * .65, (1.4 + amount) * _unit, .82)
+	for i in range(8):
+		var angle: float = i * TAU / 8.0 + _time * 2.0
+		var at: Vector2 = point + Vector2.from_angle(angle) * (35.0 + amount * 20.0) * _unit
+		_electric(at, point, amount * .6, i)
+
+func _mecha_drive(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame < start or frame > end + 5.0:
+		return
+	var fade: float = 1.0 - clampf((frame - end) / 5.0, 0.0, 1.0)
+	var fist: Vector2 = _socket.call(_time, tip)
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(12):
+		var offset: float = (i - 5.5) * 6.0 * _unit
+		var length: float = (45.0 + 35.0 * _hash(i)) * _unit
+		_streak(fist + normal * offset - direction * length, fist + normal * offset, Color("a6f8ff"), fade * .68, (1.4 + _hash(i)) * _unit)
+	for ring in range(3):
+		_arc(fist - direction * ring * 12.0 * _unit, (15.0 + ring * 9.0) * _unit, direction.angle() - 1.35, direction.angle() + 1.35, Color("cbfcff"), fade * .6, (2.0 - ring * .3) * _unit, .8)
+	for i in range(4):
+		var angle: float = _time * 5.0 + i * TAU / 4.0
+		_electric(fist + Vector2.from_angle(angle) * 32.0 * _unit, fist, fade * .5, i + 30)
+	_light(fist, 105.0 * _unit, Color("5deaff"), fade * .3)
+
+func _mecha_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .75)
+	if fade <= 0.0:
+		return
+	_light(point, (110.0 + age * 90.0) * _unit, Color("70edff"), fade * .38)
+	if age < .25:
+		_stamp("flare", point, Vector2.ONE * (80.0 + age * 90.0) * _unit, direction.angle(), Color(Color("efffff"), _fade(age, .25) * .85), "add")
+	for ring in range(3):
+		_arc(point, (15.0 + age * (100.0 + ring * 30.0)) * _unit, direction.angle() - 1.5, direction.angle() + 1.5, Color("aff9ff"), fade * .65, (2.5 - ring * .5) * _unit, .8)
+	for i in range(20):
+		var angle: float = direction.angle() + (_hash(i + 40) - .5) * 3.3
+		var velocity: Vector2 = Vector2.from_angle(angle) * (70.0 + _hash(i + 60) * 120.0) * _unit
+		var at: Vector2 = point + velocity * age + Vector2(0, age * age * 80.0) * _unit
+		_streak(at - velocity.normalized() * (8.0 + fade * 12.0) * _unit, at, Color("d1ffff"), fade * .8, (1.4 + _hash(i)) * _unit)
+		if i % 4 == 0:
+			_diamond(at, Vector2(3.0, 5.0) * _unit * fade, age * 3.0 + i, Color(Color("a7afb4"), fade * .75), true)
+
 func _umbra_charge(point: Vector2, charge: float) -> void:
 	_light(point, (55.0 + 115.0 * charge) * _unit, Color("8c31cc"), charge * .35)
 	_stamp("smoke", point, Vector2.ONE * (35.0 + 65.0 * charge) * _unit, _time * .7, Color(Color("251333"), charge * .65), "mix")

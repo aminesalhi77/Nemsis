@@ -1,0 +1,367 @@
+{
+  "name": "Mecha",
+  "master": "Mecha_Keyed.png",
+  "master_size": [
+    740,
+    730
+  ],
+  "parts": {
+    "gear_head": {
+      "image": "Parts/mecha_gear_head.png",
+      "parent": "head",
+      "z": 51,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        389,
+        105
+      ]
+    },
+    "gear_shoulder": {
+      "image": "Parts/mecha_gear_shoulder.png",
+      "parent": "shoulder_l",
+      "z": 50,
+      "size": [
+        63,
+        63
+      ],
+      "pivot": [
+        31,
+        31
+      ],
+      "joint_in_master": [
+        164,
+        204
+      ]
+    },
+    "head": {
+      "image": "Parts/mecha_head.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        269,
+        264
+      ],
+      "pivot": [
+        94,
+        206
+      ],
+      "joint_in_master": [
+        430,
+        230
+      ]
+    },
+    "fist_l": {
+      "image": "Parts/mecha_fist_l.png",
+      "parent": "arm_l",
+      "z": 46,
+      "size": [
+        144,
+        185
+      ],
+      "pivot": [
+        63,
+        46
+      ],
+      "joint_in_master": [
+        90,
+        447
+      ]
+    },
+    "fist_r": {
+      "image": "Parts/mecha_fist_r.png",
+      "parent": "arm_r",
+      "z": 47,
+      "size": [
+        170,
+        179
+      ],
+      "pivot": [
+        70,
+        50
+      ],
+      "joint_in_master": [
+        600,
+        455
+      ]
+    },
+    "shoulder_l": {
+      "image": "Parts/mecha_shoulder_l.png",
+      "parent": "torso",
+      "z": 35,
+      "size": [
+        209,
+        187
+      ],
+      "pivot": [
+        103,
+        116
+      ],
+      "joint_in_master": [
+        210,
+        205
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/mecha_arm_l.png",
+      "parent": "shoulder_l",
+      "z": 30,
+      "size": [
+        172,
+        159
+      ],
+      "pivot": [
+        92,
+        30
+      ],
+      "joint_in_master": [
+        125,
+        275
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/mecha_arm_r.png",
+      "parent": "torso",
+      "z": 31,
+      "size": [
+        142,
+        183
+      ],
+      "pivot": [
+        52,
+        28
+      ],
+      "joint_in_master": [
+        505,
+        300
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/mecha_leg_l.png",
+      "parent": "root",
+      "z": 17,
+      "size": [
+        192,
+        333
+      ],
+      "pivot": [
+        101,
+        45
+      ],
+      "joint_in_master": [
+        235,
+        430
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/mecha_leg_r.png",
+      "parent": "root",
+      "z": 18,
+      "size": [
+        242,
+        295
+      ],
+      "pivot": [
+        66,
+        45
+      ],
+      "joint_in_master": [
+        375,
+        430
+      ]
+    },
+    "torso": {
+      "image": "Parts/mecha_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        363,
+        585
+      ],
+      "pivot": [
+        156,
+        327
+      ],
+      "joint_in_master": [
+        345,
+        410
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/mecha_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        430,
+        230
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/mecha_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        210,
+        205
+      ]
+    },
+    "seam_elbow_l": {
+      "image": "Parts/mecha_seam_elbow_l.png",
+      "parent": "shoulder_l",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        125,
+        275
+      ]
+    },
+    "seam_wrist_l": {
+      "image": "Parts/mecha_seam_wrist_l.png",
+      "parent": "arm_l",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        90,
+        447
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/mecha_seam_shoulder_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        53,
+        53
+      ],
+      "pivot": [
+        26,
+        26
+      ],
+      "joint_in_master": [
+        505,
+        300
+      ]
+    },
+    "seam_wrist_r": {
+      "image": "Parts/mecha_seam_wrist_r.png",
+      "parent": "arm_r",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        600,
+        455
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/mecha_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        235,
+        430
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/mecha_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        375,
+        430
+      ]
+    },
+    "seam_gear_head": {
+      "image": "Parts/mecha_seam_gear_head.png",
+      "parent": "head",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        389,
+        105
+      ]
+    },
+    "seam_gear_shoulder": {
+      "image": "Parts/mecha_seam_gear_shoulder.png",
+      "parent": "shoulder_l",
+      "z": 0,
+      "size": [
+        63,
+        63
+      ],
+      "pivot": [
+        31,
+        31
+      ],
+      "joint_in_master": [
+        164,
+        204
+      ]
+    }
+  }
+}
