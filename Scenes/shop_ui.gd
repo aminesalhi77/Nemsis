@@ -143,8 +143,27 @@ func _build_root() -> void:
 
 
 func _build_backdrop() -> void:
-	# The world map remains visible through the 60% black veil.
-	pass
+	var viewport_root := _root.get_parent().get_parent() as Control
+	# Keep an opaque fallback behind the hall in case the texture is unavailable.
+	var fallback := ColorRect.new()
+	fallback.name = "BackdropFallback"
+	fallback.color = Color("160c22")
+	fallback.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	viewport_root.add_child(fallback)
+	viewport_root.move_child(fallback, 1)
+
+	_backdrop = TextureRect.new()
+	_backdrop.name = "Backdrop"
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(BACKDROP_PATH):
+		_backdrop.texture = load(BACKDROP_PATH) as Texture2D
+	viewport_root.add_child(_backdrop)
+	# Layer order: veil, opaque fallback, hall, safe-area UI.
+	viewport_root.move_child(_backdrop, 2)
 
 
 func _build_top_bar() -> void:
@@ -757,11 +776,16 @@ func _make_mutant_card(entry: Dictionary) -> Control:
 	var rig := _make_rig_preview(identity, entry.get("accent", ShopThemeScript.GOLD))
 	if rig != null:
 		card.art_region.add_child(rig)
-	var medallion := _make_larva_medallion(str(entry.get("larva", "")), 34.0)
+	var medallion := _make_larva_medallion(str(entry.get("larva", "")), 64.0)
 	if medallion != null:
 		card.art_region.add_child(medallion)
 		medallion.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-		medallion.position = Vector2(0, -34)
+		# Include the plate's 16 px padding so the entire circle stays inside
+		# the clipped art region, not just the larva diameter.
+		medallion.offset_left = 4.0
+		medallion.offset_top = -84.0
+		medallion.offset_right = 84.0
+		medallion.offset_bottom = -4.0
 	card.slot_right.text = "✦ %d" % ShopDataScript.larva_price(str(entry["rarity"]))
 	card.set_preview_controls(func() -> void: _preview_mutant(identity, "idle"),
 		func() -> void: _preview_mutant(identity, "flex"))
@@ -801,7 +825,7 @@ func _make_larva_medallion(larva_file: String, diameter: float) -> Control:
 	larva.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	larva.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	# Inset inside the plate's inner ring.
-	var inset: float = diameter * 0.16
+	var inset: float = diameter * 0.10
 	larva.position = Vector2(8.0 + inset, 8.0 + inset)
 	larva.size = Vector2(diameter - inset * 2.0, diameter - inset * 2.0)
 	larva.mouse_filter = Control.MOUSE_FILTER_IGNORE
