@@ -60,3 +60,71 @@ assert all(x in rig_code for x in ('crow_parts', 'crow_ambient', 'CrowReactorIdl
 assert 'visual_key = "CrowReactor"' in (root / 'Scenes/Dev/CrowReactorStudio.tscn').read_text()
 assert 'CrowReactor' in (root / 'Scripts/Mutants/MutantVisuals.gd').read_text()
 print('PASS: Crow Reactor background cutout, articulated hierarchy, idle, personality and clock-driven effects (static only)')
+
+# The control skeleton is retained, but character pixels render through ONE
+# full-source surface, not independently visible cutout pieces.
+assert motion['crow_single_surface']
+assert 'ContinuousCrowSurface' in rig_code
+assert '(art[part_name] as Sprite2D).hide()' in rig_code
+assert 'CrowReactorSurface.gdshader' in rig_code and 'CrowReactorSurfaceMapper.gd' in rig_code
+surface = (root / 'Scripts/Shaders/CrowReactorSurface.gdshader').read_text()
+assert 'pixel = texture(TEXTURE, source)' in surface
+assert 'sample_surface' in flex_code
+# Check finite-difference Jacobians of the matching smooth UV warp at every
+# authored key pose. A positive determinant guards against local foldovers;
+# it is a geometry check, not a substitute for a Godot visual review.
+import math
+
+def warp(uv, angles):
+    x, y = uv
+    def region(cx, cy, rx, ry):
+        return math.exp(-2.0 * (((x-cx)/rx)**2 + ((y-cy)/ry)**2))
+    torso, head, pack, la, ra, lc, rc = angles
+    dx = (region(.49,.48,.34,.34)*torso*.032 + region(.71,.25,.28,.24)*head*.055
+          + region(.26,.19,.25,.22)*pack*.045 + region(.16,.55,.20,.32)*la*.075
+          + region(.78,.55,.22,.31)*ra*.075 + region(.13,.73,.17,.18)*lc*.035
+          + region(.82,.69,.16,.18)*rc*.035)
+    dy = (region(.49,.48,.34,.34)*-abs(torso)*.010 + region(.71,.25,.28,.24)*head*.018
+          - region(.26,.19,.25,.22)*pack*.018 - region(.16,.55,.20,.32)*la*.022
+          + region(.78,.55,.22,.31)*ra*.022 + region(.13,.73,.17,.18)*lc*.012
+          - region(.82,.69,.16,.18)*rc*.012)
+    return x-dx, y-dy
+
+minimum = 1.0
+for name in ('idle', 'flex'):
+    for pose in motion['animations'][name]['poses']:
+        bones = pose['bones']
+        def angle(bone):
+            return math.radians(bones.get(bone, {}).get('angle', 0.0))
+        angles = (angle('torso'), angle('head'), angle('pack'), angle('arm_l')+angle('forearm_l'),
+                  angle('arm_r')+angle('forearm_r'), angle('claws_l'), angle('claws_r'))
+        h = .0001
+        for ix in range(17):
+            for iy in range(17):
+                uv = (ix/16, iy/16)
+                v = warp(uv, angles)
+                vx = warp((uv[0]+h,uv[1]), angles)
+                vy = warp((uv[0],uv[1]+h), angles)
+                det = ((vx[0]-v[0])*(vy[1]-v[1]) - (vx[1]-v[1])*(vy[0]-v[0])) / (h*h)
+                minimum = min(minimum, det)
+assert minimum > .5, minimum
+print(f'PASS: one-surface UV warp has positive sampled Jacobian (minimum {minimum:.3f}; static only)')
+# Attachment mapping inverts the same displacement, so the capsule and glows
+# follow the displayed surface instead of the now-hidden cutout transforms.
+mapper = (root / 'Scripts/Mutants/CrowReactorSurfaceMapper.gd').read_text()
+assert 'for i in range(6)' in mapper and 'display = source + displacement(display, angles)' in mapper
+assert 'CROW_SURFACE_MAPPER.map_point' in rig_code and 'SURFACE_MAPPER.map_point' in flex_code
+for pose in motion['animations']['flex']['poses']:
+    bones = pose['bones']
+    def angle(bone):
+        return math.radians(bones.get(bone, {}).get('angle', 0.0))
+    angles = (angle('torso'), angle('head'), angle('pack'), angle('arm_l')+angle('forearm_l'),
+              angle('arm_r')+angle('forearm_r'), angle('claws_l'), angle('claws_r'))
+    for source in ((340/825,95/1035), (110/825,768/1035), (700/825,713/1035)):
+        display = source
+        for _ in range(6):
+            sampled = warp(display, angles)
+            display = (source[0] + display[0] - sampled[0], source[1] + display[1] - sampled[1])
+        recovered = warp(display, angles)
+        assert math.hypot(recovered[0]-source[0], recovered[1]-source[1]) < .00001
+print('PASS: flex attachment points track the one-surface deformation (static math only)')
