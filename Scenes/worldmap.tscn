@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://dpk14lqy2u5ex" path="res://Scripts/Managers/WorldMap.gd" id="1_pt32d"]
 [ext_resource type="Script" uid="uid://ckrwak40gkg" path="res://Scripts/Managers/BuildingManager.gd" id="2_pt32d"]
 [ext_resource type="Script" uid="uid://c3gz6m0eaml" path="res://UIManager.gd" id="3_a6mtw"]
-[ext_resource type="Script" uid="uid://b527l48kvdh" path="res://Scenes/shop_ui.gd" id="4_3h8wm"]
+[ext_resource type="PackedScene" uid="uid://shopuinemsis01" path="res://Scenes/ShopUI.tscn" id="4_shp1"]
 [ext_resource type="Script" uid="uid://cgfdvqmmdyn" path="res://Scripts/Managers/WorldBackground.gd" id="5_wbg1a"]
 [ext_resource type="PackedScene" uid="uid://b22j7bw3int" path="res://BuildingInfoPanel.tscn" id="6_bip1a"]
 [ext_resource type="PackedScene" uid="uid://cphi6c7yyve" path="res://Scenes/UI/DNASplicerUI.tscn" id="7_dna1a"]
@@ -78,9 +78,7 @@ text = "Enter Battle"
 layout_mode = 2
 text = "Empire Shop"
 
-[node name="ShopUI" type="CanvasLayer" parent="." unique_id=334902581]
-layer = 10
-script = ExtResource("4_3h8wm")
+[node name="ShopUI" parent="." unique_id=334902581 instance=ExtResource("4_shp1")]
 
 [node name="DNASplicerUI" parent="." unique_id=95099 instance=ExtResource("7_dna1a")]
 

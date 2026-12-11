@@ -17,6 +17,7 @@ const BTN_PRIMARY := "res://Assets/UI/Theme/UI_Btn_Primary.png"
 const BTN_UPGRADE := "res://Assets/UI/Theme/UI_Btn_Upgrade.png"
 const BTN_GHOST := "res://Assets/UI/Theme/UI_Btn_Ghost.png"
 const RING_GOLD := "res://Assets/UI/Theme/UI_Ring_Gold.png"
+const BADGE_PLATE := "res://Assets/UI/Theme/UI_Badge_Plate.png"
 
 # Authored sizes, used to scale patch margins to the rendered size.
 const CARD_FRAME_SIZE := Vector2(708.0, 1165.0)

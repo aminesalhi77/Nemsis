@@ -511,12 +511,14 @@ func _card_shell() -> PanelContainer:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = CARD_SIZE
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Rectangular cards: the authored frame when it loads, otherwise a hard
+	# flat plate with square corners (radius 0) — never a rounded blob.
 	var frame := ShopThemeScript.card_frame(CARD_SIZE)
 	if frame != null:
 		card.add_theme_stylebox_override("panel", frame)
 	else:
 		card.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
-			Color(0.15, 0.07, 0.21, 0.96), ShopThemeScript.GOLD_DIM, 16))
+			Color(0.15, 0.07, 0.21, 0.96), ShopThemeScript.GOLD_DIM, 0))
 
 	var body := VBoxContainer.new()
 	body.name = "Body"
@@ -706,14 +708,13 @@ func _make_mutant_card(entry: Dictionary) -> Control:
 	if rig != null:
 		well.add_child(rig)
 
-	# Signature larva medallion, clipped into the well's bottom-right corner.
+	# Signature larva badge: circular, anchored bottom-LEFT of the card art.
 	var medallion := _make_larva_medallion(str(entry.get("larva", "")), 34.0)
 	if medallion != null:
 		well.add_child(medallion)
 		var place := func() -> void:
-			var w: float = well.size.x if well.size.x > 1.0 else CARD_SIZE.x - 46.0
 			var h: float = well.size.y if well.size.y > 1.0 else CARD_WELL_H
-			medallion.position = Vector2(w - medallion.size.x - 2.0, h - medallion.size.y - 2.0)
+			medallion.position = Vector2(2.0, h - medallion.size.y - 2.0)
 		well.resized.connect(place)
 		place.call()
 	body.add_child(well)
@@ -772,12 +773,26 @@ func _make_larva_medallion(larva_file: String, diameter: float) -> Control:
 	badge.size = badge.custom_minimum_size
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	# Outlined circular plate underneath, so the badge reads as a solid badge
+	# instead of a larva sticker floating on the card.
+	var plate_path := ShopThemeScript.BADGE_PLATE
+	if ResourceLoader.exists(plate_path):
+		var plate := TextureRect.new()
+		plate.texture = load(plate_path) as Texture2D
+		plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_child(plate)
+
 	var larva := TextureRect.new()
 	larva.texture = load(larva_path) as Texture2D
 	larva.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	larva.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	larva.position = Vector2(8, 8)
-	larva.size = Vector2(diameter, diameter)
+	# Inset inside the plate's inner ring.
+	var inset: float = diameter * 0.16
+	larva.position = Vector2(8.0 + inset, 8.0 + inset)
+	larva.size = Vector2(diameter - inset * 2.0, diameter - inset * 2.0)
 	larva.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_child(larva)
 
