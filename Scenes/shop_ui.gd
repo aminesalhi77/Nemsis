@@ -36,6 +36,7 @@ const DOCK_SLOT_CENTER_Y := 251.5
 const DOCK_SLOT_SIZE := Vector2(213.0, 192.0)
 
 const CARD_SIZE := Vector2(232.0, 404.0)
+const CARD_WELL_H := 172.0
 const CARD_GAP := 14.0
 const DOCK_MAX_W := 1180.0
 
@@ -410,7 +411,7 @@ class _RigPreviewDriver extends Control:
 		var master: Vector2 = rig.master_size
 		if master.y <= 1.0:
 			return
-		var factor: float = target_height * (size.y / 158.0) / master.y
+		var factor: float = (size.y * 0.92) / master.y
 		factor = clampf(factor, 0.001, 3.0)
 		rig.scale = Vector2(factor, factor)
 		# Rig art is authored around the origin at the feet.
@@ -686,28 +687,35 @@ func _make_mutant_card(entry: Dictionary) -> Control:
 
 	var accent: Color = entry.get("accent", ShopThemeScript.GOLD)
 
-	# Live rig preview sits in the art well, so the card actually animates.
-	var well := PanelContainer.new()
-	well.custom_minimum_size = Vector2(0, 172)
+	# Art well is a plain Control, not a PanelContainer: the rig needs to be
+	# positioned and scaled freely, and the medallion overlaps it. Containers
+	# would re-flow both children to their minimum size.
+	var well := Control.new()
+	well.custom_minimum_size = Vector2(0, CARD_WELL_H)
 	well.clip_contents = true
-	well.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
+	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var well_bg := Panel.new()
+	well_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	well_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	well_bg.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
 		Color(0.17, 0.08, 0.25, 0.92), Color(accent.r, accent.g, accent.b, 0.55), 10))
-	var well_stack := Control.new()
-	well_stack.clip_contents = true
-	well_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	well.add_child(well_stack)
+	well.add_child(well_bg)
 
 	var rig := _make_rig_preview(str(entry["name"]), accent)
 	if rig != null:
-		well_stack.add_child(rig)
+		well.add_child(rig)
 
-	# Signature larva medallion, clipped into the well's corner.
-	var medallion := _make_larva_medallion(str(entry.get("larva", "")), 36.0)
+	# Signature larva medallion, clipped into the well's bottom-right corner.
+	var medallion := _make_larva_medallion(str(entry.get("larva", "")), 34.0)
 	if medallion != null:
-		well_stack.add_child(medallion)
-		well_stack.resized.connect(func() -> void:
-			medallion.position = Vector2(well_stack.size.x - 84.0, well_stack.size.y - 84.0))
-		medallion.position = Vector2(146.0, 88.0)
+		well.add_child(medallion)
+		var place := func() -> void:
+			var w: float = well.size.x if well.size.x > 1.0 else CARD_SIZE.x - 46.0
+			var h: float = well.size.y if well.size.y > 1.0 else CARD_WELL_H
+			medallion.position = Vector2(w - medallion.size.x - 2.0, h - medallion.size.y - 2.0)
+		well.resized.connect(place)
+		place.call()
 	body.add_child(well)
 
 	var chip_row := HBoxContainer.new()
@@ -809,6 +817,7 @@ func _make_rig_preview(identity: String, _accent: Color) -> Control:
 	holder.rig_path = rig_path
 	holder.motion_path = motion_path
 	holder.target_height = 44.0
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return holder
 
 
