@@ -139,6 +139,9 @@ func _on_obstacle_cleared(_obs: Obstacle, cell: Vector2i) -> void:
 		SaveManager.save_game()
 
 func serialize_obstacles() -> Array:
+	# The grounded map hides old blockers without destroying their saved data.
+	if world_map and world_map.archives_legacy_obstacles():
+		return GameManager.saved_obstacles_snapshot.duplicate(true)
 	var result: Array = []
 	var seen: Dictionary = {}
 	for cell in placed_buildings.keys():

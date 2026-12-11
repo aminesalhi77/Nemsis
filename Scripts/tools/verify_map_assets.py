@@ -19,7 +19,7 @@ path = ROOT / 'Assets/Environment/GroundedMap_BG.png'
 with Image.open(path) as image:
     image.verify()
 with Image.open(path) as image:
-    assert image.size == (1365, 768), image.size  # calibrated source size
+    assert image.size == (2730, 1536), image.size  # 2x resample; calibrated source size
 assert Path(str(path) + '.import').is_file()
 world, scene = read('Scripts/Managers/WorldMap.gd'), read('Scenes/worldmap.tscn')
 assert '@export var map_radius: int = 20:' in world and 'map_radius = 20' in scene
@@ -31,10 +31,12 @@ for forbidden in ('_spawn_initial_obstacles', '_spawn_natural_border', 'TreeWind
 assert 'WorldBackground' not in scene and 'GPUParticles2D' not in scene
 assert not (ROOT / 'Scripts/UI/TreeWind.gd').exists()
 assert not (ROOT / 'Scripts/UI/FloatingRock.gd').exists()
-assert 'restore_saved_world(GameManager.saved_buildings_snapshot, GameManager.saved_obstacles_snapshot)' in world
-assert 'GROUND_SOURCE_SIZE := Vector2(1365.0, 768.0)' in world
-assert 'GROUND_FIELD_CENTER := Vector2(682.0, 365.0)' in world
-assert 'GROUND_FIELD_HALF := Vector2(460.0, 250.0)' in world
+assert 'restore_saved_world(GameManager.saved_buildings_snapshot, [])' in world
+assert 'func archives_legacy_obstacles() -> bool:' in world
+assert 'GameManager.saved_obstacles_snapshot.duplicate(true)' in function(read('Scripts/Managers/BuildingManager.gd'), 'serialize_obstacles')
+assert 'GROUND_SOURCE_SIZE := Vector2(2730.0, 1536.0)' in world
+assert 'GROUND_FIELD_CENTER := Vector2(1364.0, 730.0)' in world
+assert 'GROUND_FIELD_HALF := Vector2(920.0, 500.0)' in world
 assert 'get_map_world_bounds()' in function(world, '_update_camera_limits')
 assert 'get_map_world_bounds()' in function(world, '_clamp_camera_position')
 assert '_effective_min_zoom()' in function(world, '_setup_camera')
@@ -43,14 +45,22 @@ assert '_effective_min_zoom()' in function(world, '_unhandled_input')
 # These checks establish geometry, not whether the art itself looks right.
 for radius in (1, 13, 20, 30):
     hx, hy = (radius + .5) * 64, (radius + .5) * 64 * 380 / 552
-    scale = max(hx / 460, hy / 250)
-    width, height = 1365 * scale, 768 * scale
-    assert hx / scale <= 460 + 1e-8 and hy / scale <= 250 + 1e-8
+    scale = max(hx / 920, hy / 500)
+    width, height = 2730 * scale, 1536 * scale
+    assert hx / scale <= 920 + 1e-8 and hy / scale <= 500 + 1e-8
     assert math.isclose(width / height, 1365 / 768)
     for vw, vh in ((1920, 1080), (1280, 720), (390, 844), (844, 390)):
         zoom = max(.2, vw / width, vh / height)
         if zoom <= 3:
             assert vw / zoom <= width + 1e-8 and vh / zoom <= height + 1e-8
+# Portal is one non-interactive sprite over the corresponding painted vortex.
+portal = function(world, '_add_ground_portal')
+assert 'ground_image.add_child(portal)' in portal and 'Vector2(1042.0, 105.5) * 2.0' in portal
+shader = read('Scripts/Shaders/GroundedPortal.gdshader')
+assert 'TIME' in shader and 'texture(TEXTURE' in shader
+with Image.open(ROOT / 'Assets/Environment/Portal_Vortex.png') as image:
+    assert image.size == (144, 190)
+assert (ROOT / 'Assets/Environment/Portal_Vortex.png.import').is_file()
 hud = read('UIManager.gd')
 nav = function(hud, '_setup_world_bottom_nav')
 assert all(x in nav for x in ('NavRosterButton', 'NavBattleButton', 'NavShopButton', 'NavClanButton'))
@@ -62,7 +72,7 @@ assert 'manager.start_placement(scene, 0)' in begin and 'spend_gold' not in begi
 assert 'consume_stored_town_hall' in function(manager, '_try_place_building')
 assert 'consume_stored_town_hall' not in function(manager, 'cancel_placement')
 assert 'GameManager.add_inventory_item(item_id, 1)' in function(shop, '_buy_building')
-for file in ('CombatScene.gd', 'TurnManager.gd', 'GameManager.gd', 'Scripts/Managers/BuildingManager.gd', 'Scenes/shop_ui.gd'):
+for file in ('CombatScene.gd', 'TurnManager.gd', 'GameManager.gd', 'Scenes/shop_ui.gd'):
     original = subprocess.check_output(['git', 'show', f'origin/main:{file}'], cwd=ROOT, text=True)
     assert read(file) == original, file
-print('PASS: calibrated ground, radius/camera geometry, no spawned perimeter, free Town Hall and four-tab dock')
+print('PASS: calibrated ground, portal overlay, archived blockers, radius/camera geometry, free Town Hall and four-tab dock')
