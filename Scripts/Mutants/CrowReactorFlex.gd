@@ -8,12 +8,12 @@ var left_hand := Vector2.ZERO
 var right_hand := Vector2.ZERO
 
 func sample(motion: String, at: float, parts: Dictionary) -> void:
-	active = motion == "flex" and parts.has("pack") and parts.has("hand_l") and parts.has("hand_r")
+	active = motion == "flex" and parts.has("pack") and parts.has("claws_l") and parts.has("claws_r")
 	elapsed = at
 	if active:
 		pack = (parts["pack"] as Sprite2D).transform * Vector2(-5, -215)
-		left_hand = (parts["hand_l"] as Sprite2D).transform * Vector2(8, 35)
-		right_hand = (parts["hand_r"] as Sprite2D).transform * Vector2(0, 35)
+		left_hand = (parts["claws_l"] as Sprite2D).transform * Vector2(0, -12)
+		right_hand = (parts["claws_r"] as Sprite2D).transform * Vector2(0, -12)
 	queue_redraw()
 
 func _flight(a: Vector2, b: Vector2, time: float, start: float, end: float, arc: float) -> Vector2:
@@ -45,6 +45,13 @@ func _draw() -> void:
 			var old_time: float = maxf(.55, elapsed - i * .07)
 			var trail: Vector2 = _capsule_at(old_time)
 			draw_circle(trail, 7.0 + i * 1.8, Color(.44, .95, .1, visible * .06 * (4 - i)))
+		if elapsed >= 4.85 and elapsed < 6.45:
+			# A reactor suction stream returns the capsule; the arm never needs
+			# to detach or reach through the body to the rear-mounted tank.
+			for i in range(1, 6):
+				var u: float = float(i) / 6.0
+				var spark: Vector2 = point.lerp(pack, u) + Vector2(sin(elapsed * 7.0 + i * 2.0) * 4.0, -sin(u * PI) * 18.0)
+				draw_circle(spark, 2.0 + u * 2.0, Color(.65, 1.0, .25, visible * .36 * sin(u * PI)))
 		draw_circle(point, 25.0, Color(.4, .95, .08, visible * .11))
 		draw_set_transform(point, sin(elapsed * 3.0) * .22, Vector2.ONE)
 		draw_rect(Rect2(-9, -19, 18, 38), Color(.14, .18, .12, visible), true)

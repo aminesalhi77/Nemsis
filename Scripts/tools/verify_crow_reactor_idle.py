@@ -25,6 +25,13 @@ for name, part in sorted(parts.items(), key=lambda item: item[1]['z']):
     origin = tuple(int(j - pivot) for j, pivot in zip(part['joint_in_master'], part['pivot']))
     reconstructed.alpha_composite(image, origin)
 assert ImageChops.difference(master.getchannel('A'), reconstructed.getchannel('A')).getbbox() is None
+# The original cutout is reconstructed pixel-for-pixel over two backgrounds.
+for background in ('#81909e', '#211c19'):
+    source = Image.new('RGBA', master.size, background)
+    rebuilt = source.copy()
+    source.alpha_composite(master)
+    rebuilt.alpha_composite(reconstructed)
+    assert ImageChops.difference(source.convert('RGB'), rebuilt.convert('RGB')).getbbox() is None
 assert set(motion['animations']) == {'idle', 'flex'}
 spec = motion['animations']['idle']; poses = spec['poses']; frames = [pose['frame'] for pose in poses]
 assert spec['loop'] and frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
@@ -37,10 +44,17 @@ flex_frames = [pose['frame'] for pose in flex['poses']]
 assert flex['personality'] and not flex['loop'] and flex_frames == sorted(set(flex_frames))
 assert flex_frames[0] == 0 and flex_frames[-1] == flex['frames']
 assert all(set(pose['bones']) <= set(parts) | {'root'} for pose in flex['poses'])
-assert max(abs(pose['bones'].get('arm_r', {}).get('angle', 0)) for pose in flex['poses']) >= 25
+assert max(abs(pose['bones'].get('forearm_r', {}).get('angle', 0)) for pose in flex['poses']) >= 12
+assert parts['hand_l']['parent'] == 'forearm_l' and parts['hand_r']['parent'] == 'forearm_r'
+assert parts['forearm_l']['parent'] == 'arm_l' and parts['forearm_r']['parent'] == 'arm_r'
+assert parts['claws_l']['parent'] == 'hand_l' and parts['claws_r']['parent'] == 'hand_r'
+for pose in flex['poses']:
+    for bone, channels in pose['bones'].items():
+        assert channels.get('move', [0, 0]) == [0, 0], (pose['frame'], bone)
+        assert abs(channels.get('angle', 0)) <= 18, (pose['frame'], bone)
 assert motion['crow_flex']
 flex_code = (root / 'Scripts/Mutants/CrowReactorFlex.gd').read_text()
-assert all(x in flex_code for x in ('parts["pack"]', 'parts["hand_l"]', 'parts["hand_r"]', '_capsule_at', 'return_age'))
+assert all(x in flex_code for x in ('parts["pack"]', 'parts["claws_l"]', 'parts["claws_r"]', '_capsule_at', 'return_age'))
 rig_code = (root / 'Scripts/Mutants/MutantRig.gd').read_text()
 assert all(x in rig_code for x in ('crow_parts', 'crow_ambient', 'CrowReactorIdle.gd', '_flame_clock', 'reactor_clock', 'CrowReactorFlex.gd', '_crow_flex.call'))
 assert 'visual_key = "CrowReactor"' in (root / 'Scenes/Dev/CrowReactorStudio.tscn').read_text()

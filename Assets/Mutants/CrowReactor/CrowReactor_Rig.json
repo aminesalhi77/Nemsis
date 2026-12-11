@@ -25,11 +25,11 @@
     },
     "hand_l": {
       "image": "Parts/crow_hand_l.png",
-      "parent": "arm_l",
+      "parent": "forearm_l",
       "z": 48,
       "size": [
         115,
-        250
+        170
       ],
       "pivot": [
         44,
@@ -42,11 +42,11 @@
     },
     "hand_r": {
       "image": "Parts/crow_hand_r.png",
-      "parent": "arm_r",
+      "parent": "forearm_r",
       "z": 49,
       "size": [
-        248,
-        250
+        243,
+        157
       ],
       "pivot": [
         105,
@@ -80,7 +80,7 @@
       "z": 37,
       "size": [
         190,
-        297
+        200
       ],
       "pivot": [
         139,
@@ -96,8 +96,8 @@
       "parent": "shoulder_r",
       "z": 38,
       "size": [
-        212,
-        207
+        176,
+        142
       ],
       "pivot": [
         62,
@@ -215,12 +215,12 @@
       "parent": "torso",
       "z": 0,
       "size": [
-        61,
-        61
+        79,
+        79
       ],
       "pivot": [
-        30,
-        30
+        39,
+        39
       ],
       "joint_in_master": [
         515,
@@ -232,12 +232,12 @@
       "parent": "torso",
       "z": 0,
       "size": [
-        61,
-        61
+        81,
+        81
       ],
       "pivot": [
-        30,
-        30
+        40,
+        40
       ],
       "joint_in_master": [
         345,
@@ -249,12 +249,12 @@
       "parent": "torso",
       "z": 0,
       "size": [
-        57,
-        57
+        85,
+        85
       ],
       "pivot": [
-        28,
-        28
+        42,
+        42
       ],
       "joint_in_master": [
         295,
@@ -266,12 +266,12 @@
       "parent": "torso",
       "z": 0,
       "size": [
-        57,
-        57
+        85,
+        85
       ],
       "pivot": [
-        28,
-        28
+        42,
+        42
       ],
       "joint_in_master": [
         540,
@@ -283,12 +283,12 @@
       "parent": "shoulder_l",
       "z": 0,
       "size": [
-        51,
-        51
+        77,
+        77
       ],
       "pivot": [
-        25,
-        25
+        38,
+        38
       ],
       "joint_in_master": [
         170,
@@ -300,12 +300,12 @@
       "parent": "shoulder_r",
       "z": 0,
       "size": [
-        51,
-        51
+        77,
+        77
       ],
       "pivot": [
-        25,
-        25
+        38,
+        38
       ],
       "joint_in_master": [
         560,
@@ -317,12 +317,12 @@
       "parent": "arm_l",
       "z": 0,
       "size": [
-        51,
-        51
+        77,
+        77
       ],
       "pivot": [
-        25,
-        25
+        38,
+        38
       ],
       "joint_in_master": [
         110,
@@ -334,12 +334,12 @@
       "parent": "arm_r",
       "z": 0,
       "size": [
-        51,
-        51
+        77,
+        77
       ],
       "pivot": [
-        25,
-        25
+        38,
+        38
       ],
       "joint_in_master": [
         660,
@@ -351,12 +351,12 @@
       "parent": "root",
       "z": 0,
       "size": [
-        61,
-        61
+        81,
+        81
       ],
       "pivot": [
-        30,
-        30
+        40,
+        40
       ],
       "joint_in_master": [
         300,
@@ -368,16 +368,152 @@
       "parent": "root",
       "z": 0,
       "size": [
-        61,
-        61
+        81,
+        81
       ],
       "pivot": [
-        30,
-        30
+        40,
+        40
       ],
       "joint_in_master": [
         480,
         595
+      ]
+    },
+    "forearm_l": {
+      "image": "Parts/crow_forearm_l.png",
+      "parent": "arm_l",
+      "z": 38,
+      "size": [
+        148,
+        97
+      ],
+      "pivot": [
+        99,
+        0
+      ],
+      "joint_in_master": [
+        145,
+        545
+      ]
+    },
+    "seam_forearm_l": {
+      "image": "Parts/crow_seam_forearm_l.png",
+      "parent": "arm_l",
+      "z": 0,
+      "size": [
+        81,
+        81
+      ],
+      "pivot": [
+        40,
+        40
+      ],
+      "joint_in_master": [
+        145,
+        545
+      ]
+    },
+    "forearm_r": {
+      "image": "Parts/crow_forearm_r.png",
+      "parent": "arm_r",
+      "z": 39,
+      "size": [
+        170,
+        65
+      ],
+      "pivot": [
+        80,
+        0
+      ],
+      "joint_in_master": [
+        620,
+        505
+      ]
+    },
+    "seam_forearm_r": {
+      "image": "Parts/crow_seam_forearm_r.png",
+      "parent": "arm_r",
+      "z": 0,
+      "size": [
+        81,
+        81
+      ],
+      "pivot": [
+        40,
+        40
+      ],
+      "joint_in_master": [
+        620,
+        505
+      ]
+    },
+    "claws_l": {
+      "image": "Parts/crow_claws_l.png",
+      "parent": "hand_l",
+      "z": 49,
+      "size": [
+        109,
+        80
+      ],
+      "pivot": [
+        42,
+        0
+      ],
+      "joint_in_master": [
+        110,
+        780
+      ]
+    },
+    "seam_claws_l": {
+      "image": "Parts/crow_seam_claws_l.png",
+      "parent": "hand_l",
+      "z": 0,
+      "size": [
+        59,
+        59
+      ],
+      "pivot": [
+        29,
+        29
+      ],
+      "joint_in_master": [
+        110,
+        780
+      ]
+    },
+    "claws_r": {
+      "image": "Parts/crow_claws_r.png",
+      "parent": "hand_r",
+      "z": 50,
+      "size": [
+        232,
+        93
+      ],
+      "pivot": [
+        129,
+        0
+      ],
+      "joint_in_master": [
+        700,
+        725
+      ]
+    },
+    "seam_claws_r": {
+      "image": "Parts/crow_seam_claws_r.png",
+      "parent": "hand_r",
+      "z": 0,
+      "size": [
+        59,
+        59
+      ],
+      "pivot": [
+        29,
+        29
+      ],
+      "joint_in_master": [
+        700,
+        725
       ]
     }
   }
