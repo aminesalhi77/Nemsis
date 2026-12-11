@@ -18,6 +18,7 @@ var _grave: bool
 var _diver: bool
 var _king: bool
 var _cavalier: bool
+var _serpent: bool
 
 func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
 	_out = []
@@ -34,6 +35,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_diver = str(context["identity"]) == "AbyssalDiver"
 	_king = str(context["identity"]) == "SkeletonKing"
 	_cavalier = str(context["identity"]) == "DreadCavalier"
+	_serpent = str(context["identity"]) == "EmberSerpent"
 	_tint = _palette(str(spec["gene"]))
 	var fps: float = float(spec["fps"])
 	var frame: float = seconds * fps
@@ -50,7 +52,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_role = "windup"
 	if frame > 3 and seconds < release:
 		_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
-		if _cavalier:
+		if _serpent:
+			_serpent_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
+		elif _cavalier:
 			_cavalier_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
 		elif str(spec["gene"]) == "Pyro":
 			_pyro_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
@@ -86,7 +90,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
 		var reach: float = clampf((seconds - release) / maxf(0.01, contact - release), 0, 1)
 		if fade > 0:
-			if _cavalier and str(spec["gene"]) in ["Pyro", "Umbra"]:
+			if _serpent and str(spec["gene"]) == "Pyro":
+				_serpent_breath(muzzle, muzzle.lerp(target, reach), fade)
+			elif _cavalier and str(spec["gene"]) in ["Pyro", "Umbra"]:
 				_cavalier_crescent(muzzle, muzzle.lerp(target, reach), fade, str(spec["gene"]))
 			elif str(spec["gene"]) == "Pyro":
 				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
@@ -133,7 +139,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				else:
 					_crystal_impact(target, direction, age)
 			"Pyro":
-				if _cavalier:
+				if _serpent:
+					_serpent_impact(target, direction, age)
+				elif _cavalier:
 					_cavalier_impact(target, age, "Pyro")
 				else:
 					_pyro_impact(target, age)
@@ -1118,3 +1126,50 @@ func _cavalier_impact(point: Vector2, age: float, gene: String) -> void:
 			var ray := Vector2.from_angle(i * TAU / 24.0 + _hash(i) * .2)
 			var at: Vector2 = point + ray * age * (90.0 + _hash(i + 60) * 150.0) * _unit
 			_diamond(at, Vector2(3.0, 9.0) * _unit * fade, i + age * 5.0, Color(color, fade * .85), true)
+
+func _serpent_charge(point: Vector2, amount: float) -> void:
+	_light(point, (85.0 + amount * 150.0) * _unit, Color("b94712"), amount * .4)
+	for ring in range(5):
+		var rotation: float = _time * (1.8 if ring % 2 == 0 else -2.0)
+		_arc(point, (15.0 + ring * 9.0 + amount * 18.0) * _unit, rotation, rotation + TAU * .75, Color("c45b22"), amount * .6, 2.5 * _unit, .8)
+	for i in range(12):
+		var phase: float = fposmod(_time * 1.2 + i / 12.0, 1.0)
+		var at: Vector2 = point + Vector2.from_angle(i * TAU / 12.0 + _time) * (65.0 - phase * 50.0) * _unit
+		_diamond(at, Vector2(2.0, 6.0) * _unit, i, Color(Color("de6624"), amount * sin(phase * PI) * .75), true)
+
+func _serpent_breath(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length_squared() < .01:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	for strand in range(9):
+		var points := PackedVector2Array()
+		for i in range(20):
+			var u: float = float(i) / 19.0
+			var spread: float = (strand - 4.0) * (1.0 + u * 7.0)
+			var wave: float = sin(u * 16.0 - _time * 8.0 + strand) * (3.0 + u * 20.0)
+			points.append(start.lerp(end, u) + normal * (spread + wave) * _unit)
+		var tint := Color("df6726") if strand % 3 == 0 else Color("8f2b12")
+		_line(points, Color(tint, opacity * (.65 if strand % 3 == 0 else .4)), (3.0 + strand % 3 * 4.0) * _unit, "add")
+	for i in range(15):
+		var phase: float = fposmod(_time * 1.1 + i * .17, 1.0)
+		var at: Vector2 = start.lerp(end, phase) + normal * sin(i * 4.0 + _time * 3.0) * (8.0 + phase * 30.0) * _unit
+		_stamp("smoke", at, Vector2.ONE * (24.0 + phase * 65.0) * _unit, i + _time, Color(Color("40241e"), opacity * .4))
+		if i % 2 == 0:
+			_diamond(at, Vector2(2.0, 6.0) * _unit, i, Color(Color("e36d27"), opacity * sin(phase * PI) * .8), true)
+	_light(end, 130.0 * _unit, Color("c04b18"), opacity * .25)
+
+func _serpent_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 1.15)
+	if fade <= 0.0:
+		return
+	_light(point, (130.0 + age * 145.0) * _unit, Color("bd4616"), fade * .38)
+	for ring in range(5):
+		_broken_ring(point, (20.0 + age * (125.0 + ring * 30.0)) * _unit, .52, Color("c75b24"), fade * .65, 3.5 * _unit)
+	for i in range(24):
+		var ray := Vector2.from_angle(i * TAU / 24.0 + direction.angle())
+		var at: Vector2 = point + ray * age * (85.0 + _hash(i + 20) * 130.0) * _unit + Vector2(0, -age * 20.0) * _unit
+		_diamond(at, Vector2(3.0, 8.0) * _unit * fade, i + age * 4.0, Color(Color("d96325"), fade * .8), true)
+		if i % 4 == 0:
+			_stamp("smoke", at, Vector2.ONE * (25.0 + age * 40.0) * _unit, i, Color(Color("49302a"), fade * .25))

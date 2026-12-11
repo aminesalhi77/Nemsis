@@ -1,0 +1,1679 @@
+{
+  "version": 1,
+  "serpent_parts": [
+    "jaw",
+    "head",
+    "front_hand",
+    "front_leg",
+    "back_leg",
+    "rear_leg",
+    "tail_flame",
+    "neck",
+    "tail",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4",
+    "body_5",
+    "body_6",
+    "seam_body1",
+    "seam_body2",
+    "seam_body3",
+    "seam_body5",
+    "seam_body6",
+    "seam_neck",
+    "seam_head",
+    "seam_jaw",
+    "seam_frontleg",
+    "seam_backleg",
+    "seam_tail"
+  ],
+  "serpent_ambient": true,
+  "joint_support": {
+    "head": 20,
+    "jaw": 15,
+    "neck": 24,
+    "body_1": 20,
+    "body_2": 22,
+    "body_3": 22,
+    "body_5": 22,
+    "body_6": 22,
+    "front_leg": 20,
+    "back_leg": 20
+  },
+  "animations": {
+    "idle": {
+      "frames": 128,
+      "fps": 24,
+      "loop": true,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {
+            "body_4": {
+              "angle": 0.0,
+              "move": [
+                0,
+                0.0
+              ]
+            },
+            "body_3": {
+              "angle": 0.0
+            },
+            "body_2": {
+              "angle": 0.0
+            },
+            "body_1": {
+              "angle": 0.0
+            },
+            "tail": {
+              "angle": 0.0
+            },
+            "tail_flame": {
+              "angle": 0.0
+            },
+            "body_5": {
+              "angle": 0.0
+            },
+            "body_6": {
+              "angle": 0.0
+            },
+            "neck": {
+              "angle": 0.0
+            },
+            "head": {
+              "angle": 0.0
+            },
+            "jaw": {
+              "angle": 0.0
+            },
+            "front_hand": {
+              "angle": 0.0
+            },
+            "front_leg": {
+              "angle": 0.0
+            },
+            "back_leg": {
+              "angle": 0.0
+            },
+            "rear_leg": {
+              "angle": 0.0
+            }
+          }
+        },
+        {
+          "frame": 8,
+          "bones": {
+            "body_4": {
+              "angle": 0.268,
+              "move": [
+                0,
+                1.148
+              ]
+            },
+            "body_3": {
+              "angle": 0.403
+            },
+            "body_2": {
+              "angle": 0.29
+            },
+            "body_1": {
+              "angle": 0.059
+            },
+            "tail": {
+              "angle": -0.245
+            },
+            "tail_flame": {
+              "angle": -0.603
+            },
+            "body_5": {
+              "angle": 0.315
+            },
+            "body_6": {
+              "angle": 0.127
+            },
+            "neck": {
+              "angle": -0.138
+            },
+            "head": {
+              "angle": -0.311
+            },
+            "jaw": {
+              "angle": -0.167
+            },
+            "front_hand": {
+              "angle": -0.29
+            },
+            "front_leg": {
+              "angle": -0.012
+            },
+            "back_leg": {
+              "angle": 0.325
+            },
+            "rear_leg": {
+              "angle": 0.444
+            }
+          }
+        },
+        {
+          "frame": 16,
+          "bones": {
+            "body_4": {
+              "angle": 0.495,
+              "move": [
+                0,
+                2.121
+              ]
+            },
+            "body_3": {
+              "angle": 0.832
+            },
+            "body_2": {
+              "angle": 0.698
+            },
+            "body_1": {
+              "angle": 0.307
+            },
+            "tail": {
+              "angle": -0.269
+            },
+            "tail_flame": {
+              "angle": -0.97
+            },
+            "body_5": {
+              "angle": 0.495
+            },
+            "body_6": {
+              "angle": 0.072
+            },
+            "neck": {
+              "angle": -0.452
+            },
+            "head": {
+              "angle": -0.732
+            },
+            "jaw": {
+              "angle": -0.36
+            },
+            "front_hand": {
+              "angle": -0.803
+            },
+            "front_leg": {
+              "angle": -0.202
+            },
+            "back_leg": {
+              "angle": 0.754
+            },
+            "rear_leg": {
+              "angle": 0.948
+            }
+          }
+        },
+        {
+          "frame": 24,
+          "bones": {
+            "body_4": {
+              "angle": 0.647,
+              "move": [
+                0,
+                2.772
+              ]
+            },
+            "body_3": {
+              "angle": 1.221
+            },
+            "body_2": {
+              "angle": 1.163
+            },
+            "body_1": {
+              "angle": 0.705
+            },
+            "tail": {
+              "angle": -0.067
+            },
+            "tail_flame": {
+              "angle": -1.046
+            },
+            "body_5": {
+              "angle": 0.511
+            },
+            "body_6": {
+              "angle": -0.157
+            },
+            "neck": {
+              "angle": -0.895
+            },
+            "head": {
+              "angle": -1.199
+            },
+            "jaw": {
+              "angle": -0.549
+            },
+            "front_hand": {
+              "angle": -1.46
+            },
+            "front_leg": {
+              "angle": -0.542
+            },
+            "back_leg": {
+              "angle": 1.222
+            },
+            "rear_leg": {
+              "angle": 1.436
+            }
+          }
+        },
+        {
+          "frame": 32,
+          "bones": {
+            "body_4": {
+              "angle": 0.7,
+              "move": [
+                0,
+                3.0
+              ]
+            },
+            "body_3": {
+              "angle": 1.513
+            },
+            "body_2": {
+              "angle": 1.614
+            },
+            "body_1": {
+              "angle": 1.193
+            },
+            "tail": {
+              "angle": 0.33
+            },
+            "tail_flame": {
+              "angle": -0.819
+            },
+            "body_5": {
+              "angle": 0.363
+            },
+            "body_6": {
+              "angle": -0.525
+            },
+            "neck": {
+              "angle": -1.399
+            },
+            "head": {
+              "angle": -1.642
+            },
+            "jaw": {
+              "angle": -0.706
+            },
+            "front_hand": {
+              "angle": -2.162
+            },
+            "front_leg": {
+              "angle": -0.979
+            },
+            "back_leg": {
+              "angle": 1.658
+            },
+            "rear_leg": {
+              "angle": 1.832
+            }
+          }
+        },
+        {
+          "frame": 40,
+          "bones": {
+            "body_4": {
+              "angle": 0.647,
+              "move": [
+                0,
+                2.772
+              ]
+            },
+            "body_3": {
+              "angle": 1.661
+            },
+            "body_2": {
+              "angle": 1.982
+            },
+            "body_1": {
+              "angle": 1.697
+            },
+            "tail": {
+              "angle": 0.861
+            },
+            "tail_flame": {
+              "angle": -0.324
+            },
+            "body_5": {
+              "angle": 0.071
+            },
+            "body_6": {
+              "angle": -0.976
+            },
+            "neck": {
+              "angle": -1.887
+            },
+            "head": {
+              "angle": -1.992
+            },
+            "jaw": {
+              "angle": -0.808
+            },
+            "front_hand": {
+              "angle": -2.802
+            },
+            "front_leg": {
+              "angle": -1.447
+            },
+            "back_leg": {
+              "angle": 1.995
+            },
+            "rear_leg": {
+              "angle": 2.077
+            }
+          }
+        },
+        {
+          "frame": 48,
+          "bones": {
+            "body_4": {
+              "angle": 0.495,
+              "move": [
+                0,
+                2.121
+              ]
+            },
+            "body_3": {
+              "angle": 1.645
+            },
+            "body_2": {
+              "angle": 2.211
+            },
+            "body_1": {
+              "angle": 2.14
+            },
+            "tail": {
+              "angle": 1.446
+            },
+            "tail_flame": {
+              "angle": 0.365
+            },
+            "body_5": {
+              "angle": -0.318
+            },
+            "body_6": {
+              "angle": -1.441
+            },
+            "neck": {
+              "angle": -2.285
+            },
+            "head": {
+              "angle": -2.197
+            },
+            "jaw": {
+              "angle": -0.837
+            },
+            "front_hand": {
+              "angle": -3.282
+            },
+            "front_leg": {
+              "angle": -1.874
+            },
+            "back_leg": {
+              "angle": 2.182
+            },
+            "rear_leg": {
+              "angle": 2.133
+            }
+          }
+        },
+        {
+          "frame": 56,
+          "bones": {
+            "body_4": {
+              "angle": 0.268,
+              "move": [
+                0,
+                1.148
+              ]
+            },
+            "body_3": {
+              "angle": 1.465
+            },
+            "body_2": {
+              "angle": 2.266
+            },
+            "body_1": {
+              "angle": 2.454
+            },
+            "tail": {
+              "angle": 1.995
+            },
+            "tail_flame": {
+              "angle": 1.142
+            },
+            "body_5": {
+              "angle": -0.747
+            },
+            "body_6": {
+              "angle": -1.849
+            },
+            "neck": {
+              "angle": -2.533
+            },
+            "head": {
+              "angle": -2.225
+            },
+            "jaw": {
+              "angle": -0.791
+            },
+            "front_hand": {
+              "angle": -3.529
+            },
+            "front_leg": {
+              "angle": -2.197
+            },
+            "back_leg": {
+              "angle": 2.191
+            },
+            "rear_leg": {
+              "angle": 1.992
+            }
+          }
+        },
+        {
+          "frame": 64,
+          "bones": {
+            "body_4": {
+              "angle": 0.0,
+              "move": [
+                0,
+                0.0
+              ]
+            },
+            "body_3": {
+              "angle": 1.15
+            },
+            "body_2": {
+              "angle": 2.139
+            },
+            "body_1": {
+              "angle": 2.592
+            },
+            "tail": {
+              "angle": 2.425
+            },
+            "tail_flame": {
+              "angle": 1.888
+            },
+            "body_5": {
+              "angle": -1.15
+            },
+            "body_6": {
+              "angle": -2.139
+            },
+            "neck": {
+              "angle": -2.592
+            },
+            "head": {
+              "angle": -2.072
+            },
+            "jaw": {
+              "angle": -0.675
+            },
+            "front_hand": {
+              "angle": -3.506
+            },
+            "front_leg": {
+              "angle": -2.365
+            },
+            "back_leg": {
+              "angle": 2.02
+            },
+            "rear_leg": {
+              "angle": 1.675
+            }
+          }
+        },
+        {
+          "frame": 72,
+          "bones": {
+            "body_4": {
+              "angle": -0.268,
+              "move": [
+                0,
+                -1.148
+              ]
+            },
+            "body_3": {
+              "angle": 0.747
+            },
+            "body_2": {
+              "angle": 1.849
+            },
+            "body_1": {
+              "angle": 2.533
+            },
+            "tail": {
+              "angle": 2.671
+            },
+            "tail_flame": {
+              "angle": 2.491
+            },
+            "body_5": {
+              "angle": -1.465
+            },
+            "body_6": {
+              "angle": -2.266
+            },
+            "neck": {
+              "angle": -2.454
+            },
+            "head": {
+              "angle": -1.761
+            },
+            "jaw": {
+              "angle": -0.509
+            },
+            "front_hand": {
+              "angle": -3.216
+            },
+            "front_leg": {
+              "angle": -2.353
+            },
+            "back_leg": {
+              "angle": 1.695
+            },
+            "rear_leg": {
+              "angle": 1.231
+            }
+          }
+        },
+        {
+          "frame": 80,
+          "bones": {
+            "body_4": {
+              "angle": -0.495,
+              "move": [
+                0,
+                -2.121
+              ]
+            },
+            "body_3": {
+              "angle": 0.318
+            },
+            "body_2": {
+              "angle": 1.441
+            },
+            "body_1": {
+              "angle": 2.285
+            },
+            "tail": {
+              "angle": 2.694
+            },
+            "tail_flame": {
+              "angle": 2.858
+            },
+            "body_5": {
+              "angle": -1.645
+            },
+            "body_6": {
+              "angle": -2.211
+            },
+            "neck": {
+              "angle": -2.14
+            },
+            "head": {
+              "angle": -1.34
+            },
+            "jaw": {
+              "angle": -0.316
+            },
+            "front_hand": {
+              "angle": -2.703
+            },
+            "front_leg": {
+              "angle": -2.163
+            },
+            "back_leg": {
+              "angle": 1.265
+            },
+            "rear_leg": {
+              "angle": 0.727
+            }
+          }
+        },
+        {
+          "frame": 88,
+          "bones": {
+            "body_4": {
+              "angle": -0.647,
+              "move": [
+                0,
+                -2.772
+              ]
+            },
+            "body_3": {
+              "angle": -0.071
+            },
+            "body_2": {
+              "angle": 0.976
+            },
+            "body_1": {
+              "angle": 1.887
+            },
+            "tail": {
+              "angle": 2.492
+            },
+            "tail_flame": {
+              "angle": 2.934
+            },
+            "body_5": {
+              "angle": -1.661
+            },
+            "body_6": {
+              "angle": -1.982
+            },
+            "neck": {
+              "angle": -1.697
+            },
+            "head": {
+              "angle": -0.873
+            },
+            "jaw": {
+              "angle": -0.126
+            },
+            "front_hand": {
+              "angle": -2.046
+            },
+            "front_leg": {
+              "angle": -1.824
+            },
+            "back_leg": {
+              "angle": 0.797
+            },
+            "rear_leg": {
+              "angle": 0.239
+            }
+          }
+        },
+        {
+          "frame": 96,
+          "bones": {
+            "body_4": {
+              "angle": -0.7,
+              "move": [
+                0,
+                -3.0
+              ]
+            },
+            "body_3": {
+              "angle": -0.363
+            },
+            "body_2": {
+              "angle": 0.525
+            },
+            "body_1": {
+              "angle": 1.399
+            },
+            "tail": {
+              "angle": 2.095
+            },
+            "tail_flame": {
+              "angle": 2.707
+            },
+            "body_5": {
+              "angle": -1.513
+            },
+            "body_6": {
+              "angle": -1.614
+            },
+            "neck": {
+              "angle": -1.193
+            },
+            "head": {
+              "angle": -0.43
+            },
+            "jaw": {
+              "angle": 0.031
+            },
+            "front_hand": {
+              "angle": -1.344
+            },
+            "front_leg": {
+              "angle": -1.387
+            },
+            "back_leg": {
+              "angle": 0.361
+            },
+            "rear_leg": {
+              "angle": -0.157
+            }
+          }
+        },
+        {
+          "frame": 104,
+          "bones": {
+            "body_4": {
+              "angle": -0.647,
+              "move": [
+                0,
+                -2.772
+              ]
+            },
+            "body_3": {
+              "angle": -0.511
+            },
+            "body_2": {
+              "angle": 0.157
+            },
+            "body_1": {
+              "angle": 0.895
+            },
+            "tail": {
+              "angle": 1.564
+            },
+            "tail_flame": {
+              "angle": 2.212
+            },
+            "body_5": {
+              "angle": -1.221
+            },
+            "body_6": {
+              "angle": -1.163
+            },
+            "neck": {
+              "angle": -0.705
+            },
+            "head": {
+              "angle": -0.08
+            },
+            "jaw": {
+              "angle": 0.132
+            },
+            "front_hand": {
+              "angle": -0.704
+            },
+            "front_leg": {
+              "angle": -0.918
+            },
+            "back_leg": {
+              "angle": 0.024
+            },
+            "rear_leg": {
+              "angle": -0.402
+            }
+          }
+        },
+        {
+          "frame": 112,
+          "bones": {
+            "body_4": {
+              "angle": -0.495,
+              "move": [
+                0,
+                -2.121
+              ]
+            },
+            "body_3": {
+              "angle": -0.495
+            },
+            "body_2": {
+              "angle": -0.072
+            },
+            "body_1": {
+              "angle": 0.452
+            },
+            "tail": {
+              "angle": 0.979
+            },
+            "tail_flame": {
+              "angle": 1.523
+            },
+            "body_5": {
+              "angle": -0.832
+            },
+            "body_6": {
+              "angle": -0.698
+            },
+            "neck": {
+              "angle": -0.307
+            },
+            "head": {
+              "angle": 0.125
+            },
+            "jaw": {
+              "angle": 0.162
+            },
+            "front_hand": {
+              "angle": -0.224
+            },
+            "front_leg": {
+              "angle": -0.491
+            },
+            "back_leg": {
+              "angle": -0.163
+            },
+            "rear_leg": {
+              "angle": -0.458
+            }
+          }
+        },
+        {
+          "frame": 120,
+          "bones": {
+            "body_4": {
+              "angle": -0.268,
+              "move": [
+                0,
+                -1.148
+              ]
+            },
+            "body_3": {
+              "angle": -0.315
+            },
+            "body_2": {
+              "angle": -0.127
+            },
+            "body_1": {
+              "angle": 0.138
+            },
+            "tail": {
+              "angle": 0.43
+            },
+            "tail_flame": {
+              "angle": 0.747
+            },
+            "body_5": {
+              "angle": -0.403
+            },
+            "body_6": {
+              "angle": -0.29
+            },
+            "neck": {
+              "angle": -0.059
+            },
+            "head": {
+              "angle": 0.153
+            },
+            "jaw": {
+              "angle": 0.115
+            },
+            "front_hand": {
+              "angle": 0.023
+            },
+            "front_leg": {
+              "angle": -0.168
+            },
+            "back_leg": {
+              "angle": -0.171
+            },
+            "rear_leg": {
+              "angle": -0.317
+            }
+          }
+        },
+        {
+          "frame": 128,
+          "bones": {
+            "body_4": {
+              "angle": -0.0,
+              "move": [
+                0,
+                -0.0
+              ]
+            },
+            "body_3": {
+              "angle": 0.0
+            },
+            "body_2": {
+              "angle": 0.0
+            },
+            "body_1": {
+              "angle": 0.0
+            },
+            "tail": {
+              "angle": 0.0
+            },
+            "tail_flame": {
+              "angle": 0.0
+            },
+            "body_5": {
+              "angle": -0.0
+            },
+            "body_6": {
+              "angle": -0.0
+            },
+            "neck": {
+              "angle": 0.0
+            },
+            "head": {
+              "angle": 0.0
+            },
+            "jaw": {
+              "angle": -0.0
+            },
+            "front_hand": {
+              "angle": -0.0
+            },
+            "front_leg": {
+              "angle": 0.0
+            },
+            "back_leg": {
+              "angle": -0.0
+            },
+            "rear_leg": {
+              "angle": -0.0
+            }
+          }
+        }
+      ]
+    },
+    "attack": {
+      "label": "Ember Serpent Breath",
+      "gene": "Pyro",
+      "delivery": "ranged",
+      "frames": 72,
+      "fps": 24,
+      "impact": 36,
+      "release": 23,
+      "sustain_end": 48,
+      "socket": "jaw",
+      "tip": [
+        70,
+        0
+      ],
+      "loop": false,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 10,
+          "bones": {
+            "body_4": {
+              "angle": -2,
+              "move": [
+                0,
+                8
+              ]
+            },
+            "body_5": {
+              "angle": -3
+            },
+            "body_6": {
+              "angle": -4
+            },
+            "neck": {
+              "angle": -8
+            },
+            "head": {
+              "angle": -9
+            },
+            "jaw": {
+              "angle": 4
+            },
+            "tail": {
+              "angle": 6
+            },
+            "tail_flame": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 20,
+          "bones": {
+            "body_4": {
+              "angle": -3,
+              "move": [
+                0,
+                10
+              ]
+            },
+            "body_5": {
+              "angle": -5
+            },
+            "body_6": {
+              "angle": -7
+            },
+            "neck": {
+              "angle": -12
+            },
+            "head": {
+              "angle": -11
+            },
+            "jaw": {
+              "angle": 12
+            },
+            "tail": {
+              "angle": 9
+            }
+          }
+        },
+        {
+          "frame": 23,
+          "bones": {
+            "body_4": {
+              "angle": 2,
+              "move": [
+                7,
+                0
+              ]
+            },
+            "body_5": {
+              "angle": 4
+            },
+            "body_6": {
+              "angle": 6
+            },
+            "neck": {
+              "angle": 10
+            },
+            "head": {
+              "angle": 9
+            },
+            "jaw": {
+              "angle": 18
+            },
+            "tail": {
+              "angle": -6
+            },
+            "tail_flame": {
+              "angle": -8
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "bones": {
+            "body_4": {
+              "angle": 1,
+              "move": [
+                4,
+                1
+              ]
+            },
+            "body_5": {
+              "angle": 2
+            },
+            "body_6": {
+              "angle": 4
+            },
+            "neck": {
+              "angle": 6
+            },
+            "head": {
+              "angle": 5
+            },
+            "jaw": {
+              "angle": 18
+            },
+            "tail": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 48,
+          "bones": {
+            "neck": {
+              "angle": 3
+            },
+            "head": {
+              "angle": 3
+            },
+            "jaw": {
+              "angle": 12
+            },
+            "tail": {
+              "angle": 2
+            }
+          }
+        },
+        {
+          "frame": 58,
+          "bones": {
+            "neck": {
+              "angle": -2
+            },
+            "head": {
+              "angle": -2
+            },
+            "jaw": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 72,
+          "bones": {}
+        }
+      ]
+    },
+    "attack_pyro": {
+      "label": "Ember Serpent Breath",
+      "gene": "Pyro",
+      "delivery": "ranged",
+      "frames": 72,
+      "fps": 24,
+      "impact": 36,
+      "release": 23,
+      "sustain_end": 48,
+      "socket": "jaw",
+      "tip": [
+        70,
+        0
+      ],
+      "loop": false,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 10,
+          "bones": {
+            "body_4": {
+              "angle": -2,
+              "move": [
+                0,
+                8
+              ]
+            },
+            "body_5": {
+              "angle": -3
+            },
+            "body_6": {
+              "angle": -4
+            },
+            "neck": {
+              "angle": -8
+            },
+            "head": {
+              "angle": -9
+            },
+            "jaw": {
+              "angle": 4
+            },
+            "tail": {
+              "angle": 6
+            },
+            "tail_flame": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 20,
+          "bones": {
+            "body_4": {
+              "angle": -3,
+              "move": [
+                0,
+                10
+              ]
+            },
+            "body_5": {
+              "angle": -5
+            },
+            "body_6": {
+              "angle": -7
+            },
+            "neck": {
+              "angle": -12
+            },
+            "head": {
+              "angle": -11
+            },
+            "jaw": {
+              "angle": 12
+            },
+            "tail": {
+              "angle": 9
+            }
+          }
+        },
+        {
+          "frame": 23,
+          "bones": {
+            "body_4": {
+              "angle": 2,
+              "move": [
+                7,
+                0
+              ]
+            },
+            "body_5": {
+              "angle": 4
+            },
+            "body_6": {
+              "angle": 6
+            },
+            "neck": {
+              "angle": 10
+            },
+            "head": {
+              "angle": 9
+            },
+            "jaw": {
+              "angle": 18
+            },
+            "tail": {
+              "angle": -6
+            },
+            "tail_flame": {
+              "angle": -8
+            }
+          }
+        },
+        {
+          "frame": 36,
+          "bones": {
+            "body_4": {
+              "angle": 1,
+              "move": [
+                4,
+                1
+              ]
+            },
+            "body_5": {
+              "angle": 2
+            },
+            "body_6": {
+              "angle": 4
+            },
+            "neck": {
+              "angle": 6
+            },
+            "head": {
+              "angle": 5
+            },
+            "jaw": {
+              "angle": 18
+            },
+            "tail": {
+              "angle": -3
+            }
+          }
+        },
+        {
+          "frame": 48,
+          "bones": {
+            "neck": {
+              "angle": 3
+            },
+            "head": {
+              "angle": 3
+            },
+            "jaw": {
+              "angle": 12
+            },
+            "tail": {
+              "angle": 2
+            }
+          }
+        },
+        {
+          "frame": 58,
+          "bones": {
+            "neck": {
+              "angle": -2
+            },
+            "head": {
+              "angle": -2
+            },
+            "jaw": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 72,
+          "bones": {}
+        }
+      ]
+    },
+    "roar": {
+      "frames": 72,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 12,
+          "bones": {
+            "body_4": {
+              "angle": -2,
+              "move": [
+                0,
+                5
+              ]
+            },
+            "neck": {
+              "angle": -8
+            },
+            "head": {
+              "angle": -10
+            },
+            "jaw": {
+              "angle": 4
+            },
+            "tail": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 24,
+          "bones": {
+            "neck": {
+              "angle": 4
+            },
+            "head": {
+              "angle": 6
+            },
+            "jaw": {
+              "angle": 19
+            },
+            "front_hand": {
+              "angle": -6
+            },
+            "tail": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 42,
+          "bones": {
+            "neck": {
+              "angle": 5
+            },
+            "head": {
+              "angle": 8
+            },
+            "jaw": {
+              "angle": 20
+            },
+            "tail_flame": {
+              "angle": -5
+            }
+          }
+        },
+        {
+          "frame": 58,
+          "bones": {
+            "neck": {
+              "angle": -2
+            },
+            "head": {
+              "angle": -2
+            },
+            "jaw": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 72,
+          "bones": {}
+        }
+      ]
+    },
+    "hurt": {
+      "frames": 24,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 4,
+          "bones": {
+            "head": {
+              "angle": -10,
+              "move": [
+                -10,
+                3
+              ]
+            },
+            "neck": {
+              "angle": -7
+            },
+            "body_6": {
+              "angle": -4
+            },
+            "body_5": {
+              "angle": -2
+            },
+            "jaw": {
+              "angle": 5
+            }
+          }
+        },
+        {
+          "frame": 10,
+          "bones": {
+            "head": {
+              "angle": 4
+            },
+            "neck": {
+              "angle": 3
+            },
+            "body_5": {
+              "angle": 3
+            },
+            "body_3": {
+              "angle": -3
+            },
+            "tail": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 24,
+          "bones": {}
+        }
+      ]
+    },
+    "defeat": {
+      "frames": 96,
+      "fps": 24,
+      "loop": false,
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 20,
+          "bones": {
+            "body_4": {
+              "angle": -3,
+              "move": [
+                0,
+                10
+              ]
+            },
+            "neck": {
+              "angle": -8
+            },
+            "head": {
+              "angle": -8
+            },
+            "tail": {
+              "angle": 5
+            }
+          }
+        },
+        {
+          "frame": 48,
+          "bones": {
+            "body_4": {
+              "angle": -6,
+              "move": [
+                0,
+                30
+              ]
+            },
+            "body_5": {
+              "angle": -7
+            },
+            "body_6": {
+              "angle": -8
+            },
+            "neck": {
+              "angle": -15
+            },
+            "head": {
+              "angle": -12
+            },
+            "jaw": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": 8
+            }
+          }
+        },
+        {
+          "frame": 96,
+          "bones": {
+            "body_4": {
+              "angle": -6,
+              "move": [
+                0,
+                30
+              ]
+            },
+            "body_5": {
+              "angle": -7
+            },
+            "body_6": {
+              "angle": -8
+            },
+            "neck": {
+              "angle": -15
+            },
+            "head": {
+              "angle": -12
+            },
+            "jaw": {
+              "angle": 3
+            },
+            "tail": {
+              "angle": 8
+            }
+          }
+        }
+      ]
+    },
+    "flex": {
+      "frames": 120,
+      "fps": 24,
+      "loop": false,
+      "personality": true,
+      "interpolation": "linear",
+      "poses": [
+        {
+          "frame": 0,
+          "bones": {}
+        },
+        {
+          "frame": 18,
+          "bones": {
+            "neck": {
+              "angle": -4
+            },
+            "head": {
+              "angle": -5
+            },
+            "tail": {
+              "angle": 3
+            }
+          }
+        },
+        {
+          "frame": 38,
+          "bones": {
+            "neck": {
+              "angle": 3
+            },
+            "head": {
+              "angle": 7
+            },
+            "jaw": {
+              "angle": 2
+            },
+            "front_hand": {
+              "angle": 4
+            }
+          }
+        },
+        {
+          "frame": 60,
+          "bones": {
+            "neck": {
+              "angle": 5
+            },
+            "head": {
+              "angle": 9
+            },
+            "jaw": {
+              "angle": 5
+            },
+            "tail": {
+              "angle": -4
+            }
+          }
+        },
+        {
+          "frame": 80,
+          "bones": {
+            "neck": {
+              "angle": -3
+            },
+            "head": {
+              "angle": -5
+            },
+            "jaw": {
+              "angle": 7
+            }
+          }
+        },
+        {
+          "frame": 100,
+          "bones": {
+            "neck": {
+              "angle": 1
+            },
+            "head": {
+              "angle": 2
+            },
+            "jaw": {
+              "angle": 1
+            }
+          }
+        },
+        {
+          "frame": 120,
+          "bones": {}
+        }
+      ]
+    }
+  }
+}
