@@ -36,6 +36,8 @@ var _socket_tracks: Dictionary = {}
 var _joint_support: Dictionary = {}
 var _flame_materials: Array[ShaderMaterial] = []
 var _flame_clock: float = 0.0
+var _ember_nodes: Array[Node2D] = []
+var _mouth: Node2D
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -121,9 +123,25 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			_flame_materials.append(fire)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
+	if bool(settings.get("pyro_mouth", false)) and art.has("head") and bones.has("jaw"):
+		_mouth = preload("res://Scripts/Mutants/PyroMouth.gd").new()
+		_mouth.name = "MouthInterior"
+		_mouth.set("jaw", bones["jaw"])
+		(art["head"] as Sprite2D).add_child(_mouth)
+	for part_name in settings.get("embers", {}):
+		if not art.has(part_name):
+			continue
+		var embers: Node2D = preload("res://Scripts/Mutants/PyroEmbers.gd").new()
+		embers.name = "Embers"
+		embers.set("origins", settings["embers"][part_name])
+		embers.position = -(joints[part_name] as Vector2)
+		(art[part_name] as Sprite2D).add_child(embers)
+		_ember_nodes.append(embers)
 	if art.has("head") and settings.has("blink_eyes"):
 		_blink = preload("res://Scripts/Mutants/RigBlink.gd").new()
 		_blink.set("eyes", settings["blink_eyes"])
+		if settings.has("blink_lid_color"):
+			_blink.set("lid_color", Color(str(settings["blink_lid_color"])))
 		_blink.name = "Eyelids"
 		(art["head"] as Sprite2D).add_child(_blink)
 		# Eyelid coordinates are local to the original head image, not its pivot.
@@ -245,6 +263,8 @@ func _update_flame() -> void:
 	for material in _flame_materials:
 		material.set_shader_parameter("flame_clock", _flame_clock)
 		material.set_shader_parameter("flame_strength", strength)
+	for embers in _ember_nodes:
+		embers.call("sample", _flame_clock, strength)
 
 func duration(motion_name: String) -> float:
 	var spec: Dictionary = motions.get(motion_name, {})
@@ -260,6 +280,8 @@ func _sync_art() -> void:
 	var inverse: Transform2D = global_transform.affine_inverse()
 	for bone_name in art:
 		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
+	if _mouth:
+		_mouth.queue_redraw()
 
 func _update_defeat_visuals() -> void:
 	if state != "defeat" or _defeat_settings.is_empty():

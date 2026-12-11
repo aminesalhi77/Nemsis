@@ -1,6 +1,7 @@
 extends Node2D
 ## Small independent eyelid pass; never scales the head or the eye artwork.
 var eyes: Array = []
+var lid_color: Color = Color("edb743")
 var _rng := RandomNumberGenerator.new()
 var _wait: float = 3.1
 var _time: float = -1.0
@@ -47,6 +48,6 @@ func _eye(center: Vector2, radii: Vector2) -> void:
 	var shape: PackedVector2Array = top.duplicate()
 	bottom.reverse()
 	shape.append_array(bottom)
-	draw_colored_polygon(shape, Color("edb743"))
+	draw_colored_polygon(shape, lid_color)
 	if _amount > 0.92:
 		draw_arc(center + Vector2(0, -4), radii.x * 0.78, 0.2, PI - 0.2, 18, Color("30282a"), 4.0, true)
