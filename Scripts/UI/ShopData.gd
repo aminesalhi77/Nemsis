@@ -41,11 +41,11 @@ const SECTION_BLURBS: Dictionary = {
 const BUILDING_CARDS: Array[Dictionary] = [
 	{
 		"scene": "TownHall", "name": "Town Hall", "art": "Town Hall.png",
-		"size": "4x4", "blurb": "Free sanctuary headquarters",
+		"size": "2x2 to 4x4", "blurb": "Free sanctuary headquarters",
 	},
 	{
 		"scene": "GoldMine", "name": "Gold Mine", "art": "gold mine.png",
-		"size": "2x2", "blurb": "Steady gold income",
+		"size": "2x2 to 4x4", "blurb": "Steady gold income",
 	},
 	{
 		"scene": "ManaWell", "name": "Mana Well", "art": "mana well.png",

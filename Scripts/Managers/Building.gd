@@ -39,6 +39,8 @@ var scene_path_override: String = ""
 
 var _storage_badge: Label = null
 var _timer_badge: Label = null
+var _base_sprite_scale: Vector2 = Vector2.ONE
+var _waiting_for_space: bool = false
 
 const DEFAULT_STATS: Dictionary = {
 	"townhall": {"income": 35, "storage": 500, "vault": 1500, "style": 10},
@@ -61,6 +63,7 @@ const DEFAULT_STATS: Dictionary = {
 func _ready() -> void:
 	if sprite:
 		sprite.scale *= WORLD_SPRITE_SCALE
+		_base_sprite_scale = sprite.scale
 	if scene_file_path != "":
 		scene_path_override = scene_file_path
 	_initialize_economy_defaults()
@@ -90,7 +93,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	if is_upgrading and not is_ghost:
-		upgrade_time_remaining -= delta
+		upgrade_time_remaining = maxf(0.0, upgrade_time_remaining - delta)
 		if upgrade_time_remaining <= 0.0:
 			_complete_upgrade()
 		else:
@@ -160,7 +163,7 @@ func _update_overhead_badges() -> void:
 			_timer_badge.visible = false
 		else:
 			_timer_badge.visible = true
-			_timer_badge.text = "Upgrading: %s" % format_seconds(upgrade_time_remaining)
+			_timer_badge.text = "Clear space to finish" if _waiting_for_space else "Upgrading: %s" % format_seconds(upgrade_time_remaining)
 
 static func format_seconds(sec: float) -> String:
 	var total: int = maxi(0, int(ceil(sec)))
@@ -266,6 +269,37 @@ func set_ghost_mode(ghost_active: bool, is_valid: bool = true) -> void:
 		z_index = grid_position.x + grid_position.y + grid_size.x + grid_size.y
 	_update_overhead_badges()
 
+# Town Halls and Gold Mines grow on the grid. Existing saved footprints are
+# never reduced, so older bases retain their positions and occupied cells.
+func grows_with_level() -> bool:
+	var key := building_name.to_lower().replace(" ", "")
+	return key == "townhall" or key == "goldmine"
+
+func footprint_for_level(level: int) -> Vector2i:
+	if not grows_with_level():
+		return grid_size
+	var side: int = mini(4, maxi(2, level + 1))
+	return Vector2i(maxi(grid_size.x, side), maxi(grid_size.y, side))
+
+func _building_manager() -> Variant:
+	var container := get_parent()
+	if not container or not container.get_parent():
+		return null
+	return container.get_parent().get_node_or_null("BuildingManager")
+
+func _space_for_next_level() -> bool:
+	if not grows_with_level():
+		return true
+	var manager: Variant = _building_manager()
+	return manager != null and manager.can_expand_building(self, footprint_for_level(current_level + 1))
+
+func _apply_footprint_scale() -> void:
+	if not sprite or not grows_with_level():
+		return
+	# The existing Town Hall art was sized for 4x4; mine art for 2x2.
+	var reference: float = 4.0 if is_town_hall() else 2.0
+	sprite.scale = _base_sprite_scale * (float(maxi(grid_size.x, grid_size.y)) / reference)
+
 # --- TIMED UPGRADES & GEM RUSH ---
 
 func is_max_level() -> bool:
@@ -293,6 +327,10 @@ func start_timed_upgrade() -> bool:
 			GameManager.purchase_failed.emit("Upgrade Town Hall to Lv.%d first to unlock Lv.%d upgrades!" % [current_level + 1, current_level + 1])
 			return false
 
+	if not _space_for_next_level():
+		GameManager.purchase_failed.emit("Clear space around this building before upgrading.")
+		return false
+
 	if GameManager.get_builders_available() <= 0:
 		GameManager.purchase_failed.emit("All Builders are busy! Wait or buy another Builder Hut.")
 		return false
@@ -314,6 +352,9 @@ func start_timed_upgrade() -> bool:
 func rush_upgrade_with_gems() -> bool:
 	if not is_upgrading:
 		return false
+	if not _space_for_next_level():
+		GameManager.purchase_failed.emit("Clear space around this building before finishing the upgrade.")
+		return false
 	var gem_cost: int = get_rush_gem_cost()
 	if not GameManager.spend_gems(gem_cost):
 		return false
@@ -321,13 +362,29 @@ func rush_upgrade_with_gems() -> bool:
 	return true
 
 func _complete_upgrade() -> void:
-	is_upgrading = false
 	upgrade_time_remaining = 0.0
-	upgrade_building()
+	if not _space_for_next_level():
+		if not _waiting_for_space:
+			_waiting_for_space = true
+			GameManager.purchase_failed.emit("Clear space around this building to finish its upgrade.")
+			_update_overhead_badges()
+		return
+	_waiting_for_space = false
+	if not upgrade_building():
+		return
+	is_upgrading = false
+	_update_overhead_badges()
+	GameManager.notify_builder_state_changed()
+	if SaveManager:
+		SaveManager.save_game()
 
 func upgrade_building() -> bool:
 	if current_level >= max_level:
 		return false
+	if grows_with_level():
+		var manager: Variant = _building_manager()
+		if not manager or not manager.expand_building(self, footprint_for_level(current_level + 1)):
+			return false
 
 	current_level += 1
 
@@ -358,6 +415,7 @@ func _apply_level_visuals() -> void:
 		sprite.texture = level_textures[tex_index]
 
 	_apply_rotation_visuals()
+	_apply_footprint_scale()
 	_recalculate_sprite_offset()
 
 func _recalculate_sprite_offset() -> void:
@@ -399,8 +457,7 @@ func apply_saved_state(state: Dictionary) -> void:
 	upgrade_cost = maxi(0, int(state.get("upgrade_cost", upgrade_cost)))
 	is_upgrading = bool(state.get("is_upgrading", false))
 	upgrade_time_remaining = maxf(0.0, float(state.get("upgrade_time_remaining", 0.0)))
-	if is_upgrading and upgrade_time_remaining <= 0.0:
-		_complete_upgrade()
-	else:
-		_apply_level_visuals()
-		_update_overhead_badges()
+	# Even a completed timer waits for the manager to restore all occupied cells
+	# before _process attempts expansion; no overwrite of another saved building.
+	_apply_level_visuals()
+	_update_overhead_badges()

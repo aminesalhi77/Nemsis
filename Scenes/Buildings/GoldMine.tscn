@@ -1,12 +1,23 @@
-[gd_scene format=3 uid="uid://dfrow6qigp7"]
+[gd_scene load_steps=12 format=3 uid="uid://dfrow6qigp7"]
 
 [ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_q4533"]
 [ext_resource type="Texture2D" uid="uid://dm8pp0y4ctvur" path="res://Assets/Buildings/gold mine.png" id="2_12wsg"]
+
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_02.png" id="gm_02"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_03.png" id="gm_03"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_04.png" id="gm_04"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_05.png" id="gm_05"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_06.png" id="gm_06"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_07.png" id="gm_07"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_08.png" id="gm_08"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_09.png" id="gm_09"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_10.png" id="gm_10"]
 
 [node name="GoldMine" type="Node2D" unique_id=2127367153]
 script = ExtResource("1_q4533")
 building_name = "GoldMine"
 grid_size = Vector2i(2, 2)
+level_textures = Array[Texture2D]([ExtResource("2_12wsg"), ExtResource("gm_02"), ExtResource("gm_03"), ExtResource("gm_04"), ExtResource("gm_05"), ExtResource("gm_06"), ExtResource("gm_07"), ExtResource("gm_08"), ExtResource("gm_09"), ExtResource("gm_10")])
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=257385527]
 scale = Vector2(0.2, 0.2)

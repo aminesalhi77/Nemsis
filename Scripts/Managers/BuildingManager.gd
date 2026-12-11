@@ -358,6 +358,33 @@ func can_place_building(start_grid: Vector2i, size: Vector2i) -> bool:
 				return false
 	return true
 
+# Check the complete target area while allowing this building's current cells.
+# Expansion keeps its origin, never displaces another entity, and updates the
+# occupied grid and visual anchor atomically on the main thread.
+func can_expand_building(building: Building, target_size: Vector2i) -> bool:
+	if not world_map or not building or building.is_ghost or is_moving:
+		return false
+	for x in range(building.grid_position.x, building.grid_position.x + target_size.x):
+		for y in range(building.grid_position.y, building.grid_position.y + target_size.y):
+			var cell := Vector2i(x, y)
+			if abs(cell.x) > world_map.map_radius or abs(cell.y) > world_map.map_radius:
+				return false
+			var occupant: Variant = placed_buildings.get(cell, null)
+			if occupant != null and occupant != building:
+				return false
+	return true
+
+func expand_building(building: Building, target_size: Vector2i) -> bool:
+	if not can_expand_building(building, target_size):
+		return false
+	_clear_footprint(building.grid_position, building.grid_size, building)
+	building.grid_size = target_size
+	_occupy_footprint(building.grid_position, target_size, building)
+	building.set_grid_position(building.grid_position, _calculate_footprint_center(building.grid_position, target_size))
+	building.set_ghost_mode(false)
+	grid_entities_changed.emit()
+	return true
+
 func _occupy_footprint(start_grid: Vector2i, size: Vector2i, building: Building) -> void:
 	for x in range(start_grid.x, start_grid.x + size.x):
 		for y in range(start_grid.y, start_grid.y + size.y):

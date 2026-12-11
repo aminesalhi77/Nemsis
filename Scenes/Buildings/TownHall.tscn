@@ -16,7 +16,7 @@
 [node name="TownHall" type="Node2D" unique_id=526175091]
 script = ExtResource("1_6f6gf")
 building_name = "TownHall"
-grid_size = Vector2i(4, 4)
+grid_size = Vector2i(2, 2)
 level_textures = Array[Texture2D]([ExtResource("2_b11nw"), ExtResource("th_02"), ExtResource("th_03"), ExtResource("th_04"), ExtResource("th_05"), ExtResource("th_06"), ExtResource("th_07"), ExtResource("th_08"), ExtResource("th_09"), ExtResource("th_10")])
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=420526392]
