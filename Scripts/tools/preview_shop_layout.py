@@ -56,15 +56,13 @@ def rr(draw, box, radius, fill=None, outline=None, width=2):
 
 
 # Buildings · Mutants · Decor · Armory · Boosters · (6th unresolved)
-# NOTE: Armory has no dedicated emblem yet and reuses the booster flask as a
-# placeholder. The 6th slot is unresolved in the brief (see HANDOFF.md).
+# Five sections, one Buildings section, Mutants and Larvae are the same thing.
 CATS = [
     ("Buildings", "Icon_Cat_Buildings.png"),
     ("Mutants", "Icon_Cat_Mutants.png"),
     ("Decor", "Icon_Cat_Decor.png"),
-    ("Armory", "Icon_Cat_Boosters.png"),
+    ("Armory", "Icon_Cat_Armory.png"),
     ("Boosters", "Icon_Cat_Boosters.png"),
-    ("Daily", "Icon_Cat_Daily.png"),
 ]
 
 
@@ -152,19 +150,38 @@ def art_well(base, draw, cx, lift, height, art=None, art_path=None, pad=28):
     return box
 
 
-def price_button(draw, cx, y, text, enabled=True, gem=True):
-    box = [cx + 22, y, cx + CW - 22, y + 88]
-    fill = (196, 150, 30, 255) if enabled else (78, 64, 92, 255)
-    edge = (255, 226, 140, 255) if enabled else (120, 106, 140, 255)
-    draw.rounded_rectangle(box, radius=18, fill=fill, outline=edge, width=3)
+_BTN_CACHE = {}
+
+
+def _btn_art(name):
+    if name not in _BTN_CACHE:
+        _BTN_CACHE[name] = Image.open(f"{ROOT}/Assets/UI/Theme/{name}").convert("RGBA")
+    return _BTN_CACHE[name]
+
+
+def button(base, draw, cx, y, w, h, text, kind="primary", gem=False):
+    """Stretch real button art and overlay its label."""
+    art = _btn_art({"primary": "UI_Btn_Primary.png",
+                    "upgrade": "UI_Btn_Upgrade.png",
+                    "ghost": "UI_Btn_Ghost.png"}[kind])
+    pad = 12
+    scaled = art.resize((w + pad * 2, h + pad * 2), Image.LANCZOS)
+    base.alpha_composite(scaled, (cx - pad, y - pad))
     if gem:
-        gx = box[0] + 40
-        draw.polygon([(gx, y + 22), (gx + 20, y + 44), (gx, y + 66), (gx - 20, y + 44)],
-                     fill=(120, 225, 255, 255) if enabled else (150, 150, 160, 255),
-                     outline=(40, 120, 170, 255))
-    ink = (46, 26, 6) if enabled else (206, 198, 218)
-    draw.text((cx + CW // 2 + 26, y + 44), text, font=fb(34), fill=ink, anchor="mm")
-    return box
+        gx = cx + 44
+        draw.polygon([(gx, y + h // 2 - 20), (gx + 17, y + h // 2), (gx, y + h // 2 + 20),
+                      (gx - 17, y + h // 2)],
+                     fill=(120, 225, 255, 255), outline=(40, 120, 170, 255))
+        tx = cx + w // 2 + 18
+    else:
+        tx = cx + w // 2
+    ink = (46, 26, 6) if kind != "ghost" else (206, 194, 220)
+    draw.text((tx, y + h // 2), text, font=fb(33), fill=ink, anchor="mm")
+
+
+def price_button(base, draw, cx, y, text, enabled=True, gem=False):
+    button(base, draw, cx + 22, y, CW - 44, 88, text,
+           kind="primary" if enabled else "ghost", gem=gem)
 
 
 def build_buildings(base, draw):
@@ -201,15 +218,12 @@ def build_buildings(base, draw):
                   fill=(196, 178, 218), anchor="mm")
 
         if owned:
-            box = [cx + 22, CARD_Y + 468 + lift, cx + CW - 22, CARD_Y + 556 + lift]
-            draw.rounded_rectangle(box, radius=18, fill=(28, 96, 60, 255),
-                                   outline=(130, 235, 165, 255), width=3)
-            draw.text((cx + CW // 2, CARD_Y + 512 + lift), "UPGRADE  →  Lv 3",
-                      font=fb(32), fill=(226, 255, 236), anchor="mm")
+            button(base, draw, cx + 22, CARD_Y + 468 + lift, CW - 44, 88,
+                   "UPGRADE  →  Lv 3", kind="upgrade")
             draw.text((cx + CW // 2, CARD_Y + 596 + lift), "Tap the building in the sanctuary",
                       font=fr(20), fill=(150, 190, 165), anchor="mm")
         else:
-            price_button(draw, cx, CARD_Y + 468 + lift, price, enabled=affordable, gem=False)
+            price_button(base, draw, cx, CARD_Y + 468 + lift, price, enabled=affordable)
 
     # horizontal slide arrows
     for ax, ch in [(52, "<"), (W - 52, ">")]:
