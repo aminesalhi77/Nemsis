@@ -71,17 +71,17 @@ const BUILDING_CARDS: Array[Dictionary] = [
 const MUTANT_CARDS: Array[Dictionary] = [
 	{
 		"id": "mutant_011", "name": "Cheester", "family": "Mechatron",
-		"rarity": "Rare", "accent": Color("5ac8ff"),
+		"rarity": "Rare", "visual_rarity": "Rare", "accent": Color("ffba46"),
 		"larva": "Larva_Cheester.png",
 	},
 	{
 		"id": "mutant_063", "name": "Crystalline Sovereign", "family": "Prismatic",
-		"rarity": "Legendary", "accent": Color("ffba46"),
+		"rarity": "Legendary", "visual_rarity": "Epic", "accent": Color("c478ff"),
 		"larva": "Larva_Sovereign.png",
 	},
 	{
 		"id": "mutant_072", "name": "Wolfskin Warden", "family": "Beastkin",
-		"rarity": "Epic", "accent": Color("c478ff"),
+		"rarity": "Epic", "visual_rarity": "Legendary", "accent": Color("d95570"),
 		"larva": "Larva_WolfskinWarden.png",
 	},
 ]

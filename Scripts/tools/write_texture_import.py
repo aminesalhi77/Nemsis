@@ -18,9 +18,9 @@ import hashlib
 import os
 import sys
 
-# Godot encodes UIDs in base 35 using these 35 characters, and prefixes the
+# Godot encodes UIDs in base 34 using these 34 characters, and prefixes the
 # result so the first character carries the most significant digit.
-UID_CHARS = "abcdefghijklmnopqrstuvwxy0123456789"
+UID_CHARS = "abcdefghijklmnopqrstuvwxy012345678"
 UID_BASE = len(UID_CHARS)
 
 TEMPLATE = """[remap]
@@ -67,7 +67,7 @@ detect_3d/compress_to=0
 
 
 def encode_uid(value: int) -> str:
-    """Base-35 encode, matching ResourceUID::id_to_text()."""
+    """Base-34 encode, matching ResourceUID::id_to_text()."""
     if value == 0:
         return UID_CHARS[0]
     out = ""
