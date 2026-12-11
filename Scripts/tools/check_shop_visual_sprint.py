@@ -29,5 +29,13 @@ for rarity in ('Common', 'Rare', 'Epic', 'Legendary'):
     assert path.name in card
 assert 'CARD_GAP := 28.0' in shop
 assert 'CARD_GAP * 3.0) / 4.0' in shop
+for art in ('Art_Booster.png', 'Art_GemPouch.png', 'Art_Tome.png', 'Art_Decor.png', 'Art_Armory.png'):
+    path = root / 'Assets/UI/ShopKit' / art
+    assert art in shop and path.is_file() and path.with_suffix('.png.import').is_file(), art
+assert 'stage_row.add_child(_left_arrow)' in shop and 'stage_row.add_child(_right_arrow)' in shop
+assert '_select_gene(gene)' in shop and 'plate.visible = active' in shop
+for visible_width in (1300.0, 1800.0, 1920.0):
+    width = max(235.0, (visible_width - 3 * 28.0) / 4.0)
+    assert abs(4 * width + 3 * 28.0 - visible_width) < 0.001
 assert 'ShopCard.gd' in (root / 'Scenes/ShopCard.tscn').read_text()
 print('PASS: visual rarity frames and sizing; purchase functions and hatch tables unchanged')

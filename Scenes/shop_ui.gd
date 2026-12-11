@@ -322,7 +322,7 @@ func _build_content() -> void:
 	_content.add_child(stage_row)
 
 	_left_arrow = _make_arrow("<", -1)
-	_left_arrow.visible = false
+	stage_row.add_child(_left_arrow)
 
 	_carousel = ScrollContainer.new()
 	_carousel.name = "Carousel"
@@ -340,7 +340,7 @@ func _build_content() -> void:
 	_carousel.add_child(_card_row)
 
 	_right_arrow = _make_arrow(">", 1)
-	_right_arrow.visible = false
+	stage_row.add_child(_right_arrow)
 
 
 func _make_arrow(glyph: String, direction: int) -> Button:
@@ -875,8 +875,13 @@ func _buy_larva(entry: Dictionary) -> void:
 # --------------------------------------------------------------------------- booster card
 
 func _make_booster_card(entry: Dictionary) -> Control:
-	var art_name: String = "Booster_%s.png" % str(entry["item"]).to_upper()
-	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), ShopDataScript.theme_art(art_name))
+	var art_by_item := {
+		"gold_booster": "Art_Booster.png",
+		"gem_pouch": "Art_GemPouch.png",
+		"xp_tome": "Art_Tome.png",
+	}
+	var art_path: String = "res://Assets/UI/ShopKit/" + str(art_by_item.get(str(entry["item"]), "Art_Booster.png"))
+	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), art_path)
 	card.use_gold_action()
 	card.slot_left.text = "STOCK %d" % GameManager.get_inventory_count(str(entry["item"]))
 	var price: int = int(entry["gems"])
@@ -897,7 +902,9 @@ func _buy_booster(entry: Dictionary) -> void:
 # --------------------------------------------------------------------------- placeholders
 
 func _make_restocking_card() -> Control:
-	var card = _new_card("Common", ShopDataScript.section_label(_current_section), "Restocking — new stock arrives soon.")
+	var art_name: String = "Art_Decor.png" if _current_section == ShopDataScript.SECTION_DECOR else "Art_Armory.png"
+	var art_path: String = "res://Assets/UI/ShopKit/" + art_name
+	var card = _new_card("Common", ShopDataScript.section_label(_current_section), "Restocking — new stock arrives soon.", art_path)
 	card.action_label.text = "COMING SOON"
 	card.action.disabled = true
 	return card
@@ -933,7 +940,7 @@ func _page_carousel(direction: int) -> void:
 func _update_arrows() -> void:
 	if _carousel == null or _card_row == null:
 		return
-	var overflow: bool = _card_row.size.x > _carousel.size.x + 4.0
+	var overflow: bool = _card_row.get_combined_minimum_size().x > _carousel.size.x + 4.0
 	if _left_arrow:
 		_left_arrow.visible = overflow
 	if _right_arrow:
@@ -941,11 +948,12 @@ func _update_arrows() -> void:
 
 
 func _resize_cards() -> void:
-	if _carousel == null or _carousel.size.x <= 1.0:
+	if _carousel == null or _card_row == null or _carousel.size.x <= 1.0:
 		return
-	var width := maxf(1.0, (_carousel.size.x - CARD_GAP * 3.0) / 4.0)
+	var width := maxf(235.0, (_carousel.size.x - CARD_GAP * 3.0) / 4.0)
 	for card in _card_row.get_children():
 		card.custom_minimum_size = Vector2(width, minf(width / 0.565, maxf(1.0, _carousel.size.y - 16.0)))
+	_update_arrows.call_deferred()
 
 
 func _on_viewport_resized() -> void:
