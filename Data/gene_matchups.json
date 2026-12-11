@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "genes": ["Pyro", "Terra", "Aqua", "Mecha", "Aether", "Umbra", "Prism"],
+  "cycle": {
+    "1": 1.5,
+    "2": 1.25,
+    "3": 1.0,
+    "4": 1.0,
+    "5": 0.75,
+    "6": 0.5
+  }
+}
