@@ -15,6 +15,8 @@ const AETHER_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/AetherGlow.gds
 const UMBRA_SHADOW_SHADER: Shader = preload("res://Scripts/Shaders/UmbraShadow.gdshader")
 const MECHA_POWER_SHADER: Shader = preload("res://Scripts/Shaders/MechaPower.gdshader")
 const PRISM_REFRACTION_SHADER: Shader = preload("res://Scripts/Shaders/PrismRefraction.gdshader")
+const CROW_SURFACE_MAPPER = preload("res://Scripts/Mutants/CrowReactorSurfaceMapper.gd")
+const CROW_SURFACE_SHADER: Shader = preload("res://Scripts/Shaders/CrowReactorSurface.gdshader")
 const CROW_REACTOR_SHADER: Shader = preload("res://Scripts/Shaders/CrowReactorGlow.gdshader")
 const EMBER_SERPENT_SHADER: Shader = preload("res://Scripts/Shaders/EmberSerpentGlow.gdshader")
 const GRAVEBOUND_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/GraveboundGlow.gdshader")
@@ -69,6 +71,8 @@ var _serpent_ambient: Array[Node2D] = []
 var _crow_materials: Array[ShaderMaterial] = []
 var _crow_ambient: Array[Node2D] = []
 var _crow_flex: Node2D
+var _crow_surface: Sprite2D
+var _crow_surface_material: ShaderMaterial
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -194,6 +198,20 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			_crow_materials.append(reactor)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
+	if bool(settings.get("crow_single_surface", false)):
+		# The skeleton remains the control rig, but no cutout pieces are drawn.
+		# This character renders as one flexible image so joints cannot separate.
+		for part_name in art:
+			(art[part_name] as Sprite2D).hide()
+		_crow_surface = Sprite2D.new()
+		_crow_surface.name = "ContinuousCrowSurface"
+		_crow_surface.centered = false
+		_crow_surface.position = Vector2(-master_size.x * 0.5, -master_size.y)
+		_crow_surface.texture = load(rig_path.get_base_dir().path_join(str(rig_data.get("master", "")))) as Texture2D
+		_crow_surface_material = ShaderMaterial.new()
+		_crow_surface_material.shader = CROW_SURFACE_SHADER
+		_crow_surface.material = _crow_surface_material
+		add_child(_crow_surface)
 	if bool(settings.get("crow_ambient", false)):
 		for item in [["pack", "core", Vector2(-145, -70)], ["pack", "vent", Vector2(-190, -225)], ["head", "eye", Vector2(75, -120)]]:
 			var part_name: String = item[0]
@@ -203,7 +221,13 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			effect.name = "Reactor_" + str(item[1])
 			effect.set("mode", item[1])
 			effect.position = item[2]
-			(art[part_name] as Sprite2D).add_child(effect)
+			if is_instance_valid(_crow_surface):
+				effect.set_meta("crow_parent", part_name)
+				effect.set_meta("crow_offset", item[2])
+				effect.set_meta("crow_joint", joints[part_name])
+				add_child(effect)
+			else:
+				(art[part_name] as Sprite2D).add_child(effect)
 			_crow_ambient.append(effect)
 	if bool(settings.get("crow_flex", false)):
 		_crow_flex = preload("res://Scripts/Mutants/CrowReactorFlex.gd").new()
@@ -584,7 +608,27 @@ func _sync_art() -> void:
 	var inverse: Transform2D = global_transform.affine_inverse()
 	for bone_name in art:
 		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
-	if is_instance_valid(_crow_flex):
+	if is_instance_valid(_crow_surface) and _crow_surface_material:
+		var surface_angles := {
+			"torso_angle": (bones["torso"] as Bone2D).rotation,
+			"head_angle": (bones["head"] as Bone2D).rotation,
+			"pack_angle": (bones["pack"] as Bone2D).rotation,
+			"left_arm_angle": (bones["arm_l"] as Bone2D).rotation + (bones["forearm_l"] as Bone2D).rotation,
+			"right_arm_angle": (bones["arm_r"] as Bone2D).rotation + (bones["forearm_r"] as Bone2D).rotation,
+			"left_claw_angle": (bones["claws_l"] as Bone2D).rotation,
+			"right_claw_angle": (bones["claws_r"] as Bone2D).rotation,
+		}
+		_crow_surface_material.set_shader_parameter("reactor_clock", _flame_clock)
+		for parameter in surface_angles:
+			_crow_surface_material.set_shader_parameter(parameter, surface_angles[parameter])
+		for effect in _crow_ambient:
+			if effect.has_meta("crow_parent"):
+				var offset: Vector2 = effect.get_meta("crow_offset")
+				var joint: Vector2 = effect.get_meta("crow_joint")
+				effect.position = CROW_SURFACE_MAPPER.map_point(joint + offset, master_size, surface_angles)
+		if is_instance_valid(_crow_flex):
+			_crow_flex.call("sample_surface", state, elapsed, master_size, surface_angles)
+	elif is_instance_valid(_crow_flex):
 		_crow_flex.call("sample", state, elapsed, art)
 	if _mouth:
 		_mouth.queue_redraw()
@@ -634,7 +678,7 @@ func _reset_idle_delay() -> void:
 func _draw() -> void:
 	# Dark articulated under-armor bridges are BEHIND the cutout paint. They
 	# cover rotating sockets, not the face, weapon edge or silhouette as a whole.
-	if defeat_debris == null:
+	if defeat_debris == null and not is_instance_valid(_crow_surface):
 		for bone_name in _joint_support:
 			if bones.has(bone_name):
 				var point: Vector2 = to_local((bones[bone_name] as Bone2D).global_position)

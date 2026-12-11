@@ -1,6 +1,7 @@
 extends Node2D
 ## A capsule is sampled from posed part transforms after rig synchronization.
 ## The same absolute time controls flight, catch, return and accents; no tweens.
+const SURFACE_MAPPER = preload("res://Scripts/Mutants/CrowReactorSurfaceMapper.gd")
 var active: bool = false
 var elapsed: float = 0.0
 var pack := Vector2.ZERO
@@ -14,6 +15,15 @@ func sample(motion: String, at: float, parts: Dictionary) -> void:
 		pack = (parts["pack"] as Sprite2D).transform * Vector2(-5, -215)
 		left_hand = (parts["claws_l"] as Sprite2D).transform * Vector2(0, -12)
 		right_hand = (parts["claws_r"] as Sprite2D).transform * Vector2(0, -12)
+	queue_redraw()
+
+func sample_surface(motion: String, at: float, size: Vector2, angles: Dictionary) -> void:
+	active = motion == "flex"
+	elapsed = at
+	if active:
+		pack = SURFACE_MAPPER.map_point(Vector2(340, 95), size, angles)
+		left_hand = SURFACE_MAPPER.map_point(Vector2(110, 768), size, angles)
+		right_hand = SURFACE_MAPPER.map_point(Vector2(700, 713), size, angles)
 	queue_redraw()
 
 func _flight(a: Vector2, b: Vector2, time: float, start: float, end: float, arc: float) -> Vector2:
