@@ -8,6 +8,7 @@ const ENTRIES: Dictionary = {
 	"Cheester": {"id": "mutant_011", "folder": "Cheester/", "rig": "Cheester_Rig.json", "motion": "Cheester_Motion.json", "master": "Cheester_Keyed.png", "portrait": Rect2(960, 0, 740, 690)},
 	"CrystallineSovereign": {"id": "mutant_063", "folder": "CrystallineSovereign/", "rig": "Sovereign_Rig.json", "motion": "Sovereign_Motion.json", "master": "Sovereign_Keyed.png", "portrait": Rect2(245, 0, 430, 470)},
 	"WolfskinWarden": {"id": "mutant_072", "folder": "WolfskinWarden/", "rig": "WolfskinWarden_Rig.json", "motion": "WolfskinWarden_Motion.json", "master": "WolfskinWarden_Keyed.png", "portrait": Rect2(520, 0, 410, 480)},
+	"SkeletonKing": {"id": "", "folder": "SkeletonKing/", "rig": "SkeletonKing_Rig.json", "motion": "SkeletonKing_Motion.json", "master": "SkeletonKing_Keyed.png", "portrait": Rect2(420, 20, 145, 225)},
 	"AbyssalDiver": {"id": "", "folder": "AbyssalDiver/", "rig": "AbyssalDiver_Rig.json", "motion": "AbyssalDiver_Motion.json", "master": "AbyssalDiver_Keyed.png", "portrait": Rect2(185, 0, 235, 250)},
 	"Gravebound": {"id": "", "folder": "Gravebound/", "rig": "Gravebound_Rig.json", "motion": "Gravebound_Motion.json", "master": "Gravebound_Keyed.png", "portrait": Rect2(350, 20, 280, 280)},
 	"Prism": {"id": "", "folder": "Prism/", "rig": "Prism_Rig.json", "motion": "Prism_Motion.json", "master": "Prism_Keyed.png", "portrait": Rect2(210, 5, 340, 300)},

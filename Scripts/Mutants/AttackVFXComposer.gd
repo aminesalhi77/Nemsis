@@ -16,6 +16,7 @@ var _mecha: bool
 var _prism: bool
 var _grave: bool
 var _diver: bool
+var _king: bool
 
 func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
 	_out = []
@@ -30,6 +31,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_prism = str(context["identity"]) == "Prism"
 	_grave = str(context["identity"]) == "Gravebound"
 	_diver = str(context["identity"]) == "AbyssalDiver"
+	_king = str(context["identity"]) == "SkeletonKing"
 	_tint = _palette(str(spec["gene"]))
 	var fps: float = float(spec["fps"])
 	var frame: float = seconds * fps
@@ -52,6 +54,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_aqua_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 			if _diver:
 				_diver_charge(muzzle, smoothstep(3, float(spec["release"]), frame), "Aqua")
+		elif _king:
+			_king_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
 		elif _diver:
 			_diver_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
 		elif _grave:
@@ -69,7 +73,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_blade(spec, frame, tip)
 	elif str(spec["gene"]) == "Mecha":
 		_punch(spec, frame, tip, direction)
-		if _mecha or _diver:
+		if _mecha or _diver or _king:
 			_mecha_drive(spec, frame, tip, direction)
 	if delivery == "ranged" and seconds >= release:
 		var until: float = float(spec.get("sustain_end", spec["impact"])) / fps
@@ -82,6 +86,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_aqua_surge(muzzle, muzzle.lerp(target, reach), fade)
 				if _diver:
 					_diver_jet(muzzle, muzzle.lerp(target, reach), fade)
+			elif _king and str(spec["gene"]) == "Umbra":
+				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
+				_king_eclipse(muzzle, muzzle.lerp(target, reach), fade)
 			elif _diver and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 				_diver_shadow(muzzle, muzzle.lerp(target, reach), fade)
@@ -101,6 +108,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_terra_faultline(home, target, release, contact)
 		if _grave and str(spec["gene"]) == "Terra":
 			_grave_faultline(home, target, release, contact)
+		if _king and str(spec["gene"]) == "Terra":
+			_king_faultline(home, target, release, contact)
 	if delivery == "leap":
 		_aerial(context["feet"], home, direction, seconds, float(spec["travel_start"]) / fps, contact)
 	_role = "impact"
@@ -118,7 +127,10 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				if _diver:
 					_diver_impact(target, age, "Aqua")
 			"Umbra":
-				if _diver:
+				if _king:
+					_grave_umbra_impact(target, direction, age)
+					_king_impact(target, age, "Umbra")
+				elif _diver:
 					_grave_umbra_impact(target, direction, age)
 					_diver_impact(target, age, "Umbra")
 				elif _grave:
@@ -134,16 +146,20 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_landing(target, age)
 			"Mecha":
 				_reactor_impact(target, direction, age)
-				if _mecha or _diver:
+				if _mecha or _diver or _king:
 					_mecha_impact(target, direction, age)
 				if _diver:
 					_diver_impact(target, age, "Mecha")
+				if _king:
+					_king_impact(target, age, "Mecha")
 			"Terra":
 				_earth_impact(target, age)
 				if _terra:
 					_terra_impact(target, age)
 				if _grave:
 					_grave_terra_impact(target, age)
+				if _king:
+					_king_impact(target, age, "Terra")
 	return _out
 
 func _palette(gene: String) -> Color:
@@ -957,3 +973,59 @@ func _diver_impact(point: Vector2, age: float, gene: String) -> void:
 		var ray := Vector2.from_angle(i * TAU / 18.0 + _hash(i) * .2)
 		var at: Vector2 = point + ray * age * (80.0 + _hash(i + 40) * 120.0) * _unit
 		_diamond(at, Vector2(2.5, 8) * _unit * fade, i + age * 4.0, Color(color, fade * .85), true)
+
+func _king_charge(point: Vector2, amount: float, gene: String) -> void:
+	var color := Color("a970d4") if gene == "Umbra" else (Color("c5a57b") if gene == "Terra" else Color("e5bb79"))
+	_light(point, (90.0 + amount * 150.0) * _unit, color, amount * .4)
+	for i in range(6):
+		var rotation: float = _time * (1.8 if i % 2 == 0 else -1.4)
+		_arc(point, (18.0 + i * 11.0 + amount * 18.0) * _unit, rotation, rotation + TAU * .73, color, amount * .65, 2.2 * _unit, .8)
+	for i in range(12):
+		var angle: float = i * TAU / 12.0 + _time * 1.1
+		var at: Vector2 = point + Vector2.from_angle(angle) * (55.0 + 20.0 * amount) * _unit
+		_diamond(at, Vector2(2.0, 8.0) * _unit, angle, Color(color, amount * .7), true)
+
+func _king_eclipse(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length_squared() < .01:
+		return
+	var normal: Vector2 = delta.normalized().orthogonal()
+	for i in range(10):
+		var u: float = float(i) / 10.0
+		var at: Vector2 = start.lerp(end, u)
+		_arc(at, (14.0 + u * 35.0) * _unit, _time * 2.0 + i, _time * 2.0 + i + TAU * .75, Color("be82e4"), opacity * .55, 3.0 * _unit, .65)
+	for strand in range(5):
+		var points := PackedVector2Array()
+		for j in range(16):
+			var u: float = float(j) / 15.0
+			points.append(start.lerp(end, u) + normal * sin(u * 18.0 - _time * 6.0 + strand * 1.2) * (10.0 + u * 28.0) * _unit)
+		_line(points, Color(Color("b56bdf"), opacity * .5), 3.0 * _unit, "add")
+
+func _king_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	for i in range(1, 17):
+		var u: float = float(i) / 16.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age > .85:
+			continue
+		var point: Vector2 = start.lerp(target, u)
+		_rock(point, age, 410 + i, 1.8, true)
+		_dust(point, age, .85, 430 + i, 1.7)
+		_broken_ring(point, (14.0 + age * 60.0) * _unit, .25, Color("b79e81"), _fade(age, .85) * .55, 2.5 * _unit)
+
+func _king_impact(point: Vector2, age: float, gene: String) -> void:
+	var fade: float = _fade(age, 1.0)
+	if fade <= 0.0:
+		return
+	var color := Color("c78de9") if gene == "Umbra" else (Color("b9a487") if gene == "Terra" else Color("f0c98e"))
+	_light(point, (120.0 + age * 150.0) * _unit, color, fade * .32)
+	for i in range(5):
+		_broken_ring(point, (20.0 + age * (125.0 + i * 28.0)) * _unit, .3 if gene == "Terra" else .8, color, fade * .65, 3.0 * _unit)
+	for i in range(20):
+		if gene == "Terra":
+			_rock(point, age, 500 + i, 1.9, true)
+			if i < 10:
+				_dust(point, age, 1.0, 530 + i, 1.7)
+		else:
+			var ray := Vector2.from_angle(i * TAU / 20.0 + _hash(i) * .2)
+			var at: Vector2 = point + ray * age * (75.0 + _hash(i + 32) * 140.0) * _unit
+			_diamond(at, Vector2(3.0, 9.0) * _unit * fade, i + age * 4.0, Color(color, fade * .8), true)

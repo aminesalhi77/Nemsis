@@ -1,0 +1,418 @@
+{
+  "name": "SkeletonKing",
+  "master": "SkeletonKing_Keyed.png",
+  "master_size": [
+    840,
+    919
+  ],
+  "parts": {
+    "crown": {
+      "image": "Parts/king_crown.png",
+      "parent": "head",
+      "z": 43,
+      "size": [
+        140,
+        103
+      ],
+      "pivot": [
+        71,
+        96
+      ],
+      "joint_in_master": [
+        492,
+        129
+      ]
+    },
+    "head": {
+      "image": "Parts/king_head.png",
+      "parent": "torso",
+      "z": 42,
+      "size": [
+        156,
+        113
+      ],
+      "pivot": [
+        73,
+        85
+      ],
+      "joint_in_master": [
+        493,
+        218
+      ]
+    },
+    "hand_l": {
+      "image": "Parts/king_hand_l.png",
+      "parent": "arm_l",
+      "z": 48,
+      "size": [
+        171,
+        121
+      ],
+      "pivot": [
+        135,
+        51
+      ],
+      "joint_in_master": [
+        275,
+        376
+      ]
+    },
+    "hand_r": {
+      "image": "Parts/king_hand_r.png",
+      "parent": "arm_r",
+      "z": 48,
+      "size": [
+        136,
+        171
+      ],
+      "pivot": [
+        65,
+        31
+      ],
+      "joint_in_master": [
+        685,
+        531
+      ]
+    },
+    "staff": {
+      "image": "Parts/king_staff.png",
+      "parent": "hand_l",
+      "z": 38,
+      "size": [
+        277,
+        893
+      ],
+      "pivot": [
+        176,
+        357
+      ],
+      "joint_in_master": [
+        230,
+        365
+      ]
+    },
+    "shoulder_l": {
+      "image": "Parts/king_shoulder_l.png",
+      "parent": "torso",
+      "z": 36,
+      "size": [
+        132,
+        224
+      ],
+      "pivot": [
+        79,
+        160
+      ],
+      "joint_in_master": [
+        390,
+        260
+      ]
+    },
+    "shoulder_r": {
+      "image": "Parts/king_shoulder_r.png",
+      "parent": "torso",
+      "z": 37,
+      "size": [
+        161,
+        208
+      ],
+      "pivot": [
+        55,
+        132
+      ],
+      "joint_in_master": [
+        600,
+        275
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/king_arm_l.png",
+      "parent": "shoulder_l",
+      "z": 34,
+      "size": [
+        109,
+        113
+      ],
+      "pivot": [
+        43,
+        7
+      ],
+      "joint_in_master": [
+        330,
+        320
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/king_arm_r.png",
+      "parent": "shoulder_r",
+      "z": 34,
+      "size": [
+        158,
+        156
+      ],
+      "pivot": [
+        50,
+        1
+      ],
+      "joint_in_master": [
+        630,
+        345
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/king_leg_l.png",
+      "parent": "root",
+      "z": 21,
+      "size": [
+        213,
+        499
+      ],
+      "pivot": [
+        127,
+        65
+      ],
+      "joint_in_master": [
+        390,
+        475
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/king_leg_r.png",
+      "parent": "root",
+      "z": 22,
+      "size": [
+        236,
+        497
+      ],
+      "pivot": [
+        60,
+        63
+      ],
+      "joint_in_master": [
+        555,
+        475
+      ]
+    },
+    "cape": {
+      "image": "Parts/king_cape.png",
+      "parent": "torso",
+      "z": 5,
+      "size": [
+        389,
+        532
+      ],
+      "pivot": [
+        355,
+        9
+      ],
+      "joint_in_master": [
+        355,
+        390
+      ]
+    },
+    "cape_r": {
+      "image": "Parts/king_cape_r.png",
+      "parent": "torso",
+      "z": 6,
+      "size": [
+        157,
+        264
+      ],
+      "pivot": [
+        -70,
+        -238
+      ],
+      "joint_in_master": [
+        600,
+        400
+      ]
+    },
+    "torso": {
+      "image": "Parts/king_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        830,
+        913
+      ],
+      "pivot": [
+        475,
+        454
+      ],
+      "joint_in_master": [
+        475,
+        460
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/king_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        493,
+        218
+      ]
+    },
+    "seam_crown": {
+      "image": "Parts/king_seam_crown.png",
+      "parent": "head",
+      "z": 0,
+      "size": [
+        41,
+        41
+      ],
+      "pivot": [
+        20,
+        20
+      ],
+      "joint_in_master": [
+        492,
+        129
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/king_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        53,
+        53
+      ],
+      "pivot": [
+        26,
+        26
+      ],
+      "joint_in_master": [
+        390,
+        260
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/king_seam_shoulder_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        53,
+        53
+      ],
+      "pivot": [
+        26,
+        26
+      ],
+      "joint_in_master": [
+        600,
+        275
+      ]
+    },
+    "seam_elbow_l": {
+      "image": "Parts/king_seam_elbow_l.png",
+      "parent": "shoulder_l",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        330,
+        320
+      ]
+    },
+    "seam_elbow_r": {
+      "image": "Parts/king_seam_elbow_r.png",
+      "parent": "shoulder_r",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        630,
+        345
+      ]
+    },
+    "seam_wrist_l": {
+      "image": "Parts/king_seam_wrist_l.png",
+      "parent": "arm_l",
+      "z": 0,
+      "size": [
+        47,
+        47
+      ],
+      "pivot": [
+        23,
+        23
+      ],
+      "joint_in_master": [
+        275,
+        376
+      ]
+    },
+    "seam_wrist_r": {
+      "image": "Parts/king_seam_wrist_r.png",
+      "parent": "arm_r",
+      "z": 0,
+      "size": [
+        45,
+        45
+      ],
+      "pivot": [
+        22,
+        22
+      ],
+      "joint_in_master": [
+        685,
+        531
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/king_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        390,
+        475
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/king_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        555,
+        475
+      ]
+    }
+  }
+}
