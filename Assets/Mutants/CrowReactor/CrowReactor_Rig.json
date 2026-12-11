@@ -1,0 +1,384 @@
+{
+  "name": "CrowReactor",
+  "master": "CrowReactor_Keyed.png",
+  "master_size": [
+    825,
+    1035
+  ],
+  "parts": {
+    "head": {
+      "image": "Parts/crow_head.png",
+      "parent": "torso",
+      "z": 50,
+      "size": [
+        372,
+        319
+      ],
+      "pivot": [
+        115,
+        246
+      ],
+      "joint_in_master": [
+        515,
+        345
+      ]
+    },
+    "hand_l": {
+      "image": "Parts/crow_hand_l.png",
+      "parent": "arm_l",
+      "z": 48,
+      "size": [
+        115,
+        250
+      ],
+      "pivot": [
+        44,
+        70
+      ],
+      "joint_in_master": [
+        110,
+        680
+      ]
+    },
+    "hand_r": {
+      "image": "Parts/crow_hand_r.png",
+      "parent": "arm_r",
+      "z": 49,
+      "size": [
+        248,
+        250
+      ],
+      "pivot": [
+        105,
+        82
+      ],
+      "joint_in_master": [
+        660,
+        650
+      ]
+    },
+    "hose": {
+      "image": "Parts/crow_hose.png",
+      "parent": "torso",
+      "z": 10,
+      "size": [
+        69,
+        187
+      ],
+      "pivot": [
+        43,
+        -14
+      ],
+      "joint_in_master": [
+        60,
+        365
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/crow_arm_l.png",
+      "parent": "shoulder_l",
+      "z": 37,
+      "size": [
+        190,
+        297
+      ],
+      "pivot": [
+        139,
+        80
+      ],
+      "joint_in_master": [
+        170,
+        425
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/crow_arm_r.png",
+      "parent": "shoulder_r",
+      "z": 38,
+      "size": [
+        212,
+        207
+      ],
+      "pivot": [
+        62,
+        42
+      ],
+      "joint_in_master": [
+        560,
+        405
+      ]
+    },
+    "shoulder_l": {
+      "image": "Parts/crow_shoulder_l.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        268,
+        286
+      ],
+      "pivot": [
+        177,
+        200
+      ],
+      "joint_in_master": [
+        295,
+        360
+      ]
+    },
+    "shoulder_r": {
+      "image": "Parts/crow_shoulder_r.png",
+      "parent": "torso",
+      "z": 39,
+      "size": [
+        62,
+        111
+      ],
+      "pivot": [
+        78,
+        42
+      ],
+      "joint_in_master": [
+        540,
+        390
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/crow_leg_l.png",
+      "parent": "root",
+      "z": 21,
+      "size": [
+        268,
+        512
+      ],
+      "pivot": [
+        137,
+        80
+      ],
+      "joint_in_master": [
+        300,
+        600
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/crow_leg_r.png",
+      "parent": "root",
+      "z": 22,
+      "size": [
+        317,
+        467
+      ],
+      "pivot": [
+        75,
+        79
+      ],
+      "joint_in_master": [
+        480,
+        595
+      ]
+    },
+    "pack": {
+      "image": "Parts/crow_pack.png",
+      "parent": "torso",
+      "z": 12,
+      "size": [
+        468,
+        330
+      ],
+      "pivot": [
+        264,
+        287
+      ],
+      "joint_in_master": [
+        345,
+        310
+      ]
+    },
+    "torso": {
+      "image": "Parts/crow_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        377,
+        580
+      ],
+      "pivot": [
+        235,
+        290
+      ],
+      "joint_in_master": [
+        400,
+        555
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/crow_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        515,
+        345
+      ]
+    },
+    "seam_pack": {
+      "image": "Parts/crow_seam_pack.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        345,
+        310
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/crow_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        295,
+        360
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/crow_seam_shoulder_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        540,
+        390
+      ]
+    },
+    "seam_elbow_l": {
+      "image": "Parts/crow_seam_elbow_l.png",
+      "parent": "shoulder_l",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        170,
+        425
+      ]
+    },
+    "seam_elbow_r": {
+      "image": "Parts/crow_seam_elbow_r.png",
+      "parent": "shoulder_r",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        560,
+        405
+      ]
+    },
+    "seam_wrist_l": {
+      "image": "Parts/crow_seam_wrist_l.png",
+      "parent": "arm_l",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        110,
+        680
+      ]
+    },
+    "seam_wrist_r": {
+      "image": "Parts/crow_seam_wrist_r.png",
+      "parent": "arm_r",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        660,
+        650
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/crow_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        300,
+        600
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/crow_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        480,
+        595
+      ]
+    }
+  }
+}

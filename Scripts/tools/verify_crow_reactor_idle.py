@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Crow Reactor idle study contracts; offline only, no runtime claim."""
+import json
+from pathlib import Path
+from PIL import Image, ImageChops
+root = Path(__file__).resolve().parents[2]
+base = root / 'Assets/Mutants/CrowReactor'
+rig = json.loads((base / 'CrowReactor_Rig.json').read_text())
+motion = json.loads((base / 'CrowReactor_Motion.json').read_text())
+parts = rig['parts']
+master = Image.open(base / rig['master']).convert('RGBA')
+assert master.size == tuple(rig['master_size']) == (825, 1035)
+assert master.getchannel('A').getextrema() == (0, 255)
+assert {'head', 'torso', 'pack', 'hose', 'shoulder_l', 'shoulder_r', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'leg_l', 'leg_r'} <= set(parts)
+assert set(motion['crow_parts']) == set(parts) and motion['crow_ambient']
+reconstructed = Image.new('RGBA', master.size)
+for name, part in sorted(parts.items(), key=lambda item: item[1]['z']):
+    parent, seen = part['parent'], {name}
+    while parent != 'root':
+        assert parent in parts and parent not in seen
+        seen.add(parent)
+        parent = parts[parent]['parent']
+    image = Image.open(base / part['image']).convert('RGBA')
+    assert image.size == tuple(part['size'])
+    origin = tuple(int(j - pivot) for j, pivot in zip(part['joint_in_master'], part['pivot']))
+    reconstructed.alpha_composite(image, origin)
+assert ImageChops.difference(master.getchannel('A'), reconstructed.getchannel('A')).getbbox() is None
+assert list(motion['animations']) == ['idle']
+spec = motion['animations']['idle']; poses = spec['poses']; frames = [pose['frame'] for pose in poses]
+assert spec['loop'] and frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
+assert poses[0]['bones'] == poses[-1]['bones'] and len(poses) >= 20
+assert all(set(pose['bones']) <= set(parts) | {'root'} for pose in poses)
+assert len({pose['bones']['head']['angle'] for pose in poses}) > 8
+assert len({pose['bones']['pack']['angle'] for pose in poses}) > 8
+rig_code = (root / 'Scripts/Mutants/MutantRig.gd').read_text()
+assert all(x in rig_code for x in ('crow_parts', 'crow_ambient', 'CrowReactorIdle.gd', '_flame_clock', 'reactor_clock'))
+assert 'visual_key = "CrowReactor"' in (root / 'Scenes/Dev/CrowReactorStudio.tscn').read_text()
+assert 'CrowReactor' in (root / 'Scripts/Mutants/MutantVisuals.gd').read_text()
+print('PASS: Crow Reactor background cutout, articulated hierarchy, idle loop and clock-driven effects (static only)')
