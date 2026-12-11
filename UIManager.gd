@@ -1038,7 +1038,6 @@ var _resource_center: HBoxContainer
 var _utility_row: HBoxContainer
 var _hud_details: PanelContainer
 var _mail_alert: PanelContainer
-var _shards_label: Label
 var _resource_pills: Array[PanelContainer] = []
 
 func _make_pill(border_col: Color, font_col: Color) -> Array:
@@ -1168,12 +1167,6 @@ func _setup_unified_top_hud() -> void:
 	gold_label = gold_pair[1]
 	var gems_pair: Array = _hud_resource("Gems", "res://Assets/UI/Icons/Icon_Gem_Purple.png", Color("C58AFF"))
 	gems_label = gems_pair[1]
-	var shards_pair: Array = _hud_resource("Shards", "res://Assets/UI/Icons/Icon_Gem_Purple.png", Color("B76EFF"))
-	_shards_label = shards_pair[1]
-	_shards_label.text = "0"
-	(shards_pair[0] as Control).tooltip_text = "Shards: placeholder value (not connected)"
-	(shards_pair[2] as Button).disabled = true
-	(shards_pair[2] as Button).tooltip_text = "Shards are not available in this build"
 
 	_utility_row = HBoxContainer.new()
 	_utility_row.name = "TopBarUtilities"
@@ -2044,7 +2037,7 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 	_resource_center.offset_bottom = (126 if short_screen else 138) if stacked else 64
 	_resource_center.add_theme_constant_override("separation", 6 if compact_header else 10)
 	for pill in _resource_pills:
-		pill.custom_minimum_size.x = (resource_width - (12 if compact_header else 20)) / 3.0
+		pill.custom_minimum_size.x = (resource_width - (6 if compact_header else 10)) / 2.0
 		var row: HBoxContainer = pill.get_child(0).get_child(0) as HBoxContainer
 		(row.get_child(0) as TextureRect).custom_minimum_size = Vector2(16 if tight_landscape or ui_size.x < 390 else 18, 24) if compact_header else Vector2(28, 28)
 		(row.get_child(1) as Label).add_theme_font_size_override("font_size", 10 if ui_size.x < 390 else (11 if tight_landscape else (12 if ultra_narrow else 17)))
