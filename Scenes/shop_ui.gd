@@ -1,27 +1,43 @@
 extends CanvasLayer
+## Premium Empire Shop.
+##
+## Full-screen three-band layout, built entirely in code so it scales from a
+## 16:9 phone to a tablet without hand-placed anchors:
+##
+##   [ top bar    ]  title plaque, gold / gem counters, close
+##   [ content    ]  section header + horizontal card carousel
+##   [ bottom dock]  authored gold plate with five section slots
+##
+## Content is a horizontal carousel: on wide screens it is a centered row of
+## cards, and the chevrons page through them; on narrow screens the row becomes
+## a ScrollContainer you can swipe.
+##
+## Cards are driven by Scripts/UI/ShopData.gd and styled by
+## Scripts/UI/ShopTheme.gd, so this file owns layout and behaviour only.
+##
+## Public API preserved from the previous modal implementation:
+##   open_shop(), close_shop(), open_inventory_tab()
 
 const UIManagerScript = preload("res://UIManager.gd")
 const UIResponsiveScript = preload("res://Scripts/UI/UIResponsive.gd")
 const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
-const TH_LV2_TOOLTIP: String = "Requires Town Hall Level 2"
+const ShopDataScript = preload("res://Scripts/UI/ShopData.gd")
+const ShopThemeScript = preload("res://Scripts/UI/ShopTheme.gd")
+const RIG_SCRIPT = preload("res://Scripts/Mutants/MutantRig.gd")
+
 const LARGE_GOLD_CONFIRM_THRESHOLD: int = 350
+const BACKDROP_PATH := "res://Assets/UI/Theme/Shop_Backdrop.png"
+const DOCK_PATH := "res://Assets/UI/Theme/UI_Nav_Dock.png"
 
-@onready var panel: PanelContainer = get_node_or_null("PanelContainer") as PanelContainer
-@onready var vbox: VBoxContainer = get_node_or_null("PanelContainer/VBoxContainer") as VBoxContainer
-@onready var tab_container: TabContainer = get_node_or_null("PanelContainer/VBoxContainer/TabContainer") as TabContainer
-@onready var building_manager: BuildingManager = get_parent().get_node_or_null("BuildingManager") as BuildingManager if get_parent() else null
+## Authored dock geometry. Source is 2018x414 with five 213x192 slots.
+const DOCK_AUTHORED := Vector2(2018.0, 414.0)
+const DOCK_SLOT_CENTERS: Array[float] = [258.5, 633.0, 1008.5, 1383.0, 1760.0]
+const DOCK_SLOT_CENTER_Y := 251.5
+const DOCK_SLOT_SIZE := Vector2(213.0, 192.0)
 
-var backdrop: ColorRect
-var close_button: Button
-var title_label: Label
-var dna_splicer_button: Button
-var builder_hut_button: Button
-var daily_deal_label: Label
-var daily_deal_timer_label: Label
-var daily_deal_buy_button: Button
-var inventory_list_vbox: VBoxContainer
-
-var _shop_button_entries: Array[Dictionary] = []
+const CARD_SIZE := Vector2(232.0, 404.0)
+const CARD_GAP := 14.0
+const DOCK_MAX_W := 1180.0
 
 const BUILDING_COSTS: Dictionary = {
 	"TownHall": 0,
@@ -37,592 +53,910 @@ const BUILDING_COSTS: Dictionary = {
 	"DNASplicer": 600,
 	"BuilderHut": 450,
 	"ImperialStatue": 220,
-	"CrystalFont": 380
+	"CrystalFont": 380,
 }
 
-const BUILDING_TOOLTIPS: Dictionary = {
-	"TownHall": "Cost: Free | Income: 35 Gold/5s | Vault: +1,500 Cap (4x4 Core)",
-	"GoldMine": "Cost: 150 Gold | Income: 25 Gold/5s | Storage: 300 (2x2)",
-	"GoldVault": "Cost: 300 Gold | Income: 0/5s | Vault Capacity: +4,000 Gold (2x2)",
-	"Marketplace": "Cost: 250 Gold | Income: 20 Gold/5s | Vault: +500 Cap (2x2)",
-	"ManaWell": "Cost: 250 Gold | Income: 20 Gold/5s | Storage: 250 (2x2)",
-	"BuilderHut": "Cost: 450 Gold | Unlocks +1 Permanent Sanctuary Builder (2x1)",
-	"MilitaryBarracks": "Cost: 350 Gold | Income: 8 Gold/5s | Garrison (+10 Style)",
-	"DefenseTower": "Cost: 250 Gold | Income: 5 Gold/5s | Bastion (+10 Style)",
-	"Blacksmith": "Cost: 300 Gold | Income: 10 Gold/5s | War Forge (+10 Style)",
-	"Aviary": "Cost: 300 Gold | Income: 18 Gold/5s | Aetherian Habitat (+12 Style)",
-	"LavaDragonLair": "Cost: 300 Gold | Income: 18 Gold/5s | Pyro Habitat (+12 Style)",
-	"DNASplicer": "Cost: 600 Gold | Income: 12 Gold/5s | Splice Tier 2 Hybrids (3x3)",
-	"ImperialStatue": "Cost: 220 Gold | Decoration: +20 Style Score (+10% Gold Yield!)",
-	"CrystalFont": "Cost: 380 Gold | Decoration: +30 Style Score (+15% Gold Yield!)"
+## Identity -> rig/motion assets, mirroring MutantVisuals.ENTRIES.
+const MUTANT_ART: Dictionary = {
+	"Cheester": {
+		"rig": "res://Assets/Mutants/Cheester/Cheester_Rig.json",
+		"motion": "res://Assets/Mutants/Cheester/Cheester_Motion.json",
+	},
+	"Crystalline Sovereign": {
+		"rig": "res://Assets/Mutants/CrystallineSovereign/Sovereign_Rig.json",
+		"motion": "res://Assets/Mutants/CrystallineSovereign/Sovereign_Motion.json",
+	},
+	"Wolfskin Warden": {
+		"rig": "res://Assets/Mutants/WolfskinWarden/WolfskinWarden_Rig.json",
+		"motion": "res://Assets/Mutants/WolfskinWarden/WolfskinWarden_Motion.json",
+	},
 }
+
+@onready var _building_manager: BuildingManager = _resolve_building_manager()
+
+var _root: Control
+var _backdrop: TextureRect
+var _top_bar: PanelContainer
+var _gold_label: Label
+var _gem_label: Label
+var _content: VBoxContainer
+var _title_label: Label
+var _blurb_label: Label
+var _carousel: ScrollContainer
+var _card_row: HBoxContainer
+var _left_arrow: Button
+var _right_arrow: Button
+var _dock_plate: TextureRect
+var _dock_slots: HBoxContainer
+
+var _current_section: String = ShopDataScript.SECTION_BUILDINGS
+var _section_buttons: Dictionary = {}
+var _visible: bool = false
+var _last_content_size := Vector2.ZERO
+
 
 func _ready() -> void:
-	var ui_theme: Theme = UIManagerScript.create_mobile_theme()
-	if panel:
-		panel.theme = ui_theme
-		panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(18.0, 14.0))
-		# Responsive mobile-friendly centering so Shop scales cleanly across 16:9, 18:9 & 20:9 screens
-		UIResponsiveScript.fit_panel(panel, Vector2(840, 590), 18.0)
+	layer = 10
+	_build_root()
+	_build_backdrop()
+	_build_top_bar()
+	_build_content()
+	_build_dock()
+	_connect_game_signals()
+	_select_section(_current_section, false)
+	_set_visible(false)
+	get_viewport().size_changed.connect(_on_viewport_resized)
 
-	_setup_backdrop()
-	_setup_header_and_close_button()
-	_ensure_extra_shop_buttons()
-	_style_tabs_and_cards()
-	_connect_shop_buttons()
-	get_viewport().size_changed.connect(_on_shop_viewport_resized)
 
-	GameManager.town_hall_level_changed.connect(func(_lv: int): _refresh_shop_states())
-	GameManager.buildings_updated.connect(_refresh_shop_states)
-	GameManager.gold_changed.connect(func(_g: int): _refresh_shop_states())
-	GameManager.gems_changed.connect(func(_gm: int): _refresh_shop_states())
-	GameManager.daily_deal_updated.connect(_refresh_shop_states)
-	GameManager.inventory_changed.connect(_refresh_inventory_tab)
+# --------------------------------------------------------------------------- build
 
-	_refresh_shop_states()
-	_refresh_inventory_tab()
-	panel.hide()
-	if backdrop:
-		backdrop.hide()
+func _build_root() -> void:
+	_root = Control.new()
+	_root.name = "Root"
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_root)
 
-func _on_shop_viewport_resized() -> void:
-	if not panel:
-		return
-	var fitted: Vector2 = UIResponsiveScript.fit_panel(panel, Vector2(840, 590), 14.0)
-	var single_col: bool = fitted.x < 560.0
-	if title_label:
-		title_label.clip_text = true
-		title_label.add_theme_font_size_override("font_size", 15 if single_col else 20)
-	if tab_container:
-		var tab_bar: TabBar = tab_container.get_tab_bar()
-		if tab_bar:
-			tab_bar.clip_tabs = true
-		for i in range(tab_container.get_tab_count()):
-			var page: Control = tab_container.get_tab_control(i)
-			var grid: GridContainer = page as GridContainer
-			if not grid and page is ScrollContainer and page.get_child_count() > 0:
-				grid = page.get_child(0) as GridContainer
-			if grid:
-				grid.columns = 1 if single_col else 2
-				for child in grid.get_children():
-					if child is Button:
-						(child as Button).custom_minimum_size = Vector2(maxf(180.0, fitted.x - 64.0) if single_col else 220.0, 74.0 if single_col else 82.0)
 
-func _process(_delta: float) -> void:
-	if panel and panel.visible and daily_deal_timer_label:
-		var rem: int = GameManager.get_daily_deal_seconds_remaining()
-		var hrs: int = rem / 3600
-		var mins: int = (rem % 3600) / 60
-		var secs: int = rem % 60
-		daily_deal_timer_label.text = "Next Daily Refresh in: %02d:%02d:%02d" % [hrs, mins, secs]
+func _build_backdrop() -> void:
+	_backdrop = TextureRect.new()
+	_backdrop.name = "Backdrop"
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if ResourceLoader.exists(BACKDROP_PATH):
+		_backdrop.texture = load(BACKDROP_PATH) as Texture2D
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(_backdrop)
 
-func _setup_backdrop() -> void:
-	backdrop = get_node_or_null("ModalBackdrop") as ColorRect
-	if not backdrop:
-		backdrop = ColorRect.new()
-		backdrop.name = "ModalBackdrop"
-		backdrop.color = Color(0.02, 0.05, 0.12, 0.68)
-		backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		add_child(backdrop)
-		move_child(backdrop, 0)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	if panel:
-		panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Contrast veil: the hall art is intentionally dark in the centre, but the
+	# cards still need a floor to sit on.
+	var veil := ColorRect.new()
+	veil.name = "Veil"
+	veil.color = Color(0.04, 0.02, 0.07, 0.42)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(veil)
 
-	backdrop.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	_backdrop.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			close_shop()
-			backdrop.accept_event()
+			_backdrop.accept_event()
 	)
 
-func _setup_header_and_close_button() -> void:
-	vbox.add_theme_constant_override("separation", 12)
 
-	var header: HBoxContainer = vbox.get_node_or_null("HeaderBar") as HBoxContainer
-	if not header:
-		header = HBoxContainer.new()
-		header.name = "HeaderBar"
-		header.alignment = BoxContainer.ALIGNMENT_CENTER
-		vbox.add_child(header)
-		vbox.move_child(header, 0)
+func _build_top_bar() -> void:
+	_top_bar = PanelContainer.new()
+	_top_bar.name = "TopBar"
+	_top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_top_bar.custom_minimum_size = Vector2(0, 78)
+	_top_bar.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
+		Color(0.07, 0.03, 0.12, 0.94), ShopThemeScript.GOLD_DIM, 0))
+	_root.add_child(_top_bar)
 
-	title_label = header.get_node_or_null("TitleLabel") as Label
-	if not title_label:
-		title_label = Label.new()
-		title_label.name = "TitleLabel"
-		header.add_child(title_label)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_top_bar.add_child(row)
 
-	title_label.text = "Empire Shop  (Hover for Stats • Press 'R' while placing to rotate 90°)"
-	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.add_theme_font_size_override("font_size", 20)
-	title_label.add_theme_color_override("font_color", Color("ffd86b"))
+	var spacer_l := Control.new()
+	spacer_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer_l)
 
-	close_button = header.get_node_or_null("CloseButton") as Button
-	if not close_button:
-		close_button = Button.new()
-		close_button.name = "CloseButton"
-		header.add_child(close_button)
+	var plaque := Label.new()
+	plaque.text = "EMPIRE SHOP"
+	plaque.add_theme_font_size_override("font_size", 26)
+	plaque.add_theme_color_override("font_color", ShopThemeScript.GOLD)
+	plaque.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(plaque)
 
-	close_button.text = "X"
-	close_button.custom_minimum_size = Vector2(44, 44)
-	close_button.tooltip_text = "Close Shop"
+	var spacer_m := Control.new()
+	spacer_m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer_m)
 
-	if not close_button.pressed.is_connected(close_shop):
-		close_button.pressed.connect(close_shop)
+	row.add_child(_make_counter("Gold", Color("ffc43c"), true))
+	_gold_label = row.get_child(row.get_child_count() - 1).get_node("Amount") as Label
+	row.add_child(_make_counter("Gems", Color("78e1ff"), false))
+	_gem_label = row.get_child(row.get_child_count() - 1).get_node("Amount") as Label
 
-	if not vbox.has_node("GoldDivider"):
-		var divider := ColorRect.new()
-		divider.name = "GoldDivider"
-		divider.custom_minimum_size = Vector2(0, 2)
-		divider.color = Color(0.88, 0.70, 0.26, 0.55)
-		vbox.add_child(divider)
-		vbox.move_child(divider, 1)
+	var close := Button.new()
+	close.name = "CloseButton"
+	close.text = "✕"
+	close.custom_minimum_size = Vector2(52, 52)
+	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close.add_theme_font_size_override("font_size", 24)
+	close.add_theme_color_override("font_color", Color("ffece6"))
+	for state in ["normal", "hover", "pressed"]:
+		var tint: Color = Color("b8303c") if state == "normal" else Color("d44350")
+		close.add_theme_stylebox_override(state, ShopThemeScript.flat_plate(
+			tint, Color("ff9a90"), 10))
+	close.pressed.connect(close_shop)
+	row.add_child(close)
 
-func _ensure_extra_shop_buttons() -> void:
-	var economy: GridContainer = tab_container.get_node_or_null("Economy") as GridContainer
-	if economy:
-		if not economy.has_node("ManaWellButton"):
-			var mana_btn := Button.new()
-			mana_btn.name = "ManaWellButton"
-			economy.add_child(mana_btn)
-		if not economy.has_node("GoldVaultButton"):
-			var vault_btn := Button.new()
-			vault_btn.name = "GoldVaultButton"
-			economy.add_child(vault_btn)
-		if not economy.has_node("BuilderHutButton"):
-			builder_hut_button = Button.new()
-			builder_hut_button.name = "BuilderHutButton"
-			economy.add_child(builder_hut_button)
-		else:
-			builder_hut_button = economy.get_node_or_null("BuilderHutButton") as Button
 
-	var military: GridContainer = tab_container.get_node_or_null("Military") as GridContainer
-	if military and not military.has_node("BlacksmithButton"):
-		var smith_btn := Button.new()
-		smith_btn.name = "BlacksmithButton"
-		military.add_child(smith_btn)
+func _make_counter(_name: String, tint: Color, is_gold: bool) -> Control:
+	var holder := Control.new()
+	holder.name = "Counter"
+	holder.custom_minimum_size = Vector2(150, 44)
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-	var core: GridContainer = tab_container.get_node_or_null("Core") as GridContainer
-	if core:
-		if not core.has_node("DNASplicerButton"):
-			dna_splicer_button = Button.new()
-			dna_splicer_button.name = "DNASplicerButton"
-			core.add_child(dna_splicer_button)
-		else:
-			dna_splicer_button = core.get_node_or_null("DNASplicerButton") as Button
-
-		if not core.has_node("LavaLairButton"):
-			var lair_btn := Button.new()
-			lair_btn.name = "LavaLairButton"
-			core.add_child(lair_btn)
-
-	var decor: GridContainer = tab_container.get_node_or_null("Decorations") as GridContainer
-	if not decor:
-		decor = GridContainer.new()
-		decor.name = "Decorations"
-		decor.columns = 2
-		tab_container.add_child(decor)
-
-	if not decor.has_node("StatueButton"):
-		var s_btn := Button.new()
-		s_btn.name = "StatueButton"
-		decor.add_child(s_btn)
-	if not decor.has_node("FountainButton"):
-		var f_btn := Button.new()
-		f_btn.name = "FountainButton"
-		decor.add_child(f_btn)
-	if not decor.has_node("GemBuilderButton"):
-		var gb_btn := Button.new()
-		gb_btn.name = "GemBuilderButton"
-		decor.add_child(gb_btn)
-
-	# --- TASK 13: DAILY DEAL TAB (24h Discounted Gem Offer) ---
-	var deal_tab: VBoxContainer = tab_container.get_node_or_null("DailyDeal") as VBoxContainer
-	if not deal_tab:
-		deal_tab = VBoxContainer.new()
-		deal_tab.name = "DailyDeal"
-		deal_tab.alignment = BoxContainer.ALIGNMENT_CENTER
-		deal_tab.add_theme_constant_override("separation", 12)
-		tab_container.add_child(deal_tab)
-
-		var hdr := Label.new()
-		hdr.text = "⚡ 24-HOUR FLASH SANCTUARY DEAL ⚡"
-		hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hdr.add_theme_font_size_override("font_size", 22)
-		hdr.add_theme_color_override("font_color", Color("ffd86b"))
-		deal_tab.add_child(hdr)
-
-		daily_deal_timer_label = Label.new()
-		daily_deal_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		daily_deal_timer_label.add_theme_font_size_override("font_size", 14)
-		daily_deal_timer_label.add_theme_color_override("font_color", Color("63f2ff"))
-		deal_tab.add_child(daily_deal_timer_label)
-
-		daily_deal_label = Label.new()
-		daily_deal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		daily_deal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		daily_deal_label.add_theme_font_size_override("font_size", 16)
-		deal_tab.add_child(daily_deal_label)
-
-		daily_deal_buy_button = Button.new()
-		daily_deal_buy_button.custom_minimum_size = Vector2(340, 56)
-		daily_deal_buy_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		daily_deal_buy_button.pressed.connect(_on_buy_daily_deal_pressed)
-		deal_tab.add_child(daily_deal_buy_button)
-
-	# --- TASK 16: INVENTORY SYSTEM TAB ---
-	var inv_tab: VBoxContainer = tab_container.get_node_or_null("Inventory") as VBoxContainer
-	if not inv_tab:
-		inv_tab = VBoxContainer.new()
-		inv_tab.name = "Inventory"
-		inv_tab.add_theme_constant_override("separation", 10)
-		tab_container.add_child(inv_tab)
-
-		var inv_hdr := Label.new()
-		inv_hdr.text = "🎒 SANCTUARY CONSUMABLE INVENTORY"
-		inv_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		inv_hdr.add_theme_font_size_override("font_size", 19)
-		inv_hdr.add_theme_color_override("font_color", Color("ffd86b"))
-		inv_tab.add_child(inv_hdr)
-
-		inventory_list_vbox = VBoxContainer.new()
-		inventory_list_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		inventory_list_vbox.add_theme_constant_override("separation", 8)
-		inv_tab.add_child(inventory_list_vbox)
-
-func _style_tabs_and_cards() -> void:
-	tab_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tab_container.tabs_visible = true
-
-	var tab_names: Dictionary = {
-		"Economy": "Economy & Vaults",
-		"Military": "Military",
-		"Core": "Core & Labs",
-		"Decorations": "Decor & Builders",
-		"DailyDeal": "Daily Deal",
-		"Inventory": "Inventory"
-	}
-
-	for t_idx in range(tab_container.get_tab_count()):
-		var ctrl: Control = tab_container.get_tab_control(t_idx)
-		if ctrl and tab_names.has(ctrl.name):
-			tab_container.set_tab_title(t_idx, tab_names[ctrl.name])
-
-	var button_labels: Dictionary = {
-		"GoldMineButton": "Gold Mine (150G)\n2x2 Resource",
-		"GoldVaultButton": "Gold Vault (300G)\n2x2 +4,000 Gold Cap",
-		"MarketplaceButton": "Marketplace (250G)\n2x2 Trade Hub",
-		"ManaWellButton": "Mana Well (250G)\n2x2 Arcane Font",
-		"BuilderHutButton": "Builder Hut (450G)\n2x1 +1 Max Builder",
-		"BarracksButton": "Military Barracks (350G)\n2x2 Garrison",
-		"DefenseTowerButton": "Defense Tower (250G)\n1x1 Bastion",
-		"BlacksmithButton": "Blacksmith (300G)\n2x2 War Forge",
-		"TownHallButton": "Town Hall (Free)\n4x4 Citadel Core",
-		"AviaryButton": "Aetherian Aviary (300G)\n3x3 Habitat",
-		"LavaLairButton": "Lava Dragon Lair (300G)\n3x3 Pyro Habitat",
-		"DNASplicerButton": "DNA Splicer (600G)\n3x3 Fusion Chamber",
-		"StatueButton": "Imperial Statue (220G)\n1x2 +20 Style Score",
-		"FountainButton": "Crystal Fountain (380G)\n2x2 +30 Style Score",
-		"GemBuilderButton": "Hire Instant Builder\nCosts %d Gems (+1 Builder)" % GameManager.get_next_builder_gem_cost()
-	}
-
-	for i in range(tab_container.get_tab_count()):
-		var ctrl: Control = tab_container.get_tab_control(i)
-		var grid: GridContainer = ctrl as GridContainer
-		if not grid:
-			continue
-
-		var tab_title: String = str(tab_names.get(grid.name, grid.name))
-		var sc := ScrollContainer.new()
-		sc.name = grid.name
-		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		var idx: int = grid.get_index()
-		tab_container.remove_child(grid)
-		tab_container.add_child(sc)
-		tab_container.move_child(sc, idx)
-		grid.name = "Grid"
-		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sc.add_child(grid)
-		tab_container.set_tab_title(idx, tab_title)
-
-		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 16)
-		grid.add_theme_constant_override("v_separation", 14)
-
-		for child in grid.get_children():
-			if child is Button:
-				var btn: Button = child as Button
-				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				btn.custom_minimum_size = Vector2(220, 82)
-				if button_labels.has(btn.name):
-					btn.set_meta("base_label", button_labels[btn.name])
-					btn.text = button_labels[btn.name]
-	_on_shop_viewport_resized()
-
-func _get_shop_grid(tab_name: String) -> GridContainer:
-	if not tab_container:
-		return null
-	var node: Node = tab_container.get_node_or_null(tab_name)
-	if node is GridContainer:
-		return node as GridContainer
-	if node is ScrollContainer:
-		return node.get_node_or_null("Grid") as GridContainer
-	return null
-
-func _connect_shop_buttons() -> void:
-	_shop_button_entries.clear()
-
-	var economy: GridContainer = _get_shop_grid("Economy")
-	if economy:
-		_bind_spawn_btn(economy, "GoldMineButton", "GoldMine")
-		_bind_spawn_btn(economy, "GoldVaultButton", "GoldVault")
-		_bind_spawn_btn(economy, "MarketplaceButton", "Marketplace")
-		_bind_spawn_btn(economy, "ManaWellButton", "ManaWell")
-		_bind_spawn_btn(economy, "BuilderHutButton", "BuilderHut")
-
-	var military: GridContainer = _get_shop_grid("Military")
-	if military:
-		_bind_spawn_btn(military, "BarracksButton", "MilitaryBarracks", true)
-		_bind_spawn_btn(military, "DefenseTowerButton", "DefenseTower", true)
-		_bind_spawn_btn(military, "BlacksmithButton", "Blacksmith", true)
-
-	var core: GridContainer = _get_shop_grid("Core")
-	if core:
-		_bind_spawn_btn(core, "TownHallButton", "TownHall")
-		_bind_spawn_btn(core, "AviaryButton", "Aviary")
-		_bind_spawn_btn(core, "LavaLairButton", "LavaDragonLair")
-		_bind_spawn_btn(core, "DNASplicerButton", "DNASplicer", true)
-
-	var decor: GridContainer = _get_shop_grid("Decorations")
-	if decor:
-		_bind_spawn_btn(decor, "StatueButton", "ImperialStatue")
-		_bind_spawn_btn(decor, "FountainButton", "CrystalFont")
-		var gb_btn: Button = decor.get_node_or_null("GemBuilderButton") as Button
-		if gb_btn:
-			gb_btn.pressed.connect(func():
-				var gem_cost: int = GameManager.get_next_builder_gem_cost()
-				ConfirmDialogScript.prompt(self, "Spend %d Gems to hire a permanent Sanctuary Builder?" % gem_cost, func():
-					if GameManager.buy_builder_hut():
-						_refresh_shop_states()
-				)
-			)
-
-func _bind_spawn_btn(parent: Node, btn_name: String, scene_name: String, requires_th_lv2: bool = false) -> void:
-	var btn: Button = parent.get_node_or_null(btn_name) as Button
-	if not btn:
-		return
-	btn.pressed.connect(func(): _request_spawn(scene_name, requires_th_lv2))
-	_shop_button_entries.append({
-		"button": btn,
-		"scene_name": scene_name,
-		"requires_th_lv2": requires_th_lv2
-	})
-
-func _refresh_shop_states() -> void:
-	var th_placed: bool = GameManager.has_placed_town_hall()
-	var th_lv: int = GameManager.get_town_hall_level() if th_placed else 1
-	var th_unlocked: bool = th_placed and th_lv >= 2
-
-	for entry in _shop_button_entries:
-		var btn: Button = entry["button"] as Button
-		if not is_instance_valid(btn):
-			continue
-
-		var scene_name: String = str(entry["scene_name"])
-		var is_th: bool = (scene_name.to_lower() == "townhall")
-		var req_th: int = GameManager.get_required_th_for_building(scene_name)
-		if bool(entry["requires_th_lv2"]):
-			req_th = maxi(req_th, 2)
-		var built_count: int = GameManager.get_building_count_by_type(scene_name)
-		var max_allowed: int = GameManager.get_max_building_count_for_th(scene_name, th_lv)
-		var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
-		var raw_base_txt: String = str(btn.get_meta("base_label", btn.text))
-		var title_line: String = raw_base_txt.split("\n")[0]
-		var sub_line: String = raw_base_txt.split("\n")[1] if raw_base_txt.split("\n").size() > 1 else ""
-		var base_tip: String = str(BUILDING_TOOLTIPS.get(scene_name, "Cost: %d Gold" % cost))
-
-		if not is_th and not th_placed:
-			btn.disabled = true
-			btn.text = "%s\n[Build Town Hall First!]" % title_line
-			btn.tooltip_text = "%s\nPlace your Town Hall first to unlock Sanctuary construction!" % base_tip
-			btn.modulate = Color(0.58, 0.62, 0.68, 0.90)
-		elif req_th > th_lv or (req_th >= 2 and not th_unlocked):
-			btn.disabled = true
-			btn.text = "%s\n[Locked: TH Lv.%d]" % [title_line, req_th]
-			btn.tooltip_text = "%s\n(Requires Town Hall Level %d)" % [base_tip, req_th]
-			btn.modulate = Color(0.58, 0.62, 0.68, 0.90)
-		elif built_count >= max_allowed:
-			btn.disabled = true
-			var cap_hint: String = "Max Built (%d/%d)" % [built_count, max_allowed] if (is_th or th_lv >= 3) else "Max (%d/%d • Upgrade TH)" % [built_count, max_allowed]
-			btn.text = "%s\n[%s]" % [title_line, cap_hint]
-			btn.tooltip_text = "%s\nReached limit (%d/%d) for Town Hall Lv.%d." % [base_tip, built_count, max_allowed, th_lv]
-			btn.modulate = Color(0.58, 0.62, 0.68, 0.90)
-		elif GameManager.current_gold < cost:
-			btn.disabled = true
-			btn.text = "%s (%d/%d)\n[Need %dG]" % [title_line, built_count, max_allowed, cost]
-			btn.tooltip_text = "%s\nNot enough Gold! (%d / %dG)" % [base_tip, GameManager.current_gold, cost]
-			btn.modulate = Color(0.55, 0.58, 0.64, 0.88)
-		else:
-			btn.disabled = false
-			btn.text = "%s (%d/%d)\n%s" % [title_line, built_count, max_allowed, sub_line]
-			btn.tooltip_text = base_tip
-			btn.modulate = Color.WHITE
-
-	var decor: GridContainer = tab_container.get_node_or_null("Decorations") as GridContainer
-	if decor:
-		var gb_btn: Button = decor.get_node_or_null("GemBuilderButton") as Button
-		if gb_btn:
-			var gem_cost: int = GameManager.get_next_builder_gem_cost()
-			gb_btn.text = "Hire Instant Builder\nCosts %d Gems (+1 Builder)" % gem_cost
-			gb_btn.tooltip_text = "Cost: %d Gems | Permanently adds +1 Sanctuary Builder" % gem_cost
-			gb_btn.disabled = GameManager.premium_gems < gem_cost
-			gb_btn.modulate = Color(0.55, 0.58, 0.64, 0.88) if gb_btn.disabled else Color.WHITE
-
-	_refresh_daily_deal_ui()
-
-func _refresh_daily_deal_ui() -> void:
-	if not daily_deal_label or not daily_deal_buy_button:
-		return
-	var deal: Dictionary = GameManager.get_current_daily_deal()
-	var title: String = str(deal.get("title", "Rare Mutant Egg"))
-	var desc: String = str(deal.get("desc", "Special 24h Sanctuary Offer"))
-	var cost: int = int(deal.get("gem_cost", 12))
-	var orig: int = int(deal.get("original_gems", 30))
-	var bought: bool = bool(deal.get("purchased", false))
-
-	daily_deal_label.text = "%s\n%s\nRegular Price: %d Gems  →  TODAY ONLY: %d Gems!" % [title, desc, orig, cost]
-	if bought:
-		daily_deal_buy_button.text = "✓ CLAIMED TODAY (Come back tomorrow!)"
-		daily_deal_buy_button.disabled = true
-	elif GameManager.premium_gems < cost:
-		daily_deal_buy_button.text = "Need %d Gems (You have %d)" % [cost, GameManager.premium_gems]
-		daily_deal_buy_button.disabled = true
+	var gem := TextureRect.new()
+	gem.name = "Gem"
+	gem.position = Vector2(0, 8)
+	gem.size = Vector2(28, 28)
+	gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var icon_path := "res://Assets/UI/Theme/Gem_Icon.png" if not is_gold else "res://Assets/UI/Theme/Coin_Icon.png"
+	if ResourceLoader.exists(icon_path):
+		gem.texture = load(icon_path) as Texture2D
 	else:
-		daily_deal_buy_button.text = "💎 Buy Daily Deal (%d Gems)" % cost
-		daily_deal_buy_button.disabled = false
+		gem.visible = false
+		var dot := ColorRect.new()
+		dot.color = tint
+		dot.size = Vector2(22, 22)
+		dot.position = Vector2(3, 11)
+		holder.add_child(dot)
+	holder.add_child(gem)
 
-func _on_buy_daily_deal_pressed() -> void:
-	var res: Dictionary = GameManager.purchase_daily_deal()
-	if bool(res.get("ok", false)):
-		var scene_to_spawn: String = str(res.get("spawn_scene", ""))
-		if not scene_to_spawn.is_empty():
-			var packed_path: String = "res://Scenes/Buildings/%s.tscn" % scene_to_spawn
-			if ResourceLoader.exists(packed_path):
-				var packed_scn: PackedScene = load(packed_path) as PackedScene
-				if not building_manager and get_parent():
-					building_manager = get_parent().get_node_or_null("BuildingManager") as BuildingManager
-				if packed_scn and building_manager:
-					close_shop()
-					building_manager.start_placement(packed_scn, 0)
-					return
-	_refresh_shop_states()
+	var amount := Label.new()
+	amount.name = "Amount"
+	amount.text = "0"
+	amount.position = Vector2(36, 0)
+	amount.add_theme_font_size_override("font_size", 22)
+	amount.add_theme_color_override("font_color", ShopThemeScript.CREAM)
+	amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	amount.size = Vector2(110, 44)
+	holder.add_child(amount)
+	return holder
 
-func _refresh_inventory_tab() -> void:
-	if not inventory_list_vbox:
-		return
-	for child in inventory_list_vbox.get_children():
+
+func _build_content() -> void:
+	_content = VBoxContainer.new()
+	_content.name = "Content"
+	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_content.offset_left = 40
+	_content.offset_right = -40
+	_content.offset_top = 92
+	_content.offset_bottom = -150
+	_content.add_theme_constant_override("separation", 8)
+	_root.add_child(_content)
+
+	var header := VBoxContainer.new()
+	header.add_theme_constant_override("separation", 0)
+	_content.add_child(header)
+
+	_title_label = Label.new()
+	_title_label.name = "SectionTitle"
+	_title_label.add_theme_font_size_override("font_size", 32)
+	_title_label.add_theme_color_override("font_color", ShopThemeScript.CREAM)
+	header.add_child(_title_label)
+
+	_blurb_label = Label.new()
+	_blurb_label.name = "SectionBlurb"
+	_blurb_label.add_theme_font_size_override("font_size", 17)
+	_blurb_label.add_theme_color_override("font_color", Color("cbb9e2"))
+	_blurb_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header.add_child(_blurb_label)
+
+	var stage_row := HBoxContainer.new()
+	stage_row.name = "CarouselRow"
+	stage_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage_row.add_theme_constant_override("separation", 6)
+	_content.add_child(stage_row)
+
+	_left_arrow = _make_arrow("<", -1)
+	stage_row.add_child(_left_arrow)
+
+	_carousel = ScrollContainer.new()
+	_carousel.name = "Carousel"
+	_carousel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_carousel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_carousel.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_carousel.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stage_row.add_child(_carousel)
+
+	_card_row = HBoxContainer.new()
+	_card_row.name = "CardRow"
+	_card_row.add_theme_constant_override("separation", int(CARD_GAP))
+	_carousel.add_child(_card_row)
+
+	_right_arrow = _make_arrow(">", 1)
+	stage_row.add_child(_right_arrow)
+
+
+func _make_arrow(glyph: String, direction: int) -> Button:
+	var btn := Button.new()
+	btn.text = glyph
+	btn.custom_minimum_size = Vector2(46, 92)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.add_theme_font_size_override("font_size", 26)
+	btn.add_theme_color_override("font_color", ShopThemeScript.GOLD)
+	btn.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed"]:
+		btn.add_theme_stylebox_override(state, ShopThemeScript.flat_plate(
+			Color(0.08, 0.03, 0.14, 0.80), ShopThemeScript.GOLD_DIM, 12))
+	btn.pressed.connect(func() -> void: _page_carousel(direction))
+	return btn
+
+
+func _build_dock() -> void:
+	var dock_holder := Control.new()
+	dock_holder.name = "Dock"
+	dock_holder.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	dock_holder.custom_minimum_size = Vector2(0, 138)
+	dock_holder.offset_top = -138
+	_root.add_child(dock_holder)
+
+	_dock_plate = TextureRect.new()
+	_dock_plate.name = "Plate"
+	_dock_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dock_plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_dock_plate.stretch_mode = TextureRect.STRETCH_SCALE
+	_dock_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(DOCK_PATH):
+		_dock_plate.texture = load(DOCK_PATH) as Texture2D
+	dock_holder.add_child(_dock_plate)
+
+	# Slots are laid out with the same proportions as the authored plate so the
+	# icons always land inside the recessed squares.
+	_dock_slots = HBoxContainer.new()
+	_dock_slots.name = "Slots"
+	_dock_slots.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dock_slots.alignment = BoxContainer.ALIGNMENT_CENTER
+	_dock_slots.add_theme_constant_override("separation", 0)
+	dock_holder.add_child(_dock_slots)
+
+	for section in ShopDataScript.SECTIONS:
+		var section_id: String = str(section["id"])
+		var slot := Button.new()
+		slot.name = section_id
+		slot.focus_mode = Control.FOCUS_NONE
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		slot.add_theme_stylebox_override("normal", ShopThemeScript.flat_plate(
+			Color(0, 0, 0, 0), Color(0, 0, 0, 0), 10))
+		slot.add_theme_stylebox_override("hover", ShopThemeScript.slot_plate(false))
+
+		var stack := VBoxContainer.new()
+		stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		stack.alignment = BoxContainer.ALIGNMENT_CENTER
+		stack.add_theme_constant_override("separation", 2)
+		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(stack)
+
+		var icon := TextureRect.new()
+		icon.name = "Icon"
+		icon.custom_minimum_size = Vector2(0, 54)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var icon_path := ShopDataScript.theme_art(str(section["icon"]))
+		if ResourceLoader.exists(icon_path):
+			icon.texture = load(icon_path) as Texture2D
+		stack.add_child(icon)
+
+		var label := Label.new()
+		label.name = "Label"
+		label.text = str(section["label"])
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 11)
+		label.add_theme_color_override("font_color", Color("d0c2e2"))
+		stack.add_child(label)
+
+		slot.pressed.connect(func() -> void: _select_section(section_id))
+		_dock_slots.add_child(slot)
+		_section_buttons[section_id] = slot
+
+
+func _connect_game_signals() -> void:
+	GameManager.gold_changed.connect(func(_g: int) -> void: _refresh_counters())
+	GameManager.gems_changed.connect(func(_gm: int) -> void: _refresh_counters())
+	GameManager.buildings_updated.connect(_refresh_cards)
+	GameManager.town_hall_level_changed.connect(func(_lv: int) -> void: _refresh_cards())
+	GameManager.mutants_inventory_changed.connect(_refresh_cards)
+
+
+# --------------------------------------------------------------------------- sections
+
+func _select_section(section_id: String, animate: bool = true) -> void:
+	_current_section = section_id
+	var data: Dictionary = _section_meta(section_id)
+	_title_label.text = str(data.get("label", section_id.to_upper()))
+	_blurb_label.text = str(data.get("blurb", ""))
+	for sid in _section_buttons.keys():
+		var slot: Button = _section_buttons[sid] as Button
+		if slot == null:
+			continue
+		var active: bool = sid == section_id
+		slot.add_theme_stylebox_override("normal",
+			ShopThemeScript.slot_plate(active) if active else
+			ShopThemeScript.flat_plate(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 10))
+		var label := slot.get_node_or_null("Label") as Label
+		if label == null and slot.get_child_count() > 0:
+			label = slot.get_child(0).get_node_or_null("Label") as Label
+		if label:
+			label.add_theme_color_override("font_color",
+				ShopThemeScript.GOLD if active else Color("d0c2e2"))
+	_refresh_cards()
+	if animate and _carousel:
+		_carousel.scroll_horizontal = 0
+
+
+func _section_meta(section_id: String) -> Dictionary:
+	for section in ShopDataScript.SECTIONS:
+		if str(section["id"]) == section_id:
+			return {
+				"label": str(section["label"]),
+				"blurb": ShopDataScript.section_blurb(section_id),
+			}
+	return {"label": section_id.to_upper(), "blurb": ""}
+
+
+# --------------------------------------------------------------------------- cards
+
+func _clear_cards() -> void:
+	for child in _card_row.get_children():
 		child.queue_free()
 
-	for item_id in GameManager.INVENTORY_CATALOG.keys():
-		var meta: Dictionary = GameManager.INVENTORY_CATALOG[item_id]
-		var qty: int = int(GameManager.inventory.get(item_id, 0))
 
-		var row := PanelContainer.new()
-		row.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(12.0, 8.0))
+func _refresh_cards() -> void:
+	if _card_row == null:
+		return
+	_clear_cards()
+	_refresh_counters()
 
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 12)
-		row.add_child(hb)
+	if not ShopDataScript.is_populated(_current_section):
+		_card_row.add_child(_make_restocking_card())
+		_update_arrows()
+		return
 
-		var info_lbl := Label.new()
-		info_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info_lbl.text = "%s  (x%d)\n%s" % [str(meta.get("name", item_id)), qty, str(meta.get("desc", ""))]
-		info_lbl.add_theme_font_size_override("font_size", 14)
-		hb.add_child(info_lbl)
+	match _current_section:
+		ShopDataScript.SECTION_BUILDINGS:
+			for entry in ShopDataScript.BUILDING_CARDS:
+				_card_row.add_child(_make_building_card(entry))
+		ShopDataScript.SECTION_MUTANTS:
+			for entry in ShopDataScript.MUTANT_CARDS:
+				_card_row.add_child(_make_mutant_card(entry))
+		ShopDataScript.SECTION_BOOSTERS:
+			for entry in ShopDataScript.BOOSTER_CARDS:
+				_card_row.add_child(_make_booster_card(entry))
+		_:
+			_card_row.add_child(_make_restocking_card())
+	_update_arrows()
 
-		var use_btn := Button.new()
-		use_btn.text = "Use Item" if qty > 0 else "Out of Stock"
-		use_btn.custom_minimum_size = Vector2(140, 44)
-		use_btn.disabled = qty <= 0
-		var captured_id: String = str(item_id)
-		use_btn.pressed.connect(func():
-			GameManager.use_inventory_item(captured_id)
-			_refresh_inventory_tab()
-		)
-		hb.add_child(use_btn)
 
-		inventory_list_vbox.add_child(row)
+func _card_shell() -> PanelContainer:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = CARD_SIZE
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var frame := ShopThemeScript.card_frame(CARD_SIZE)
+	if frame != null:
+		card.add_theme_stylebox_override("panel", frame)
+	else:
+		card.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
+			Color(0.15, 0.07, 0.21, 0.96), ShopThemeScript.GOLD_DIM, 16))
 
-func open_inventory_tab() -> void:
-	open_shop()
-	for i in range(tab_container.get_tab_count()):
-		var ctrl: Control = tab_container.get_tab_control(i)
-		if ctrl and ctrl.name == "Inventory":
-			tab_container.current_tab = i
-			break
+	var body := VBoxContainer.new()
+	body.name = "Body"
+	body.add_theme_constant_override("separation", 6)
+	card.add_child(body)
+	return card
+
+
+func _card_body(card: PanelContainer) -> VBoxContainer:
+	return card.get_node("Body") as VBoxContainer
+
+
+func _art_frame(art_path: String, height: float, max_width: float = 0.0) -> Control:
+	var well := PanelContainer.new()
+	well.custom_minimum_size = Vector2(0, height)
+	well.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
+		Color(0.17, 0.08, 0.25, 0.92), Color(0.67, 0.48, 0.13, 0.55), 10))
+	well.clip_contents = true
+
+	if art_path == "" or not ResourceLoader.exists(art_path):
+		return well
+	var tex := TextureRect.new()
+	tex.texture = load(art_path) as Texture2D
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if max_width > 0.0:
+		tex.custom_minimum_size = Vector2(max_width, height)
+	well.add_child(tex)
+	return well
+
+
+func _card_title(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 17)
+	label.add_theme_color_override("font_color", ShopThemeScript.CREAM)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(0, 40)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return label
+
+
+func _card_subtitle(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", Color("b9a6d0"))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+func _chip(text: String, tint: Color) -> PanelContainer:
+	var chip := PanelContainer.new()
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	chip.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
+		Color(0.07, 0.03, 0.11, 0.92), tint, 8))
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", tint)
+	chip.add_child(label)
+	return chip
+
+
+func _action_button(text: String, kind: String, disabled: bool, action: Callable) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	btn.custom_minimum_size = Vector2(0, 46)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.disabled = disabled
+	btn.add_theme_font_size_override("font_size", 15)
+	btn.add_theme_color_override("font_color", ShopThemeScript.INK if kind != "ghost" else ShopThemeScript.MUTED)
+	btn.add_theme_color_override("font_disabled_color", Color("9a90a8"))
+
+	var box: StyleBox = null
+	match kind:
+		"upgrade":
+			box = ShopThemeScript.button_upgrade(Vector2(CARD_SIZE.x - 40.0, 46.0))
+		"ghost":
+			box = ShopThemeScript.button_ghost(Vector2(CARD_SIZE.x - 40.0, 46.0))
+		_:
+			box = ShopThemeScript.button_primary(Vector2(CARD_SIZE.x - 40.0, 46.0), disabled)
+	if box != null:
+		btn.add_theme_stylebox_override("normal", box)
+		btn.add_theme_stylebox_override("hover", box)
+		btn.add_theme_stylebox_override("pressed", box)
+		btn.add_theme_stylebox_override("disabled", box)
+	else:
+		var fallback := ShopThemeScript.flat_plate(
+			Color(0.66, 0.50, 0.12) if kind != "ghost" else Color(0.20, 0.12, 0.28),
+			ShopThemeScript.GOLD if kind != "ghost" else ShopThemeScript.GOLD_DIM, 12)
+		for state in ["normal", "hover", "pressed", "disabled"]:
+			btn.add_theme_stylebox_override(state, fallback)
+	if not disabled:
+		btn.pressed.connect(action)
+	return btn
+
+
+# --------------------------------------------------------------------------- building card
+
+func _make_building_card(entry: Dictionary) -> Control:
+	var scene_name: String = str(entry["scene"])
+	var th_placed: bool = GameManager.has_placed_town_hall()
+	var th_level: int = GameManager.get_town_hall_level() if th_placed else 1
+	var built: int = GameManager.get_building_count_by_type(scene_name)
+	var cap: int = GameManager.get_max_building_count_for_th(scene_name, th_level)
+	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
+	var required_th: int = GameManager.get_required_th_for_building(scene_name)
+	var owned: bool = built > 0
+
+	var card := _card_shell()
+	var body := _card_body(card)
+
+	body.add_child(_art_frame(ShopDataScript.building_art(str(entry["art"])), 150.0))
+
+	var chip_row := HBoxContainer.new()
+	chip_row.add_theme_constant_override("separation", 6)
+	var footprint := _chip(str(entry["size"]), ShopThemeScript.GOLD)
+	footprint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chip_row.add_child(footprint)
+	if owned:
+		var level_chip := _chip("BUILT %d/%d" % [built, cap], Color("7ee2a4"))
+		level_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chip_row.add_child(level_chip)
+	body.add_child(chip_row)
+
+	body.add_child(_card_title(str(entry["name"])))
+	body.add_child(_card_subtitle(str(entry["blurb"])))
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(spacer)
+
+	# State machine: locked -> buy -> at cap (upgrade in world).
+	if not th_placed and scene_name != "TownHall":
+		body.add_child(_action_button("Build Town Hall first", "ghost", true, func() -> void: pass))
+	elif required_th > th_level:
+		body.add_child(_action_button("Town Hall Lv.%d" % required_th, "ghost", true, func() -> void: pass))
+	elif built >= cap:
+		var rebuilt := _action_button("AT LIMIT  %d/%d" % [built, cap], "upgrade", false,
+			func() -> void: _explain_upgrade(str(entry["name"])))
+		body.add_child(rebuilt)
+	elif GameManager.current_gold < cost:
+		body.add_child(_action_button("Need %d gold" % cost, "ghost", true, func() -> void: pass))
+	else:
+		body.add_child(_action_button("%d" % cost, "primary", false,
+			func() -> void: _request_build(scene_name, required_th >= 2)))
+	return card
+
+
+func _explain_upgrade(building_name: String) -> void:
+	ConfirmDialogScript.prompt(self,
+		"Your %s is already built. Tap it in the sanctuary to upgrade it — "
+		% building_name + "upgrades raise its output without a new purchase.",
+		func() -> void:
+			close_shop())
+
+
+# --------------------------------------------------------------------------- mutant card
+
+func _make_mutant_card(entry: Dictionary) -> Control:
+	var card := _card_shell()
+	var body := _card_body(card)
+
+	var accent: Color = entry.get("accent", ShopThemeScript.GOLD)
+
+	# Live rig preview sits in the art well, so the card actually animates.
+	var well := PanelContainer.new()
+	well.custom_minimum_size = Vector2(0, 172)
+	well.clip_contents = true
+	well.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
+		Color(0.17, 0.08, 0.25, 0.92), Color(accent.r, accent.g, accent.b, 0.55), 10))
+	var rig := _make_rig_preview(str(entry["name"]), accent)
+	if rig != null:
+		well.add_child(rig)
+	body.add_child(well)
+
+	var chip_row := HBoxContainer.new()
+	chip_row.add_theme_constant_override("separation", 6)
+	var rarity := _chip(str(entry["rarity"]).to_upper(), accent)
+	rarity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chip_row.add_child(rarity)
+	var larva_price := _chip("✦ %d" % ShopDataScript.larva_price(str(entry["rarity"])), Color("78e1ff"))
+	larva_price.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chip_row.add_child(larva_price)
+	body.add_child(chip_row)
+
+	body.add_child(_card_title(str(entry["name"])))
+	body.add_child(_card_subtitle(str(entry["family"])))
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(spacer)
+
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 6)
+
+	var idle := _action_button("IDLE", "ghost", false,
+		func() -> void: _preview_mutant(str(entry["name"]), "idle"))
+	idle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(idle)
+
+	var flex := _action_button("FLEX", "primary", false,
+		func() -> void: _preview_mutant(str(entry["name"]), "flex"))
+	flex.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(flex)
+
+	body.add_child(buttons)
+
+	var hatch := _action_button("HATCH LARVA  ✦ %d" % ShopDataScript.larva_price(str(entry["rarity"])),
+		"upgrade", false, func() -> void: _buy_larva(entry))
+	hatch.custom_minimum_size = Vector2(0, 40)
+	hatch.add_theme_font_size_override("font_size", 13)
+	body.add_child(hatch)
+	return card
+
+
+## Build a live, non-interactive animated preview of a rigged mutant.
+func _make_rig_preview(identity: String, _accent: Color) -> Control:
+	var art: Dictionary = MUTANT_ART.get(identity, {})
+	if art.is_empty():
+		return null
+	var rig_path: String = str(art["rig"])
+	var motion_path: String = str(art["motion"])
+	if not ResourceLoader.exists(rig_path) or not ResourceLoader.exists(motion_path):
+		return null
+
+	var holder := Control.new()
+	holder.clip_contents = true
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var rig = RIG_SCRIPT.new()
+	rig.name = "PreviewRig"
+	rig.set_meta("identity", identity)
+	rig.auto_flex = false
+	holder.add_child(rig)
+	if not rig.build(rig_path, motion_path):
+		holder.queue_free()
+		return null
+
+	# Fit the rig to the well using the same helper the arena uses.
+	var target_h: float = 158.0
+	var scale_factor: float = 1.0
+	if rig.has_method("get_visual_height"):
+		var visual_h: float = float(rig.get_visual_height())
+		if visual_h > 1.0:
+			scale_factor = clampf(target_h / visual_h, 0.05, 4.0)
+	rig.scale = Vector2(scale_factor, scale_factor)
+
+	holder.resized.connect(func() -> void:
+		rig.position = Vector2(holder.size.x * 0.5, holder.size.y - 8.0)
+	)
+	rig.position = Vector2(CARD_SIZE.x * 0.5, target_h)
+	rig.play("idle", true, 0.0)
+	return holder
+
+
+func _preview_mutant(identity: String, motion: String) -> void:
+	var art: Dictionary = MUTANT_ART.get(identity, {})
+	if art.is_empty():
+		return
+	# Only the matching card restarts; the others keep breathing.
+	for card in _card_row.get_children():
+		var rig := card.find_child("PreviewRig", true, false)
+		if rig != null and _rig_identity(rig) == identity:
+			rig.play(motion, true, 0.08)
+
+
+func _rig_identity(rig: Node) -> String:
+	if rig == null:
+		return ""
+	return str(rig.get_meta("identity", ""))
+
+
+func _buy_larva(entry: Dictionary) -> void:
+	var rarity: String = str(entry["rarity"])
+	var price: int = ShopDataScript.larva_price(rarity)
+	var mutant_id: String = str(entry["id"])
+	var hours: int = ShopDataScript.hatch_hours(rarity)
+	ConfirmDialogScript.prompt(self,
+		"Hatch %s? Costs ✦ %d gems and adds %s to your roster (hatch time ~%d h)."
+		% [str(entry["name"]), price, str(entry["name"]), hours],
+		func() -> void:
+			var result: Dictionary = GameManager.purchase_mutant_larva(mutant_id, price)
+			if bool(result.get("ok", false)):
+				_refresh_counters()
+				_refresh_cards()
+	)
+
+
+# --------------------------------------------------------------------------- booster card
+
+func _make_booster_card(entry: Dictionary) -> Control:
+	var card := _card_shell()
+	var body := _card_body(card)
+
+	var art_name: String = "Booster_%s.png" % str(entry["item"]).to_upper()
+	var art_path := ShopDataScript.theme_art(art_name)
+	body.add_child(_art_frame(art_path, 140.0))
+
+	body.add_child(_card_title(str(entry["name"])))
+	body.add_child(_card_subtitle(str(entry["blurb"])))
+
+	var owned: int = GameManager.get_inventory_count(str(entry["item"]))
+	body.add_child(_chip("IN STOCK  %d" % owned, Color("c6b4dc")))
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(spacer)
+
+	var price: int = int(entry["gems"])
+	var affordable: bool = GameManager.premium_gems >= price
+	body.add_child(_action_button("✦ %d" % price, "primary" if affordable else "ghost", not affordable,
+		func() -> void: _buy_booster(entry)))
+	return card
+
+
+func _buy_booster(entry: Dictionary) -> void:
+	var price: int = int(entry["gems"])
+	if not GameManager.spend_gems(price):
+		return
+	GameManager.add_inventory_item(str(entry["item"]), 1)
+	_refresh_cards()
+
+
+# --------------------------------------------------------------------------- placeholders
+
+func _make_restocking_card() -> Control:
+	var card := _card_shell()
+	var body := _card_body(card)
+
+	var well := PanelContainer.new()
+	well.custom_minimum_size = Vector2(0, 150)
+	well.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
+		Color(0.15, 0.07, 0.21, 0.85), Color(0.55, 0.40, 0.14, 0.45), 10))
+	var icon := Label.new()
+	icon.text = "⚒"
+	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	icon.add_theme_font_size_override("font_size", 44)
+	icon.add_theme_color_override("font_color", Color("8a7a9e"))
+	well.add_child(icon)
+	body.add_child(well)
+
+	body.add_child(_card_title(ShopDataScript.section_label(_current_section)))
+	body.add_child(_card_subtitle("Restocking — new stock arrives soon."))
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(spacer)
+	body.add_child(_action_button("COMING SOON", "ghost", true, func() -> void: pass))
+	return card
+
+
+# --------------------------------------------------------------------------- counters / nav
+
+func _refresh_counters() -> void:
+	if _gold_label:
+		_gold_label.text = _abbreviate(GameManager.current_gold)
+	if _gem_label:
+		_gem_label.text = _abbreviate(GameManager.premium_gems)
+
+
+func _abbreviate(value: int) -> String:
+	if value >= 1_000_000:
+		return "%.1fM" % (value / 1_000_000.0)
+	if value >= 10_000:
+		return "%.1fK" % (value / 1_000.0)
+	return str(value)
+
+
+func _page_carousel(direction: int) -> void:
+	if _carousel == null:
+		return
+	var page: float = _carousel.size.x * 0.86
+	_carousel.scroll_horizontal = int(clampf(
+		float(_carousel.scroll_horizontal) + page * direction,
+		0.0,
+		maxf(0.0, float(_card_row.size.x - _carousel.size.x))))
+
+
+func _update_arrows() -> void:
+	if _carousel == null or _card_row == null:
+		return
+	var overflow: bool = _card_row.size.x > _carousel.size.x + 4.0
+	if _left_arrow:
+		_left_arrow.visible = overflow
+	if _right_arrow:
+		_right_arrow.visible = overflow
+
+
+func _on_viewport_resized() -> void:
+	if _content == null:
+		return
+	var vp: Vector2 = UIResponsiveScript.viewport_size()
+	# Phone-height screens get a tighter dock and shorter cards.
+	var compact: bool = vp.y < 700.0
+	var dock_h: float = 112.0 if compact else 138.0
+	var dock := _root.get_node_or_null("Dock") as Control
+	if dock:
+		dock.custom_minimum_size = Vector2(0, dock_h)
+		dock.offset_top = -dock_h
+	_content.offset_bottom = -(dock_h + 12.0)
+	_title_label.add_theme_font_size_override("font_size", 26 if compact else 32)
+	_update_arrows()
+
+
+# --------------------------------------------------------------------------- public API
 
 func open_shop() -> void:
-	_refresh_shop_states()
-	if backdrop:
-		backdrop.show()
-	panel.show()
+	_refresh_counters()
+	_refresh_cards()
+	_set_visible(true)
+
 
 func close_shop() -> void:
-	panel.hide()
-	if backdrop:
-		backdrop.hide()
+	_set_visible(false)
+
+
+func is_open() -> bool:
+	return _visible
+
+
+func open_inventory_tab() -> void:
+	# Inventory folded into Boosters; the entry point is kept so existing
+	# callers keep working.
+	_select_section(ShopDataScript.SECTION_BOOSTERS)
+	open_shop()
+
+
+func _set_visible(state: bool) -> void:
+	_visible = state
+	if _root:
+		_root.visible = state
+	if state:
+		_refresh_counters()
+		_on_viewport_resized()
+
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel.visible and event.is_action_pressed("ui_cancel"):
+	if _visible and event.is_action_pressed("ui_cancel"):
 		close_shop()
 		get_viewport().set_input_as_handled()
 
-func _request_spawn(building_name: String, requires_th_lv2: bool = false) -> void:
-	var cost: int = int(BUILDING_COSTS.get(building_name, 0))
-	if cost >= LARGE_GOLD_CONFIRM_THRESHOLD:
-		ConfirmDialogScript.prompt(self, "Spend %d Gold to construct %s?" % [cost, building_name], func():
-			_spawn(building_name, requires_th_lv2)
-		)
-	else:
-		_spawn(building_name, requires_th_lv2)
 
-func _spawn(building_name: String, requires_th_lv2: bool = false) -> void:
-	var is_th: bool = (building_name.to_lower() == "townhall")
+func _resolve_building_manager() -> BuildingManager:
+	var parent := get_parent()
+	if parent == null:
+		return null
+	return parent.get_node_or_null("BuildingManager") as BuildingManager
+
+
+func _request_build(scene_name: String, requires_th_lv2: bool) -> void:
+	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
+	if cost >= LARGE_GOLD_CONFIRM_THRESHOLD:
+		ConfirmDialogScript.prompt(self, "Spend %d gold to construct this building?" % cost,
+			func() -> void: _spawn(scene_name, requires_th_lv2))
+	else:
+		_spawn(scene_name, requires_th_lv2)
+
+
+func _spawn(scene_name: String, requires_th_lv2: bool = false) -> void:
+	var is_th: bool = scene_name.to_lower() == "townhall"
 	var th_placed: bool = GameManager.has_placed_town_hall()
 	if not is_th and not th_placed:
 		GameManager.purchase_failed.emit("Place your Town Hall first to unlock Sanctuary construction!")
 		return
 
 	var th_lv: int = GameManager.get_town_hall_level() if th_placed else 1
-	var req_th: int = maxi(GameManager.get_required_th_for_building(building_name), 2 if requires_th_lv2 else 1)
+	var req_th: int = maxi(GameManager.get_required_th_for_building(scene_name),
+		2 if requires_th_lv2 else 1)
 	if req_th > th_lv:
 		GameManager.purchase_failed.emit("Requires Town Hall Level %d!" % req_th)
 		return
 
-	var built_count: int = GameManager.get_building_count_by_type(building_name)
-	var max_allowed: int = GameManager.get_max_building_count_for_th(building_name, th_lv)
-	if built_count >= max_allowed:
-		GameManager.purchase_failed.emit("Max %s (%d/%d) built for Town Hall Lv.%d!" % [building_name, built_count, max_allowed, th_lv])
+	var built: int = GameManager.get_building_count_by_type(scene_name)
+	var cap: int = GameManager.get_max_building_count_for_th(scene_name, th_lv)
+	if built >= cap:
+		GameManager.purchase_failed.emit(
+			"Max %s (%d/%d) built for Town Hall Lv.%d!" % [scene_name, built, cap, th_lv])
 		return
 
-	var cost: int = int(BUILDING_COSTS.get(building_name, 0))
+	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
 	if cost > 0 and not GameManager.spend_gold(cost):
 		return
 
-	var path: String = "res://Scenes/Buildings/" + building_name + ".tscn"
+	var path := "res://Scenes/Buildings/" + scene_name + ".tscn"
 	if not ResourceLoader.exists(path):
 		push_error("Could not find building scene: " + path)
 		return
 	var scene: PackedScene = load(path) as PackedScene
-
-	if scene:
-		close_shop()
-		if not building_manager and get_parent():
-			building_manager = get_parent().get_node_or_null("BuildingManager") as BuildingManager
-		if building_manager:
-			building_manager.start_placement(scene, cost)
-	else:
+	if scene == null:
 		push_error("Could not load building scene: " + path)
+		return
+
+	close_shop()
+	if _building_manager == null:
+		_building_manager = _resolve_building_manager()
+	if _building_manager:
+		_building_manager.start_placement(scene, cost)
+	else:
+		push_error("ShopUI could not find BuildingManager to start placement")

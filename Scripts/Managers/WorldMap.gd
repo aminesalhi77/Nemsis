@@ -257,12 +257,10 @@ func is_ui_modal_open() -> bool:
 	if get_node_or_null("PauseMenu"):
 		return true
 
-	# Check ShopUI
+	# Check ShopUI (full-screen takeover, so its own is_open() is authoritative)
 	var shop_ui: Node = get_node_or_null("ShopUI")
-	if shop_ui:
-		var shop_panel: Control = shop_ui.get_node_or_null("PanelContainer") as Control
-		if shop_panel and shop_panel.visible:
-			return true
+	if shop_ui and shop_ui.has_method("is_open") and bool(shop_ui.call("is_open")):
+		return true
 
 	# Check WorldMap sibling CanvasLayer modals (RosterUI, DNASplicerUI, AchievementsUI, DailyLoginUI, LeaderboardUI)
 	for modal_name in ["RosterUI", "DNASplicerUI", "AchievementsUI", "DailyLoginUI", "LeaderboardUI", "SettingsMenu"]:
