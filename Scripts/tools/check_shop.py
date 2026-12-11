@@ -47,7 +47,7 @@ def read(path: str) -> str:
 
 # Optional art: guarded by ResourceLoader.exists() at runtime, with a drawn
 # fallback, so a missing file is a degraded look rather than a broken screen.
-OPTIONAL_ART = {"Gem_Icon.png", "Coin_Icon.png", "UI_Ring_Gold.png"}
+OPTIONAL_ART: set[str] = set()
 
 
 def check_asset_paths() -> None:
@@ -208,6 +208,20 @@ def check_stylebox_geometry() -> None:
     notes.append("ShopTheme: 9-slice margins are inside every authored texture")
 
 
+def check_rig_preview_is_driven() -> None:
+    """MutantRig's AnimationPlayer uses ANIMATION_CALLBACK_MODE_PROCESS_MANUAL.
+    If the shop adds a rig but never advances it, cards render frozen."""
+    rig_source = read("Scripts/Mutants/MutantRig.gd")
+    manual = "ANIMATION_CALLBACK_MODE_PROCESS_MANUAL" in rig_source
+    shop = read("Scenes/shop_ui.gd")
+    drives = re.search(r"rig\.advance\(delta\)", shop) is not None
+    builds = "MutantRig.new()" in shop
+    if builds and manual and not drives:
+        fail("ShopUI builds a MutantRig but never calls advance(delta); "
+             "manual-mode rigs would freeze on frame 0")
+    notes.append("rig preview: manual-mode clock is driven per frame")
+
+
 def main() -> int:
     check_asset_paths()
     check_game_manager_calls()
@@ -215,6 +229,7 @@ def main() -> int:
     check_mutant_rig_assets()
     check_worldmap_scene()
     check_stylebox_geometry()
+    check_rig_preview_is_driven()
 
     for note in notes:
         print(f"  note: {note}")

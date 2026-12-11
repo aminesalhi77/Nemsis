@@ -206,7 +206,7 @@ func _make_counter(_name: String, tint: Color, is_gold: bool) -> Control:
 	gem.size = Vector2(28, 28)
 	gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	gem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var icon_path := "res://Assets/UI/Theme/Gem_Icon.png" if not is_gold else "res://Assets/UI/Theme/Coin_Icon.png"
+	var icon_path := "res://Assets/UI/Theme/UI_Gem_Icon.png" if not is_gold else "res://Assets/UI/Theme/UI_Coin_Icon.png"
 	if ResourceLoader.exists(icon_path):
 		gem.texture = load(icon_path) as Texture2D
 	else:
@@ -365,6 +365,68 @@ func _build_dock() -> void:
 		slot.pressed.connect(func() -> void: _select_section(section_id))
 		_dock_slots.add_child(slot)
 		_section_buttons[section_id] = slot
+
+
+## Owns one MutantRig and drives its manual-mode clock.
+##
+## MutantRig's AnimationPlayer runs with ANIMATION_CALLBACK_MODE_PROCESS_MANUAL,
+## so nothing moves unless someone calls advance(delta) every frame. The arena
+## does this in CombatSpriteAnimator._process; the shop has no such owner, so
+## the preview carries its own.
+class _RigPreviewDriver extends Control:
+	var identity: String = ""
+	var rig_path: String = ""
+	var motion_path: String = ""
+	var target_height: float = 44.0
+
+	var rig: MutantRig = null
+	var _scale_applied := false
+
+	func _ready() -> void:
+		rig = MutantRig.new()
+		rig.name = "Rig"
+		rig.auto_flex = false
+		add_child(rig)
+		if not rig.build(rig_path, motion_path):
+			push_error("Shop preview could not build rig for " + identity)
+			return
+		_scale_applied = false
+		_apply_scale()
+		rig.play("idle", true, 0.0)
+		set_process(true)
+
+	func _process(delta: float) -> void:
+		if rig == null:
+			return
+		if not _scale_applied:
+			_apply_scale()
+		rig.advance(delta)
+
+	## Scale to the art well using the rig's authored master size, the same
+	## basis CombatSpriteAnimator.suggest_display_scale() uses.
+	func _apply_scale() -> void:
+		if rig == null or size.y <= 1.0:
+			return
+		var master: Vector2 = rig.master_size
+		if master.y <= 1.0:
+			return
+		var factor: float = target_height * (size.y / 158.0) / master.y
+		factor = clampf(factor, 0.001, 3.0)
+		rig.scale = Vector2(factor, factor)
+		# Rig art is authored around the origin at the feet.
+		rig.position = Vector2(size.x * 0.5, size.y - 6.0)
+		_scale_applied = true
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			_scale_applied = false
+
+	func play_motion(motion: String) -> void:
+		if rig == null:
+			return
+		if rig.has_method("has_state") and not rig.has_state(motion):
+			return
+		rig.play(motion, true, 0.08)
 
 
 func _connect_game_signals() -> void:
@@ -630,9 +692,22 @@ func _make_mutant_card(entry: Dictionary) -> Control:
 	well.clip_contents = true
 	well.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
 		Color(0.17, 0.08, 0.25, 0.92), Color(accent.r, accent.g, accent.b, 0.55), 10))
+	var well_stack := Control.new()
+	well_stack.clip_contents = true
+	well_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	well.add_child(well_stack)
+
 	var rig := _make_rig_preview(str(entry["name"]), accent)
 	if rig != null:
-		well.add_child(rig)
+		well_stack.add_child(rig)
+
+	# Signature larva medallion, clipped into the well's corner.
+	var medallion := _make_larva_medallion(str(entry.get("larva", "")), 36.0)
+	if medallion != null:
+		well_stack.add_child(medallion)
+		well_stack.resized.connect(func() -> void:
+			medallion.position = Vector2(well_stack.size.x - 84.0, well_stack.size.y - 84.0))
+		medallion.position = Vector2(146.0, 88.0)
 	body.add_child(well)
 
 	var chip_row := HBoxContainer.new()
@@ -675,7 +750,48 @@ func _make_mutant_card(entry: Dictionary) -> Control:
 	return card
 
 
-## Build a live, non-interactive animated preview of a rigged mutant.
+## Circular gold-ringed larva badge, the hatch identity for a mutant card.
+func _make_larva_medallion(larva_file: String, diameter: float) -> Control:
+	if larva_file.is_empty():
+		return null
+	var larva_path := ShopDataScript.theme_art(larva_file)
+	if not ResourceLoader.exists(larva_path):
+		return null
+
+	var badge := Control.new()
+	badge.name = "LarvaMedallion"
+	badge.custom_minimum_size = Vector2(diameter + 16.0, diameter + 16.0)
+	badge.size = badge.custom_minimum_size
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var larva := TextureRect.new()
+	larva.texture = load(larva_path) as Texture2D
+	larva.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	larva.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	larva.position = Vector2(8, 8)
+	larva.size = Vector2(diameter, diameter)
+	larva.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(larva)
+
+	# Authored gold ring on top, so the larva reads as a badge not a sticker.
+	var ring_path := ShopThemeScript.RING_GOLD
+	if ResourceLoader.exists(ring_path):
+		var ring := TextureRect.new()
+		ring.texture = load(ring_path) as Texture2D
+		ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_child(ring)
+	return badge
+
+
+## Live animated preview of a rigged mutant.
+##
+## MutantRig multiplexes its AnimationPlayer in MANUAL callback mode and expects
+## the owner to drive `advance(delta)` — in the arena that owner is
+## CombatSpriteAnimator. The shop therefore needs its own driver node, otherwise
+## the card shows a frozen first pose.
 func _make_rig_preview(identity: String, _accent: Color) -> Control:
 	var art: Dictionary = MUTANT_ART.get(identity, {})
 	if art.is_empty():
@@ -685,51 +801,23 @@ func _make_rig_preview(identity: String, _accent: Color) -> Control:
 	if not ResourceLoader.exists(rig_path) or not ResourceLoader.exists(motion_path):
 		return null
 
-	var holder := Control.new()
+	var holder := _RigPreviewDriver.new()
+	holder.name = "PreviewRig"
 	holder.clip_contents = true
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var rig = RIG_SCRIPT.new()
-	rig.name = "PreviewRig"
-	rig.set_meta("identity", identity)
-	rig.auto_flex = false
-	holder.add_child(rig)
-	if not rig.build(rig_path, motion_path):
-		holder.queue_free()
-		return null
-
-	# Fit the rig to the well using the same helper the arena uses.
-	var target_h: float = 158.0
-	var scale_factor: float = 1.0
-	if rig.has_method("get_visual_height"):
-		var visual_h: float = float(rig.get_visual_height())
-		if visual_h > 1.0:
-			scale_factor = clampf(target_h / visual_h, 0.05, 4.0)
-	rig.scale = Vector2(scale_factor, scale_factor)
-
-	holder.resized.connect(func() -> void:
-		rig.position = Vector2(holder.size.x * 0.5, holder.size.y - 8.0)
-	)
-	rig.position = Vector2(CARD_SIZE.x * 0.5, target_h)
-	rig.play("idle", true, 0.0)
+	holder.identity = identity
+	holder.rig_path = rig_path
+	holder.motion_path = motion_path
+	holder.target_height = 44.0
 	return holder
 
 
 func _preview_mutant(identity: String, motion: String) -> void:
-	var art: Dictionary = MUTANT_ART.get(identity, {})
-	if art.is_empty():
-		return
 	# Only the matching card restarts; the others keep breathing.
 	for card in _card_row.get_children():
-		var rig := card.find_child("PreviewRig", true, false)
-		if rig != null and _rig_identity(rig) == identity:
-			rig.play(motion, true, 0.08)
-
-
-func _rig_identity(rig: Node) -> String:
-	if rig == null:
-		return ""
-	return str(rig.get_meta("identity", ""))
+		var preview := card.find_child("PreviewRig", true, false)
+		if preview is _RigPreviewDriver and (preview as _RigPreviewDriver).identity == identity:
+			(preview as _RigPreviewDriver).play_motion(motion)
 
 
 func _buy_larva(entry: Dictionary) -> void:
