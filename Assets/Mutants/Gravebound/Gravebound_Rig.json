@@ -1,0 +1,401 @@
+{
+  "name": "Gravebound",
+  "master": "Gravebound_Keyed.png",
+  "master_size": [
+    850,
+    950
+  ],
+  "parts": {
+    "head": {
+      "image": "Parts/grave_head.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        298,
+        282
+      ],
+      "pivot": [
+        135,
+        241
+      ],
+      "joint_in_master": [
+        480,
+        270
+      ]
+    },
+    "claw_l": {
+      "image": "Parts/grave_claw_l.png",
+      "parent": "arm_l",
+      "z": 45,
+      "size": [
+        197,
+        277
+      ],
+      "pivot": [
+        81,
+        80
+      ],
+      "joint_in_master": [
+        125,
+        555
+      ]
+    },
+    "claw_r": {
+      "image": "Parts/grave_claw_r.png",
+      "parent": "arm_r",
+      "z": 46,
+      "size": [
+        234,
+        281
+      ],
+      "pivot": [
+        105,
+        88
+      ],
+      "joint_in_master": [
+        700,
+        560
+      ]
+    },
+    "gravestone": {
+      "image": "Parts/grave_gravestone.png",
+      "parent": "shoulder_l",
+      "z": 38,
+      "size": [
+        230,
+        239
+      ],
+      "pivot": [
+        142,
+        171
+      ],
+      "joint_in_master": [
+        260,
+        245
+      ]
+    },
+    "shoulder_l": {
+      "image": "Parts/grave_shoulder_l.png",
+      "parent": "torso",
+      "z": 35,
+      "size": [
+        207,
+        233
+      ],
+      "pivot": [
+        124,
+        127
+      ],
+      "joint_in_master": [
+        290,
+        280
+      ]
+    },
+    "shoulder_r": {
+      "image": "Parts/grave_shoulder_r.png",
+      "parent": "torso",
+      "z": 36,
+      "size": [
+        180,
+        205
+      ],
+      "pivot": [
+        73,
+        114
+      ],
+      "joint_in_master": [
+        610,
+        310
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/grave_arm_l.png",
+      "parent": "shoulder_l",
+      "z": 30,
+      "size": [
+        201,
+        189
+      ],
+      "pivot": [
+        136,
+        43
+      ],
+      "joint_in_master": [
+        185,
+        355
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/grave_arm_r.png",
+      "parent": "shoulder_r",
+      "z": 31,
+      "size": [
+        181,
+        185
+      ],
+      "pivot": [
+        72,
+        90
+      ],
+      "joint_in_master": [
+        660,
+        380
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/grave_leg_l.png",
+      "parent": "root",
+      "z": 17,
+      "size": [
+        225,
+        442
+      ],
+      "pivot": [
+        129,
+        65
+      ],
+      "joint_in_master": [
+        280,
+        555
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/grave_leg_r.png",
+      "parent": "root",
+      "z": 18,
+      "size": [
+        308,
+        417
+      ],
+      "pivot": [
+        100,
+        65
+      ],
+      "joint_in_master": [
+        490,
+        555
+      ]
+    },
+    "tail": {
+      "image": "Parts/grave_tail.png",
+      "parent": "root",
+      "z": 5,
+      "size": [
+        95,
+        77
+      ],
+      "pivot": [
+        146,
+        33
+      ],
+      "joint_in_master": [
+        220,
+        795
+      ]
+    },
+    "torso": {
+      "image": "Parts/grave_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        490,
+        556
+      ],
+      "pivot": [
+        186,
+        307
+      ],
+      "joint_in_master": [
+        425,
+        525
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/grave_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        480,
+        270
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/grave_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        290,
+        280
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/grave_seam_shoulder_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        610,
+        310
+      ]
+    },
+    "seam_grave": {
+      "image": "Parts/grave_seam_grave.png",
+      "parent": "shoulder_l",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        260,
+        245
+      ]
+    },
+    "seam_elbow_l": {
+      "image": "Parts/grave_seam_elbow_l.png",
+      "parent": "shoulder_l",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        185,
+        355
+      ]
+    },
+    "seam_elbow_r": {
+      "image": "Parts/grave_seam_elbow_r.png",
+      "parent": "shoulder_r",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        660,
+        380
+      ]
+    },
+    "seam_wrist_l": {
+      "image": "Parts/grave_seam_wrist_l.png",
+      "parent": "arm_l",
+      "z": 0,
+      "size": [
+        53,
+        53
+      ],
+      "pivot": [
+        26,
+        26
+      ],
+      "joint_in_master": [
+        125,
+        555
+      ]
+    },
+    "seam_wrist_r": {
+      "image": "Parts/grave_seam_wrist_r.png",
+      "parent": "arm_r",
+      "z": 0,
+      "size": [
+        53,
+        53
+      ],
+      "pivot": [
+        26,
+        26
+      ],
+      "joint_in_master": [
+        700,
+        560
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/grave_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        280,
+        555
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/grave_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        61,
+        61
+      ],
+      "pivot": [
+        30,
+        30
+      ],
+      "joint_in_master": [
+        490,
+        555
+      ]
+    },
+    "seam_tailbase": {
+      "image": "Parts/grave_seam_tailbase.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        220,
+        795
+      ]
+    }
+  }
+}

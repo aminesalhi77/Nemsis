@@ -42,7 +42,7 @@ func _ready() -> void:
 	eyebrow.add_theme_color_override("font_color", Color("76dcf2"))
 	header.add_child(eyebrow)
 	var title := Label.new()
-	title.text = {"Cheester": "CHEESTER", "CrystallineSovereign": "CRYSTALLINE SOVEREIGN", "Pyro": "PYRO", "Aqua": "AQUA", "Terra": "TERRA", "Aether": "AETHER", "Umbra": "UMBRA", "Mecha": "MECHA", "Prism": "PRISM"}.get(visual_key, visual_key.to_upper())
+	title.text = {"Cheester": "CHEESTER", "CrystallineSovereign": "CRYSTALLINE SOVEREIGN", "Pyro": "PYRO", "Aqua": "AQUA", "Terra": "TERRA", "Aether": "AETHER", "Umbra": "UMBRA", "Mecha": "MECHA", "Prism": "PRISM", "Gravebound": "GRAVEBOUND"}.get(visual_key, visual_key.to_upper())
 	title.add_theme_font_size_override("font_size", 30)
 	header.add_child(title)
 	_readout = Label.new()
