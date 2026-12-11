@@ -71,6 +71,7 @@ var _serpent_ambient: Array[Node2D] = []
 var _crow_materials: Array[ShaderMaterial] = []
 var _crow_ambient: Array[Node2D] = []
 var _crow_flex: Node2D
+var _crow_defeat: Node2D
 var _crow_surface: Sprite2D
 var _crow_surface_material: ShaderMaterial
 var _crow_master_joints: Dictionary = {}
@@ -215,6 +216,9 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		_crow_surface_material.shader = CROW_SURFACE_SHADER
 		_crow_surface.material = _crow_surface_material
 		add_child(_crow_surface)
+		_crow_defeat = preload("res://Scripts/Mutants/CrowReactorDefeat.gd").new()
+		_crow_defeat.name = "ReactorMeltdown"
+		add_child(_crow_defeat)
 	if bool(settings.get("crow_ambient", false)):
 		for item in [["pack", "core", Vector2(-145, -70)], ["pack", "vent", Vector2(-190, -225)], ["head", "eye", Vector2(75, -120)]]:
 			var part_name: String = item[0]
@@ -629,6 +633,9 @@ func _sync_art() -> void:
 			power_charge = smoothstep(.15, 1.05, elapsed) * (1.0 - smoothstep(1.9, 3.2, elapsed))
 		elif state == "hurt":
 			power_charge = 1.0 - smoothstep(.08, .9, elapsed)
+		elif state == "defeat":
+			power_charge = smoothstep(.25, .8, elapsed) * (1.0 - smoothstep(1.25, 2.3, elapsed))
+		_crow_surface_material.set_shader_parameter("shutdown", smoothstep(1.8, 4.0, elapsed) if state == "defeat" else 0.0)
 		_crow_surface_material.set_shader_parameter("power_charge", power_charge)
 		for parameter in surface_angles:
 			_crow_surface_material.set_shader_parameter(parameter, surface_angles[parameter])
@@ -639,6 +646,9 @@ func _sync_art() -> void:
 				effect.position = root_pose * CROW_SURFACE_MAPPER.map_point(joint + offset, master_size, surface_angles)
 		if is_instance_valid(_crow_flex):
 			_crow_flex.call("sample_surface", state, elapsed, master_size, surface_angles, root_pose)
+		if is_instance_valid(_crow_defeat):
+			var reactor_point: Vector2 = root_pose * CROW_SURFACE_MAPPER.map_point(Vector2(340, 220), master_size, surface_angles)
+			_crow_defeat.call("sample", state, elapsed, reactor_point)
 	elif is_instance_valid(_crow_flex):
 		_crow_flex.call("sample", state, elapsed, art)
 	if _mouth:

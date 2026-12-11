@@ -32,7 +32,7 @@ for background in ('#81909e', '#211c19'):
     source.alpha_composite(master)
     rebuilt.alpha_composite(reconstructed)
     assert ImageChops.difference(source.convert('RGB'), rebuilt.convert('RGB')).getbbox() is None
-assert set(motion['animations']) == {'idle', 'flex', 'attack', 'attack_mecha', 'hurt'}
+assert set(motion['animations']) == {'idle', 'flex', 'attack', 'attack_mecha', 'hurt', 'defeat'}
 spec = motion['animations']['idle']; poses = spec['poses']; frames = [pose['frame'] for pose in poses]
 assert spec['loop'] and frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
 assert poses[0]['bones'] == poses[-1]['bones'] and len(poses) >= 20
@@ -91,7 +91,7 @@ def warp(uv, angles):
     return x-dx, y-dy
 
 minimum = 1.0
-for name in ('idle', 'flex', 'attack_mecha', 'hurt'):
+for name in ('idle', 'flex', 'attack_mecha', 'hurt', 'defeat'):
     for pose in motion['animations'][name]['poses']:
         bones = pose['bones']
         def angle(bone):
@@ -143,7 +143,7 @@ def pose_angles(pose):
     def angle(name): return math.radians(bones.get(name, {}).get('angle', 0))
     return (angle('torso'), angle('head'), angle('pack'), angle('arm_l') + angle('forearm_l'),
             angle('arm_r') + angle('forearm_r'), angle('claws_l'), angle('claws_r'))
-for a, b in [pair for name in ('attack_mecha', 'hurt') for pair in zip(motion['animations'][name]['poses'], motion['animations'][name]['poses'][1:])]:
+for a, b in [pair for name in ('attack_mecha', 'hurt', 'defeat') for pair in zip(motion['animations'][name]['poses'], motion['animations'][name]['poses'][1:])]:
     aa, bb = pose_angles(a), pose_angles(b)
     for step in range(5):
         t = step / 4
@@ -179,3 +179,17 @@ ambient = (root / 'Scripts/Mutants/CrowReactorIdle.gd').read_text()
 assert 'state == "hurt"' in ambient and 'draw_line(point, point - direction' in ambient
 assert 'elif state == "hurt":' in rig_code and 'power_charge = 1.0 - smoothstep' in rig_code
 print('PASS: Crow hurt timing, surface warp, lag and deterministic pressure burst (static only)')
+
+defeat = motion['animations']['defeat']
+assert (defeat['fps'], defeat['frames'], defeat['loop'], defeat['interpolation']) == (24, 108, False, 'linear')
+assert 'breakup' not in defeat
+dposes = defeat['poses']
+assert [p['frame'] for p in dposes] == [0, 8, 18, 28, 41, 51, 62, 72, 84, 108]
+assert dposes[0]['bones'] == {} and dposes[-1]['bones'] == dposes[-2]['bones']
+assert all(set(p['bones']) <= set(parts) | {'root'} for p in dposes)
+assert all(all(v > 0 for v in p['bones'].get('root', {}).get('scale', [1, 1])) for p in dposes)
+fx = (root / 'Scripts/Mutants/CrowReactorDefeat.gd').read_text()
+assert all(part in fx for part in ('motion == "defeat"', 'reactor = point', 'draw_arc(reactor', 'draw_set_transform(Vector2.ZERO', 'elapsed - 1.7'))
+assert '_crow_defeat.call("sample", state, elapsed, reactor_point)' in rig_code
+assert 'set_shader_parameter("shutdown"' in rig_code and 'uniform float shutdown' in surface
+print('PASS: Crow defeat timing, settled pose, interpolated surface and clocked meltdown (static only)')
