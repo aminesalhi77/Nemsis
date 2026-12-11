@@ -32,7 +32,7 @@ for background in ('#81909e', '#211c19'):
     source.alpha_composite(master)
     rebuilt.alpha_composite(reconstructed)
     assert ImageChops.difference(source.convert('RGB'), rebuilt.convert('RGB')).getbbox() is None
-assert set(motion['animations']) == {'idle', 'flex'}
+assert set(motion['animations']) == {'idle', 'flex', 'attack', 'attack_mecha'}
 spec = motion['animations']['idle']; poses = spec['poses']; frames = [pose['frame'] for pose in poses]
 assert spec['loop'] and frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
 assert poses[0]['bones'] == poses[-1]['bones'] and len(poses) >= 20
@@ -91,7 +91,7 @@ def warp(uv, angles):
     return x-dx, y-dy
 
 minimum = 1.0
-for name in ('idle', 'flex'):
+for name in ('idle', 'flex', 'attack_mecha'):
     for pose in motion['animations'][name]['poses']:
         bones = pose['bones']
         def angle(bone):
@@ -128,3 +128,41 @@ for pose in motion['animations']['flex']['poses']:
         recovered = warp(display, angles)
         assert math.hypot(recovered[0]-source[0], recovered[1]-source[1]) < .00001
 print('PASS: flex attachment points track the one-surface deformation (static math only)')
+
+# Attack timing and pose contracts, including interpolated deformation.
+attack = motion['animations']['attack_mecha']
+assert motion['animations']['attack'] == attack
+assert (attack['fps'], attack['frames'], attack['release'], attack['impact'], attack['sustain_end']) == (24, 96, 28, 44, 58)
+assert attack['gene'] == 'Mecha' and attack['delivery'] == 'ranged' and attack['socket'] == 'claws_r'
+assert attack['interpolation'] == 'linear' and not attack['loop']
+poses = attack['poses']
+assert poses[0]['frame'] == 0 and poses[-1]['frame'] <= attack['frames']
+assert all(a['frame'] < b['frame'] for a, b in zip(poses, poses[1:]))
+def pose_angles(pose):
+    bones = pose['bones']
+    def angle(name): return math.radians(bones.get(name, {}).get('angle', 0))
+    return (angle('torso'), angle('head'), angle('pack'), angle('arm_l') + angle('forearm_l'),
+            angle('arm_r') + angle('forearm_r'), angle('claws_l'), angle('claws_r'))
+for a, b in zip(poses, poses[1:]):
+    aa, bb = pose_angles(a), pose_angles(b)
+    for step in range(5):
+        t = step / 4
+        angles = tuple(x * (1-t) + y * t for x, y in zip(aa, bb))
+        for ix in range(11):
+            for iy in range(11):
+                uv = (ix/10, iy/10); h = .0001
+                v = warp(uv, angles); vx = warp((uv[0]+h, uv[1]), angles); vy = warp((uv[0], uv[1]+h), angles)
+                assert ((vx[0]-v[0])*(vy[1]-v[1]) - (vx[1]-v[1])*(vy[0]-v[0])) / (h*h) > .5
+        source = ((parts['claws_r']['joint_in_master'][0] + attack['tip'][0])/825,
+                  (parts['claws_r']['joint_in_master'][1] + attack['tip'][1])/1035)
+        display = source
+        for _ in range(6):
+            sampled = warp(display, angles)
+            display = (source[0] + display[0] - sampled[0], source[1] + display[1] - sampled[1])
+        recovered = warp(display, angles)
+        assert math.hypot(recovered[0]-source[0], recovered[1]-source[1]) < .00001
+assert 'root_pose * CROW_SURFACE_MAPPER.map_point' in rig_code
+assert '_crow_surface.transform = root_pose *' in rig_code
+composer = (root / 'Scripts/Mutants/AttackVFXComposer.gd').read_text()
+assert all(x in composer for x in ('_crow_charge(', '_crow_discharge(', '_crow_impact(', 'and str(spec["gene"]) == "Mecha"'))
+print('PASS: Crow attack timing, interpolated warp, mapped socket and VFX routing (static only)')

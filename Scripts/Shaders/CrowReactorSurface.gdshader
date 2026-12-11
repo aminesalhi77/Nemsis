@@ -2,6 +2,7 @@ shader_type canvas_item;
 // One continuous image is gently warped by the articulated control rig.
 // Sampling a single source texture avoids gaps at every former cutout seam.
 uniform float reactor_clock = 0.0;
+uniform float power_charge : hint_range(0.0, 1.0) = 0.0;
 uniform float torso_angle = 0.0;
 uniform float head_angle = 0.0;
 uniform float pack_angle = 0.0;
@@ -47,6 +48,6 @@ void fragment() {
     }
     float green = smoothstep(0.04, 0.30, pixel.g - pixel.r) * smoothstep(0.04, 0.30, pixel.g - pixel.b);
     float cycle = 0.78 + 0.22 * sin(reactor_clock * 1.04719755 - 0.6);
-    pixel.rgb *= mix(1.0, cycle, green);
+    pixel.rgb *= mix(1.0, cycle + power_charge * 0.35, green);
     COLOR = pixel * vertex_tint;
 }
