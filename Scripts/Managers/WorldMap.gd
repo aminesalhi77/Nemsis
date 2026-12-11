@@ -6,8 +6,8 @@ const FLOATING_ISLAND_FALLBACK_PATH: String = "res://Assets/Environment/Floating
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
 const EdgeDecor = preload("res://Scripts/UI/IslandEdgeDecor.gd")
 # Measured flat-grass footprint in the 1254px CoC island source, excluding cliffs.
-const GRASS_CENTER := Vector2(685.0, 290.0)
-const GRASS_HALF_SIZE := Vector2(425.0, 232.0)
+const GRASS_CENTER := Vector2(683.0, 365.0)
+const GRASS_HALF_SIZE := Vector2(444.0, 273.0)
 
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
@@ -235,6 +235,70 @@ func _add_cliff_sprite(container: Node2D, path: String, cell: Vector2i, height: 
 	sprite.scale = Vector2.ONE * height / float(tex.get_height())
 	sprite.position = map_to_world(cell)
 	container.add_child(sprite)
+	if path.ends_with("Env_Waterfall_Base.png"):
+		_add_waterfall_particles(sprite, tex.get_size())
+
+
+func _add_waterfall_particles(waterfall: Sprite2D, texture_size: Vector2) -> void:
+	# Particle positions live in sprite coordinates, following its scale and root.
+	var drop: Texture2D = load("res://Assets/Environment/Particles/Water_Droplet.png") as Texture2D
+	if drop == null:
+		return
+	var top: float = waterfall.offset.y + texture_size.y * 0.12
+	var bottom: float = waterfall.offset.y + texture_size.y * 0.88
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.12, 0.8, 1.0])
+	fade.colors = PackedColorArray([Color(0.7, 1.0, 1.0, 0.0), Color(0.75, 1.0, 1.0, 0.75), Color(0.6, 0.92, 1.0, 0.65), Color(0.6, 0.92, 1.0, 0.0)])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	var stream_material := ParticleProcessMaterial.new()
+	stream_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	stream_material.emission_box_extents = Vector3(texture_size.x * 0.13, 2.0, 0.0)
+	stream_material.particle_flag_disable_z = true
+	stream_material.gravity = Vector3(0, 980, 0)
+	stream_material.direction = Vector3(0, 1, 0)
+	stream_material.spread = 3.0
+	stream_material.initial_velocity_min = 0.0
+	stream_material.initial_velocity_max = 15.0
+	stream_material.scale_min = 0.4
+	stream_material.scale_max = 0.8
+	stream_material.color_ramp = ramp
+	var stream := GPUParticles2D.new()
+	stream.name = "WaterFlow"
+	stream.position = Vector2(0, top)
+	stream.texture = drop
+	stream.process_material = stream_material
+	stream.amount = 38
+	stream.lifetime = sqrt(2.0 * (bottom - top) / 980.0)
+	stream.preprocess = stream.lifetime
+	stream.local_coords = true
+	stream.visibility_rect = Rect2(-texture_size.x, -100, texture_size.x * 2.0, texture_size.y + 200)
+	stream.emitting = true
+	waterfall.add_child(stream)
+	var splash_material := ParticleProcessMaterial.new()
+	splash_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	splash_material.emission_box_extents = Vector3(texture_size.x * 0.12, 2.0, 0.0)
+	splash_material.particle_flag_disable_z = true
+	splash_material.gravity = Vector3(0, 980, 0)
+	splash_material.direction = Vector3(0, -1, 0)
+	splash_material.spread = 65.0
+	splash_material.initial_velocity_min = 90.0
+	splash_material.initial_velocity_max = 180.0
+	splash_material.scale_min = 0.2
+	splash_material.scale_max = 0.4
+	splash_material.color_ramp = ramp
+	var splash := GPUParticles2D.new()
+	splash.name = "WaterSplash"
+	splash.position = Vector2(0, bottom)
+	splash.texture = drop
+	splash.process_material = splash_material
+	splash.amount = 12
+	splash.lifetime = 0.4
+	splash.preprocess = splash.lifetime
+	splash.local_coords = true
+	splash.visibility_rect = Rect2(-texture_size.x, -150, texture_size.x * 2.0, 300)
+	splash.emitting = true
+	waterfall.add_child(splash)
 
 func _connect_style_score_signals() -> void:
 	if not GameManager.buildings_updated.is_connected(recalculate_style_score):
