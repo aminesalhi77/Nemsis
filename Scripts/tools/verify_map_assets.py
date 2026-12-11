@@ -35,8 +35,8 @@ assert 'restore_saved_world(GameManager.saved_buildings_snapshot, [])' in world
 assert 'func archives_legacy_obstacles() -> bool:' in world
 assert 'GameManager.saved_obstacles_snapshot.duplicate(true)' in function(read('Scripts/Managers/BuildingManager.gd'), 'serialize_obstacles')
 assert 'GROUND_SOURCE_SIZE := Vector2(2730.0, 1536.0)' in world
-assert 'GROUND_FIELD_CENTER := Vector2(1364.0, 730.0)' in world
-assert 'GROUND_FIELD_HALF := Vector2(920.0, 500.0)' in world
+assert 'GROUND_FIELD_CENTER := Vector2(1364.0, 750.0)' in world
+assert 'GROUND_FIELD_HALF := Vector2(1020.0, 610.0)' in world
 assert 'get_map_world_bounds()' in function(world, '_update_camera_limits')
 assert 'get_map_world_bounds()' in function(world, '_clamp_camera_position')
 assert '_effective_min_zoom()' in function(world, '_setup_camera')
@@ -45,9 +45,9 @@ assert '_effective_min_zoom()' in function(world, '_unhandled_input')
 # These checks establish geometry, not whether the art itself looks right.
 for radius in (1, 13, 20, 30):
     hx, hy = (radius + .5) * 64, (radius + .5) * 64 * 380 / 552
-    scale = max(hx / 920, hy / 500)
+    scale = max(hx / 1020, hy / 610)
     width, height = 2730 * scale, 1536 * scale
-    assert hx / scale <= 920 + 1e-8 and hy / scale <= 500 + 1e-8
+    assert hx / scale <= 1020 + 1e-8 and hy / scale <= 610 + 1e-8
     assert math.isclose(width / height, 1365 / 768)
     for vw, vh in ((1920, 1080), (1280, 720), (390, 844), (844, 390)):
         zoom = max(.2, vw / width, vh / height)
@@ -69,7 +69,17 @@ assert 'TIME' in rune_shader and 'texture(TEXTURE' in rune_shader
 with Image.open(ROOT / 'Assets/Environment/Ground_Rune.png') as image:
     assert image.size == (110, 78)
 assert (ROOT / 'Assets/Environment/Ground_Rune.png.import').is_file()
+# Overlays must be extracted from this exact background, not an older map.
+with Image.open(path) as background:
+    for overlay, box in (('Portal_Vortex.png', (2012, 116, 2156, 306)), ('Ground_Rune.png', (548, 256, 658, 334))):
+        with Image.open(ROOT / 'Assets/Environment' / overlay) as image:
+            assert image.convert('RGB').tobytes() == background.crop(box).convert('RGB').tobytes()
+
 hud = read('UIManager.gd')
+setup = function(hud, '_setup_unified_top_hud')
+assert '_hud_resource("Gold"' in setup and '_hud_resource("Gems"' in setup
+assert '_hud_resource("Shards"' not in setup and '_shards_label' not in hud
+assert '/ 2.0' in function(hud, '_apply_hud_anchors')
 nav = function(hud, '_setup_world_bottom_nav')
 assert all(x in nav for x in ('NavRosterButton', 'NavBattleButton', 'NavShopButton', 'NavClanButton'))
 assert 'NavBaseButton' not in nav and '_setup_world_battle_button' not in hud

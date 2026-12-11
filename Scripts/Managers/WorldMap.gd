@@ -2,11 +2,11 @@ extends Node2D
 class_name WorldMap
 
 const GROUND_TEX_PATH: String = "res://Assets/Environment/GroundedMap_BG.png"
-# Calibrated against the 2x-upscaled artwork: the clear dirt diamond is centred
+# Calibrated against the 2x-upscaled artwork: the clear grass diamond is centred
 # here; its conservative half-extents exclude the painted perimeter ruins.
 const GROUND_SOURCE_SIZE := Vector2(2730.0, 1536.0)
-const GROUND_FIELD_CENTER := Vector2(1364.0, 730.0)
-const GROUND_FIELD_HALF := Vector2(920.0, 500.0)
+const GROUND_FIELD_CENTER := Vector2(1364.0, 750.0)
+const GROUND_FIELD_HALF := Vector2(1020.0, 610.0)
 const PORTAL_TEXTURE: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
 const PORTAL_SHADER: Shader = preload("res://Scripts/Shaders/GroundedPortal.gdshader")
 const RUNE_TEXTURE: Texture2D = preload("res://Assets/Environment/Ground_Rune.png")
@@ -149,7 +149,7 @@ func _update_ground() -> void:
 	if not is_inside_tree() or not ground_image or not ground_image.texture:
 		return
 	# A uniform scale preserves the authored composition. The field calibration
-	# maps all grid vertices into the empty dirt, not the decorative perimeter.
+	# maps all grid vertices into the short grass, not the decorative perimeter.
 	var bounds: Rect2 = get_map_world_bounds()
 	ground_image.position = bounds.get_center()
 	ground_image.scale = Vector2.ONE * (bounds.size.x / ground_image.texture.get_width())
