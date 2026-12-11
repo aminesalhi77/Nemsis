@@ -54,6 +54,9 @@
                 0,
                 -3
               ]
+            },
+            "jaw": {
+              "angle": 1.5
             }
           }
         },
@@ -86,6 +89,9 @@
                 0,
                 -5
               ]
+            },
+            "jaw": {
+              "angle": 3
             }
           }
         },
@@ -114,6 +120,9 @@
                 0,
                 -2
               ]
+            },
+            "jaw": {
+              "angle": 1
             }
           }
         },
@@ -169,6 +178,9 @@
                 0,
                 -7
               ]
+            },
+            "jaw": {
+              "angle": 5
             }
           }
         },
@@ -197,6 +209,9 @@
             },
             "tail": {
               "angle": -4
+            },
+            "jaw": {
+              "angle": 13
             }
           }
         },
@@ -225,6 +240,9 @@
             },
             "tail": {
               "angle": -6
+            },
+            "jaw": {
+              "angle": 11
             }
           }
         },
@@ -245,6 +263,9 @@
               "angle": 3
             },
             "tail": {
+              "angle": 3
+            },
+            "jaw": {
               "angle": 3
             }
           }
@@ -301,6 +322,9 @@
                 0,
                 -7
               ]
+            },
+            "jaw": {
+              "angle": 5
             }
           }
         },
@@ -329,6 +353,9 @@
             },
             "tail": {
               "angle": -4
+            },
+            "jaw": {
+              "angle": 13
             }
           }
         },
@@ -357,6 +384,9 @@
             },
             "tail": {
               "angle": -6
+            },
+            "jaw": {
+              "angle": 11
             }
           }
         },
@@ -377,6 +407,9 @@
               "angle": 3
             },
             "tail": {
+              "angle": 3
+            },
+            "jaw": {
               "angle": 3
             }
           }
@@ -424,6 +457,9 @@
             },
             "tail": {
               "angle": 6
+            },
+            "jaw": {
+              "angle": 4
             }
           }
         },
@@ -442,6 +478,9 @@
             },
             "tail": {
               "angle": -3
+            },
+            "jaw": {
+              "angle": 2
             }
           }
         },
@@ -452,7 +491,7 @@
       ]
     },
     "defeat": {
-      "frames": 48,
+      "frames": 72,
       "fps": 24,
       "loop": false,
       "poses": [
@@ -461,45 +500,94 @@
           "bones": {}
         },
         {
-          "frame": 10,
+          "frame": 7,
           "bones": {
             "torso": {
-              "angle": -5,
+              "angle": -8,
               "move": [
-                0,
-                10
+                -8,
+                7
               ]
             },
             "head": {
               "angle": 7
             },
+            "jaw": {
+              "angle": 5
+            },
             "arm_r": {
-              "angle": 9
+              "angle": 10
             },
             "tail": {
-              "angle": 5
+              "angle": 6
             }
           }
         },
         {
-          "frame": 25,
+          "frame": 17,
           "bones": {
             "root": {
-              "angle": -6,
+              "angle": 3,
               "move": [
                 0,
-                5
+                4
               ]
             },
             "torso": {
-              "angle": -13,
+              "angle": 7,
               "move": [
-                0,
-                30
+                8,
+                16
               ]
             },
             "head": {
-              "angle": 15
+              "angle": -8
+            },
+            "jaw": {
+              "angle": 10
+            },
+            "leg_l": {
+              "angle": 5
+            },
+            "leg_r": {
+              "angle": -7
+            },
+            "arm_r": {
+              "angle": -7
+            },
+            "tail": {
+              "angle": -8
+            }
+          }
+        },
+        {
+          "frame": 31,
+          "bones": {
+            "root": {
+              "angle": -3,
+              "move": [
+                -4,
+                9
+              ]
+            },
+            "torso": {
+              "angle": -25,
+              "move": [
+                -5,
+                25
+              ]
+            },
+            "head": {
+              "angle": 17
+            },
+            "jaw": {
+              "angle": 8
+            },
+            "leg_l": {
+              "angle": -8
+            },
+            "leg_r": {
+              "angle": 8
             },
             "arm_l": {
               "angle": -8
@@ -516,30 +604,119 @@
           "frame": 48,
           "bones": {
             "root": {
-              "angle": -7,
+              "angle": -4,
               "move": [
-                0,
-                5
+                -4,
+                10
               ]
             },
             "torso": {
-              "angle": -16,
+              "angle": -42,
               "move": [
-                0,
+                -8,
                 35
               ]
             },
             "head": {
-              "angle": 17
+              "angle": 28
+            },
+            "jaw": {
+              "angle": 5
+            },
+            "leg_l": {
+              "angle": -9
+            },
+            "leg_r": {
+              "angle": 10
             },
             "arm_l": {
               "angle": -10
             },
             "arm_r": {
-              "angle": 18
+              "angle": 20
             },
             "tail": {
+              "angle": 12
+            }
+          }
+        },
+        {
+          "frame": 60,
+          "bones": {
+            "root": {
+              "angle": -4,
+              "move": [
+                -4,
+                10
+              ]
+            },
+            "torso": {
+              "angle": -39,
+              "move": [
+                -8,
+                35
+              ]
+            },
+            "head": {
+              "angle": 30
+            },
+            "jaw": {
+              "angle": 2
+            },
+            "leg_l": {
+              "angle": -9
+            },
+            "leg_r": {
               "angle": 10
+            },
+            "arm_l": {
+              "angle": -10
+            },
+            "arm_r": {
+              "angle": 20
+            },
+            "tail": {
+              "angle": 11
+            }
+          }
+        },
+        {
+          "frame": 72,
+          "bones": {
+            "root": {
+              "angle": -4,
+              "move": [
+                -4,
+                10
+              ]
+            },
+            "torso": {
+              "angle": -39,
+              "move": [
+                -8,
+                35
+              ]
+            },
+            "head": {
+              "angle": 30
+            },
+            "jaw": {
+              "angle": 0
+            },
+            "leg_l": {
+              "angle": -9
+            },
+            "leg_r": {
+              "angle": 10
+            },
+            "arm_l": {
+              "angle": -10
+            },
+            "arm_r": {
+              "angle": 20
+            },
+            "tail": {
+              "angle": 11
             }
           }
         }
@@ -576,6 +753,9 @@
             },
             "tail": {
               "angle": -3
+            },
+            "jaw": {
+              "angle": 3
             }
           }
         },
@@ -597,6 +777,9 @@
             },
             "tail": {
               "angle": 4
+            },
+            "jaw": {
+              "angle": 8
             }
           }
         },
@@ -618,6 +801,9 @@
             },
             "tail": {
               "angle": -3
+            },
+            "jaw": {
+              "angle": 5
             }
           }
         },
@@ -636,6 +822,9 @@
             },
             "tail": {
               "angle": 2
+            },
+            "jaw": {
+              "angle": 2
             }
           }
         },
@@ -645,5 +834,41 @@
         }
       ]
     }
+  },
+  "pyro_mouth": true,
+  "blink_eyes": [
+    [
+      165,
+      191,
+      22,
+      15
+    ]
+  ],
+  "blink_lid_color": "#383238",
+  "embers": {
+    "head": [
+      [
+        340,
+        100
+      ],
+      [
+        385,
+        70
+      ],
+      [
+        420,
+        100
+      ]
+    ],
+    "tail": [
+      [
+        155,
+        365
+      ],
+      [
+        185,
+        330
+      ]
+    ]
   }
 }

@@ -141,6 +141,23 @@
         395,
         445
       ]
+    },
+    "jaw": {
+      "image": "Parts/pyro_jaw.png",
+      "parent": "head",
+      "z": 41,
+      "size": [
+        171,
+        64
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "joint_in_master": [
+        350,
+        225
+      ]
     }
   }
 }
