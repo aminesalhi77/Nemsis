@@ -32,7 +32,7 @@ for background in ('#81909e', '#211c19'):
     source.alpha_composite(master)
     rebuilt.alpha_composite(reconstructed)
     assert ImageChops.difference(source.convert('RGB'), rebuilt.convert('RGB')).getbbox() is None
-assert set(motion['animations']) == {'idle', 'flex', 'attack', 'attack_mecha', 'hurt', 'defeat', 'attack_umbra'}
+assert set(motion['animations']) == {'idle', 'flex', 'attack', 'attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro'}
 spec = motion['animations']['idle']; poses = spec['poses']; frames = [pose['frame'] for pose in poses]
 assert spec['loop'] and frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
 assert poses[0]['bones'] == poses[-1]['bones'] and len(poses) >= 20
@@ -91,7 +91,7 @@ def warp(uv, angles):
     return x-dx, y-dy
 
 minimum = 1.0
-for name in ('idle', 'flex', 'attack_mecha', 'hurt', 'defeat', 'attack_umbra'):
+for name in ('idle', 'flex', 'attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro'):
     for pose in motion['animations'][name]['poses']:
         bones = pose['bones']
         def angle(bone):
@@ -143,7 +143,7 @@ def pose_angles(pose):
     def angle(name): return math.radians(bones.get(name, {}).get('angle', 0))
     return (angle('torso'), angle('head'), angle('pack'), angle('arm_l') + angle('forearm_l'),
             angle('arm_r') + angle('forearm_r'), angle('claws_l'), angle('claws_r'))
-for a, b in [pair for name in ('attack_mecha', 'hurt', 'defeat', 'attack_umbra') for pair in zip(motion['animations'][name]['poses'], motion['animations'][name]['poses'][1:])]:
+for a, b in [pair for name in ('attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro') for pair in zip(motion['animations'][name]['poses'], motion['animations'][name]['poses'][1:])]:
     aa, bb = pose_angles(a), pose_angles(b)
     for step in range(5):
         t = step / 4
@@ -205,3 +205,15 @@ assert all(a['frame'] < b['frame'] for a,b in zip(fposes, fposes[1:]))
 assert all(set(p['bones']) <= set(parts) | {'root'} for p in fposes)
 assert all(part in composer for part in ('_crow_umbra = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Umbra"', '_crow_shadow_charge(', '_crow_shadow_flock(', '_crow_shadow_bird(', '_crow_shadow_impact('))
 print('PASS: Crow Umbra attack timing, interpolated warp and identity-specific flock routing (static only)')
+
+furnace = motion['animations']['attack_pyro']
+assert (furnace['gene'], furnace['delivery'], furnace['fps'], furnace['frames']) == ('Pyro', 'ranged', 24, 108)
+assert (furnace['release'], furnace['impact'], furnace['sustain_end']) == (30, 48, 64)
+assert furnace['socket'] == 'claws_r' and not furnace['loop'] and furnace['interpolation'] == 'linear'
+fposes = furnace['poses']
+assert fposes[0]['frame'] == 0 and fposes[-1]['frame'] == 108
+assert fposes[0]['bones'] == fposes[-1]['bones'] == {}
+assert all(a['frame'] < b['frame'] for a,b in zip(fposes, fposes[1:]))
+assert all(set(p['bones']) <= set(parts) | {'root'} for p in fposes)
+assert all(part in composer for part in ('_crow_pyro = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Pyro"', '_crow_furnace_charge(', '_crow_furnace_plume(', '_crow_furnace_impact('))
+print('PASS: Crow Pyro attack timing, interpolated warp and identity-specific furnace routing (static only)')
