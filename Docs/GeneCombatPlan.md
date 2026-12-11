@@ -22,3 +22,13 @@ manual targeting and radar; connect movement, camera, input locking and damage
 at impact; then address XP and the future gear slot. Preserve saved identities,
 existing animations, and enemy/auto behavior. Godot runtime and device layout
 still require user review; do not represent this part as completed combat.
+
+## Part 2: catalog adapter
+
+`GeneCombatRoster` exposes named attacks by stable mutant ID, validates the
+rarity count, resolves the first gene, and previews a selected attack against a
+defender's first gene. The existing attack stat is the provisional base only
+when no attack-specific damage is authored; this is not final balance. Missing
+attack data is reported instead of fabricating moves. The current combat scene
+has not yet switched over; do not confuse this adapter with a completed combat
+migration. Some catalog mutants still need authored attacks before use here.
