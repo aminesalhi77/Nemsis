@@ -61,6 +61,7 @@ var _grave_materials: Array[ShaderMaterial] = []
 var _grave_ambient: Array[Node2D] = []
 var _diver_ambient: Node2D
 var _king_ambient: Array[Node2D] = []
+var _cavalier_ambient: Array[Node2D] = []
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -169,13 +170,24 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			prism.shader = PRISM_REFRACTION_SHADER
 			sprite.material = prism
 			_prism_materials.append(prism)
-		if part_name in settings.get("grave_parts", []) or part_name in settings.get("king_parts", []):
+		if part_name in settings.get("grave_parts", []) or part_name in settings.get("king_parts", []) or part_name in settings.get("cavalier_parts", []):
 			var grave := ShaderMaterial.new()
 			grave.shader = GRAVEBOUND_GLOW_SHADER
 			sprite.material = grave
 			_grave_materials.append(grave)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
+	if bool(settings.get("cavalier_ambient", false)):
+		for item in [["horse_head", "horse", Vector2(25, -5)], ["rider_head", "rider", Vector2(0, -28)], ["mane", "mane", Vector2(20, -75)], ["scythe", "scythe", Vector2(-210, -155)]]:
+			var part_name: String = item[0]
+			if not art.has(part_name):
+				continue
+			var aura: Node2D = preload("res://Scripts/Mutants/DreadCavalierAmbient.gd").new()
+			aura.name = "Spectral_" + str(item[1])
+			aura.set("mode", item[1])
+			aura.position = item[2]
+			(art[part_name] as Sprite2D).add_child(aura)
+			_cavalier_ambient.append(aura)
 	if bool(settings.get("king_ambient", false)):
 		for part_name in ["head", "staff"]:
 			if not art.has(part_name):
@@ -483,6 +495,8 @@ func _update_flame() -> void:
 	for ambience in _grave_ambient:
 		ambience.call("sample", _flame_clock, state, elapsed, grave_power)
 	for aura in _king_ambient:
+		aura.call("sample", _flame_clock, state, elapsed, grave_power)
+	for aura in _cavalier_ambient:
 		aura.call("sample", _flame_clock, state, elapsed, grave_power)
 	if is_instance_valid(_diver_ambient):
 		_diver_ambient.call("sample", _flame_clock, state, elapsed, 1.0 - cooling)
