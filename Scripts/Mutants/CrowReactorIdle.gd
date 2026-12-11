@@ -11,7 +11,8 @@ func sample(time: float, motion: String, at: float) -> void:
 	queue_redraw()
 func _draw() -> void:
 	var charge: float = smoothstep(.15, 1.05, elapsed) * (1.0 - smoothstep(1.9, 3.2, elapsed)) if state.begins_with("attack") else 0.0
-	var cycle: float = .65 + .35 * sin(clock * TAU / 6.0 - .6) + .35 * charge
+	var leak: float = (1.0 - smoothstep(.12, 1.25, elapsed)) if state == "hurt" else 0.0
+	var cycle: float = .65 + .35 * sin(clock * TAU / 6.0 - .6) + .35 * charge + .35 * leak
 	if mode == "eye":
 		draw_circle(Vector2.ZERO, 18.0, Color(.45, .95, .08, .07 * cycle))
 		draw_circle(Vector2.ZERO, 8.0, Color(.65, 1.0, .18, .12 * cycle))
@@ -29,6 +30,16 @@ func _draw() -> void:
 	var vent: float = smoothstep(6.85, 7.35, t) * (1.0 - smoothstep(8.1, 9.25, t))
 	if state.begins_with("attack"):
 		vent = maxf(vent, charge)
+	vent = maxf(vent, leak)
+	# A deterministic, clock-sampled pressure burst and metal sparks.
+	if leak > 0.0:
+		for i in range(14):
+			var direction := Vector2.from_angle(-PI * .9 + float(i) * PI * .8 / 13.0)
+			var distance: float = elapsed * (80.0 + float(i % 4) * 35.0)
+			var point: Vector2 = direction * distance + Vector2(0, elapsed * elapsed * 28.0)
+			draw_circle(point, 8.0 + elapsed * 20.0, Color(.48, .78, .20, leak * .11))
+			if i % 2 == 0:
+				draw_line(point, point - direction * (8.0 + elapsed * 8.0), Color(.83, 1.0, .36, leak * .8), 2.0, true)
 	for i in range(10):
 		var phase: float = fposmod(clock / 3.0 + i * .137, 1.0)
 		var at := Vector2(sin(clock * TAU / 3.0 + i * 3.0) * (4.0 + phase * 17.0), -phase * (35.0 + i * 2.0))

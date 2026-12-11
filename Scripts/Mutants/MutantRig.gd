@@ -627,6 +627,8 @@ func _sync_art() -> void:
 		var power_charge: float = 0.0
 		if state.begins_with("attack"):
 			power_charge = smoothstep(.15, 1.05, elapsed) * (1.0 - smoothstep(1.9, 3.2, elapsed))
+		elif state == "hurt":
+			power_charge = 1.0 - smoothstep(.08, .9, elapsed)
 		_crow_surface_material.set_shader_parameter("power_charge", power_charge)
 		for parameter in surface_angles:
 			_crow_surface_material.set_shader_parameter(parameter, surface_angles[parameter])
