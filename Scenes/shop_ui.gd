@@ -27,7 +27,8 @@ const RIG_SCRIPT = preload("res://Scripts/Mutants/MutantRig.gd")
 
 const LARGE_GOLD_CONFIRM_THRESHOLD: int = 350
 const BACKDROP_PATH := "res://Assets/UI/Theme/Shop_Backdrop.png"
-const DOCK_PATH := "res://Assets/UI/Theme/UI_Nav_Dock.png"
+const DOCK_PATH := "res://Assets/UI/ShopKit/UI_Dock.png"
+const CARD_SCENE = preload("res://Scenes/ShopCard.tscn")
 
 ## Authored dock geometry. Source is 2018x414 with five 213x192 slots.
 const DOCK_AUTHORED := Vector2(2018.0, 414.0)
@@ -37,7 +38,7 @@ const DOCK_SLOT_SIZE := Vector2(213.0, 192.0)
 
 const CARD_SIZE := Vector2(232.0, 404.0)
 const CARD_WELL_H := 172.0
-const CARD_GAP := 14.0
+const CARD_GAP := 28.0
 const DOCK_MAX_W := 1180.0
 
 const BUILDING_COSTS: Dictionary = {
@@ -94,6 +95,9 @@ var _current_section: String = ShopDataScript.SECTION_BUILDINGS
 var _section_buttons: Dictionary = {}
 var _visible: bool = false
 var _last_content_size := Vector2.ZERO
+var _filter_bar: HBoxContainer
+var _gene_filter := "All"
+var _filter_buttons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -108,46 +112,39 @@ func _ready() -> void:
 	# The shop is a full-screen takeover and lives in the world map scene.
 	# Without this it would build itself visible and cover the map on boot.
 	_set_visible(false)
-	_set_visible(false)
 	get_viewport().size_changed.connect(_on_viewport_resized)
 
 
 # --------------------------------------------------------------------------- build
 
 func _build_root() -> void:
+	# The veil covers the entire viewport; the interactive UI is inset from it.
+	var viewport_root := Control.new()
+	viewport_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(viewport_root)
+	var veil := ColorRect.new()
+	veil.name = "Veil"
+	veil.color = Color(0, 0, 0, 0.6)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	viewport_root.add_child(veil)
+	var safe := MarginContainer.new()
+	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["margin_left", "margin_right"]:
+		safe.add_theme_constant_override(side, 30)
+	for side in ["margin_top", "margin_bottom"]:
+		safe.add_theme_constant_override(side, 16)
+	viewport_root.add_child(safe)
 	_root = Control.new()
 	_root.name = "Root"
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_root)
+	_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	safe.add_child(_root)
 
 
 func _build_backdrop() -> void:
-	_backdrop = TextureRect.new()
-	_backdrop.name = "Backdrop"
-	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists(BACKDROP_PATH):
-		_backdrop.texture = load(BACKDROP_PATH) as Texture2D
-	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(_backdrop)
-
-	# Contrast veil: the hall art is intentionally dark in the centre, but the
-	# cards still need a floor to sit on.
-	var veil := ColorRect.new()
-	veil.name = "Veil"
-	veil.color = Color(0.04, 0.02, 0.07, 0.42)
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(veil)
-
-	_backdrop.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed \
-				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-			close_shop()
-			_backdrop.accept_event()
-	)
+	# The world map remains visible through the 60% black veil.
+	pass
 
 
 func _build_top_bar() -> void:
@@ -167,12 +164,27 @@ func _build_top_bar() -> void:
 	spacer_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer_l)
 
+	# Centered independently of the right-hand currency controls.
+	var plaque_bg := TextureRect.new()
+	plaque_bg.texture = load("res://Assets/UI/ShopKit/UI_TopBar.png") as Texture2D
+	plaque_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	plaque_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	plaque_bg.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	plaque_bg.offset_left = -220
+	plaque_bg.offset_right = 220
+	plaque_bg.offset_top = 0
+	plaque_bg.offset_bottom = 78
+	plaque_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(plaque_bg)
 	var plaque := Label.new()
 	plaque.text = "EMPIRE SHOP"
+	plaque.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	plaque.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	plaque.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	plaque.add_theme_font_size_override("font_size", 26)
 	plaque.add_theme_color_override("font_color", ShopThemeScript.GOLD)
-	plaque.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(plaque)
+	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plaque_bg.add_child(plaque)
 
 	var spacer_m := Control.new()
 	spacer_m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -185,15 +197,15 @@ func _build_top_bar() -> void:
 
 	var close := Button.new()
 	close.name = "CloseButton"
-	close.text = "✕"
+	close.text = ""
 	close.custom_minimum_size = Vector2(52, 52)
 	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close.add_theme_font_size_override("font_size", 24)
 	close.add_theme_color_override("font_color", Color("ffece6"))
-	for state in ["normal", "hover", "pressed"]:
-		var tint: Color = Color("b8303c") if state == "normal" else Color("d44350")
-		close.add_theme_stylebox_override(state, ShopThemeScript.flat_plate(
-			tint, Color("ff9a90"), 10))
+	var close_style := StyleBoxTexture.new()
+	close_style.texture = load("res://Assets/UI/ShopKit/UI_Close.png") as Texture2D
+	for state in ["normal", "hover", "pressed", "focus"]:
+		close.add_theme_stylebox_override(state, close_style)
 	close.pressed.connect(close_shop)
 	row.add_child(close)
 
@@ -204,6 +216,13 @@ func _make_counter(_name: String, tint: Color, is_gold: bool) -> Control:
 	holder.custom_minimum_size = Vector2(150, 44)
 	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
+	var pill := TextureRect.new()
+	pill.texture = load("res://Assets/UI/ShopKit/UI_Counter_Gold.png" if is_gold else "res://Assets/UI/ShopKit/UI_Counter_Gem.png") as Texture2D
+	pill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pill.stretch_mode = TextureRect.STRETCH_SCALE
+	pill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(pill)
 	var gem := TextureRect.new()
 	gem.name = "Gem"
 	gem.position = Vector2(0, 8)
@@ -220,6 +239,7 @@ func _make_counter(_name: String, tint: Color, is_gold: bool) -> Control:
 		dot.size = Vector2(22, 22)
 		dot.position = Vector2(3, 11)
 		holder.add_child(dot)
+	gem.visible = false
 	holder.add_child(gem)
 
 	var amount := Label.new()
@@ -262,6 +282,39 @@ func _build_content() -> void:
 	_blurb_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(_blurb_label)
 
+	var filter_scroll := ScrollContainer.new()
+	filter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	filter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	filter_scroll.custom_minimum_size.y = 60
+	_content.add_child(filter_scroll)
+	_filter_bar = HBoxContainer.new()
+	_filter_bar.name = "GeneFilter"
+	_filter_bar.add_theme_constant_override("separation", 10)
+	_filter_bar.custom_minimum_size.y = 54
+	filter_scroll.add_child(_filter_bar)
+	for gene in ["All", "Mechatron", "Prismatic", "Beastkin", "Voidspawn", "Biomech", "Elemental"]:
+		var button := TextureButton.new()
+		button.custom_minimum_size = Vector2(112, 58)
+		button.ignore_texture_size = true
+		button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		button.focus_mode = Control.FOCUS_NONE
+		var icon_path := "res://Assets/UI/ShopKit/" + ("UI_Filter_Inactive.png" if gene == "All" else "UI_Gene_%s.png" % gene)
+		button.texture_normal = load(icon_path) as Texture2D
+		var text := Label.new()
+		text.text = gene.to_upper()
+		text.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		text.offset_top = -16
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		text.add_theme_font_size_override("font_size", 11)
+		text.add_theme_color_override("font_shadow_color", Color.BLACK)
+		text.add_theme_constant_override("shadow_offset_x", 1)
+		text.add_theme_constant_override("shadow_offset_y", 1)
+		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(text)
+		button.pressed.connect(func() -> void: _select_gene(gene))
+		_filter_bar.add_child(button)
+		_filter_buttons[gene] = button
+
 	var stage_row := HBoxContainer.new()
 	stage_row.name = "CarouselRow"
 	stage_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -269,7 +322,7 @@ func _build_content() -> void:
 	_content.add_child(stage_row)
 
 	_left_arrow = _make_arrow("<", -1)
-	stage_row.add_child(_left_arrow)
+	_left_arrow.visible = false
 
 	_carousel = ScrollContainer.new()
 	_carousel.name = "Carousel"
@@ -277,7 +330,9 @@ func _build_content() -> void:
 	_carousel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_carousel.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_carousel.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_carousel.scroll_deadzone = 10
 	stage_row.add_child(_carousel)
+	_carousel.resized.connect(_resize_cards)
 
 	_card_row = HBoxContainer.new()
 	_card_row.name = "CardRow"
@@ -285,7 +340,7 @@ func _build_content() -> void:
 	_carousel.add_child(_card_row)
 
 	_right_arrow = _make_arrow(">", 1)
-	stage_row.add_child(_right_arrow)
+	_right_arrow.visible = false
 
 
 func _make_arrow(glyph: String, direction: int) -> Button:
@@ -341,7 +396,19 @@ func _build_dock() -> void:
 			Color(0, 0, 0, 0), Color(0, 0, 0, 0), 10))
 		slot.add_theme_stylebox_override("hover", ShopThemeScript.slot_plate(false))
 
+		var active_plate := TextureRect.new()
+		active_plate.name = "ActivePlate"
+		active_plate.texture = load("res://Assets/UI/ShopKit/UI_Dock_Active.png") as Texture2D
+		active_plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		active_plate.stretch_mode = TextureRect.STRETCH_SCALE
+		active_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		active_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		active_plate.offset_top = -15
+		active_plate.offset_bottom = -15
+		slot.add_child(active_plate)
+
 		var stack := VBoxContainer.new()
+		stack.name = "Stack"
 		stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		stack.alignment = BoxContainer.ALIGNMENT_CENTER
 		stack.add_theme_constant_override("separation", 2)
@@ -353,7 +420,7 @@ func _build_dock() -> void:
 		icon.custom_minimum_size = Vector2(0, 54)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		var icon_path := ShopDataScript.theme_art(str(section["icon"]))
+		var icon_path := "res://Assets/UI/ShopKit/" + "UI_Category_%s.png" % section_id.capitalize()
 		if ResourceLoader.exists(icon_path):
 			icon.texture = load(icon_path) as Texture2D
 		stack.add_child(icon)
@@ -414,7 +481,7 @@ class _RigPreviewDriver extends Control:
 		var master: Vector2 = rig.master_size
 		if master.y <= 1.0:
 			return
-		var factor: float = (size.y * 0.92) / master.y
+		var factor: float = minf((size.y * 0.90) / master.y, (size.x * 0.90) / maxf(master.x, 1.0))
 		factor = clampf(factor, 0.001, 3.0)
 		rig.scale = Vector2(factor, factor)
 		# Rig art is authored around the origin at the feet.
@@ -445,26 +512,33 @@ func _connect_game_signals() -> void:
 
 func _select_section(section_id: String, animate: bool = true) -> void:
 	_current_section = section_id
+	(_filter_bar.get_parent() as Control).visible = section_id == ShopDataScript.SECTION_MUTANTS
 	var data: Dictionary = _section_meta(section_id)
 	_title_label.text = str(data.get("label", section_id.to_upper()))
 	_blurb_label.text = str(data.get("blurb", ""))
 	for sid in _section_buttons.keys():
 		var slot: Button = _section_buttons[sid] as Button
-		if slot == null:
-			continue
-		var active: bool = sid == section_id
-		slot.add_theme_stylebox_override("normal",
-			ShopThemeScript.slot_plate(active) if active else
-			ShopThemeScript.flat_plate(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 10))
-		var label := slot.get_node_or_null("Label") as Label
-		if label == null and slot.get_child_count() > 0:
-			label = slot.get_child(0).get_node_or_null("Label") as Label
-		if label:
-			label.add_theme_color_override("font_color",
-				ShopThemeScript.GOLD if active else Color("d0c2e2"))
+		var active := sid == section_id
+		var plate := slot.get_node("ActivePlate") as TextureRect
+		plate.visible = active
+		var stack := slot.get_node("Stack") as VBoxContainer
+		stack.offset_top = -15.0 if active else 0.0
+		stack.offset_bottom = -15.0 if active else 0.0
+
 	_refresh_cards()
 	if animate and _carousel:
 		_carousel.scroll_horizontal = 0
+
+
+func _select_gene(gene: String) -> void:
+	_gene_filter = gene
+	for key in _filter_buttons:
+		var button: TextureButton = _filter_buttons[key]
+		button.modulate = Color("ffce5e") if key == gene else Color.WHITE
+		button.pivot_offset = button.size / 2.0
+		button.scale = Vector2(1.1, 1.1) if key == gene else Vector2.ONE
+	_refresh_cards()
+	_carousel.scroll_horizontal = 0
 
 
 func _section_meta(section_id: String) -> Dictionary:
@@ -481,6 +555,7 @@ func _section_meta(section_id: String) -> Dictionary:
 
 func _clear_cards() -> void:
 	for child in _card_row.get_children():
+		_card_row.remove_child(child)
 		child.queue_free()
 
 
@@ -492,6 +567,7 @@ func _refresh_cards() -> void:
 
 	if not ShopDataScript.is_populated(_current_section):
 		_card_row.add_child(_make_restocking_card())
+		_resize_cards.call_deferred()
 		_update_arrows()
 		return
 
@@ -501,12 +577,14 @@ func _refresh_cards() -> void:
 				_card_row.add_child(_make_building_card(entry))
 		ShopDataScript.SECTION_MUTANTS:
 			for entry in ShopDataScript.MUTANT_CARDS:
-				_card_row.add_child(_make_mutant_card(entry))
+				if _gene_filter == "All" or str(entry["family"]) == _gene_filter:
+					_card_row.add_child(_make_mutant_card(entry))
 		ShopDataScript.SECTION_BOOSTERS:
 			for entry in ShopDataScript.BOOSTER_CARDS:
 				_card_row.add_child(_make_booster_card(entry))
 		_:
 			_card_row.add_child(_make_restocking_card())
+	_resize_cards.call_deferred()
 	_update_arrows()
 
 
@@ -626,6 +704,12 @@ func _action_button(text: String, kind: String, disabled: bool, action: Callable
 
 # --------------------------------------------------------------------------- building card
 
+func _new_card(rarity: String, title: String, subtitle: String, art: String = ""):
+	var card = CARD_SCENE.instantiate()
+	card.configure(rarity, title, subtitle, art)
+	return card
+
+
 func _make_building_card(entry: Dictionary) -> Control:
 	var scene_name: String = str(entry["scene"])
 	var th_placed: bool = GameManager.has_placed_town_hall()
@@ -634,45 +718,26 @@ func _make_building_card(entry: Dictionary) -> Control:
 	var cap: int = GameManager.get_max_building_count_for_th(scene_name, th_level)
 	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
 	var required_th: int = GameManager.get_required_th_for_building(scene_name)
-	var owned: bool = built > 0
-
-	var card := _card_shell()
-	var body := _card_body(card)
-
-	body.add_child(_art_frame(ShopDataScript.building_art(str(entry["art"])), 150.0))
-
-	var chip_row := HBoxContainer.new()
-	chip_row.add_theme_constant_override("separation", 6)
-	var footprint := _chip(str(entry["size"]), ShopThemeScript.GOLD)
-	footprint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chip_row.add_child(footprint)
-	if owned:
-		var level_chip := _chip("BUILT %d/%d" % [built, cap], Color("7ee2a4"))
-		level_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		chip_row.add_child(level_chip)
-	body.add_child(chip_row)
-
-	body.add_child(_card_title(str(entry["name"])))
-	body.add_child(_card_subtitle(str(entry["blurb"])))
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(spacer)
-
-	# State machine: locked -> buy -> at cap (upgrade in world).
+	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), ShopDataScript.building_art(str(entry["art"])))
+	card.use_gold_action()
+	card.slot_left.text = str(entry["size"])
+	if built > 0:
+		card.slot_right.text = "%d/%d" % [built, cap]
 	if not th_placed and scene_name != "TownHall":
-		body.add_child(_action_button("Build Town Hall first", "ghost", true, func() -> void: pass))
+		card.action_label.text = "Build Town Hall first"
+		card.action.disabled = true
 	elif required_th > th_level:
-		body.add_child(_action_button("Town Hall Lv.%d" % required_th, "ghost", true, func() -> void: pass))
+		card.action_label.text = "Town Hall Lv.%d" % required_th
+		card.action.disabled = true
 	elif built >= cap:
-		var rebuilt := _action_button("AT LIMIT  %d/%d" % [built, cap], "upgrade", false,
-			func() -> void: _explain_upgrade(str(entry["name"])))
-		body.add_child(rebuilt)
+		card.action_label.text = "AT LIMIT %d/%d" % [built, cap]
+		card.action.pressed.connect(func() -> void: _explain_upgrade(str(entry["name"])))
 	elif GameManager.current_gold < cost:
-		body.add_child(_action_button("Need %d gold" % cost, "ghost", true, func() -> void: pass))
+		card.action_label.text = "Need %d gold" % cost
+		card.action.disabled = true
 	else:
-		body.add_child(_action_button("%d" % cost, "primary", false,
-			func() -> void: _request_build(scene_name, required_th >= 2)))
+		card.action_label.text = "%d gold" % cost
+		card.action.pressed.connect(func() -> void: _request_build(scene_name, required_th >= 2))
 	return card
 
 
@@ -687,78 +752,21 @@ func _explain_upgrade(building_name: String) -> void:
 # --------------------------------------------------------------------------- mutant card
 
 func _make_mutant_card(entry: Dictionary) -> Control:
-	var card := _card_shell()
-	var body := _card_body(card)
-
-	var accent: Color = entry.get("accent", ShopThemeScript.GOLD)
-
-	# Art well is a plain Control, not a PanelContainer: the rig needs to be
-	# positioned and scaled freely, and the medallion overlaps it. Containers
-	# would re-flow both children to their minimum size.
-	var well := Control.new()
-	well.custom_minimum_size = Vector2(0, CARD_WELL_H)
-	well.clip_contents = true
-	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var well_bg := Panel.new()
-	well_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	well_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	well_bg.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
-		Color(0.17, 0.08, 0.25, 0.92), Color(accent.r, accent.g, accent.b, 0.55), 10))
-	well.add_child(well_bg)
-
-	var rig := _make_rig_preview(str(entry["name"]), accent)
+	var identity := str(entry["name"])
+	var card = _new_card(str(entry.get("visual_rarity", entry["rarity"])), identity, str(entry["family"]))
+	var rig := _make_rig_preview(identity, entry.get("accent", ShopThemeScript.GOLD))
 	if rig != null:
-		well.add_child(rig)
-
-	# Signature larva badge: circular, anchored bottom-LEFT of the card art.
+		card.art_region.add_child(rig)
 	var medallion := _make_larva_medallion(str(entry.get("larva", "")), 34.0)
 	if medallion != null:
-		well.add_child(medallion)
-		var place := func() -> void:
-			var h: float = well.size.y if well.size.y > 1.0 else CARD_WELL_H
-			medallion.position = Vector2(2.0, h - medallion.size.y - 2.0)
-		well.resized.connect(place)
-		place.call()
-	body.add_child(well)
-
-	var chip_row := HBoxContainer.new()
-	chip_row.add_theme_constant_override("separation", 6)
-	var rarity := _chip(str(entry["rarity"]).to_upper(), accent)
-	rarity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chip_row.add_child(rarity)
-	var larva_price := _chip("✦ %d" % ShopDataScript.larva_price(str(entry["rarity"])), Color("78e1ff"))
-	larva_price.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chip_row.add_child(larva_price)
-	body.add_child(chip_row)
-
-	body.add_child(_card_title(str(entry["name"])))
-	body.add_child(_card_subtitle(str(entry["family"])))
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(spacer)
-
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 6)
-
-	var idle := _action_button("IDLE", "ghost", false,
-		func() -> void: _preview_mutant(str(entry["name"]), "idle"))
-	idle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(idle)
-
-	var flex := _action_button("FLEX", "primary", false,
-		func() -> void: _preview_mutant(str(entry["name"]), "flex"))
-	flex.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(flex)
-
-	body.add_child(buttons)
-
-	var hatch := _action_button("HATCH LARVA  ✦ %d" % ShopDataScript.larva_price(str(entry["rarity"])),
-		"upgrade", false, func() -> void: _buy_larva(entry))
-	hatch.custom_minimum_size = Vector2(0, 40)
-	hatch.add_theme_font_size_override("font_size", 13)
-	body.add_child(hatch)
+		card.art_region.add_child(medallion)
+		medallion.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		medallion.position = Vector2(0, -34)
+	card.slot_right.text = "✦ %d" % ShopDataScript.larva_price(str(entry["rarity"]))
+	card.set_preview_controls(func() -> void: _preview_mutant(identity, "idle"),
+		func() -> void: _preview_mutant(identity, "flex"))
+	card.action_label.text = "HATCH  ✦ %d" % ShopDataScript.larva_price(str(entry["rarity"]))
+	card.action.pressed.connect(func() -> void: _buy_larva(entry))
 	return card
 
 
@@ -867,27 +875,14 @@ func _buy_larva(entry: Dictionary) -> void:
 # --------------------------------------------------------------------------- booster card
 
 func _make_booster_card(entry: Dictionary) -> Control:
-	var card := _card_shell()
-	var body := _card_body(card)
-
 	var art_name: String = "Booster_%s.png" % str(entry["item"]).to_upper()
-	var art_path := ShopDataScript.theme_art(art_name)
-	body.add_child(_art_frame(art_path, 140.0))
-
-	body.add_child(_card_title(str(entry["name"])))
-	body.add_child(_card_subtitle(str(entry["blurb"])))
-
-	var owned: int = GameManager.get_inventory_count(str(entry["item"]))
-	body.add_child(_chip("IN STOCK  %d" % owned, Color("c6b4dc")))
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(spacer)
-
+	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), ShopDataScript.theme_art(art_name))
+	card.use_gold_action()
+	card.slot_left.text = "STOCK %d" % GameManager.get_inventory_count(str(entry["item"]))
 	var price: int = int(entry["gems"])
-	var affordable: bool = GameManager.premium_gems >= price
-	body.add_child(_action_button("✦ %d" % price, "primary" if affordable else "ghost", not affordable,
-		func() -> void: _buy_booster(entry)))
+	card.action_label.text = "✦ %d" % price
+	card.action.disabled = GameManager.premium_gems < price
+	card.action.pressed.connect(func() -> void: _buy_booster(entry))
 	return card
 
 
@@ -902,29 +897,9 @@ func _buy_booster(entry: Dictionary) -> void:
 # --------------------------------------------------------------------------- placeholders
 
 func _make_restocking_card() -> Control:
-	var card := _card_shell()
-	var body := _card_body(card)
-
-	var well := PanelContainer.new()
-	well.custom_minimum_size = Vector2(0, 150)
-	well.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(
-		Color(0.15, 0.07, 0.21, 0.85), Color(0.55, 0.40, 0.14, 0.45), 10))
-	var icon := Label.new()
-	icon.text = "⚒"
-	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	icon.add_theme_font_size_override("font_size", 44)
-	icon.add_theme_color_override("font_color", Color("8a7a9e"))
-	well.add_child(icon)
-	body.add_child(well)
-
-	body.add_child(_card_title(ShopDataScript.section_label(_current_section)))
-	body.add_child(_card_subtitle("Restocking — new stock arrives soon."))
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(spacer)
-	body.add_child(_action_button("COMING SOON", "ghost", true, func() -> void: pass))
+	var card = _new_card("Common", ShopDataScript.section_label(_current_section), "Restocking — new stock arrives soon.")
+	card.action_label.text = "COMING SOON"
+	card.action.disabled = true
 	return card
 
 
@@ -965,6 +940,14 @@ func _update_arrows() -> void:
 		_right_arrow.visible = overflow
 
 
+func _resize_cards() -> void:
+	if _carousel == null or _carousel.size.x <= 1.0:
+		return
+	var width := maxf(1.0, (_carousel.size.x - CARD_GAP * 3.0) / 4.0)
+	for card in _card_row.get_children():
+		card.custom_minimum_size = Vector2(width, minf(width / 0.565, maxf(1.0, _carousel.size.y - 16.0)))
+
+
 func _on_viewport_resized() -> void:
 	if _content == null:
 		return
@@ -978,6 +961,7 @@ func _on_viewport_resized() -> void:
 		dock.offset_top = -dock_h
 	_content.offset_bottom = -(dock_h + 12.0)
 	_title_label.add_theme_font_size_override("font_size", 26 if compact else 32)
+	_resize_cards.call_deferred()
 	_update_arrows()
 
 
@@ -1007,7 +991,7 @@ func open_inventory_tab() -> void:
 func _set_visible(state: bool) -> void:
 	_visible = state
 	if _root:
-		_root.visible = state
+		(_root.get_parent().get_parent() as Control).visible = state
 	if state:
 		_refresh_counters()
 		# Deferred: sizes are 0 until the tree has laid out, so calling this
