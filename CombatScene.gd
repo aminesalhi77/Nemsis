@@ -2212,13 +2212,13 @@ func _setup_gene_chart() -> void:
 	gene_chart_dialog = AcceptDialog.new()
 	gene_chart_dialog.title = "GENE RADAR"
 	gene_chart_dialog.ok_button_text = "CLOSE"
-	gene_chart_dialog.min_size = Vector2i(360, 390)
+	gene_chart_dialog.min_size = Vector2i(360, 430)
 	_ui_root.add_child(gene_chart_dialog)
 	var chart_body := VBoxContainer.new()
 	chart_body.add_theme_constant_override("separation", 3)
 	gene_chart_dialog.add_child(chart_body)
 	var legend := Label.new()
-	legend.text = "ATTACK → TARGET FIRST GENE\nRed: +50%  •  Gold: +25%\nReverse arrows: −50% / −25%"
+	legend.text = "ATTACK GENE → TARGET FIRST GENE\nRed: +50%  •  Yellow: +25%\nReverse arrows: −50% / −25%"
 	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	chart_body.add_child(legend)
@@ -2227,7 +2227,7 @@ func _setup_gene_chart() -> void:
 	radar.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	chart_body.add_child(radar)
 	var explanation := Label.new()
-	explanation.text = "Other matchups are neutral."
+	explanation.text = "Other matchups are neutral. Damage = attack × matchup."
 	explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	chart_body.add_child(explanation)
 	gene_chart_button.pressed.connect(func() -> void: gene_chart_dialog.popup_centered())
