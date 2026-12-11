@@ -73,6 +73,7 @@ var _crow_ambient: Array[Node2D] = []
 var _crow_flex: Node2D
 var _crow_surface: Sprite2D
 var _crow_surface_material: ShaderMaterial
+var _crow_master_joints: Dictionary = {}
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -106,6 +107,8 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 	var overrides: Dictionary = settings.get("joint_overrides", {})
 	for part_name in parts:
 		joints[part_name] = _vec(overrides.get(part_name, parts[part_name]["joint_in_master"]))
+	if bool(settings.get("crow_single_surface", false)):
+		_crow_master_joints = joints.duplicate(true)
 	# The cutter's manifest is not parent-first (head precedes torso).
 	var pending: Array = parts.keys()
 	while not pending.is_empty():
@@ -581,7 +584,7 @@ func _update_flame() -> void:
 	for material in _crow_materials:
 		material.set_shader_parameter("reactor_clock", _flame_clock)
 	for effect in _crow_ambient:
-		effect.call("sample", _flame_clock)
+		effect.call("sample", _flame_clock, state, elapsed)
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)
 		material.set_shader_parameter("dissolve", cooling)
@@ -609,6 +612,8 @@ func _sync_art() -> void:
 	for bone_name in art:
 		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
 	if is_instance_valid(_crow_surface) and _crow_surface_material:
+		var root_pose: Transform2D = inverse * (bones["root"] as Bone2D).global_transform
+		_crow_surface.transform = root_pose * Transform2D(0.0, Vector2(-master_size.x * .5, -master_size.y))
 		var surface_angles := {
 			"torso_angle": (bones["torso"] as Bone2D).rotation,
 			"head_angle": (bones["head"] as Bone2D).rotation,
@@ -619,15 +624,19 @@ func _sync_art() -> void:
 			"right_claw_angle": (bones["claws_r"] as Bone2D).rotation,
 		}
 		_crow_surface_material.set_shader_parameter("reactor_clock", _flame_clock)
+		var power_charge: float = 0.0
+		if state.begins_with("attack"):
+			power_charge = smoothstep(.15, 1.05, elapsed) * (1.0 - smoothstep(1.9, 3.2, elapsed))
+		_crow_surface_material.set_shader_parameter("power_charge", power_charge)
 		for parameter in surface_angles:
 			_crow_surface_material.set_shader_parameter(parameter, surface_angles[parameter])
 		for effect in _crow_ambient:
 			if effect.has_meta("crow_parent"):
 				var offset: Vector2 = effect.get_meta("crow_offset")
 				var joint: Vector2 = effect.get_meta("crow_joint")
-				effect.position = CROW_SURFACE_MAPPER.map_point(joint + offset, master_size, surface_angles)
+				effect.position = root_pose * CROW_SURFACE_MAPPER.map_point(joint + offset, master_size, surface_angles)
 		if is_instance_valid(_crow_flex):
-			_crow_flex.call("sample_surface", state, elapsed, master_size, surface_angles)
+			_crow_flex.call("sample_surface", state, elapsed, master_size, surface_angles, root_pose)
 	elif is_instance_valid(_crow_flex):
 		_crow_flex.call("sample", state, elapsed, art)
 	if _mouth:
@@ -707,6 +716,26 @@ func socket_at(motion_name: String, seconds: float, bone_name: String, point: Ve
 			var path: String = str(get_path_to(bones[name]))
 			tracks[name] = [animation.find_track(NodePath(path + ":position"), Animation.TYPE_VALUE), animation.find_track(NodePath(path + ":rotation"), Animation.TYPE_VALUE), animation.find_track(NodePath(path + ":scale"), Animation.TYPE_VALUE)]
 		_socket_tracks[motion_name] = tracks
+	if is_instance_valid(_crow_surface) and _crow_master_joints.has(bone_name):
+		# Sample the *rendered* surface, not a hidden independently rotated part.
+		# This is evaluated at arbitrary time without mutating the live pose.
+		var at: float = clampf(seconds, 0.0, animation.length)
+		var all_tracks: Dictionary = _socket_tracks[motion_name]
+		var angles := {
+			"torso_angle": _crow_rotation_at(animation, all_tracks, "torso", at),
+			"head_angle": _crow_rotation_at(animation, all_tracks, "head", at),
+			"pack_angle": _crow_rotation_at(animation, all_tracks, "pack", at),
+			"left_arm_angle": _crow_rotation_at(animation, all_tracks, "arm_l", at) + _crow_rotation_at(animation, all_tracks, "forearm_l", at),
+			"right_arm_angle": _crow_rotation_at(animation, all_tracks, "arm_r", at) + _crow_rotation_at(animation, all_tracks, "forearm_r", at),
+			"left_claw_angle": _crow_rotation_at(animation, all_tracks, "claws_l", at),
+			"right_claw_angle": _crow_rotation_at(animation, all_tracks, "claws_r", at),
+		}
+		var root_tracks: Array = all_tracks["root"]
+		var root_position: Vector2 = animation.value_track_interpolate(int(root_tracks[0]), at)
+		var root_angle: float = float(animation.value_track_interpolate(int(root_tracks[1]), at))
+		var root_scale: Vector2 = animation.value_track_interpolate(int(root_tracks[2]), at)
+		var root_pose := Transform2D(root_angle, root_scale, 0.0, root_position)
+		return root_pose * CROW_SURFACE_MAPPER.map_point((_crow_master_joints[bone_name] as Vector2) + point, master_size, angles)
 	var chain: Array[Bone2D] = []
 	var bone: Bone2D = bones[bone_name]
 	while bone != null:
@@ -721,6 +750,10 @@ func socket_at(motion_name: String, seconds: float, bone_name: String, point: Ve
 		var size: Vector2 = animation.value_track_interpolate(int(tracks[2]), at)
 		transform = transform * Transform2D(angle, size, 0, point_position)
 	return transform * point
+
+func _crow_rotation_at(animation: Animation, tracks: Dictionary, bone_name: String, at: float) -> float:
+	var track_ids: Array = tracks[bone_name]
+	return float(animation.value_track_interpolate(int(track_ids[1]), at))
 
 static func portrait() -> AtlasTexture:
 	var result := AtlasTexture.new()

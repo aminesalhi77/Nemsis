@@ -48,7 +48,7 @@ func _ready() -> void:
 	_readout = Label.new()
 	header.add_child(_readout)
 	var note := Label.new()
-	note.text = "Idle and personality studies: body, capsule and reactor effects share one clock. Other animations are not built yet." if visual_key == "CrowReactor" else "Body + delivery + contact + VFX share one clock. The opponent is a rehearsal target.\nDisable VFX to inspect weight and follow-through. No damage is dealt in this lab."
+	note.text = "Idle, personality and Reactor Discharge share one clock. Other animations are not built yet." if visual_key == "CrowReactor" else "Body + delivery + contact + VFX share one clock. The opponent is a rehearsal target.\nDisable VFX to inspect weight and follow-through. No damage is dealt in this lab."
 	note.add_theme_font_size_override("font_size", 14)
 	note.add_theme_color_override("font_color", Color("9baec6"))
 	header.add_child(note)
@@ -78,8 +78,8 @@ func _ready() -> void:
 	_button(controls, "+1/24 SEC", _step)
 	var toggles := HFlowContainer.new()
 	_footer.add_child(toggles)
-	if visual_key != "CrowReactor":
-		_check(toggles, "VFX", true, func(value: bool) -> void:
+	if visual_key != "CrowReactor" or actor.rig.motions.has("attack_mecha"):
+		_check(toggles, "ATTACK VFX" if visual_key == "CrowReactor" else "VFX", true, func(value: bool) -> void:
 			_vfx = value
 			if is_instance_valid(director):
 				director.effect.effects_enabled = value

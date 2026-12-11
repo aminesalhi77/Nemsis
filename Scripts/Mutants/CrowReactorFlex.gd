@@ -17,13 +17,13 @@ func sample(motion: String, at: float, parts: Dictionary) -> void:
 		right_hand = (parts["claws_r"] as Sprite2D).transform * Vector2(0, -12)
 	queue_redraw()
 
-func sample_surface(motion: String, at: float, size: Vector2, angles: Dictionary) -> void:
+func sample_surface(motion: String, at: float, size: Vector2, angles: Dictionary, root_pose: Transform2D) -> void:
 	active = motion == "flex"
 	elapsed = at
 	if active:
-		pack = SURFACE_MAPPER.map_point(Vector2(340, 95), size, angles)
-		left_hand = SURFACE_MAPPER.map_point(Vector2(110, 768), size, angles)
-		right_hand = SURFACE_MAPPER.map_point(Vector2(700, 713), size, angles)
+		pack = root_pose * SURFACE_MAPPER.map_point(Vector2(340, 95), size, angles)
+		left_hand = root_pose * SURFACE_MAPPER.map_point(Vector2(110, 768), size, angles)
+		right_hand = root_pose * SURFACE_MAPPER.map_point(Vector2(700, 713), size, angles)
 	queue_redraw()
 
 func _flight(a: Vector2, b: Vector2, time: float, start: float, end: float, arc: float) -> Vector2:

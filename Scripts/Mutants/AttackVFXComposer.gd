@@ -19,6 +19,7 @@ var _diver: bool
 var _king: bool
 var _cavalier: bool
 var _serpent: bool
+var _crow: bool
 
 func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
 	_out = []
@@ -36,6 +37,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_king = str(context["identity"]) == "SkeletonKing"
 	_cavalier = str(context["identity"]) == "DreadCavalier"
 	_serpent = str(context["identity"]) == "EmberSerpent"
+	_crow = str(context["identity"]) == "CrowReactor" and str(spec["gene"]) == "Mecha"
 	_tint = _palette(str(spec["gene"]))
 	var fps: float = float(spec["fps"])
 	var frame: float = seconds * fps
@@ -51,8 +53,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	var delivery: String = str(spec["delivery"])
 	_role = "windup"
 	if frame > 3 and seconds < release:
-		_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
-		if _serpent:
+		if not _crow:
+			_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
+		if _crow:
+			_crow_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
+		elif _serpent:
 			_serpent_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 		elif _cavalier:
 			_cavalier_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
@@ -79,7 +84,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_role = "travel"
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
-	elif str(spec["gene"]) == "Mecha":
+	elif str(spec["gene"]) == "Mecha" and not _crow:
 		_punch(spec, frame, tip, direction)
 		if _mecha or _diver or _king:
 			_mecha_drive(spec, frame, tip, direction)
@@ -90,7 +95,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
 		var reach: float = clampf((seconds - release) / maxf(0.01, contact - release), 0, 1)
 		if fade > 0:
-			if _serpent and str(spec["gene"]) == "Pyro":
+			if _crow and str(spec["gene"]) == "Mecha":
+				_crow_discharge(muzzle, muzzle.lerp(target, reach), fade)
+			elif _serpent and str(spec["gene"]) == "Pyro":
 				_serpent_breath(muzzle, muzzle.lerp(target, reach), fade)
 			elif _cavalier and str(spec["gene"]) in ["Pyro", "Umbra"]:
 				_cavalier_crescent(muzzle, muzzle.lerp(target, reach), fade, str(spec["gene"]))
@@ -172,13 +179,16 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				else:
 					_landing(target, age)
 			"Mecha":
-				_reactor_impact(target, direction, age)
-				if _mecha or _diver or _king:
-					_mecha_impact(target, direction, age)
-				if _diver:
-					_diver_impact(target, age, "Mecha")
-				if _king:
-					_king_impact(target, age, "Mecha")
+				if _crow:
+					_crow_impact(target, direction, age)
+				else:
+					_reactor_impact(target, direction, age)
+					if _mecha or _diver or _king:
+						_mecha_impact(target, direction, age)
+					if _diver:
+						_diver_impact(target, age, "Mecha")
+					if _king:
+						_king_impact(target, age, "Mecha")
 			"Terra":
 				_earth_impact(target, age)
 				if _terra:
@@ -1173,3 +1183,67 @@ func _serpent_impact(point: Vector2, direction: Vector2, age: float) -> void:
 		_diamond(at, Vector2(3.0, 8.0) * _unit * fade, i + age * 4.0, Color(Color("d96325"), fade * .8), true)
 		if i % 4 == 0:
 			_stamp("smoke", at, Vector2.ONE * (25.0 + age * 40.0) * _unit, i, Color(Color("49302a"), fade * .25))
+
+# Crow Reactor's contained pressure, travel and impact are exclusive to this
+# preview identity. Every packet is a pure function of the director's time.
+func _crow_charge(point: Vector2, amount: float) -> void:
+	_light(point, (100.0 + amount * 180.0) * _unit, Color("a6ff37"), amount * .42)
+	_stamp("glow", point, Vector2.ONE * (55.0 + amount * 75.0) * _unit, 0.0, Color(Color("61c920"), amount * .38), "add")
+	for i in range(6):
+		var phase: float = _time * (2.0 if i % 2 == 0 else -1.6)
+		var radius: float = (20.0 + i * 11.0 + 15.0 * (1.0 - amount)) * _unit
+		_arc(point, radius, phase + i * .2, phase + i * .2 + TAU * .72, Color("b3f76c"), amount * .68, 2.5 * _unit, .7)
+	for i in range(18):
+		var phase: float = fposmod(_time * 1.3 + i / 18.0, 1.0)
+		var angle: float = i * TAU / 18.0 - _time * 1.8
+		var at: Vector2 = point + Vector2.from_angle(angle) * (85.0 - phase * 65.0) * _unit
+		_diamond(at, Vector2(2.5, 7.0) * _unit, angle, Color(Color("d8ff9a"), amount * sin(phase * PI) * .8), true)
+	for i in range(5):
+		var phase: float = fposmod(_time * .7 + i * .24, 1.0)
+		_stamp("smoke", point + Vector2(sin(_time * 2.0 + i) * 18.0, -phase * 35.0) * _unit, Vector2.ONE * (30.0 + phase * 30.0) * _unit, i + _time, Color(Color("648c36"), amount * sin(phase * PI) * .25))
+
+func _crow_discharge(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length_squared() < .01:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	# Broad contained column with a dark vapor envelope and bright ion core.
+	for i in range(16):
+		var u: float = float(i) / 15.0
+		var point: Vector2 = start.lerp(end, u)
+		_stamp("smoke", point, Vector2(68.0 + u * 44.0, 90.0 + u * 65.0) * _unit, _time * .7 + i, Color(Color("254325"), opacity * .32))
+	for strand in range(9):
+		var points := PackedVector2Array()
+		for i in range(18):
+			var u: float = float(i) / 17.0
+			var spread: float = (strand - 4.0) * (2.0 + u * 6.0)
+			var wave: float = sin(u * 17.0 - _time * 8.0 + strand * 1.1) * (3.0 + u * 15.0)
+			points.append(start.lerp(end, u) + normal * (spread + wave) * _unit)
+		var color := Color("c4ff68") if strand % 3 == 0 else Color("58bd2b")
+		_line(points, Color(color, opacity * (.58 if strand % 3 == 0 else .32)), (4.0 + (strand % 3) * 5.0) * _unit, "add")
+	for i in range(9):
+		var u: float = fposmod(_time * 1.2 + i / 9.0, 1.0)
+		var point: Vector2 = start.lerp(end, u)
+		_arc(point, (22.0 + 17.0 * u) * _unit, direction.angle() - 1.45, direction.angle() + 1.45, Color("b4fa70"), opacity * .6, 2.5 * _unit, .75)
+	for i in range(22):
+		var u: float = fposmod(_time * 1.7 + i * .137, 1.0)
+		var point: Vector2 = start.lerp(end, u) + normal * sin(i * 4.3 + _time * 4.0) * (10.0 + u * 42.0) * _unit
+		_diamond(point, Vector2(2.0, 6.0) * _unit, i + _time * 3.0, Color(Color("d5ff8c"), opacity * sin(u * PI) * .8), true)
+	_light(end, 155.0 * _unit, Color("9af23e"), opacity * .3)
+
+func _crow_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 1.2)
+	if fade <= 0.0:
+		return
+	_light(point, (160.0 + age * 150.0) * _unit, Color("a7fc58"), fade * .42)
+	if age < .25:
+		_stamp("flare", point, Vector2.ONE * (95.0 + age * 120.0) * _unit, direction.angle(), Color(Color("ddffb1"), _fade(age, .25) * .7), "add")
+	for i in range(6):
+		_broken_ring(point, (24.0 + age * (130.0 + i * 25.0)) * _unit, .68, Color("a9ec5d"), fade * .7, (3.5 - i * .35) * _unit)
+	for i in range(26):
+		var ray := Vector2.from_angle(i * TAU / 26.0 + direction.angle() + _hash(i) * .2)
+		var at: Vector2 = point + ray * age * (85.0 + _hash(i + 30) * 155.0) * _unit + Vector2(0, age * age * 35.0) * _unit
+		_diamond(at, Vector2(3.0, 9.0) * _unit * fade, i + age * 5.0, Color(Color("c8fb85"), fade * .85), true)
+		if i % 3 == 0:
+			_stamp("smoke", at, Vector2.ONE * (30.0 + age * 55.0) * _unit, i + age, Color(Color("56763c"), fade * .27))
