@@ -42,6 +42,8 @@ var _mouth: Node2D
 var _flex_fire_nodes: Array[Node2D] = []
 var _water_materials: Array[ShaderMaterial] = []
 var _water_ambient: Node2D
+var _terra_ambient: Node2D
+var _terra_pebble: Node2D
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -138,6 +140,16 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		_water_ambient.position = Vector2(-master_size.x * 0.5, -master_size.y)
 		add_child(_water_ambient)
 		move_child(_water_ambient, _art_layer.get_index())
+	if bool(settings.get("terra_ambient", false)):
+		_terra_ambient = preload("res://Scripts/Mutants/TerraAmbient.gd").new()
+		_terra_ambient.name = "SettlingDust"
+		_terra_ambient.position = Vector2(-master_size.x * 0.5, -master_size.y)
+		add_child(_terra_ambient)
+		move_child(_terra_ambient, _art_layer.get_index())
+	if bool(settings.get("terra_personality", false)) and art.has("fist_r"):
+		_terra_pebble = preload("res://Scripts/Mutants/TerraPebble.gd").new()
+		_terra_pebble.name = "PersonalityPebble"
+		(art["fist_r"] as Sprite2D).add_child(_terra_pebble)
 	if bool(settings.get("pyro_mouth", false)) and art.has("head") and bones.has("jaw"):
 		_mouth = preload("res://Scripts/Mutants/PyroMouth.gd").new()
 		_mouth.name = "MouthInterior"
@@ -301,6 +313,10 @@ func _update_flame() -> void:
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)
 		material.set_shader_parameter("dissolve", cooling)
+	if _terra_ambient:
+		_terra_ambient.call("sample", _flame_clock, state, elapsed)
+	if _terra_pebble:
+		_terra_pebble.call("sample", _flame_clock, state, elapsed)
 	if _water_ambient:
 		_water_ambient.call("sample", _flame_clock, state, elapsed, duration("defeat"))
 		if _blink:

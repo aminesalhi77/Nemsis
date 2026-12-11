@@ -9,6 +9,7 @@ var _socket: Callable
 var _tint: Color
 var _role: String = "travel"
 var _cheese: bool
+var _terra: bool
 
 func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
 	_out = []
@@ -16,6 +17,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_unit = float(context["unit"])
 	_socket = socket_query
 	_cheese = str(context["identity"]) == "Cheester"
+	_terra = str(context["identity"]) == "Terra"
 	_tint = _palette(str(spec["gene"]))
 	var fps: float = float(spec["fps"])
 	var frame: float = seconds * fps
@@ -54,6 +56,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 	if delivery == "ground_wave" and seconds >= release:
 		_ground_wave(home, target, release, contact)
+		if _terra:
+			_terra_faultline(home, target, release, contact)
 	if delivery == "leap":
 		_aerial(context["feet"], home, direction, seconds, float(spec["travel_start"]) / fps, contact)
 	_role = "impact"
@@ -66,12 +70,16 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			"Umbra": _fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
 			"Aether": _landing(target, age)
 			"Mecha": _reactor_impact(target, direction, age)
-			"Terra": _earth_impact(target, age)
+			"Terra":
+				_earth_impact(target, age)
+				if _terra:
+					_terra_impact(target, age)
 	return _out
 
 func _palette(gene: String) -> Color:
 	match gene:
 		"Pyro": return Color("ff7425")
+		"Terra": return Color("c69b58") if _terra else Color("e8bc79")
 		"Aqua": return Color("35cfee")
 		"Prism": return Color("ce94ff")
 		"Umbra": return Color("a058ee")
@@ -323,6 +331,34 @@ func _ground_wave(start: Vector2, target: Vector2, release: float, contact: floa
 		for i in range(3):
 			_dust(start, launch_age, 0.45, i + 20, 0.7)
 
+# Extra rock slabs and dust only for Terra's own ground-wave presentation.
+# They share the existing absolute-time clock and do not affect combat damage.
+func _terra_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	var direction: Vector2 = (target - start).normalized()
+	if direction.length_squared() < .001:
+		direction = Vector2.RIGHT
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(1, 13):
+		var u: float = float(i) / 12.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age >= .65:
+			continue
+		var point: Vector2 = start.lerp(target, u) + normal * sin(i * 3.0) * 5.0 * _unit
+		_rock(point, age, i + 110, 1.15, true)
+		_dust(point, age, .65, i + 130, 1.2)
+		if i % 3 == 0:
+			_broken_ring(point, (8.0 + age * 38.0) * _unit, .3, Color("b69768"), _fade(age, .65) * .35, 1.5 * _unit)
+
+func _terra_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	_broken_ring(point, (15.0 + age * 145.0) * _unit, .25, Color("c7ab76"), fade * .6, 2.5 * _unit)
+	for i in range(10):
+		_rock(point, age, i + 180, 1.4, true)
+	for i in range(7):
+		_dust(point, age, .8, i + 200, 1.4)
+
 func _aerial(feet: Vector2, home: Vector2, direction: Vector2, now: float, takeoff: float, contact: float) -> void:
 	var launch_age: float = now - takeoff
 	if launch_age >= 0 and launch_age < 0.4:
@@ -422,7 +458,7 @@ func _rock(origin: Vector2, age: float, seed: int, strength: float, eruption: bo
 	var point: Vector2 = origin + Vector2(vx * age, minf(0, vy * age + 155 * age * age)) * _unit
 	var radius: float = (4.5 + _hash(seed + 5) * 4.5) * _unit * strength * sqrt(fade)
 	var angle: float = seed * 2.3 + age * (_hash(seed + 2) - 0.5) * 6
-	var color: Color = Color("d99b43") if _cheese else Color("65536f")
+	var color: Color = Color("96734a") if _terra else (Color("d99b43") if _cheese else Color("65536f"))
 	var points := PackedVector2Array()
 	for i in range(5):
 		points.append(point + Vector2.from_angle(angle + i * TAU / 5) * radius * (0.8 + _hash(seed + i) * 0.4))
@@ -441,7 +477,7 @@ func _dust(origin: Vector2, age: float, life: float, seed: int, strength: float)
 	var side: float = _hash(seed) - 0.5
 	var point: Vector2 = origin + Vector2(side * (8 + age * 85), -4 - age * (9 + _hash(seed + 4) * 22)) * _unit
 	var size: Vector2 = Vector2(28 + age * 55, 18 + age * 28) * _unit * strength
-	var color: Color = Color("a88760") if _cheese else Color("8d8295")
+	var color: Color = Color("a28a65") if _terra else (Color("a88760") if _cheese else Color("8d8295"))
 	_stamp("smoke", point, size, seed + age * side, Color(color, sin(clampf(age / life, 0, 1) * PI) * fade * 0.55))
 
 func _electric(start: Vector2, end: Vector2, alpha: float, seed: int) -> void:

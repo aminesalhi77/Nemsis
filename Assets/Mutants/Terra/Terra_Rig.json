@@ -1,0 +1,367 @@
+{
+  "name": "Terra",
+  "master": "Terra_Keyed.png",
+  "master_size": [
+    990,
+    755
+  ],
+  "parts": {
+    "fist_l": {
+      "image": "Parts/terra_fist_l.png",
+      "parent": "arm_l",
+      "z": 45,
+      "size": [
+        268,
+        263
+      ],
+      "pivot": [
+        214,
+        95
+      ],
+      "joint_in_master": [
+        245,
+        355
+      ]
+    },
+    "fist_r": {
+      "image": "Parts/terra_fist_r.png",
+      "parent": "arm_r",
+      "z": 46,
+      "size": [
+        285,
+        242
+      ],
+      "pivot": [
+        59,
+        95
+      ],
+      "joint_in_master": [
+        740,
+        355
+      ]
+    },
+    "head": {
+      "image": "Parts/terra_head.png",
+      "parent": "torso",
+      "z": 42,
+      "size": [
+        318,
+        275
+      ],
+      "pivot": [
+        152,
+        236
+      ],
+      "joint_in_master": [
+        500,
+        250
+      ]
+    },
+    "shoulder_l": {
+      "image": "Parts/terra_shoulder_l.png",
+      "parent": "torso",
+      "z": 35,
+      "size": [
+        150,
+        178
+      ],
+      "pivot": [
+        101,
+        113
+      ],
+      "joint_in_master": [
+        320,
+        225
+      ]
+    },
+    "shoulder_r": {
+      "image": "Parts/terra_shoulder_r.png",
+      "parent": "torso",
+      "z": 36,
+      "size": [
+        118,
+        155
+      ],
+      "pivot": [
+        21,
+        85
+      ],
+      "joint_in_master": [
+        650,
+        225
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/terra_arm_l.png",
+      "parent": "shoulder_l",
+      "z": 30,
+      "size": [
+        103,
+        167
+      ],
+      "pivot": [
+        37,
+        14
+      ],
+      "joint_in_master": [
+        300,
+        285
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/terra_arm_r.png",
+      "parent": "shoulder_r",
+      "z": 31,
+      "size": [
+        63,
+        139
+      ],
+      "pivot": [
+        55,
+        13
+      ],
+      "joint_in_master": [
+        680,
+        285
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/terra_leg_l.png",
+      "parent": "root",
+      "z": 18,
+      "size": [
+        226,
+        290
+      ],
+      "pivot": [
+        120,
+        48
+      ],
+      "joint_in_master": [
+        400,
+        503
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/terra_leg_r.png",
+      "parent": "root",
+      "z": 19,
+      "size": [
+        237,
+        282
+      ],
+      "pivot": [
+        88,
+        48
+      ],
+      "joint_in_master": [
+        580,
+        503
+      ]
+    },
+    "tail": {
+      "image": "Parts/terra_tail.png",
+      "parent": "root",
+      "z": 5,
+      "size": [
+        81,
+        87
+      ],
+      "pivot": [
+        136,
+        42
+      ],
+      "joint_in_master": [
+        352,
+        615
+      ]
+    },
+    "torso": {
+      "image": "Parts/terra_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        388,
+        475
+      ],
+      "pivot": [
+        152,
+        219
+      ],
+      "joint_in_master": [
+        495,
+        465
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/terra_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        71,
+        71
+      ],
+      "pivot": [
+        35,
+        35
+      ],
+      "joint_in_master": [
+        500,
+        250
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/terra_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        69,
+        69
+      ],
+      "pivot": [
+        34,
+        34
+      ],
+      "joint_in_master": [
+        320,
+        225
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/terra_seam_shoulder_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        69,
+        69
+      ],
+      "pivot": [
+        34,
+        34
+      ],
+      "joint_in_master": [
+        650,
+        225
+      ]
+    },
+    "seam_elbow_l": {
+      "image": "Parts/terra_seam_elbow_l.png",
+      "parent": "shoulder_l",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        300,
+        285
+      ]
+    },
+    "seam_elbow_r": {
+      "image": "Parts/terra_seam_elbow_r.png",
+      "parent": "shoulder_r",
+      "z": 0,
+      "size": [
+        57,
+        57
+      ],
+      "pivot": [
+        28,
+        28
+      ],
+      "joint_in_master": [
+        680,
+        285
+      ]
+    },
+    "seam_wrist_l": {
+      "image": "Parts/terra_seam_wrist_l.png",
+      "parent": "arm_l",
+      "z": 0,
+      "size": [
+        65,
+        65
+      ],
+      "pivot": [
+        32,
+        32
+      ],
+      "joint_in_master": [
+        245,
+        355
+      ]
+    },
+    "seam_wrist_r": {
+      "image": "Parts/terra_seam_wrist_r.png",
+      "parent": "arm_r",
+      "z": 0,
+      "size": [
+        65,
+        65
+      ],
+      "pivot": [
+        32,
+        32
+      ],
+      "joint_in_master": [
+        740,
+        355
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/terra_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        71,
+        71
+      ],
+      "pivot": [
+        35,
+        35
+      ],
+      "joint_in_master": [
+        400,
+        503
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/terra_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        71,
+        71
+      ],
+      "pivot": [
+        35,
+        35
+      ],
+      "joint_in_master": [
+        580,
+        503
+      ]
+    },
+    "seam_tailbase": {
+      "image": "Parts/terra_seam_tailbase.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        352,
+        615
+      ]
+    }
+  }
+}
