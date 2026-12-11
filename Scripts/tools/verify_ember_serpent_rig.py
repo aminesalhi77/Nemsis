@@ -45,3 +45,32 @@ assert all(x in composer for x in ('_serpent_charge', '_serpent_breath', '_serpe
 assert 'visual_key = "EmberSerpent"' in (root / 'Scenes/Dev/EmberSerpentStudio.tscn').read_text()
 assert 'actor.rig.play("roar", true)' in (root / 'Scripts/Mutants/CheesterStudio.gd').read_text()
 print('PASS: Ember Serpent cutout, looping spine, roar, fire and preview (static only)')
+
+# Black Sun is preview-only until the other two Legendary attacks are authored.
+dark = motion['animations']['attack_umbra']
+assert (dark['gene'], dark['delivery'], dark['fps'], dark['frames']) == ('Umbra', 'ranged', 24, 120)
+assert (dark['release'], dark['impact'], dark['sustain_end']) == (48, 72, 72)
+assert dark['socket'] == 'jaw' and dark['tip'] == [70, 0] and dark['interpolation'] == 'linear'
+assert not dark['loop']
+poses = dark['poses']; frames = [p['frame'] for p in poses]
+assert frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == 120
+assert dark['release'] in frames and dark['impact'] in frames
+assert poses[0]['bones'] == poses[-1]['bones'] == {}
+assert all(set(p['bones']) <= set(parts) | {'root'} for p in poses)
+assert max(p['bones'].get('jaw', {}).get('angle', 0) for p in poses) >= 22
+assert max(abs(p['bones'].get('neck', {}).get('angle', 0)) for p in poses) >= 14
+assert all(x in composer for x in ('_serpent_dark = _serpent and str(spec["gene"]) == "Umbra"',
+    '_serpent_black_charge(', '_serpent_black_orb(', '_serpent_black_projectile(', '_serpent_black_impact(',
+    '_socket.call(release, tip)', 'if seconds < contact:', 'launch.lerp(target, clampf(reach, 0.0, 1.0))'))
+# The release ball starts at the final unpulsed charge offset and travels to
+# contact for either facing direction; this does not replace a visual review.
+import math
+for launch, target in (((0, 0), (700, 40)), ((30, 10), (-700, -20))):
+    dx, dy = target[0]-launch[0], target[1]-launch[1]
+    length = math.hypot(dx, dy); direction = (dx/length, dy/length); unit = 1.0
+    charge = tuple(launch[i] + direction[i] * 48.0 * unit * .72 for i in (0,1))
+    def position(reach):
+        return tuple(launch[i]*(1-reach)+target[i]*reach+direction[i]*48.0*unit*(1-reach)*.72 for i in (0,1))
+    assert math.dist(position(0), charge) < 1e-8 and math.dist(position(1), target) < 1e-8
+    assert math.dist(position(.5), target) < math.dist(position(0), target)
+print('PASS: Black Sun authored timing, identity routing and two-direction projectile trajectory (static only)')
