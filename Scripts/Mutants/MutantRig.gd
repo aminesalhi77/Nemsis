@@ -12,6 +12,7 @@ const MASTER: String = "res://Assets/Mutants/Cheester/Cheester_Keyed.png"
 const PYRO_FLAME_SHADER: Shader = preload("res://Scripts/Shaders/PyroFlame.gdshader")
 const AQUA_WATER_SHADER: Shader = preload("res://Scripts/Shaders/AquaWater.gdshader")
 const AETHER_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/AetherGlow.gdshader")
+const UMBRA_SHADOW_SHADER: Shader = preload("res://Scripts/Shaders/UmbraShadow.gdshader")
 
 var native_faces_left: bool = false
 var skeleton: Skeleton2D
@@ -47,6 +48,8 @@ var _terra_ambient: Node2D
 var _terra_pebble: Node2D
 var _aether_materials: Array[ShaderMaterial] = []
 var _aether_wisps: Array[Node2D] = []
+var _umbra_materials: Array[ShaderMaterial] = []
+var _umbra_wisps: Array[Node2D] = []
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -140,6 +143,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			light.shader = AETHER_GLOW_SHADER
 			sprite.material = light
 			_aether_materials.append(light)
+		if part_name in settings.get("umbra_parts", []):
+			var shadow := ShaderMaterial.new()
+			shadow.shader = UMBRA_SHADOW_SHADER
+			sprite.material = shadow
+			_umbra_materials.append(shadow)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
 	if bool(settings.get("aqua_ambient", false)):
@@ -168,6 +176,16 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			if not is_foreground:
 				move_child(wisps, _art_layer.get_index())
 			_aether_wisps.append(wisps)
+	if bool(settings.get("umbra_ambient", false)):
+		for is_foreground in [false, true]:
+			var wisps: Node2D = preload("res://Scripts/Mutants/UmbraWisps.gd").new()
+			wisps.name = "ForeShadows" if is_foreground else "BackShadows"
+			wisps.set("foreground", is_foreground)
+			wisps.position = Vector2(-master_size.x * 0.5, -master_size.y)
+			add_child(wisps)
+			if not is_foreground:
+				move_child(wisps, _art_layer.get_index())
+			_umbra_wisps.append(wisps)
 	if bool(settings.get("pyro_mouth", false)) and art.has("head") and bones.has("jaw"):
 		_mouth = preload("res://Scripts/Mutants/PyroMouth.gd").new()
 		_mouth.name = "MouthInterior"
@@ -340,6 +358,19 @@ func _update_flame() -> void:
 	for wisps in _aether_wisps:
 		wisps.call("sample", _flame_clock, state, elapsed, duration("defeat"))
 	if not _aether_wisps.is_empty() and _blink:
+		_blink.modulate = Color(1.0, 1.0, 1.0, 1.0 - cooling)
+	var shadow_charge: float = 0.0
+	if state.begins_with("attack"):
+		shadow_charge = smoothstep(.15, .7, elapsed) * (1.0 - smoothstep(1.15, 1.9, elapsed))
+	var shadow_hurt: float = (1.0 - smoothstep(.05, .75, elapsed)) if state == "hurt" else 0.0
+	for material in _umbra_materials:
+		material.set_shader_parameter("shadow_clock", _flame_clock)
+		material.set_shader_parameter("fade_out", cooling)
+		material.set_shader_parameter("charge", shadow_charge)
+		material.set_shader_parameter("hurt", shadow_hurt)
+	for wisps in _umbra_wisps:
+		wisps.call("sample", _flame_clock, state, elapsed, duration("defeat"))
+	if not _umbra_wisps.is_empty() and _blink:
 		_blink.modulate = Color(1.0, 1.0, 1.0, 1.0 - cooling)
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)

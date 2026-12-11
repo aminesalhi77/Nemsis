@@ -11,6 +11,7 @@ var _role: String = "travel"
 var _cheese: bool
 var _terra: bool
 var _aether: bool
+var _umbra: bool
 
 func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
 	_out = []
@@ -20,6 +21,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_cheese = str(context["identity"]) == "Cheester"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
+	_umbra = str(context["identity"]) == "Umbra"
 	_tint = _palette(str(spec["gene"]))
 	var fps: float = float(spec["fps"])
 	var frame: float = seconds * fps
@@ -42,6 +44,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_aqua_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 		elif _aether:
 			_aether_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
+		elif _umbra:
+			_umbra_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 	_role = "travel"
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
@@ -58,6 +62,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_aqua_surge(muzzle, muzzle.lerp(target, reach), fade)
 			elif _aether:
 				_aether_gale(muzzle, muzzle.lerp(target, reach), fade)
+			elif _umbra:
+				_umbra_surge(muzzle, muzzle.lerp(target, reach), fade)
 			else:
 				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 	if delivery == "ground_wave" and seconds >= release:
@@ -73,7 +79,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			"Prism": _crystal_impact(target, direction, age)
 			"Pyro": _pyro_impact(target, age)
 			"Aqua": _aqua_impact(target, age)
-			"Umbra": _fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
+			"Umbra":
+				if _umbra:
+					_umbra_impact(target, direction, age)
+				else:
+					_fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
 			"Aether":
 				if _aether:
 					_aether_impact(target, age)
@@ -167,6 +177,64 @@ func _punch(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) ->
 # Every packet is a pure function of the shared attack/scrub time.
 # Aether's celestial gale: wide transparent wind bands, stars and drifting
 # filaments, all reconstructed from the same time used by body and impact.
+# Umbra's own Abyssal Maw. Smoke stays in the alpha batch; violet edges and
+# core accents use the additive batch. Everything derives from sampled time.
+func _umbra_charge(point: Vector2, charge: float) -> void:
+	_light(point, (55.0 + 115.0 * charge) * _unit, Color("8c31cc"), charge * .35)
+	_stamp("smoke", point, Vector2.ONE * (35.0 + 65.0 * charge) * _unit, _time * .7, Color(Color("251333"), charge * .65), "mix")
+	_stamp("glow", point, Vector2.ONE * (25.0 + 42.0 * charge) * _unit, 0.0, Color(Color("b236ff"), charge * .55), "add")
+	for ring in range(3):
+		var rotation: float = _time * (1.5 if ring % 2 == 0 else -1.1)
+		_arc(point, (18.0 + 10.0 * ring + 18.0 * charge) * _unit, rotation, rotation + PI * 1.6, Color("c77fff"), charge * .55, (1.5 + charge) * _unit, .75)
+	for i in range(12):
+		var phase: float = fposmod(_time * 1.2 + i / 12.0, 1.0)
+		var angle: float = i * TAU / 12.0 - _time * 1.7
+		var at: Vector2 = point + Vector2.from_angle(angle) * (50.0 - 32.0 * phase) * _unit
+		_streak(at, at.lerp(point, .25), Color("e3adff"), charge * sin(phase * PI) * .75, 1.6 * _unit)
+
+func _umbra_surge(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length() < _unit:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(22):
+		var u: float = fposmod(_time * 1.3 + float(i) / 22.0, 1.0)
+		var alpha: float = opacity * sin(u * PI)
+		var curl: float = sin(i * 3.7 + _time * 6.0) * (8.0 + u * 28.0) * _unit
+		var point: Vector2 = start.lerp(end, u) + normal * curl
+		var size: float = (1.0 + u * 1.15) * _unit
+		_stamp("smoke", point, Vector2(62, 52) * size, i + _time * .8, Color(Color("21142f"), alpha * .58), "mix")
+		_stamp("glow", point, Vector2(55, 38) * size, direction.angle(), Color(Color("63239a"), alpha * .27), "add")
+		if i % 2 == 0:
+			_streak(point, point - direction * (12.0 + 20.0 * u) * _unit, Color("d39aff"), alpha * .65, 1.8 * _unit)
+	for strand in range(2):
+		var previous := Vector2.ZERO
+		for i in range(25):
+			var u: float = float(i) / 24.0
+			var wave: float = sin(u * 17.0 - _time * 8.0 + strand * PI) * (10.0 + u * 35.0) * _unit
+			var point: Vector2 = start.lerp(end, u) + normal * wave
+			if i > 0:
+				_line(PackedVector2Array([previous, point]), Color(Color("bc74f2"), opacity * .48 * sin(u * PI)), 2.0 * _unit, "add")
+			previous = point
+	_light(end, 115.0 * _unit, Color("9b40dc"), opacity * .28)
+
+func _umbra_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .85)
+	if fade <= 0.0:
+		return
+	_light(point, (100.0 + age * 90.0) * _unit, Color("a44be3"), fade * .38)
+	if age < .28:
+		_stamp("flare", point, Vector2.ONE * (75.0 + age * 95.0) * _unit, age * 2.0, Color(Color("f0ceff"), _fade(age, .28) * .75), "add")
+	for ring in range(3):
+		_arc(point, (14.0 + age * (90.0 + ring * 30.0)) * _unit, age * (1.0 + ring), age * (1.0 + ring) + TAU * .8, Color("be75e8"), fade * .6, (1.5 + ring * .5) * _unit, 1.0 - ring * .2)
+	for i in range(18):
+		var ray: Vector2 = Vector2.from_angle(i * TAU / 18.0 + _hash(i) * .25)
+		var at: Vector2 = point + ray * age * (45.0 + _hash(i + 10) * 100.0) * _unit
+		_diamond(at, Vector2(2.2, 5.0) * _unit * fade, age * 4.0 + i, Color(Color("c885f1"), fade * .8), false)
+		if i % 3 == 0:
+			_stamp("smoke", at, Vector2.ONE * (20.0 + age * 34.0) * _unit, age + i, Color(Color("2e1b3a"), fade * .35), "mix")
+
 func _aether_charge(point: Vector2, charge: float) -> void:
 	_light(point, (60.0 + charge * 110.0) * _unit, Color("8acfff"), charge * .34)
 	_stamp("flare", point, Vector2.ONE * (30.0 + charge * 45.0) * _unit, _time * .8, Color(Color("f2fdff"), charge * .7), "add")
