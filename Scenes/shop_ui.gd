@@ -298,7 +298,7 @@ func _build_content() -> void:
 		button.ignore_texture_size = true
 		button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		button.focus_mode = Control.FOCUS_NONE
-		var icon_path := "res://Assets/UI/ShopKit/" + ("UI_Filter_Inactive.png" if gene == "All" else "UI_Gene_%s.png" % gene)
+		var icon_path: String = "res://Assets/UI/ShopKit/" + ("UI_Filter_Inactive.png" if gene == "All" else "UI_Gene_%s.png" % gene)
 		button.texture_normal = load(icon_path) as Texture2D
 		var text := Label.new()
 		text.text = gene.to_upper()
@@ -518,7 +518,7 @@ func _select_section(section_id: String, animate: bool = true) -> void:
 	_blurb_label.text = str(data.get("blurb", ""))
 	for sid in _section_buttons.keys():
 		var slot: Button = _section_buttons[sid] as Button
-		var active := sid == section_id
+		var active: bool = str(sid) == section_id
 		var plate := slot.get_node("ActivePlate") as TextureRect
 		plate.visible = active
 		var stack := slot.get_node("Stack") as VBoxContainer
