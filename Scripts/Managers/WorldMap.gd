@@ -2,11 +2,13 @@ extends Node2D
 class_name WorldMap
 
 const GROUND_TEX_PATH: String = "res://Assets/Environment/GroundedMap_BG.png"
-# Calibrated against the 1365x768 artwork: the clear dirt diamond is centred
+# Calibrated against the 2x-upscaled artwork: the clear dirt diamond is centred
 # here; its conservative half-extents exclude the painted perimeter ruins.
-const GROUND_SOURCE_SIZE := Vector2(1365.0, 768.0)
-const GROUND_FIELD_CENTER := Vector2(682.0, 365.0)
-const GROUND_FIELD_HALF := Vector2(460.0, 250.0)
+const GROUND_SOURCE_SIZE := Vector2(2730.0, 1536.0)
+const GROUND_FIELD_CENTER := Vector2(1364.0, 730.0)
+const GROUND_FIELD_HALF := Vector2(920.0, 500.0)
+const PORTAL_TEXTURE: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
+const PORTAL_SHADER: Shader = preload("res://Scripts/Shaders/GroundedPortal.gdshader")
 
 const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 
@@ -111,6 +113,21 @@ func _setup_ground() -> void:
 	if ground_texture == null:
 		ground_texture = load(GROUND_TEX_PATH) as Texture2D
 	ground_image.texture = ground_texture
+	_add_ground_portal()
+
+
+func _add_ground_portal() -> void:
+	# Coordinates were measured on the artwork before its 2x upscale.
+	# This child follows the background exactly as it scales and the camera pans.
+	var portal := Sprite2D.new()
+	portal.name = "AnimatedGroundPortal"
+	portal.texture = PORTAL_TEXTURE
+	portal.position = Vector2(1042.0, 105.5) * 2.0 - GROUND_SOURCE_SIZE * 0.5
+	portal.z_index = 1
+	var material := ShaderMaterial.new()
+	material.shader = PORTAL_SHADER
+	portal.material = material
+	ground_image.add_child(portal)
 
 
 func _update_ground() -> void:
@@ -133,11 +150,16 @@ func _initialize_sanctuary_entities() -> void:
 	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
 	if GameManager.has_restored_world_once:
 		if bm:
-			bm.restore_saved_world(GameManager.saved_buildings_snapshot, GameManager.saved_obstacles_snapshot)
+			# Preserve old obstacle data in saves, but do not restore blocking props.
+			bm.restore_saved_world(GameManager.saved_buildings_snapshot, [])
 	else:
-		# New maps start clear. Saved obstacles are still restored for existing saves.
+		# New maps start clear; old obstacles remain archived, never spawned.
 		GameManager.sync_placed_buildings_snapshot()
 	recalculate_style_score()
+
+# BuildingManager retains old obstacle records while this map suppresses them.
+func archives_legacy_obstacles() -> bool:
+	return true
 
 func recalculate_style_score() -> int:
 	var unique_types: Dictionary = {}
