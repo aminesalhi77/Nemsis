@@ -685,6 +685,188 @@
         }
       ],
       "shop_larva_only": true
+    },
+    {
+      "id": "mutant_108",
+      "name": "Gravebound",
+      "family": "Voidspawn",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Rare",
+      "level": 1,
+      "xp": 0,
+      "hp": 260,
+      "attack": 45,
+      "defense": 16,
+      "speed": 45,
+      "element": "Umbra",
+      "trait": "Vigilant",
+      "lore": "Gravebound enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "Gravebound",
+      "genes": [
+        "Umbra",
+        "Terra"
+      ],
+      "gene_attacks": [
+        {
+          "id": "gravebound_grasp",
+          "gene": "Umbra",
+          "name": "Gravebound Grasp",
+          "delivery": "ranged",
+          "animation": "attack_umbra",
+          "status": "animated"
+        },
+        {
+          "id": "tombstone_tremor",
+          "gene": "Terra",
+          "name": "Tombstone Tremor",
+          "delivery": "ground_wave",
+          "animation": "attack_terra",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_111",
+      "name": "Dread Cavalier",
+      "family": "Voidspawn",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Legendary",
+      "level": 1,
+      "xp": 0,
+      "hp": 380,
+      "attack": 65,
+      "defense": 24,
+      "speed": 45,
+      "element": "Umbra",
+      "trait": "Vigilant",
+      "lore": "Dread Cavalier enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "DreadCavalier",
+      "genes": [
+        "Umbra",
+        "Terra",
+        "Aether",
+        "Pyro"
+      ],
+      "gene_attacks": [
+        {
+          "id": "reaper_s_eclipse",
+          "gene": "Umbra",
+          "name": "Reaper’s Eclipse",
+          "delivery": "ranged",
+          "animation": "attack_umbra",
+          "status": "animated"
+        },
+        {
+          "id": "graveyard_stampede",
+          "gene": "Terra",
+          "name": "Graveyard Stampede",
+          "delivery": "ground_wave",
+          "animation": "attack_terra",
+          "status": "animated"
+        },
+        {
+          "id": "phantom_gallop",
+          "gene": "Aether",
+          "name": "Phantom Gallop",
+          "delivery": "melee",
+          "animation": "attack_aether",
+          "status": "animated"
+        },
+        {
+          "id": "hellfire_reaping",
+          "gene": "Pyro",
+          "name": "Hellfire Reaping",
+          "delivery": "ranged",
+          "animation": "attack_pyro",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_112",
+      "name": "Ember Serpent",
+      "family": "Elemental",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Common",
+      "level": 1,
+      "xp": 0,
+      "hp": 200,
+      "attack": 35,
+      "defense": 12,
+      "speed": 45,
+      "element": "Pyro",
+      "trait": "Vigilant",
+      "lore": "Ember Serpent enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "EmberSerpent",
+      "genes": [
+        "Pyro"
+      ],
+      "gene_attacks": [
+        {
+          "id": "ember_serpent_breath",
+          "gene": "Pyro",
+          "name": "Ember Serpent Breath",
+          "delivery": "ranged",
+          "animation": "attack_pyro",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
+    },
+    {
+      "id": "mutant_113",
+      "name": "Crow Reactor",
+      "family": "Biomech",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Epic",
+      "level": 1,
+      "xp": 0,
+      "hp": 320,
+      "attack": 55,
+      "defense": 20,
+      "speed": 45,
+      "element": "Mecha",
+      "trait": "Vigilant",
+      "lore": "Crow Reactor enters the arena. Larva identity and combat statistics are provisional.",
+      "sheet_prefix": "CrowReactor",
+      "genes": [
+        "Mecha",
+        "Umbra",
+        "Pyro"
+      ],
+      "gene_attacks": [
+        {
+          "id": "reactor_discharge",
+          "gene": "Mecha",
+          "name": "Reactor Discharge",
+          "delivery": "ranged",
+          "animation": "attack_mecha",
+          "status": "animated"
+        },
+        {
+          "id": "blackout_flock",
+          "gene": "Umbra",
+          "name": "Blackout Flock",
+          "delivery": "ranged",
+          "animation": "attack_umbra",
+          "status": "animated"
+        },
+        {
+          "id": "furnace_vent",
+          "gene": "Pyro",
+          "name": "Furnace Vent",
+          "delivery": "ranged",
+          "animation": "attack_pyro",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
     }
   ]
 }

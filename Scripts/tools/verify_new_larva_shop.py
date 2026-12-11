@@ -12,6 +12,10 @@ rows = [
     ('Prism', 'Prism', 'Common', ['Prism']),
     ('AbyssalDiver', 'Abyssal Diver', 'Epic', ['Aqua', 'Mecha', 'Umbra']),
     ('SkeletonKing', 'Skeleton King', 'Epic', ['Umbra', 'Terra', 'Mecha']),
+    ('Gravebound', 'Gravebound', 'Rare', ['Umbra', 'Terra']),
+    ('DreadCavalier', 'Dread Cavalier', 'Legendary', ['Umbra', 'Terra', 'Aether', 'Pyro']),
+    ('EmberSerpent', 'Ember Serpent', 'Common', ['Pyro']),
+    ('CrowReactor', 'Crow Reactor', 'Epic', ['Mecha', 'Umbra', 'Pyro']),
 ]
 shop = (root/'Scripts/UI/ShopData.gd').read_text()
 ui = (root/'Scenes/shop_ui.gd').read_text()
@@ -23,12 +27,12 @@ for path in ('Data/mutants.json', 'Data/game_data.json'):
     ids = [e['id'] for e in data['mutants']]
     assert len(ids) == len(set(ids))
     catalogs.append({e['id']:e for e in data['mutants']})
-for i, (key, name, rarity, genes) in zip([101,102,103,104,105,106,107,109,110], rows):
+for i, (key, name, rarity, genes) in zip([101,102,103,104,105,106,107,109,110,108,111,112,113], rows):
     identity = f'mutant_{i:03}'
     entry = catalogs[0][identity]
     assert entry == catalogs[1][identity] and entry['shop_larva_only'] is True
     assert (entry['name'], entry['rarity'], entry['genes'], entry['sheet_prefix']) == (name, rarity, genes, key)
-    assert len(genes) == {'Common':1, 'Rare':2, 'Epic':3}[rarity]
+    assert len(genes) == {'Common':1, 'Rare':2, 'Epic':3, 'Legendary':4}[rarity]
     assert [m['gene'] for m in entry['gene_attacks']] == genes
     motion = json.loads((root/f'Assets/Mutants/{key}/{key}_Motion.json').read_text())['animations']
     assert 'idle' in motion and 'flex' in motion
@@ -50,4 +54,4 @@ assert '"Common": 20' in shop
 assert 'func _legacy_mutant_ids()' in manager and 'shop_larva_only' in manager
 assert 'var eligible: Array = _legacy_mutant_ids()' in manager
 assert 'var cat_keys: Array = _legacy_mutant_ids()' in manager
-print('PASS: nine keyed larvae, registered catalog identities, color-correct shop cards, bottom-left badge and purchase routing (static only)')
+print('PASS: thirteen keyed larvae, registered catalog identities, color-correct shop cards, bottom-left badge and purchase routing (static only)')

@@ -107,6 +107,22 @@ const MUTANT_ART: Dictionary = {
 		"rig": "res://Assets/Mutants/SkeletonKing/SkeletonKing_Rig.json",
 		"motion": "res://Assets/Mutants/SkeletonKing/SkeletonKing_Motion.json",
 	},
+	"Gravebound": {
+		"rig": "res://Assets/Mutants/Gravebound/Gravebound_Rig.json",
+		"motion": "res://Assets/Mutants/Gravebound/Gravebound_Motion.json",
+	},
+	"Dread Cavalier": {
+		"rig": "res://Assets/Mutants/DreadCavalier/DreadCavalier_Rig.json",
+		"motion": "res://Assets/Mutants/DreadCavalier/DreadCavalier_Motion.json",
+	},
+	"Ember Serpent": {
+		"rig": "res://Assets/Mutants/EmberSerpent/EmberSerpent_Rig.json",
+		"motion": "res://Assets/Mutants/EmberSerpent/EmberSerpent_Motion.json",
+	},
+	"Crow Reactor": {
+		"rig": "res://Assets/Mutants/CrowReactor/CrowReactor_Rig.json",
+		"motion": "res://Assets/Mutants/CrowReactor/CrowReactor_Motion.json",
+	},
 }
 
 var _root: Control
