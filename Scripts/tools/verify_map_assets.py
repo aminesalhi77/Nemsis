@@ -75,12 +75,14 @@ assert all(x in nav for x in ('NavRosterButton', 'NavBattleButton', 'NavShopButt
 assert 'NavBaseButton' not in nav and '_setup_world_battle_button' not in hud
 shop, data, manager = read('Scenes/shop_ui.gd'), read('Scripts/UI/ShopData.gd'), read('Scripts/Managers/BuildingManager.gd')
 assert '"scene": "TownHall", "name": "Town Hall"' in data and '"TownHall": 0' in shop
-begin = function(shop, '_begin_free_town_hall')
+begin = function(shop, '_begin_building_placement')
 assert 'manager.start_placement(scene, 0)' in begin and 'spend_gold' not in begin
-assert 'consume_stored_town_hall' in function(manager, '_try_place_building')
-assert 'consume_stored_town_hall' not in function(manager, 'cancel_placement')
-assert 'GameManager.add_inventory_item(item_id, 1)' in function(shop, '_buy_building')
-for file in ('CombatScene.gd', 'TurnManager.gd', 'GameManager.gd', 'Scenes/shop_ui.gd'):
+assert 'purchase_scene' in begin and 'purchase_cost' in begin
+settle = function(manager, '_finalize_build_purchase')
+assert 'consume_stored_building' in settle and 'spend_gold' in settle
+assert '_finalize_build_purchase' in function(manager, '_try_place_building')
+assert 'consume_stored_building' not in function(manager, 'cancel_placement')
+for file in ('CombatScene.gd', 'TurnManager.gd'):
     original = subprocess.check_output(['git', 'show', f'origin/main:{file}'], cwd=ROOT, text=True)
     assert read(file) == original, file
 print('PASS: calibrated ground, portal and rune overlays, archived blockers, radius/camera geometry, free Town Hall and four-tab dock')

@@ -2,6 +2,8 @@ extends Node2D
 class_name Building
 
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
+# Visual-only enlargement. Grid footprints and serialized positions stay intact.
+const WORLD_SPRITE_SCALE: float = 1.4
 
 signal upgraded(building: Building, new_level: int)
 signal upgrade_started(building: Building, duration_sec: float)
@@ -57,6 +59,8 @@ const DEFAULT_STATS: Dictionary = {
 }
 
 func _ready() -> void:
+	if sprite:
+		sprite.scale *= WORLD_SPRITE_SCALE
 	if scene_file_path != "":
 		scene_path_override = scene_file_path
 	_initialize_economy_defaults()

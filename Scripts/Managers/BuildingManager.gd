@@ -208,6 +208,9 @@ func start_placement(building_scene: PackedScene, cost_paid: int = 0) -> void:
 		push_error("Provided PackedScene does not inherit from Building!")
 		return
 
+	# Mark before entering the tree so registration never treats an unplaced
+	# preview as a real building (town hall unlocks, income, saves, etc.).
+	current_ghost.is_ghost = true
 	current_ghost.scene_path_override = building_scene.resource_path
 	current_ghost.set_meta("placement_cost_paid", cost_paid)
 	buildings_container.add_child(current_ghost)
@@ -218,6 +221,7 @@ func start_placement(building_scene: PackedScene, cost_paid: int = 0) -> void:
 	var grid_pos: Vector2i = world_map.world_to_map(mouse_pos)
 	last_hovered_grid = grid_pos
 	_update_ghost_position(grid_pos)
+	_set_placement_controls(true)
 
 func pick_up_building(building_to_move: Building) -> void:
 	if not building_to_move or is_placing or is_moving:
@@ -262,6 +266,14 @@ func cancel_placement() -> void:
 	last_hovered_grid = Vector2i(-9999, -9999)
 	if world_map:
 		world_map.clear_placement_footprint_preview()
+	_set_placement_controls(false)
+
+func _set_placement_controls(active: bool) -> void:
+	if not world_map:
+		return
+	var hud: Node = world_map.get_node_or_null("CanvasLayer")
+	if hud and hud.has_method("set_build_placement_active"):
+		hud.call("set_build_placement_active", active)
 
 func _update_ghost_position(grid_pos: Vector2i) -> void:
 	if not current_ghost or not world_map:
@@ -284,6 +296,11 @@ func _try_place_building() -> void:
 	if can_place_building(target_grid, b_size):
 		var placed_ref: Building = current_ghost
 		var was_new_placement: bool = is_placing
+		# No purchase or inventory mutation occurs for an invalid location,
+		# cancellation, or moving a building that is already on the map.
+		if was_new_placement and placed_ref.has_meta("purchase_scene"):
+			if not _finalize_build_purchase(placed_ref):
+				return
 		placed_ref.set_ghost_mode(false)
 		_occupy_footprint(target_grid, b_size, placed_ref)
 
@@ -296,12 +313,36 @@ func _try_place_building() -> void:
 		if AudioManager:
 			AudioManager.play_building_place()
 		if was_new_placement:
-			if bool(placed_ref.get_meta("consume_stored_town_hall", false)):
-				GameManager.consume_stored_town_hall()
 			GameManager.notify_building_placed(placed_ref)
 		elif SaveManager:
 			SaveManager.save_game()
+		_set_placement_controls(false)
 		grid_entities_changed.emit()
+
+func _finalize_build_purchase(ghost: Building) -> bool:
+	var scene_name: String = str(ghost.get_meta("purchase_scene", ""))
+	var item_id: String = str(ghost.get_meta("purchase_inventory_item", ""))
+	var cost: int = int(ghost.get_meta("purchase_cost", 0))
+	# Recheck everything that could change while the player is positioning.
+	if scene_name.is_empty() or cost < 0:
+		GameManager.purchase_failed.emit("This building is unavailable.")
+		return false
+	if GameManager.get_building_count_by_type(scene_name) > 0:
+		GameManager.purchase_failed.emit("You already placed this building.")
+		return false
+	if scene_name != "TownHall" and not GameManager.has_placed_town_hall():
+		GameManager.purchase_failed.emit("Place your Town Hall first.")
+		return false
+	if GameManager.get_required_th_for_building(scene_name) > GameManager.get_town_hall_level():
+		GameManager.purchase_failed.emit("Your Town Hall level is too low.")
+		return false
+	if not item_id.is_empty():
+		if not GameManager.consume_stored_building(item_id):
+			GameManager.purchase_failed.emit("This stored building is no longer available.")
+			return false
+	elif cost > 0 and not GameManager.spend_gold(cost):
+		return false
+	return true
 
 func can_place_building(start_grid: Vector2i, size: Vector2i) -> bool:
 	if not world_map:

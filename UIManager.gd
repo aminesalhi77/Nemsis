@@ -191,6 +191,7 @@ var bottom_nav_panel: PanelContainer
 var bottom_nav_row: HBoxContainer
 var _bottom_fade_tween: Tween
 var _build_pulse: Tween
+var _placement_cancel_button: Button
 
 # Slide-In Bottom Toast Notification
 var toast_panel: PanelContainer
@@ -224,6 +225,7 @@ func _ready() -> void:
 	_setup_quest_tracker_hud()
 	_ensure_sub_modals()
 	_setup_world_bottom_nav()
+	_setup_placement_cancel()
 	_setup_tutorial_arrow()
 	_setup_mailbox_popup()
 	_setup_attack_and_pvp_ui()
@@ -1417,6 +1419,27 @@ func _make_nav_tab(tab_name: String, label_text: String, action: Callable, icon_
 	return tab
 
 
+
+func _setup_placement_cancel() -> void:
+	_placement_cancel_button = Button.new()
+	_placement_cancel_button.name = "CancelBuildingPlacement"
+	_placement_cancel_button.text = "CANCEL PLACEMENT"
+	_placement_cancel_button.tooltip_text = "Cancel without purchasing"
+	_placement_cancel_button.visible = false
+	_placement_cancel_button.custom_minimum_size = Vector2(0, 44)
+	style_themed_button(_placement_cancel_button)
+	_ensure_hud_root().add_child(_placement_cancel_button)
+	_placement_cancel_button.pressed.connect(func() -> void:
+		var map: Node = get_parent()
+		var manager: Node = map.get_node_or_null("BuildingManager") if map else null
+		if manager and manager.has_method("cancel_placement"):
+			manager.call("cancel_placement")
+	)
+
+func set_build_placement_active(active: bool) -> void:
+	if is_instance_valid(_placement_cancel_button):
+		_placement_cancel_button.visible = active
+
 # --- AUTO-HIDE HUD ON MAP PANNING (20% while dragging, 100% when stopped) ---
 
 func set_map_panning_active(panning: bool) -> void:
@@ -2071,6 +2094,13 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 		tab.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if ultra_narrow else VERTICAL_ALIGNMENT_CENTER
 		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if ultra_narrow else HORIZONTAL_ALIGNMENT_LEFT
 		_tune_hud_button(tab, 12, 4)
+
+	if is_instance_valid(_placement_cancel_button):
+		_placement_cancel_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_placement_cancel_button.offset_left = -120.0
+		_placement_cancel_button.offset_right = 120.0
+		_placement_cancel_button.offset_bottom = -nav_height - 20.0
+		_placement_cancel_button.offset_top = -nav_height - 68.0
 
 	# Details is a scrollable overlay so no existing status/action disappears.
 	_hud_details.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
