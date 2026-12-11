@@ -303,6 +303,35 @@ Older sections below describe historical UI work. Current skeleton guidance wins
 
 ---
 
+
+## Shop design brief (DESIGN ONLY — no code yet)
+
+Decided with the user, do not re-litigate:
+
+- **Six categories, in this order:** Buildings · Mutants · Decor · Armory · Boosters · Buildings.
+  *(The user listed "Buildings" twice; treat the second slot as unresolved and confirm
+  before building — it is almost certainly meant to be a distinct 6th category.)*
+- **Mutants == Larvae.** ONE category, not two. The larvae are the purchasable
+  item; hatching a larva yields the mutant.
+- **Buildings are one-time purchases that then UPGRADE**, Clash-of-Clans style:
+  you buy a building once, and tapping it later opens an upgrade path rather than
+  a second purchase. So the building card must switch state: LOCKED -> BUY ->
+  OWNED/UPGRADE. There is no "buy again".
+- **Navigation is a horizontal slider pinned to the BOTTOM** of the screen
+  (the category rail moves from the left edge to a bottom bar). Content slides
+  horizontally per category.
+- **Per-mutant larva identity:** Cheester (cheese wheel), Crystalline Sovereign
+  (crystal geode, dragon embryo inside), Wolfskin Warden (wolf pelt + skull clasp).
+  Larva medallion sits in the card corner.
+- **Mutant cards animate `idle` and `flex` only.**
+- Art already on disk: `Assets/UI/Theme/Shop_Backdrop.png`, `Icon_Cat_*.png`
+  (6), `Item_Larva.png`, `Larva_{Cheester,Sovereign,WolfskinWarden}.png`.
+  Buildings icons come free from the unused `Assets/Buildings/*.png`.
+- Mockup generator: `Scripts/tools/preview_shop_layout.py`, output in `Docs/Shop/`.
+
+Design-phase rule: the user is reviewing LAYOUT ART, not implementation. Do not
+write Godot scene code until the layout is signed off.
+
 ## 1. What the user asked for
 
 A **UI/asset polish phase** for the game's interface, targeting the visual
