@@ -68,6 +68,7 @@ var _serpent_materials: Array[ShaderMaterial] = []
 var _serpent_ambient: Array[Node2D] = []
 var _crow_materials: Array[ShaderMaterial] = []
 var _crow_ambient: Array[Node2D] = []
+var _crow_flex: Node2D
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -204,6 +205,10 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			effect.position = item[2]
 			(art[part_name] as Sprite2D).add_child(effect)
 			_crow_ambient.append(effect)
+	if bool(settings.get("crow_flex", false)):
+		_crow_flex = preload("res://Scripts/Mutants/CrowReactorFlex.gd").new()
+		_crow_flex.name = "CatchTheCore"
+		add_child(_crow_flex)
 	if bool(settings.get("serpent_ambient", false)):
 		for item in [["head", "head", Vector2(90, 40)], ["tail_flame", "tail", Vector2(-30, -30)], ["body_3", "spine", Vector2(0, -55)], ["body_6", "spine", Vector2(0, -45)]]:
 			var part_name: String = item[0]
@@ -579,6 +584,8 @@ func _sync_art() -> void:
 	var inverse: Transform2D = global_transform.affine_inverse()
 	for bone_name in art:
 		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
+	if is_instance_valid(_crow_flex):
+		_crow_flex.call("sample", state, elapsed, art)
 	if _mouth:
 		_mouth.queue_redraw()
 

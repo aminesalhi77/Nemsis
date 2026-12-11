@@ -25,15 +25,24 @@ for name, part in sorted(parts.items(), key=lambda item: item[1]['z']):
     origin = tuple(int(j - pivot) for j, pivot in zip(part['joint_in_master'], part['pivot']))
     reconstructed.alpha_composite(image, origin)
 assert ImageChops.difference(master.getchannel('A'), reconstructed.getchannel('A')).getbbox() is None
-assert list(motion['animations']) == ['idle']
+assert set(motion['animations']) == {'idle', 'flex'}
 spec = motion['animations']['idle']; poses = spec['poses']; frames = [pose['frame'] for pose in poses]
 assert spec['loop'] and frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
 assert poses[0]['bones'] == poses[-1]['bones'] and len(poses) >= 20
 assert all(set(pose['bones']) <= set(parts) | {'root'} for pose in poses)
 assert len({pose['bones']['head']['angle'] for pose in poses}) > 8
 assert len({pose['bones']['pack']['angle'] for pose in poses}) > 8
+flex = motion['animations']['flex']
+flex_frames = [pose['frame'] for pose in flex['poses']]
+assert flex['personality'] and not flex['loop'] and flex_frames == sorted(set(flex_frames))
+assert flex_frames[0] == 0 and flex_frames[-1] == flex['frames']
+assert all(set(pose['bones']) <= set(parts) | {'root'} for pose in flex['poses'])
+assert max(abs(pose['bones'].get('arm_r', {}).get('angle', 0)) for pose in flex['poses']) >= 25
+assert motion['crow_flex']
+flex_code = (root / 'Scripts/Mutants/CrowReactorFlex.gd').read_text()
+assert all(x in flex_code for x in ('parts["pack"]', 'parts["hand_l"]', 'parts["hand_r"]', '_capsule_at', 'return_age'))
 rig_code = (root / 'Scripts/Mutants/MutantRig.gd').read_text()
-assert all(x in rig_code for x in ('crow_parts', 'crow_ambient', 'CrowReactorIdle.gd', '_flame_clock', 'reactor_clock'))
+assert all(x in rig_code for x in ('crow_parts', 'crow_ambient', 'CrowReactorIdle.gd', '_flame_clock', 'reactor_clock', 'CrowReactorFlex.gd', '_crow_flex.call'))
 assert 'visual_key = "CrowReactor"' in (root / 'Scenes/Dev/CrowReactorStudio.tscn').read_text()
 assert 'CrowReactor' in (root / 'Scripts/Mutants/MutantVisuals.gd').read_text()
-print('PASS: Crow Reactor background cutout, articulated hierarchy, idle loop and clock-driven effects (static only)')
+print('PASS: Crow Reactor background cutout, articulated hierarchy, idle, personality and clock-driven effects (static only)')
