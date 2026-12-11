@@ -1,0 +1,333 @@
+{
+  "name": "AbyssalDiver",
+  "master": "AbyssalDiver_Keyed.png",
+  "master_size": [
+    700,
+    660
+  ],
+  "parts": {
+    "head": {
+      "image": "Parts/diver_head.png",
+      "parent": "torso",
+      "z": 40,
+      "size": [
+        236,
+        241
+      ],
+      "pivot": [
+        115,
+        229
+      ],
+      "joint_in_master": [
+        300,
+        244
+      ]
+    },
+    "claw_l": {
+      "image": "Parts/diver_claw_l.png",
+      "parent": "arm_l",
+      "z": 45,
+      "size": [
+        117,
+        183
+      ],
+      "pivot": [
+        58,
+        59
+      ],
+      "joint_in_master": [
+        72,
+        389
+      ]
+    },
+    "claw_r": {
+      "image": "Parts/diver_claw_r.png",
+      "parent": "arm_r",
+      "z": 46,
+      "size": [
+        195,
+        216
+      ],
+      "pivot": [
+        82,
+        65
+      ],
+      "joint_in_master": [
+        565,
+        390
+      ]
+    },
+    "shoulder_l": {
+      "image": "Parts/diver_shoulder_l.png",
+      "parent": "torso",
+      "z": 35,
+      "size": [
+        93,
+        184
+      ],
+      "pivot": [
+        65,
+        133
+      ],
+      "joint_in_master": [
+        165,
+        210
+      ]
+    },
+    "shoulder_r": {
+      "image": "Parts/diver_shoulder_r.png",
+      "parent": "torso",
+      "z": 36,
+      "size": [
+        136,
+        176
+      ],
+      "pivot": [
+        48,
+        140
+      ],
+      "joint_in_master": [
+        455,
+        205
+      ]
+    },
+    "arm_l": {
+      "image": "Parts/diver_arm_l.png",
+      "parent": "shoulder_l",
+      "z": 30,
+      "size": [
+        150,
+        154
+      ],
+      "pivot": [
+        81,
+        31
+      ],
+      "joint_in_master": [
+        120,
+        260
+      ]
+    },
+    "arm_r": {
+      "image": "Parts/diver_arm_r.png",
+      "parent": "shoulder_r",
+      "z": 31,
+      "size": [
+        175,
+        123
+      ],
+      "pivot": [
+        55,
+        58
+      ],
+      "joint_in_master": [
+        515,
+        260
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/diver_leg_l.png",
+      "parent": "root",
+      "z": 17,
+      "size": [
+        183,
+        317
+      ],
+      "pivot": [
+        107,
+        45
+      ],
+      "joint_in_master": [
+        215,
+        375
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/diver_leg_r.png",
+      "parent": "root",
+      "z": 18,
+      "size": [
+        208,
+        327
+      ],
+      "pivot": [
+        65,
+        45
+      ],
+      "joint_in_master": [
+        375,
+        375
+      ]
+    },
+    "torso": {
+      "image": "Parts/diver_torso.png",
+      "parent": "root",
+      "z": 25,
+      "size": [
+        321,
+        521
+      ],
+      "pivot": [
+        117,
+        343
+      ],
+      "joint_in_master": [
+        300,
+        370
+      ]
+    },
+    "seam_neck": {
+      "image": "Parts/diver_seam_neck.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        51,
+        51
+      ],
+      "pivot": [
+        25,
+        25
+      ],
+      "joint_in_master": [
+        300,
+        244
+      ]
+    },
+    "seam_shoulder_l": {
+      "image": "Parts/diver_seam_shoulder_l.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        165,
+        210
+      ]
+    },
+    "seam_shoulder_r": {
+      "image": "Parts/diver_seam_shoulder_r.png",
+      "parent": "torso",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        455,
+        205
+      ]
+    },
+    "seam_elbow_l": {
+      "image": "Parts/diver_seam_elbow_l.png",
+      "parent": "shoulder_l",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        120,
+        260
+      ]
+    },
+    "seam_elbow_r": {
+      "image": "Parts/diver_seam_elbow_r.png",
+      "parent": "shoulder_r",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        515,
+        260
+      ]
+    },
+    "seam_wrist_l": {
+      "image": "Parts/diver_seam_wrist_l.png",
+      "parent": "arm_l",
+      "z": 0,
+      "size": [
+        45,
+        45
+      ],
+      "pivot": [
+        22,
+        22
+      ],
+      "joint_in_master": [
+        72,
+        389
+      ]
+    },
+    "seam_wrist_r": {
+      "image": "Parts/diver_seam_wrist_r.png",
+      "parent": "arm_r",
+      "z": 0,
+      "size": [
+        49,
+        49
+      ],
+      "pivot": [
+        24,
+        24
+      ],
+      "joint_in_master": [
+        565,
+        390
+      ]
+    },
+    "seam_hip_l": {
+      "image": "Parts/diver_seam_hip_l.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        215,
+        375
+      ]
+    },
+    "seam_hip_r": {
+      "image": "Parts/diver_seam_hip_r.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        55,
+        55
+      ],
+      "pivot": [
+        27,
+        27
+      ],
+      "joint_in_master": [
+        375,
+        375
+      ]
+    }
+  }
+}

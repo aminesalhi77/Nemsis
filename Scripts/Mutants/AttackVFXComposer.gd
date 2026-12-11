@@ -15,6 +15,7 @@ var _umbra: bool
 var _mecha: bool
 var _prism: bool
 var _grave: bool
+var _diver: bool
 
 func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query: Callable) -> Array[Dictionary]:
 	_out = []
@@ -28,6 +29,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_mecha = str(context["identity"]) == "Mecha"
 	_prism = str(context["identity"]) == "Prism"
 	_grave = str(context["identity"]) == "Gravebound"
+	_diver = str(context["identity"]) == "AbyssalDiver"
 	_tint = _palette(str(spec["gene"]))
 	var fps: float = float(spec["fps"])
 	var frame: float = seconds * fps
@@ -48,6 +50,10 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_pyro_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 		elif str(spec["gene"]) == "Aqua":
 			_aqua_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
+			if _diver:
+				_diver_charge(muzzle, smoothstep(3, float(spec["release"]), frame), "Aqua")
+		elif _diver:
+			_diver_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
 		elif _grave:
 			_grave_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
 		elif _aether:
@@ -63,7 +69,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_blade(spec, frame, tip)
 	elif str(spec["gene"]) == "Mecha":
 		_punch(spec, frame, tip, direction)
-		if _mecha:
+		if _mecha or _diver:
 			_mecha_drive(spec, frame, tip, direction)
 	if delivery == "ranged" and seconds >= release:
 		var until: float = float(spec.get("sustain_end", spec["impact"])) / fps
@@ -74,6 +80,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
 			elif str(spec["gene"]) == "Aqua":
 				_aqua_surge(muzzle, muzzle.lerp(target, reach), fade)
+				if _diver:
+					_diver_jet(muzzle, muzzle.lerp(target, reach), fade)
+			elif _diver and str(spec["gene"]) == "Umbra":
+				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
+				_diver_shadow(muzzle, muzzle.lerp(target, reach), fade)
 			elif _grave and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 			elif _aether:
@@ -102,9 +113,15 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				else:
 					_crystal_impact(target, direction, age)
 			"Pyro": _pyro_impact(target, age)
-			"Aqua": _aqua_impact(target, age)
+			"Aqua":
+				_aqua_impact(target, age)
+				if _diver:
+					_diver_impact(target, age, "Aqua")
 			"Umbra":
-				if _grave:
+				if _diver:
+					_grave_umbra_impact(target, direction, age)
+					_diver_impact(target, age, "Umbra")
+				elif _grave:
 					_grave_umbra_impact(target, direction, age)
 				elif _umbra:
 					_umbra_impact(target, direction, age)
@@ -117,8 +134,10 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_landing(target, age)
 			"Mecha":
 				_reactor_impact(target, direction, age)
-				if _mecha:
+				if _mecha or _diver:
 					_mecha_impact(target, direction, age)
+				if _diver:
+					_diver_impact(target, age, "Mecha")
 			"Terra":
 				_earth_impact(target, age)
 				if _terra:
@@ -893,3 +912,48 @@ func _grave_terra_impact(point: Vector2, age: float) -> void:
 		_rock(point, age, 300 + i, 2.0, true)
 	for i in range(10):
 		_dust(point, age, 1.0, 330 + i, 1.8)
+
+func _diver_charge(point: Vector2, amount: float, gene: String) -> void:
+	var color := Color("ba72dc") if gene == "Umbra" else Color("72e9f0")
+	_light(point, (90.0 + amount * 140.0) * _unit, color, amount * .4)
+	for i in range(5):
+		var angle: float = _time * (2.4 if i % 2 == 0 else -1.8)
+		_arc(point, (25.0 + i * 12.0 + amount * 15.0) * _unit, angle, angle + TAU * .8, color, amount * .65, 2.5 * _unit, .65)
+	for i in range(12):
+		var phase: float = fposmod(_time * 1.1 + i / 12.0, 1.0)
+		var at: Vector2 = point + Vector2.from_angle(i * TAU / 12.0 + _time) * (65.0 - phase * 48.0) * _unit
+		_diamond(at, Vector2(2, 6) * _unit, i, Color(color, amount * sin(phase * PI) * .7), true)
+
+func _diver_jet(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length_squared() < .01:
+		return
+	var normal: Vector2 = delta.normalized().orthogonal()
+	for strand in range(4):
+		var points := PackedVector2Array()
+		for i in range(20):
+			var u: float = float(i) / 19.0
+			points.append(start.lerp(end, u) + normal * sin(u * 24.0 - _time * 9.0 + strand * PI * .5) * (8.0 + 23.0 * u) * _unit)
+		_line(points, Color(Color("a4ffff"), opacity * .62), 3.0 * _unit, "add")
+	for i in range(16):
+		var phase: float = fposmod(_time * 1.5 + i * .17, 1.0)
+		var at: Vector2 = start.lerp(end, phase) + normal * sin(i * 3.2) * 30.0 * phase * _unit
+		_arc(at, (3.0 + phase * 6.0) * _unit, 0.0, TAU, Color("b5ffff"), opacity * .6, 1.5 * _unit, 1.0)
+
+func _diver_shadow(start: Vector2, end: Vector2, opacity: float) -> void:
+	for i in range(9):
+		var phase: float = fposmod(_time * .75 + i * .19, 1.0)
+		var at: Vector2 = start.lerp(end, phase) + Vector2(0, sin(i * 3.0 + _time * 4.0) * 18.0) * _unit
+		_stamp("smoke", at, Vector2.ONE * (30.0 + phase * 55.0) * _unit, _time + i, Color(Color("301844"), opacity * .55))
+
+func _diver_impact(point: Vector2, age: float, gene: String) -> void:
+	var fade: float = _fade(age, 1.0)
+	if fade <= 0.0:
+		return
+	var color := Color("ce8beb") if gene == "Umbra" else Color("9bffff")
+	for i in range(4):
+		_arc(point, (18.0 + age * (125.0 + i * 30.0)) * _unit, age * (i + 1.0), age * (i + 1.0) + TAU * .8, color, fade * .65, 3.0 * _unit, .5 if gene == "Aqua" else .85)
+	for i in range(18):
+		var ray := Vector2.from_angle(i * TAU / 18.0 + _hash(i) * .2)
+		var at: Vector2 = point + ray * age * (80.0 + _hash(i + 40) * 120.0) * _unit
+		_diamond(at, Vector2(2.5, 8) * _unit * fade, i + age * 4.0, Color(color, fade * .85), true)

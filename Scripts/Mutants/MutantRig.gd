@@ -59,6 +59,7 @@ var _prism_materials: Array[ShaderMaterial] = []
 var _prism_systems: Array[Node2D] = []
 var _grave_materials: Array[ShaderMaterial] = []
 var _grave_ambient: Array[Node2D] = []
+var _diver_ambient: Node2D
 
 func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION) -> bool:
 	if skeleton != null:
@@ -157,7 +158,7 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			shadow.shader = UMBRA_SHADOW_SHADER
 			sprite.material = shadow
 			_umbra_materials.append(shadow)
-		if part_name in settings.get("mecha_parts", []):
+		if part_name in settings.get("mecha_parts", []) or part_name in settings.get("diver_parts", []):
 			var power := ShaderMaterial.new()
 			power.shader = MECHA_POWER_SHADER
 			sprite.material = power
@@ -174,6 +175,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			_grave_materials.append(grave)
 		_art_layer.add_child(sprite)
 		art[part_name] = sprite
+	if bool(settings.get("diver_ambient", false)):
+		_diver_ambient = preload("res://Scripts/Mutants/AbyssalDiverAmbient.gd").new()
+		_diver_ambient.name = "AbyssalBubbles"
+		_diver_ambient.position = Vector2(-master_size.x * 0.5, -master_size.y)
+		add_child(_diver_ambient)
 	if bool(settings.get("aqua_ambient", false)):
 		_water_ambient = preload("res://Scripts/Mutants/AquaAmbient.gd").new()
 		_water_ambient.name = "WaterAndRipples"
@@ -465,6 +471,8 @@ func _update_flame() -> void:
 		material.set_shader_parameter("hurt", grave_hurt)
 	for ambience in _grave_ambient:
 		ambience.call("sample", _flame_clock, state, elapsed, grave_power)
+	if is_instance_valid(_diver_ambient):
+		_diver_ambient.call("sample", _flame_clock, state, elapsed, 1.0 - cooling)
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)
 		material.set_shader_parameter("dissolve", cooling)
