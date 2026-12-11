@@ -16,15 +16,15 @@ def block(source, name):
     assert match, name
     return match.group().strip()
 
-# Non-starter purchases enter saved inventory; Town Hall is the explicit
-# zero-cost placement exception. The breeder interface remains future work.
+# Building purchases settle on valid placement; larvae still use inventory.
+# Check the UI does not deduct gold when starting a ghost.
 manager = (root / 'GameManager.gd').read_text()
 larva_purchase = block(manager, 'purchase_mutant_larva')
-building_purchase = block(shop, '_buy_building')
+building_purchase = block(shop, '_begin_building_placement')
 assert '"larva:" + mutant_id' in larva_purchase and 'add_inventory_item(item_id, 1)' in larva_purchase
 assert 'owned_mutants.append' not in larva_purchase
-assert '"building:" + scene_name' in building_purchase and 'add_inventory_item(item_id, 1)' in building_purchase
-assert 'start_placement' not in building_purchase
+assert '"building:" + scene_name' in building_purchase and 'start_placement(scene, 0)' in building_purchase
+assert 'add_inventory_item' not in building_purchase and 'spend_gold' not in building_purchase
 assert 'get_inventory_count(item_id) > 0' in building_purchase
 assert 'item_id.begins_with("building:")' in block(manager, 'use_inventory_item')
 assert 'item_id.begins_with("larva:")' in block(manager, 'use_inventory_item')
@@ -61,12 +61,12 @@ for scene in ('GoldMine', 'ManaWell', 'Blacksmith', 'DefenseTower', 'MilitaryBar
     preview = root / f'Assets/UI/ShopKit/Building_{scene}.png'
     assert preview.is_file() and preview.with_suffix('.png.import').is_file(), scene
 assert larva_purchase.index('mutant_catalog.get') < larva_purchase.index('spend_gems') < larva_purchase.index('add_inventory_item')
-assert building_purchase.index('ResourceLoader.exists') < building_purchase.index('spend_gold') < building_purchase.index('add_inventory_item')
+assert building_purchase.index('ResourceLoader.exists') < building_purchase.index('start_placement')
 assert 'SaveManager.save_game()' in block(manager, 'add_inventory_item')
 assert 'purchase_failed.emit' in block(manager, 'use_inventory_item')
 assert 'BUY LARVA' in shop and 'use_gem_action()' in shop
 assert 'HATCH  ✦' not in shop
-assert 'manager.start_placement(scene, 0)' in block(shop, '_begin_free_town_hall')
+assert 'manager.start_placement(scene, 0)' in building_purchase
 assert shop.count('start_placement(') == 1
 assert 'ShopCard.gd' in (root / 'Scenes/ShopCard.tscn').read_text()
-print('PASS: visual layout, inventory routing, persistence guards and unchanged hatch tables')
+print('PASS: visual layout, placement routing, larva inventory guards and unchanged hatch tables')

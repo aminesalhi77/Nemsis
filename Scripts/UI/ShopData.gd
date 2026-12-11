@@ -28,7 +28,7 @@ const SECTIONS: Array[Dictionary] = [
 ]
 
 const SECTION_BLURBS: Dictionary = {
-	SECTION_BUILDINGS: "Place your free Town Hall; other buildings are stored for later",
+	SECTION_BUILDINGS: "Place buildings on the map; gold is charged when placed",
 	SECTION_MUTANTS: "Buy larvae for your inventory · preview idle and flex",
 	SECTION_DECOR: "Style boosts that raise your sanctuary's gold yield",
 	SECTION_ARMORY: "Blades, armour and war banners for your warriors",

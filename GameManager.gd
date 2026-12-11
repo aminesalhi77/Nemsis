@@ -1079,6 +1079,21 @@ func add_inventory_item(item_id: String, count: int = 1) -> void:
 	if SaveManager:
 		SaveManager.save_game()
 
+# Called only after placement is validated. The placement notification saves
+# the consumed item and placed building together; cancellation consumes nothing.
+func consume_stored_building(item_id: String) -> bool:
+	if not item_id.begins_with("building:"):
+		return false
+	var count: int = int(inventory.get(item_id, 0))
+	if count <= 0:
+		return false
+	if count == 1:
+		inventory.erase(item_id)
+	else:
+		inventory[item_id] = count - 1
+	inventory_changed.emit()
+	return true
+
 # Called only after a previously stored starter Town Hall is placed. The
 # placement notification immediately persists both the building and inventory.
 func consume_stored_town_hall() -> void:

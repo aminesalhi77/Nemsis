@@ -767,15 +767,7 @@ func _make_building_card(entry: Dictionary) -> Control:
 	card.rarity_label.visible = false
 	card.use_gold_action()
 	card.slot_left.text = str(entry["size"])
-	if scene_name == "TownHall" and built == 0:
-		card.slot_right.text = "IN INVENTORY" if stored > 0 else "FREE"
-		card.action_label.text = "PLACE FREE"
-		card.action.pressed.connect(_begin_free_town_hall)
-	elif stored > 0:
-		card.slot_right.text = "IN INVENTORY"
-		card.action_label.text = "OWNED"
-		card.action.disabled = true
-	elif built > 0:
+	if built > 0:
 		card.slot_right.text = "PLACED"
 		card.action_label.text = "UPGRADE ON MAP"
 		card.action.pressed.connect(func() -> void: _explain_upgrade(str(entry["name"])))
@@ -785,12 +777,17 @@ func _make_building_card(entry: Dictionary) -> Control:
 	elif required_th > th_level:
 		card.action_label.text = "Town Hall Lv.%d" % required_th
 		card.action.disabled = true
-	elif GameManager.current_gold < cost:
+	elif stored > 0:
+		card.slot_right.text = "IN INVENTORY"
+		card.action_label.text = "PLACE OWNED"
+		card.action.pressed.connect(func() -> void: _begin_building_placement(scene_name))
+	elif cost > 0 and GameManager.current_gold < cost:
 		card.action_label.text = "Need %d gold" % cost
 		card.action.disabled = true
 	else:
-		card.action_label.text = "%d gold" % cost
-		card.action.pressed.connect(func() -> void: _request_build(scene_name, required_th >= 2))
+		card.slot_right.text = "FREE" if cost == 0 else ""
+		card.action_label.text = "PLACE FREE" if cost == 0 else "PLACE %d GOLD" % cost
+		card.action.pressed.connect(func() -> void: _begin_building_placement(scene_name))
 	return card
 
 
@@ -1087,36 +1084,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# Town Hall is the one free starter exception to inventory-first purchases.
-# Existing stored Town Halls are consumed only after successful placement.
-func _begin_free_town_hall() -> void:
-	if GameManager.has_placed_town_hall():
-		GameManager.purchase_failed.emit("Town Hall is already placed.")
-		return
-	var world: Node = get_parent()
-	var manager: BuildingManager = world.get_node_or_null("BuildingManager") as BuildingManager if world else null
-	var scene: PackedScene = load("res://Scenes/Buildings/TownHall.tscn") as PackedScene
-	if manager == null or scene == null or manager.buildings_container == null:
-		GameManager.purchase_failed.emit("Town Hall placement is unavailable.")
-		return
-	manager.start_placement(scene, 0)
-	if manager.current_ghost == null:
-		return
-	if GameManager.get_inventory_count("building:TownHall") > 0:
-		manager.current_ghost.set_meta("consume_stored_town_hall", true)
-	close_shop()
-
-
-func _request_build(scene_name: String, requires_th_lv2: bool) -> void:
-	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
-	ConfirmDialogScript.prompt(self,
-		"Buy this building for %d gold? It will be stored, but placement requires the future inventory interface." % cost,
-		func() -> void: _buy_building(scene_name, requires_th_lv2))
-
-
-func _buy_building(scene_name: String, requires_th_lv2: bool = false) -> void:
-	# Recheck the state when confirmation completes; a queued building counts
-	# as owned so a second click cannot buy another copy before placement.
+# Start a preview only. Currency or a previously stored item is consumed by
+# BuildingManager after a valid placement, never while the shop is open.
+func _begin_building_placement(scene_name: String) -> void:
 	if not BUILDING_COSTS.has(scene_name):
 		GameManager.purchase_failed.emit("This building is unavailable.")
 		return
@@ -1124,21 +1094,31 @@ func _buy_building(scene_name: String, requires_th_lv2: bool = false) -> void:
 	if not ResourceLoader.exists(path):
 		GameManager.purchase_failed.emit("This building is unavailable.")
 		return
-	var th_placed: bool = GameManager.has_placed_town_hall()
-	if scene_name.to_lower() != "townhall" and not th_placed:
+	if GameManager.get_building_count_by_type(scene_name) > 0:
+		GameManager.purchase_failed.emit("You already placed this building.")
+		return
+	if scene_name != "TownHall" and not GameManager.has_placed_town_hall():
 		GameManager.purchase_failed.emit("Place your Town Hall first to unlock Sanctuary construction!")
 		return
-	var th_level: int = GameManager.get_town_hall_level() if th_placed else 1
-	var required: int = maxi(GameManager.get_required_th_for_building(scene_name), 2 if requires_th_lv2 else 1)
-	if required > th_level:
-		GameManager.purchase_failed.emit("Requires Town Hall Level %d!" % required)
+	if GameManager.get_required_th_for_building(scene_name) > GameManager.get_town_hall_level():
+		GameManager.purchase_failed.emit("Your Town Hall level is too low.")
 		return
 	var item_id: String = "building:" + scene_name
-	if GameManager.get_inventory_count(item_id) > 0 or GameManager.get_building_count_by_type(scene_name) > 0:
-		GameManager.purchase_failed.emit("You already own this building.")
-		return
+	var stored: bool = GameManager.get_inventory_count(item_id) > 0
 	var cost: int = int(BUILDING_COSTS[scene_name])
-	if not GameManager.spend_gold(cost):
+	if not stored and GameManager.current_gold < cost:
+		GameManager.purchase_failed.emit("Not enough Gold! Need %d Gold." % cost)
 		return
-	GameManager.add_inventory_item(item_id, 1)
-	_schedule_refresh()
+	var world: Node = get_parent()
+	var manager: BuildingManager = world.get_node_or_null("BuildingManager") as BuildingManager if world else null
+	var scene: PackedScene = load(path) as PackedScene
+	if manager == null or scene == null or manager.buildings_container == null:
+		GameManager.purchase_failed.emit("Building placement is unavailable.")
+		return
+	manager.start_placement(scene, 0)
+	if manager.current_ghost == null:
+		return
+	manager.current_ghost.set_meta("purchase_scene", scene_name)
+	manager.current_ghost.set_meta("purchase_cost", cost)
+	manager.current_ghost.set_meta("purchase_inventory_item", item_id if stored else "")
+	close_shop()
