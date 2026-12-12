@@ -40,3 +40,16 @@ Mouse/touch handling and the marker controls have not been run in Godot. The
 manual scene test `test_island_prototype_markers.gd` also has not been run.
 The prototype still needs PC testing for input, visual alignment, sprites,
 portal, camera, effects and performance; do not use it to migrate real saves.
+
+## Building art previews
+
+The prototype also has a selector for the 16 existing building scene types and
+level. It reads a scene off-tree, copies its texture and footprint/level rules,
+then frees that sample. A new sprite-only node and ground shadow represent the
+art; it is not a `Building` instance and has no registration, income, upgrades,
+collision, purchases or save data. The trial marker grid still controls
+placement; Clear removes all temporary art and occupancy. The visual scale is
+only an approximation for the draft art, not production calibration.
+
+`test_island_building_art_preview.gd` is a manual Godot test and has not been
+run. Check every scene, level art, shadow and footprint on the target PC later.
