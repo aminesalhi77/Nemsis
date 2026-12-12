@@ -146,6 +146,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_celestial_floor(context["feet"], seconds - release)
 	if str(context["identity"]) == "Aqua" and str(spec.get("vfx_style", "")) == "aqua_tidal_surge" and seconds >= release:
 		_aqua_tidal_floor(context["feet"], seconds - release)
+	if _aether and str(spec.get("vfx_style", "")) == "aether_celestial_gale" and seconds >= release:
+		_aether_gale_floor(context["feet"], seconds - release)
 	if _prism and str(spec.get("vfx_style", "")) == "prism_spectrum_fracture" and seconds >= release:
 		_prism_fracture_floor(context["feet"], seconds - release)
 	if _grave and str(spec.get("vfx_style", "")) == "gravebound_grasp" and seconds >= release:
@@ -248,6 +250,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_grave_grasp_motes(muzzle.lerp(target, reach), direction, fade)
 			elif _aether:
 				_aether_gale(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "aether_celestial_gale":
+					_aether_gale_stars(muzzle.lerp(target, reach), direction, fade)
 			elif _umbra:
 				_umbra_surge(muzzle, muzzle.lerp(target, reach), fade)
 			elif _prism:
@@ -697,6 +701,32 @@ func _aether_charge(point: Vector2, charge: float) -> void:
 		var angle: float = i * TAU / 12.0 - _time * 1.5
 		var at: Vector2 = point + Vector2.from_angle(angle) * (46.0 - 28.0 * phase) * _unit
 		_stamp("flare", at, Vector2.ONE * (5.0 + charge * 7.0) * _unit, angle, Color(Color("e7faff"), charge * sin(phase * PI) * .65), "add")
+
+# Celestial Gale: release halo and sampled wave-front stars.
+func _aether_gale_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (22.0 + age * (110.0 + float(ring) * 30.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(33):
+			var angle: float = float(i) * TAU / 32.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("bcecff"), fade * (.6 - float(ring) * .1)), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _aether_gale_stars(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for arc in range(3):
+		var points := PackedVector2Array()
+		for i in range(13):
+			var u: float = float(i) / 12.0 * 2.0 - 1.0
+			points.append(point + normal * u * (36.0 + float(arc) * 13.0) * _unit - direction * (float(arc) * 15.0 + u * u * 18.0) * _unit)
+		_line(points, Color(Color("e4faff"), opacity * (.7 - float(arc) * .12)), (3.0 - float(arc) * .5) * _unit, "add")
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.1 + float(i) * .17, 1.0)
+		var at: Vector2 = point - direction * phase * 80.0 * _unit + normal * sin(float(i) * 2.1 + _time * 3.0) * (12.0 + phase * 36.0) * _unit
+		_diamond(at, Vector2(3.0, 8.0) * _unit * (1.0 - phase * .5), _time + float(i), Color(Color("d7f4ff"), opacity * (1.0 - phase) * .8), true)
 
 func _aether_gale(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
