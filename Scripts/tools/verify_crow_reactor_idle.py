@@ -172,10 +172,10 @@ print('PASS: Crow attack timing, interpolated warp, mapped socket and VFX routin
 hurt = motion['animations']['hurt']
 assert hurt['frames'] == 36 and hurt['fps'] == 24 and not hurt['loop']
 assert hurt['interpolation'] == 'linear'
-assert [p['frame'] for p in hurt['poses']] == [0, 3, 7, 13, 20, 27, 36]
+assert [p['frame'] for p in hurt['poses']] == [0, 2, 3, 7, 11, 15, 20, 25, 30, 36]
 assert hurt['poses'][0]['bones'] == hurt['poses'][-1]['bones'] == {}
 assert all(set(p['bones']) <= set(parts) | {'root'} for p in hurt['poses'])
-assert hurt['poses'][1]['bones']['head']['angle'] != hurt['poses'][2]['bones']['head']['angle']
+assert hurt['poses'][2]['bones']['head']['angle'] != hurt['poses'][3]['bones']['head']['angle']
 ambient = (root / 'Scripts/Mutants/CrowReactorIdle.gd').read_text()
 assert 'state == "hurt"' in ambient and 'draw_line(point, point - direction' in ambient
 assert 'elif state == "hurt":' in rig_code and 'power_charge = 1.0 - smoothstep' in rig_code

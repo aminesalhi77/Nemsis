@@ -8,7 +8,7 @@ path='Assets/Mutants/CrowReactor/CrowReactor_Motion.json'
 cur=load_motion(root/path)
 old=json.loads(subprocess.check_output(['git','show','3418cab:'+path],cwd=root))
 for n,v in old['animations'].items():
-    if n!='attack_pyro': assert cur['animations'][n]==v,n
+    if n not in ('attack_pyro', 'hurt'): assert cur['animations'][n]==v,n
 for n in ('idle','flex','flex_spark','attack_mecha','attack_umbra'):
     raw=subprocess.check_output(['git','show',f'3418cab:Assets/Mutants/CrowReactor/Animations/{n}.json'],cwd=root)
     assert cur['animations'][n]==json.loads(raw),n
