@@ -13,6 +13,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/Gravebound/Animations/idle.json": preload("res://Assets/Mutants/Gravebound/Animations/idle.json"),
 	"res://Assets/Mutants/AbyssalDiver/Animations/idle.json": preload("res://Assets/Mutants/AbyssalDiver/Animations/idle.json"),
 	"res://Assets/Mutants/AbyssalDiver/Animations/flex.json": preload("res://Assets/Mutants/AbyssalDiver/Animations/flex.json"),
 	"res://Assets/Mutants/AbyssalDiver/Animations/attack_aqua.json": preload("res://Assets/Mutants/AbyssalDiver/Animations/attack_aqua.json"),
@@ -130,6 +131,7 @@ var _prism_materials: Array[ShaderMaterial] = []
 var _prism_systems: Array[Node2D] = []
 var _grave_materials: Array[ShaderMaterial] = []
 var _grave_ambient: Array[Node2D] = []
+var _grave_idle_field: Node2D
 var _diver_ambient: Node2D
 var _diver_idle_field: Node2D
 var _diver_flex_field: Node2D
@@ -508,6 +510,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		crystal.position = Vector2(-master_size.x * 0.5, -master_size.y)
 		add_child(crystal)
 		_prism_systems.append(crystal)
+	if bool(settings.get("grave_idle_field", false)):
+		_grave_idle_field = preload("res://Scripts/Mutants/GraveboundIdleField.gd").new()
+		_grave_idle_field.name = "RestlessCairnField"
+		add_child(_grave_idle_field)
+		move_child(_grave_idle_field, _art_layer.get_index())
+		_grave_idle_field.call("setup", master_size)
 	if bool(settings.get("grave_ambient", false)):
 		for is_foreground in [false, true]:
 			var ambience: Node2D = preload("res://Scripts/Mutants/GraveboundAmbient.gd").new()
@@ -813,6 +821,8 @@ func _update_flame() -> void:
 		material.set_shader_parameter("hurt", grave_hurt)
 	for ambience in _grave_ambient:
 		ambience.call("sample", _flame_clock, state, elapsed, grave_power)
+	if _grave_idle_field:
+		_grave_idle_field.call("sample", state, elapsed)
 	for aura in _king_ambient:
 		aura.call("sample", _flame_clock, state, elapsed, grave_power)
 	if _king_idle_field:
