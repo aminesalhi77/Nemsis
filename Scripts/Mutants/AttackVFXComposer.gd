@@ -144,6 +144,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_black_floor(context["feet"], seconds - release)
 	if _serpent_aether and seconds >= release:
 		_serpent_celestial_floor(context["feet"], seconds - release)
+	if _grave and str(spec.get("vfx_style", "")) == "gravebound_grasp" and seconds >= release:
+		_grave_grasp_floor(context["feet"], seconds - release)
 	if _diver and str(spec.get("vfx_style", "")) == "diver_hadal_grasp" and seconds >= release:
 		_diver_hadal_floor(context["feet"], seconds - release)
 	if _diver and str(spec.get("vfx_style", "")) == "diver_pressure_jet" and seconds >= release:
@@ -234,6 +236,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_diver_hadal_tendrils(muzzle.lerp(target, reach), direction, fade, reach)
 			elif _grave and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "gravebound_grasp":
+					_grave_grasp_motes(muzzle.lerp(target, reach), direction, fade)
 			elif _aether:
 				_aether_gale(muzzle, muzzle.lerp(target, reach), fade)
 			elif _umbra:
@@ -1429,6 +1433,27 @@ func _grave_charge(point: Vector2, amount: float, gene: String) -> void:
 		var phase: float = fposmod(_time * .9 + i / 12.0, 1.0)
 		var at: Vector2 = point + Vector2.from_angle(i * TAU / 12.0 + _time) * (75.0 - phase * 55.0) * _unit
 		_stamp("smoke", at, Vector2.ONE * (18.0 + phase * 10.0) * _unit, i, Color(color.darkened(.35), amount * sin(phase * PI) * .45))
+
+# Gravebound Grasp: clip-scoped release ring and spirit motes.
+func _grave_grasp_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (25.0 + age * (115.0 + float(ring) * 25.0)) * _unit
+		for segment in range(8):
+			var points := PackedVector2Array()
+			for i in range(7):
+				var angle: float = float(segment) * TAU / 8.0 + float(i) * .09 + age * .3
+				points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+			_line(points, Color(Color("a76ac1"), fade * .6), (3.2 - float(ring) * .5) * _unit, "add")
+
+func _grave_grasp_motes(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.1 + float(i) * .19, 1.0)
+		var at: Vector2 = point - direction * phase * 90.0 * _unit + normal * sin(float(i) * 2.1 + _time * 4.0) * (10.0 + phase * 30.0) * _unit
+		_diamond(at, Vector2(2.5, 9.0) * _unit * (1.0 - phase * .5), direction.angle(), Color(Color("d6a5ed"), opacity * (1.0 - phase) * .8), true)
 
 func _grave_surge(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
