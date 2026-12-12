@@ -23,6 +23,16 @@ func _run() -> void:
 	check(Grids.can_place("two", Vector2i.ZERO, Vector2i.ONE, islands, occupied), "same local cell on second island is free")
 	check(not Grids.can_place("two", Vector2i(4, 4), Vector2i(4, 4), islands, occupied), "footprint cannot cross island edge")
 	check(Grids.can_place("two", Vector2i(2, 2), Vector2i(4, 4), islands, occupied), "4x4 footprint fits")
+	var irregular: Dictionary = islands[0].duplicate(true)
+	irregular["allowed_cells"] = {Vector2i(0, 0): true, Vector2i(1, 0): true, Vector2i(0, 1): true}
+	var masked: Array = [irregular]
+	check(Grids.layout_valid(masked), "valid sparse island mask")
+	check(Grids.can_place("one", Vector2i.ZERO, Vector2i.ONE, masked, {}), "allowed tile usable")
+	check(not Grids.can_place("one", Vector2i.ZERO, Vector2i(2, 2), masked, {}), "footprint cannot cover a masked tile")
+	var hole_point: Vector2 = Grids.cell_corner(irregular, Vector2i(1, 1)) + Vector2(0, 16)
+	check(Grids.locate_point(hole_point, masked).is_empty(), "masked tile cannot be selected")
+	irregular["allowed_cells"][Vector2i(8, 8)] = true
+	check(not Grids.layout_valid(masked), "out of bounds mask fails closed")
 	var overlap: Array = [islands[0], islands[0].duplicate()]
 	overlap[1]["id"] = "another"
 	check(Grids.locate_point(Vector2(100, 110), overlap).is_empty(), "ambiguous projection is rejected")

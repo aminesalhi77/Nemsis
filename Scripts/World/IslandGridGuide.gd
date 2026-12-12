@@ -9,6 +9,8 @@ func _draw() -> void:
 		for x in range(size.x):
 			for y in range(size.y):
 				var origin := Vector2i(x, y)
+				if not Grids.island_allows(island, origin, Vector2i.ONE):
+					continue
 				var points := PackedVector2Array([
 					Grids.cell_corner(island, origin),
 					Grids.cell_corner(island, origin + Vector2i.RIGHT),

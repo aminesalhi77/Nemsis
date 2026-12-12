@@ -30,6 +30,10 @@ func _run() -> void:
 	overcrowded.append(records[1].duplicate(true))
 	var full: Dictionary = Proposal.propose(overcrowded, islands)
 	check(not full["complete"] and full["proposals"].is_empty(), "no partial migration on space failure")
+	var restricted: Dictionary = islands[0].duplicate(true)
+	restricted["allowed_cells"] = {Vector2i(0, 0): true}
+	var masked_result: Dictionary = Proposal.propose([records[1]], [restricted])
+	check(not masked_result["complete"] and masked_result["proposals"].is_empty(), "proposal respects per-island masks")
 	var duplicate: Array = [islands[0], islands[0]]
 	check(not Proposal.propose(records, duplicate)["complete"], "invalid island layout fails closed")
 	quit(1 if failures else 0)

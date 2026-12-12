@@ -19,11 +19,35 @@ static func layout_valid(islands: Array) -> bool:
 		var axis_y: Vector2 = island["axis_y"]
 		if id.is_empty() or ids.has(id) or size.x <= 0 or size.y <= 0 or absf(axis_x.cross(axis_y)) < 0.001:
 			return false
+		# Optional whitelist supports irregular grass boundaries. Omitted means
+		# the full rectangle is available; an empty whitelist means no cells.
+		if island.has("allowed_cells"):
+			if not island["allowed_cells"] is Dictionary:
+				return false
+			for cell: Variant in island["allowed_cells"]:
+				if not cell is Vector2i or island["allowed_cells"][cell] != true:
+					return false
+				if cell.x < 0 or cell.y < 0 or cell.x >= size.x or cell.y >= size.y:
+					return false
 		ids[id] = true
 	return true
 
 static func footprint_fits(origin: Vector2i, size: Vector2i, island_size: Vector2i) -> bool:
 	return size.x > 0 and size.y > 0 and origin.x >= 0 and origin.y >= 0 and origin.x + size.x <= island_size.x and origin.y + size.y <= island_size.y
+
+## Check both the rectangle and any explicitly approved cells. Every footprint
+## cell must be whitelisted; a missing cell can represent water, an edge or path.
+static func island_allows(island: Dictionary, origin: Vector2i, size: Vector2i) -> bool:
+	if not footprint_fits(origin, size, island["size"]):
+		return false
+	if not island.has("allowed_cells"):
+		return true
+	var allowed: Dictionary = island["allowed_cells"]
+	for x in range(origin.x, origin.x + size.x):
+		for y in range(origin.y, origin.y + size.y):
+			if not allowed.has(Vector2i(x, y)):
+				return false
+	return true
 
 static func cell_corner(island: Dictionary, local_cell: Vector2i) -> Vector2:
 	var origin: Vector2 = island["origin"]
@@ -46,7 +70,7 @@ static func locate_point(point: Vector2, islands: Array) -> Dictionary:
 		var local_x: float = delta.cross(axis_y) / determinant
 		var local_y: float = axis_x.cross(delta) / determinant
 		var cell := Vector2i(floori(local_x), floori(local_y))
-		if footprint_fits(cell, Vector2i.ONE, island["size"]):
+		if island_allows(island, cell, Vector2i.ONE):
 			if not result.is_empty():
 				return {}
 			result = {"island_id": island["id"], "cell": cell}
@@ -60,7 +84,7 @@ static func can_place(island_id: String, origin: Vector2i, size: Vector2i, islan
 	for island: Dictionary in islands:
 		if island["id"] != island_id:
 			continue
-		if not footprint_fits(origin, size, island["size"]):
+		if not island_allows(island, origin, size):
 			return false
 		var occupied: Variant = occupied_by_island.get(island_id, {})
 		if not occupied is Dictionary:

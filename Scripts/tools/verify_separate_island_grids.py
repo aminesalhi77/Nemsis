@@ -7,9 +7,9 @@ source = (root / 'Scripts/World/SeparateIslandGrids.gd').read_text()
 test = (root / 'Scripts/tests/test_separate_island_grids.gd').read_text()
 world = (root / 'Scripts/Managers/WorldMap.gd').read_text()
 manager = (root / 'Scripts/Managers/BuildingManager.gd').read_text()
-for expected in ('footprint_fits', 'axis_x.cross(axis_y)', 'occupied_by_island.get(island_id, {})', 'result = {"island_id"', 'if not result.is_empty():'):
+for expected in ('footprint_fits', 'island_allows', 'allowed_cells', 'axis_x.cross(axis_y)', 'occupied_by_island.get(island_id, {})', 'result = {"island_id"', 'if not result.is_empty():'):
     assert expected in source, expected
-for expected in ('gap is not a tile', 'same local cell on second island is free', '4x4 footprint fits', 'ambiguous projection is rejected'):
+for expected in ('gap is not a tile', 'same local cell on second island is free', '4x4 footprint fits', 'ambiguous projection is rejected', 'footprint cannot cover a masked tile', 'out of bounds mask fails closed'):
     assert expected in test, expected
 assert 'SeparateIslandGrids' not in world and 'SeparateIslandGrids' not in manager
 # Independent projection math sanity check on the documented fixture.

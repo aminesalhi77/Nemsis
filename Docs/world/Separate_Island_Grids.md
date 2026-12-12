@@ -10,7 +10,8 @@ portal island and bridges should have no grid.
 The test fixtures are **illustrative only**, not calibrated to the actual art.
 No production tile counts, origins, island IDs, masks, or save mappings are
 claimed. Rectangular grids require careful placement entirely inside the grass;
-if an island needs irregular borders, a per-cell mask must be added before use.
+an optional per-cell whitelist now supports irregular borders. It is not yet
+calibrated or connected to the live map.
 The 4x4 footprint requirement is covered by the example, but available space
 for existing real bases remains unverified.
 
@@ -25,3 +26,13 @@ maps or write migrated saves just because this helper exists.
 `test_separate_island_grids.gd` is a manual Godot test; it was not run here.
 Static and independent numeric checks do not prove engine behavior, actual
 artwork alignment, capacity, or save compatibility.
+
+## Trial artwork sampling
+
+`verify_trial_island_grass.py` samples nine interior points per provisional
+tile from the prototype's three rectangular grids. The current candidate
+samples 36, 36 and 25 tiles respectively. Each sample was opaque and had a
+green-toned source pixel. This is a weak heuristic: it does not inspect every
+point, prove the perimeter clears decor, establish building fit or capacity,
+or replace visual review. Grid masks remain optional until calibrated.
+The scene is still isolated and these grids are not production placement data.
