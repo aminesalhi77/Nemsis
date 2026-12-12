@@ -5,6 +5,7 @@ const Layout = preload("res://Scripts/World/FloatingIslandLayout.gd")
 const Backdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
 const TileRenderer = preload("res://Scripts/World/ZoomTilePreviewRenderer.gd")
 const ART: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Alpha_Draft.png")
+const OLD_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Defringed.png")
 const CLEANED_ART: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Defringed_Draft.png")
 const SPACE: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Fantasy_Space_Selected.png")
 const PORTAL: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
@@ -17,6 +18,8 @@ var _data_ready: bool = false
 var _camera: Camera2D
 var _space: Node2D
 var _single_art: Sprite2D
+var _old_art: Node2D
+var _old_mode: bool = false
 var _tile_renderer: Variant
 var _status: Label
 var _tiled_mode: bool = false
@@ -61,6 +64,18 @@ func _ready() -> void:
 	islands.scale = Vector2(0.5, 0.5)
 	islands.z_index = -50
 	add_child(islands)
+	# Display live artwork in the candidate coordinate space using the same
+	# provisional transform as the grid; this is not the actual live camera.
+	_old_art = Node2D.new()
+	_old_art.transform = _transform
+	_old_art.z_index = -50
+	var old_sprite := Sprite2D.new()
+	old_sprite.texture = OLD_ART
+	old_sprite.centered = false
+	old_sprite.scale = Vector2(0.5, 0.5)
+	_old_art.add_child(old_sprite)
+	add_child(_old_art)
+	_old_art.visible = false
 	var portal := Sprite2D.new()
 	portal.texture = PORTAL
 	portal.position = _transform * Vector2(949, 111)
@@ -84,7 +99,7 @@ func _ready() -> void:
 	_tile_renderer.set_process(false)
 	var overlay := CanvasLayer.new()
 	var legend := Label.new()
-	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: inspect | Cursor: 4x4 guide | G: grid | B: background | E: edge draft | T: original tiles | 1/2/3: zoom presets | Wheel: zoom | Arrows: pan"
+	legend.text = "ART REVIEW ONLY | Green/amber: candidate samples, NOT placement validity | G: grid | B: background\nO: old/candidate art | E: edge draft | T: candidate tiles | 1/2/3: zoom | Wheel: zoom | Arrows: pan"
 	legend.position = Vector2(16, 16)
 	legend.add_theme_color_override("font_color", Color.WHITE)
 	legend.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -92,7 +107,7 @@ func _ready() -> void:
 	legend.add_theme_constant_override("shadow_offset_y", 2)
 	overlay.add_child(legend)
 	_status = Label.new()
-	_status.position = Vector2(16, 40)
+	_status.position = Vector2(16, 64)
 	_status.add_theme_color_override("font_color", Color.WHITE)
 	_status.add_theme_color_override("font_shadow_color", Color.BLACK)
 	_status.add_theme_constant_override("shadow_offset_x", 2)
@@ -106,6 +121,8 @@ func _process(_delta: float) -> void:
 		return
 	if _tiled_mode and _tile_renderer:
 		_status.text = "Original tiled preview | LOD %d | load failures %d | reduced detail %s | zoom %.2f | full images loaded; not a memory test" % [_tile_renderer.current_level, _tile_renderer.failed_tiles, str(_tile_renderer.quality_degraded), _camera.zoom.x]
+	elif _old_mode:
+		_status.text = "OLD LIVE ART reprojected | Grid warnings describe candidate only | zoom %.2f" % _camera.zoom.x
 	else:
 		_status.text = "Full-image preview: %s | E: compare edges | T: original tiles | zoom %.2f | Not placement validation" % ["CLEANUP CANDIDATE" if _cleaned_mode else "ORIGINAL ALPHA DRAFT", _camera.zoom.x]
 
@@ -167,6 +184,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_T:
 				_tiled_mode = not _tiled_mode
+				_old_mode = false
+				_old_art.visible = false
 				_single_art.visible = not _tiled_mode
 				_tile_renderer.visible = _tiled_mode
 				_tile_renderer.set_process(_tiled_mode)
@@ -176,6 +195,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					_tile_renderer._clear_tiles()
 			KEY_E:
 				_cleaned_mode = not _cleaned_mode
+				_old_mode = false
+				_old_art.visible = false
+				_single_art.visible = true
 				_single_art.texture = CLEANED_ART if _cleaned_mode else ART
 				if _tiled_mode:
 					_tiled_mode = false
@@ -183,6 +205,15 @@ func _unhandled_input(event: InputEvent) -> void:
 					_tile_renderer.visible = false
 					_tile_renderer.set_process(false)
 					_tile_renderer._clear_tiles()
+			KEY_O:
+				_old_mode = not _old_mode
+				if _tiled_mode:
+					_tiled_mode = false
+					_tile_renderer.visible = false
+					_tile_renderer.set_process(false)
+					_tile_renderer._clear_tiles()
+				_old_art.visible = _old_mode
+				_single_art.visible = not _old_mode
 			KEY_G:
 				_show_grid = not _show_grid
 				queue_redraw()

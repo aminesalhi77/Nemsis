@@ -18,6 +18,9 @@ assert 'Layout.grids()' in s and 'warnings.has([x, y])' in s and 'PORTAL_SHADER'
 assert all(x not in s for x in ('GameManager', 'SaveManager', 'save_game(', 'restore_saved_world'))
 assert 'MOUSE_BUTTON_WHEEL_UP' in s and 'KEY_LEFT' in s
 assert 'KEY_G:' in s and 'KEY_B:' in s and '_space.visible = _contrast_mode == 0' in s
+assert 'KEY_O:' in s and '_old_art.transform = _transform' in s
+assert 'Islands_Upscaled_Defringed.png' in s and 'old_sprite.scale = Vector2(0.5, 0.5)' in s
+assert 'Grid warnings describe candidate only' in s
 assert 'KEY_T:' in s and 'TileRenderer.new()' in s and '_single_art.visible = not _tiled_mode' in s
 assert '_tile_renderer._clear_tiles()' in s and 'full images loaded; not a memory test' in s
 assert all(k in s for k in ('KEY_1:', 'KEY_2:', 'KEY_3:', 'minf(6.0,'))
