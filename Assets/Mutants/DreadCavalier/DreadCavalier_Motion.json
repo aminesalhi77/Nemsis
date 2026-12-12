@@ -232,75 +232,6 @@
       ],
       "sustain_end": 34
     },
-    "hurt": {
-      "frames": 24,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 4,
-          "bones": {
-            "horse_body": {
-              "angle": -6,
-              "move": [
-                -12,
-                7
-              ]
-            },
-            "horse_neck": {
-              "angle": 6
-            },
-            "horse_head": {
-              "angle": 6
-            },
-            "rider": {
-              "angle": -8
-            },
-            "rider_head": {
-              "angle": 5
-            },
-            "scythe": {
-              "angle": -9
-            },
-            "tail": {
-              "angle": 8
-            },
-            "leg_front_r": {
-              "angle": -8
-            }
-          }
-        },
-        {
-          "frame": 12,
-          "bones": {
-            "horse_body": {
-              "angle": 3,
-              "move": [
-                3,
-                2
-              ]
-            },
-            "horse_head": {
-              "angle": -3
-            },
-            "rider": {
-              "angle": 4
-            },
-            "scythe": {
-              "angle": 5
-            }
-          }
-        },
-        {
-          "frame": 24,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 88,
       "fps": 24,
@@ -448,7 +379,8 @@
     "attack_umbra": "res://Assets/Mutants/DreadCavalier/Animations/attack_umbra.json",
     "attack_terra": "res://Assets/Mutants/DreadCavalier/Animations/attack_terra.json",
     "attack_aether": "res://Assets/Mutants/DreadCavalier/Animations/attack_aether.json",
-    "attack_pyro": "res://Assets/Mutants/DreadCavalier/Animations/attack_pyro.json"
+    "attack_pyro": "res://Assets/Mutants/DreadCavalier/Animations/attack_pyro.json",
+    "hurt": "res://Assets/Mutants/DreadCavalier/Animations/hurt.json"
   },
   "cavalier_idle_field": true
 }

@@ -1,0 +1,176 @@
+{
+  "frames": 24,
+  "fps": 24,
+  "loop": false,
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 2,
+      "bones": {
+        "horse_neck": {
+          "angle": 3
+        },
+        "horse_head": {
+          "angle": 1
+        },
+        "rider_head": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 1
+        },
+        "cloak": {
+          "angle": 1
+        },
+        "mane": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 4,
+      "bones": {
+        "horse_neck": {
+          "angle": 5
+        },
+        "horse_head": {
+          "angle": 3
+        },
+        "rider_head": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 2
+        },
+        "cloak": {
+          "angle": 2
+        },
+        "mane": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 7,
+      "bones": {
+        "horse_neck": {
+          "angle": 4
+        },
+        "horse_head": {
+          "angle": 5
+        },
+        "rider_head": {
+          "angle": -3
+        },
+        "tail": {
+          "angle": 4
+        },
+        "cloak": {
+          "angle": 3
+        },
+        "mane": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "bones": {
+        "horse_neck": {
+          "angle": 1
+        },
+        "horse_head": {
+          "angle": 3
+        },
+        "rider_head": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 3
+        },
+        "cloak": {
+          "angle": 2
+        },
+        "mane": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 14,
+      "bones": {
+        "horse_neck": {
+          "angle": -2
+        },
+        "horse_head": {
+          "angle": -2
+        },
+        "rider_head": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -2
+        },
+        "cloak": {
+          "angle": -2
+        },
+        "mane": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {
+        "horse_neck": {
+          "angle": -1
+        },
+        "horse_head": {
+          "angle": -1
+        },
+        "rider_head": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        },
+        "cloak": {
+          "angle": -1
+        },
+        "mane": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 21,
+      "bones": {
+        "horse_neck": {
+          "angle": 1
+        },
+        "horse_head": {
+          "angle": 1
+        },
+        "rider_head": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 1
+        },
+        "cloak": {
+          "angle": 1
+        },
+        "mane": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {}
+    }
+  ]
+}

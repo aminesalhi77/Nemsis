@@ -19,6 +19,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/DreadCavalier/Animations/attack_terra.json": preload("res://Assets/Mutants/DreadCavalier/Animations/attack_terra.json"),
 	"res://Assets/Mutants/DreadCavalier/Animations/attack_aether.json": preload("res://Assets/Mutants/DreadCavalier/Animations/attack_aether.json"),
 	"res://Assets/Mutants/DreadCavalier/Animations/attack_pyro.json": preload("res://Assets/Mutants/DreadCavalier/Animations/attack_pyro.json"),
+	"res://Assets/Mutants/DreadCavalier/Animations/hurt.json": preload("res://Assets/Mutants/DreadCavalier/Animations/hurt.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/idle.json": preload("res://Assets/Mutants/EmberSerpent/Animations/idle.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/flex.json": preload("res://Assets/Mutants/EmberSerpent/Animations/flex.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json": preload("res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json"),
@@ -122,6 +123,7 @@ var _king_ambient: Array[Node2D] = []
 var _cavalier_ambient: Array[Node2D] = []
 var _cavalier_idle_field: Node2D
 var _cavalier_flex_field: Node2D
+var _cavalier_hurt_field: Node2D
 var _serpent_materials: Array[ShaderMaterial] = []
 var _serpent_ambient: Array[Node2D] = []
 var _crow_materials: Array[ShaderMaterial] = []
@@ -366,6 +368,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_cavalier_flex_field)
 		move_child(_cavalier_flex_field, _art_layer.get_index())
 		_cavalier_flex_field.call("setup", master_size)
+		_cavalier_hurt_field = preload("res://Scripts/Mutants/DreadCavalierHurtField.gd").new()
+		_cavalier_hurt_field.name = "SpectralRecoilField"
+		add_child(_cavalier_hurt_field)
+		move_child(_cavalier_hurt_field, _art_layer.get_index())
+		_cavalier_hurt_field.call("setup", master_size)
 	if bool(settings.get("cavalier_ambient", false)):
 		for item in [["horse_head", "horse", Vector2(25, -5)], ["rider_head", "rider", Vector2(0, -28)], ["mane", "mane", Vector2(20, -75)], ["scythe", "scythe", Vector2(-210, -155)]]:
 			var part_name: String = item[0]
@@ -764,6 +771,8 @@ func _update_flame() -> void:
 		_cavalier_idle_field.call("sample", state, elapsed)
 	if _cavalier_flex_field:
 		_cavalier_flex_field.call("sample", state, elapsed)
+	if _cavalier_hurt_field:
+		_cavalier_hurt_field.call("sample", state, elapsed)
 	var serpent_flare: float = 0.0
 	if state == "roar" or state.begins_with("attack"):
 		serpent_flare = smoothstep(.2, .9, elapsed) * (1.0 - smoothstep(1.7, 2.9, elapsed))
