@@ -13,6 +13,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/Umbra/Animations/idle.json": preload("res://Assets/Mutants/Umbra/Animations/idle.json"),
 	"res://Assets/Mutants/Aether/Animations/idle.json": preload("res://Assets/Mutants/Aether/Animations/idle.json"),
 	"res://Assets/Mutants/Aether/Animations/flex.json": preload("res://Assets/Mutants/Aether/Animations/flex.json"),
 	"res://Assets/Mutants/Aether/Animations/attack_aether.json": preload("res://Assets/Mutants/Aether/Animations/attack_aether.json"),
@@ -158,6 +159,7 @@ var _aether_flex_field: Node2D
 var _aether_hurt_field: Node2D
 var _umbra_materials: Array[ShaderMaterial] = []
 var _umbra_wisps: Array[Node2D] = []
+var _umbra_idle_field: Node2D
 var _mecha_materials: Array[ShaderMaterial] = []
 var _mecha_systems: Array[Node2D] = []
 var _mecha_idle_field: Node2D
@@ -565,6 +567,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			if not is_foreground:
 				move_child(wisps, _art_layer.get_index())
 			_aether_wisps.append(wisps)
+	if bool(settings.get("umbra_idle_field", false)):
+		_umbra_idle_field = preload("res://Scripts/Mutants/UmbraIdleField.gd").new()
+		_umbra_idle_field.name = "ShadowVigilField"
+		add_child(_umbra_idle_field)
+		move_child(_umbra_idle_field, _art_layer.get_index())
+		_umbra_idle_field.call("setup", master_size)
 	if bool(settings.get("umbra_ambient", false)):
 		for is_foreground in [false, true]:
 			var wisps: Node2D = preload("res://Scripts/Mutants/UmbraWisps.gd").new()
@@ -919,6 +927,8 @@ func _update_flame() -> void:
 		material.set_shader_parameter("hurt", shadow_hurt)
 	for wisps in _umbra_wisps:
 		wisps.call("sample", _flame_clock, state, elapsed, duration("defeat"))
+	if _umbra_idle_field:
+		_umbra_idle_field.call("sample", state, elapsed)
 	if not _umbra_wisps.is_empty() and _blink:
 		_blink.modulate = Color(1.0, 1.0, 1.0, 1.0 - cooling)
 	var reactor_charge: float = 0.0
