@@ -40,6 +40,7 @@ def key_green(name: str, output: str, crop: bool = False) -> None:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     key_green('Islands_Source.png', 'Islands_Draft.png')
+    key_green('Islands_Uncropped_Candidate.png', 'Islands_Uncropped_Candidate.png')
     key_green('Spaceship_Source.png', 'Spaceship.png', crop=True)
     with Image.open(SOURCE / 'Space_Background_Source.png') as bg:
         bg.convert('RGB').save(OUT / 'Space_Background.png', optimize=True)

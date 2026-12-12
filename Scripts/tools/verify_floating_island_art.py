@@ -13,6 +13,11 @@ with Image.open(out / 'Islands_Draft.png') as islands:
     assert islands.getpixel((0, 0))[3] == 0
     assert islands.getpixel((628, 236))[3] == 255  # interior grass
     assert islands.getpixel((1048, 1183))[3] == 255  # source is clipped
+with Image.open(out / 'Islands_Uncropped_Candidate.png') as candidate:
+    assert candidate.mode == 'RGBA' and candidate.size == (1244, 864)
+    left, top, right, bottom = candidate.getchannel('A').getbbox()
+    assert left > 0 and top > 0 and right < candidate.width and bottom < candidate.height
+    assert candidate.getpixel((0, 0))[3] == 0
 with Image.open(out / 'Spaceship.png') as ship:
     assert ship.mode == 'RGBA' and ship.getpixel((0, 0))[3] == 0
     assert ship.getchannel('A').getextrema() == (0, 255)

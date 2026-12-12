@@ -33,3 +33,16 @@ source retention, and that the active world is not switched to draft art.
 These checks cannot verify visual quality, asset import, performance, portal
 alignment, or placement/save behavior. PC visual and interaction tests remain
 necessary. No Godot run was used to prepare or validate these files.
+
+## Uncropped candidate (integration preparation)
+
+`Islands_Uncropped_Candidate.png` was generated from the selected design with
+space around the entire island group and a dark, empty portal opening. The
+keyed draft is in `FloatingIslands/`; the preserved RGB source is alongside
+the other sources. This is an alternative candidate, not a replacement for the
+original selection, and has not been enabled in the game. It is only 1244 ×
+864 pixels, below the original island image resolution, so it does not yet
+satisfy the requested HD quality. Automated alpha-bounds checks establish a
+margin, not visual correctness. PC review is needed for edges, art quality and
+portal shape/alignment with the original animated vortex. The generated art
+has changed some architectural details and needs approval before integration.
