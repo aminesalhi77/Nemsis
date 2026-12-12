@@ -1201,116 +1201,11 @@
           }
         }
       ]
-    },
-    "flex": {
-      "frames": 120,
-      "fps": 24,
-      "loop": false,
-      "personality": true,
-      "interpolation": "linear",
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 20,
-          "bones": {
-            "horse_neck": {
-              "angle": -4
-            },
-            "horse_head": {
-              "angle": -8
-            },
-            "rider": {
-              "angle": 4
-            },
-            "rider_head": {
-              "angle": 7
-            },
-            "rider_arm_r": {
-              "angle": 10
-            },
-            "tail": {
-              "angle": 3
-            }
-          }
-        },
-        {
-          "frame": 42,
-          "bones": {
-            "horse_neck": {
-              "angle": -7
-            },
-            "horse_head": {
-              "angle": -12
-            },
-            "rider": {
-              "angle": 7
-            },
-            "rider_head": {
-              "angle": 10
-            },
-            "rider_arm_r": {
-              "angle": 18
-            },
-            "rider_hand_r": {
-              "angle": 8
-            },
-            "tail": {
-              "angle": -3
-            }
-          }
-        },
-        {
-          "frame": 65,
-          "bones": {
-            "horse_neck": {
-              "angle": -4
-            },
-            "horse_head": {
-              "angle": -6
-            },
-            "rider": {
-              "angle": 5
-            },
-            "rider_arm_r": {
-              "angle": 15
-            },
-            "rider_hand_r": {
-              "angle": -4
-            },
-            "tail": {
-              "angle": 4
-            }
-          }
-        },
-        {
-          "frame": 90,
-          "bones": {
-            "horse_neck": {
-              "angle": 2
-            },
-            "horse_head": {
-              "angle": 3
-            },
-            "rider": {
-              "angle": -2
-            },
-            "tail": {
-              "angle": -2
-            }
-          }
-        },
-        {
-          "frame": 120,
-          "bones": {}
-        }
-      ]
     }
   },
   "animation_files": {
-    "idle": "res://Assets/Mutants/DreadCavalier/Animations/idle.json"
+    "idle": "res://Assets/Mutants/DreadCavalier/Animations/idle.json",
+    "flex": "res://Assets/Mutants/DreadCavalier/Animations/flex.json"
   },
   "cavalier_idle_field": true
 }
