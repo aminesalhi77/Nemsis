@@ -39,3 +39,15 @@ Both full-size image textures are preloaded for the edge toggle, potentially aro
 Press **O** to switch between the actual live floating-island image and the selected candidate at the same review camera position. The old image is displayed at half texture scale (its 2488×1728 texture represents the old 1244×864 coordinates), under the same provisional affine transform used by the grid. This makes discrepancies in terrain and grid positions easier to inspect; it is not a capture of the actual live camera or proof of equivalent placement. The portal is still only the review approximation. **Amber and green samples are always the candidate's warnings**, even while old art is displayed; neither confirms safe placement. Pressing **O** in tiled mode exits to a full-image comparison, while **E** selects a candidate edge draft and **T** selects the original candidate tile set.
 
 Inspect the island boundaries, bridge, portal and each flagged cell, then review actual building footprints and saved layouts separately before any integration. The scene still does not load saved buildings or execute placement. The old-art toggle adds another preloaded texture and is not a memory benchmark. `gdparse` and static wiring checks passed; no Godot rendering, input or real-save validation was performed.
+
+## Warning overlap for larger footprints (offline model)
+
+`audit_zoom_footprint_warnings.py` counts in-bounds square anchors whose footprint contains at least one of the candidate's existing warning cells. It verifies the review's layout/art hashes before counting; examples and bounds are self-checked. Results are **overlapping anchors / total in-bounds anchors**, not blocked spaces:
+
+| Island | 1×1 | 2×2 | 3×3 | 4×4 |
+| --- | ---: | ---: | ---: | ---: |
+| Upper left | 12/64 | 28/49 | 31/36 | 25/25 |
+| Front | 7/81 | 16/64 | 17/49 | 17/36 |
+| Right | 20/49 | 22/36 | 21/25 | 15/16 |
+
+The warning heuristic flags uncertain colors, not proven hazards, and a warning-free footprint is not proven safe. Counts ignore existing buildings, art boundaries between sample points, collisions, visual extents, rotations, save state and actual game placement rules; do not use them as capacity estimates or to alter saves. The large overlap makes visual review of actual large buildings especially important before approving the transform.
