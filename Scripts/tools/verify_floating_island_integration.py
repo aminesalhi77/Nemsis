@@ -45,7 +45,7 @@ for scene in (r / 'Scenes/Buildings').glob('*.tscn'):
 occupied = [set(), set(), set()]
 for name, width, height in sorted(items, key=lambda row: (-row[1] * row[2], row[0])):
     found = False
-    for i, side in enumerate((8, 8, 7)):
+    for i, side in enumerate((8, 9, 7)):
         for y in range(side - height + 1):
             for x in range(side - width + 1):
                 cells = {(x + dx, y + dy) for dx in range(width) for dy in range(height)}

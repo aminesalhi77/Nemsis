@@ -5,6 +5,6 @@ extends RefCounted
 static func grids() -> Array:
 	return [
 		{"id": "upper_left", "global_origin": Vector2i(0, 0), "origin": Vector2(369, 125), "axis_x": Vector2(18, 9), "axis_y": Vector2(-18, 9), "size": Vector2i(8, 8)},
-		{"id": "front", "global_origin": Vector2i(20, 0), "origin": Vector2(595, 378), "axis_x": Vector2(18, 9), "axis_y": Vector2(-18, 9), "size": Vector2i(8, 8)},
+		{"id": "front", "global_origin": Vector2i(20, 0), "origin": Vector2(595, 378), "axis_x": Vector2(18, 9), "axis_y": Vector2(-18, 9), "size": Vector2i(9, 9)},
 		{"id": "right", "global_origin": Vector2i(40, 0), "origin": Vector2(898, 285), "axis_x": Vector2(18, 9), "axis_y": Vector2(-18, 9), "size": Vector2i(7, 7)}
 	]
