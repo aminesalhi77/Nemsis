@@ -93,6 +93,7 @@ var _mutant_instance_counter: int = 0
 # Snapshots persisted across scene transitions & user://savegame.json
 # Existing saves remain grounded unless a future migration explicitly changes this.
 var world_layout: String = "floating_islands_v2" # Fresh games; legacy saves retain their stored layout.
+var fine_grid_offer_shown: bool = false # Session only; never serialized.
 var saved_buildings_snapshot: Array = []
 var saved_obstacles_snapshot: Array = []
 var has_restored_world_once: bool = false

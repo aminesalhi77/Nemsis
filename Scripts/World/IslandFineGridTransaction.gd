@@ -1,6 +1,7 @@
 extends RefCounted
 ## Candidate transaction for an explicitly approved v1 -> v2 migration.
-## NOT connected to gameplay. The caller must pause autosaves before entering
+## Used only by the disabled-by-default experimental conversion flow.
+## The caller must pause autosaves before entering
 ## and keep them paused after any failure until the backup is inspected.
 const Review = preload("res://Scripts/World/IslandFineGridReview.gd")
 const Layout = preload("res://Scripts/World/FloatingIslandLayout.gd")

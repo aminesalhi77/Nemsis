@@ -6,7 +6,8 @@ s = (r / 'Scripts/World/IslandFineGridTransaction.gd').read_text()
 w = (r / 'Scripts/Managers/WorldMap.gd').read_text()
 m = (r / 'Scripts/Managers/SaveManager.gd').read_text()
 t = (r / 'Scripts/tests/test_island_fine_grid_transaction.gd').read_text()
-assert 'IslandFineGridTransaction' not in w and 'IslandFineGridTransaction' not in m
+assert 'IslandFineGridTransaction' in w and 'IslandFineGridTransaction' not in m
+assert '@export var enable_experimental_fine_grid_conversion: bool = false' in w
 assert 'user://fine_grid_safety_test_' in t
 assert 'user://savegame.json' not in t and 'user://savegame_backup.json' not in t
 for token in ('Fixture name already exists; no files touched', 'unpaused save rejected', 'stale records rejected', 'temporary write failure rejected', 'backup fixture remains intact'):
@@ -37,4 +38,4 @@ for fail in ('pause', 'stale', 'backup', 'temp', 'rename', 'after', None):
         assert primary == old
     elif fail == 'after':
         assert primary['layout'] == 'v2'  # Unknown/unverified, saving must stay paused.
-print('PASS: unconnected transaction guards and abstract failure model (not filesystem or Godot testing)')
+print('PASS: gated transaction guards and abstract failure model (not filesystem or Godot testing)')

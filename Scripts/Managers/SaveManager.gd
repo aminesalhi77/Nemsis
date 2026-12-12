@@ -12,6 +12,8 @@ var has_loaded_save: bool = false
 var _autosave_timer: Timer
 var _last_primary_write_ok: bool = false
 var _island_transition_in_progress: bool = false
+# Set only after a verified v2 candidate is committed and while its scene loads.
+var _fine_grid_reload_pending: bool = false
 # Short stage code only; never include save contents or player paths.
 var island_backup_failure_stage: String = ""
 

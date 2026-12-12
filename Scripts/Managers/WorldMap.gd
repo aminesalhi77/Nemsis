@@ -9,6 +9,8 @@ const MigrationPreflight = preload("res://Scripts/World/IslandMigrationPreflight
 const MigrationDraft = preload("res://Scripts/World/IslandMigrationDraft.gd")
 const FineGridDraft = preload("res://Scripts/World/IslandFineGridDraft.gd")
 const FineGridExpansion = preload("res://Scripts/World/IslandFineGridExpansion.gd")
+const FineGridReview = preload("res://Scripts/World/IslandFineGridReview.gd")
+const FineGridTransaction = preload("res://Scripts/World/IslandFineGridTransaction.gd")
 const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Defringed.png")
 const DETAILED_ISLAND_ART: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Defringed_Draft.png")
 const ISLAND_SPACE: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Fantasy_Space_Selected.png")
@@ -57,6 +59,8 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 @export var show_subtle_grid_lines: bool = false
 # Revert to the previous art without changing saved placement or layout.
 @export var use_high_detail_islands: bool = true
+# Experimental and disabled until disposable-save Godot tests pass.
+@export var enable_experimental_fine_grid_conversion: bool = false
 
 @export_group("Visuals & Colors")
 @export var grass_color: Color = Color(0.18, 0.35, 0.16, 0.08)
@@ -77,6 +81,8 @@ var _island_grids: Array = []
 var _island_migration_dialog: ConfirmationDialog = null
 var _island_migration_notice: AcceptDialog = null
 var _island_migration_draft: Dictionary = {}
+var _fine_grid_review: Dictionary = {}
+var _fine_grid_dialog: ConfirmationDialog
 
 var ground_image: Sprite2D
 var pvp_scout_container: Node2D
@@ -258,6 +264,10 @@ func _initialize_sanctuary_entities() -> void:
 			SaveManager._island_transition_in_progress = true
 			_show_migration_message("This island save could not be safely restored. Saving is paused to protect your data. A pre-island backup may be available in your user save folder.")
 			return
+	if SaveManager._fine_grid_reload_pending and (GameManager.world_layout != "floating_islands_v2" or not bm):
+		SaveManager._island_transition_in_progress = true
+		_show_migration_message("The finer-grid scene could not be restored. Saving remains paused; keep your pre-fine-grid backup.")
+		return
 	if GameManager.has_restored_world_once:
 		if bm:
 			# Preserve old obstacle data in saves, but do not restore blocking props.
@@ -265,9 +275,105 @@ func _initialize_sanctuary_entities() -> void:
 	else:
 		# New maps start clear; old obstacles remain archived, never spawned.
 		GameManager.sync_placed_buildings_snapshot()
+	if SaveManager._fine_grid_reload_pending:
+		if not _fine_grid_restore_matches(bm, GameManager.saved_buildings_snapshot):
+			SaveManager._island_transition_in_progress = true
+			_show_migration_message("The finer-grid base did not fully restore. Saving remains paused; keep your pre-fine-grid backup.")
+			return
+		SaveManager._fine_grid_reload_pending = false
+		SaveManager._island_transition_in_progress = false
 	recalculate_style_score()
 	if GameManager.world_layout == "grounded":
 		call_deferred("_offer_floating_island_migration")
+	elif GameManager.world_layout == "floating_islands_v1" and enable_experimental_fine_grid_conversion:
+		call_deferred("_offer_fine_grid_conversion")
+
+# Experimental opt-in only. No conversion occurs without the player's
+# confirmation, a fresh review, a verified backup and a guarded transaction.
+func _offer_fine_grid_conversion() -> void:
+	if not enable_experimental_fine_grid_conversion or GameManager.fine_grid_offer_shown or GameManager.world_layout != "floating_islands_v1" or SaveManager._island_transition_in_progress:
+		return
+	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
+	if not bm or bm.is_placing or bm.is_moving or not bm.buildings_container:
+		return
+	GameManager.sync_placed_buildings_snapshot()
+	var records: Array = GameManager.saved_buildings_snapshot.duplicate(true)
+	_fine_grid_review = FineGridReview.create(records, IslandLayout.grids())
+	if not _fine_grid_review.get("ok", false):
+		_show_migration_message("The finer grid cannot be offered safely (stage: %s). Your current layout is unchanged." % str(_fine_grid_review.get("reason", "unknown")))
+		GameManager.fine_grid_offer_shown = true
+		return
+	GameManager.fine_grid_offer_shown = true
+	_fine_grid_dialog = ConfirmationDialog.new()
+	_fine_grid_dialog.title = "Experimental finer island grid"
+	_fine_grid_dialog.dialog_text = "This converts %d buildings to smaller tiles. Existing positions and reserved areas are mapped to the new grid; building visuals become smaller.\n\nThis is experimental and has not been tested on real saves. Back up your entire save folder first. A separate backup will also be attempted. Cancel keeps your current grid." % records.size()
+	_fine_grid_dialog.ok_button_text = "Convert after backup"
+	_fine_grid_dialog.cancel_button_text = "Keep current grid"
+	_fine_grid_dialog.confirmed.connect(_confirm_fine_grid_conversion)
+	add_child(_fine_grid_dialog)
+	_fine_grid_dialog.popup_centered()
+
+func _confirm_fine_grid_conversion() -> void:
+	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
+	var main: Node = get_parent()
+	if not enable_experimental_fine_grid_conversion or GameManager.world_layout != "floating_islands_v1" or SaveManager._island_transition_in_progress or not bm or not bm.buildings_container or bm.is_placing or bm.is_moving or not main or not main.has_method("go_to_base") or bool(main.get("_is_transitioning")):
+		_show_migration_message("Finish the current action and revisit your base to try again. No conversion was performed.")
+		return
+	GameManager.sync_placed_buildings_snapshot()
+	var records: Array = GameManager.saved_buildings_snapshot.duplicate(true)
+	var approved: Dictionary = FineGridReview.confirm_copy(_fine_grid_review, records, IslandLayout.grids(), true)
+	if not approved.get("ok", false):
+		_show_migration_message("The base changed or the conversion failed validation (stage: %s). No conversion was performed." % str(approved.get("reason", "unknown")))
+		return
+	var backup_path: String = SaveManager.create_island_migration_backup("floating_islands_v1")
+	if backup_path.is_empty():
+		_show_migration_message("The separate backup could not be verified (stage: %s). No conversion was performed." % SaveManager.island_backup_failure_stage)
+		return
+	if GameManager.world_layout != "floating_islands_v1" or GameManager.saved_buildings_snapshot != records:
+		_show_migration_message("Your base changed while preparing the backup. No conversion was performed.")
+		return
+	# From here, a failure leaves saving paused. A verified independent backup is
+	# kept; never silently overwrite or attempt recovery on an unknown failure.
+	SaveManager._island_transition_in_progress = true
+	var converted: Array = approved["records"]
+	var result: Dictionary = FineGridTransaction.commit(SaveManager, GameManager.world_layout, GameManager.saved_buildings_snapshot, records, converted, backup_path)
+	if not result.get("ok", false):
+		_show_migration_message("Conversion stopped (stage: %s). Saving is paused. Keep the backup %s and restore it before continuing." % [str(result.get("stage", "unknown")), backup_path.get_file()])
+		return
+	SaveManager._fine_grid_reload_pending = true
+	for child in bm.buildings_container.get_children():
+		if child is Building:
+			child.free()
+	bm.placed_buildings.clear()
+	GameManager.saved_buildings_snapshot = converted.duplicate(true)
+	GameManager.has_restored_world_once = true
+	GameManager.world_layout = "floating_islands_v2"
+	# Main.go_to_base's normal save is blocked until the new scene is restored.
+	main.call("go_to_base")
+
+func _fine_grid_restore_matches(bm: BuildingManager, records: Array) -> bool:
+	if not bm or not bm.buildings_container:
+		return false
+	var restored: Array[Building] = []
+	for child in bm.buildings_container.get_children():
+		if child is Building:
+			restored.append(child)
+	if restored.size() != records.size():
+		return false
+	for index in range(records.size()):
+		var record: Variant = records[index]
+		var building: Building = restored[index]
+		if not record is Dictionary or building.is_ghost:
+			return false
+		if building.grid_position != Vector2i(int(record.get("grid_x", 0)), int(record.get("grid_y", 0))):
+			return false
+		if building.grid_size != Vector2i(int(record.get("size_x", 0)), int(record.get("size_y", 0))):
+			return false
+		if building.current_level != int(record.get("current_level", 1)) or building._fine_footprint_factor != int(record.get("fine_footprint_factor", 1)):
+			return false
+		if building.building_name != str(record.get("building_name", "")):
+			return false
+	return true
 
 func _offer_floating_island_migration() -> void:
 	if GameManager.world_layout != "grounded" or not SaveManager:
