@@ -2,6 +2,7 @@ extends Node2D
 class_name Building
 
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
+const GroundShadowScript = preload("res://Scripts/Managers/BuildingGroundShadow.gd")
 # Visual-only enlargement. Grid footprints and serialized positions stay intact.
 const WORLD_SPRITE_SCALE: float = 1.4
 # Sized against each level's artwork. Levels 8–10 are the largest complexes.
@@ -46,6 +47,7 @@ var _storage_badge: Label = null
 var _timer_badge: Label = null
 var _base_sprite_scale: Vector2 = Vector2.ONE
 var _waiting_for_space: bool = false
+var _ground_shadow: Variant = null
 
 const DEFAULT_STATS: Dictionary = {
 	"townhall": {"income": 35, "storage": 500, "vault": 1500, "style": 10},
@@ -72,12 +74,30 @@ func _ready() -> void:
 	if scene_file_path != "":
 		scene_path_override = scene_file_path
 	_initialize_economy_defaults()
+	_setup_ground_shadow()
 	_setup_overhead_badges()
 	_apply_level_visuals()
 	refresh_faction_tint()
 	if GameManager and not GameManager.faction_changed.is_connected(_on_faction_changed):
 		GameManager.faction_changed.connect(_on_faction_changed)
 	GameManager.register_building(self)
+
+func _setup_ground_shadow() -> void:
+	_ground_shadow = GroundShadowScript.new()
+	_ground_shadow.name = "GroundShadow"
+	_ground_shadow.z_index = -1
+	add_child(_ground_shadow)
+	_update_ground_shadow()
+
+func _update_ground_shadow() -> void:
+	if not _ground_shadow:
+		return
+	var tile_size := Vector2(64.0, 64.0 * 380.0 / 552.0)
+	var manager: Variant = _building_manager()
+	if manager and manager.world_map:
+		tile_size = Vector2(manager.world_map.tile_width, manager.world_map.tile_height)
+	_ground_shadow.configure(grid_size, tile_size)
+	_ground_shadow.visible = not is_ghost
 
 func _on_faction_changed(_new_faction: String) -> void:
 	refresh_faction_tint()
@@ -252,6 +272,7 @@ func rotate_90() -> void:
 	rotation_steps = (rotation_steps + 1) % 4
 	grid_size = Vector2i(grid_size.y, grid_size.x)
 	_apply_rotation_visuals()
+	_update_ground_shadow()
 
 func _apply_rotation_visuals() -> void:
 	if not sprite:
@@ -273,6 +294,7 @@ func set_ghost_mode(ghost_active: bool, is_valid: bool = true) -> void:
 		refresh_faction_tint()
 		z_index = grid_position.x + grid_position.y + grid_size.x + grid_size.y
 	_update_overhead_badges()
+	_update_ground_shadow()
 
 # Town Halls and Gold Mines grow on the grid. Existing saved footprints are
 # never reduced, so older bases retain their positions and occupied cells.
@@ -424,6 +446,7 @@ func _apply_level_visuals() -> void:
 	_apply_rotation_visuals()
 	_apply_footprint_scale()
 	_recalculate_sprite_offset()
+	_update_ground_shadow()
 
 func _recalculate_sprite_offset() -> void:
 	if not sprite or not sprite.texture:

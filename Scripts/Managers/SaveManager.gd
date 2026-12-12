@@ -9,6 +9,8 @@ signal game_loaded()
 var loaded_save_data: Dictionary = {}
 var has_loaded_save: bool = false
 var _autosave_timer: Timer
+var _last_primary_write_ok: bool = false
+var _island_transition_in_progress: bool = false
 
 func _ready() -> void:
 	load_game()
@@ -25,14 +27,25 @@ func _notification(what: int) -> void:
 		save_game()
 
 func save_game() -> bool:
+	_last_primary_write_ok = false
+	if _island_transition_in_progress:
+		return false
 	if not GameManager:
 		return false
+	# A moved building is temporarily marked as a ghost and omitted by the
+	# normal snapshotter. Never replace a save with that partial snapshot.
+	for building: Building in GameManager.placed_buildings:
+		if is_instance_valid(building) and building.is_ghost:
+			var manager: Variant = building._building_manager()
+			if manager and manager.is_moving:
+				return false
 
 	# Ensure live WorldMap buildings/obstacles snapshot is captured if currently on the base scene
 	GameManager.sync_placed_buildings_snapshot()
 
 	var payload: Dictionary = {
 		"version": 3,
+		"world_layout": GameManager.world_layout,
 		"saved_at_unix": int(Time.get_unix_time_from_system()),
 		"selected_faction": GameManager.selected_faction,
 		"current_gold": GameManager.current_gold,
@@ -55,6 +68,7 @@ func save_game() -> bool:
 
 	var serialized: String = JSON.stringify(payload, "\t")
 	var wrote_primary: bool = _write_json_string(SAVE_PATH, serialized)
+	_last_primary_write_ok = wrote_primary
 	var wrote_backup: bool = _write_json_string(BACKUP_SAVE_PATH, serialized)
 
 	if not wrote_primary and not wrote_backup:
@@ -64,13 +78,51 @@ func save_game() -> bool:
 	game_saved.emit()
 	return true
 
+## Capture a separate, verified pre-migration snapshot. The normal rotating
+## backup is overwritten by autosave, so it is not sufficient for migration.
+## Returns an empty string on failure; no world state is changed here.
+func create_island_migration_backup() -> String:
+	if not save_game() or not _last_primary_write_ok:
+		return ""
+	var source := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if not source:
+		return ""
+	var text: String = source.get_as_text()
+	source.close()
+	if text.strip_edges().is_empty():
+		return ""
+	var parsed := JSON.new()
+	if parsed.parse(text) != OK or not parsed.data is Dictionary:
+		return ""
+	var saved: Dictionary = parsed.data
+	if str(saved.get("world_layout", "grounded")) != "grounded":
+		return ""
+	if saved.get("buildings_placed", []) != GameManager.saved_buildings_snapshot:
+		return ""
+	var backup_path := "user://savegame_before_islands_%d_%d.json" % [int(Time.get_unix_time_from_system()), Time.get_ticks_msec()]
+	if FileAccess.file_exists(backup_path) or not _write_json_string(backup_path, text):
+		return ""
+	var verify := FileAccess.open(backup_path, FileAccess.READ)
+	if not verify:
+		return ""
+	var copy: String = verify.get_as_text()
+	verify.close()
+	if copy != text:
+		return ""
+	return backup_path
+
 func _write_json_string(path: String, content: String) -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if not file:
 		push_warning("SaveManager: Could not write to " + path)
 		return false
 	file.store_string(content)
+	file.flush()
+	var write_error: Error = file.get_error()
 	file.close()
+	if write_error != OK:
+		push_warning("SaveManager: Error writing " + path)
+		return false
 	return true
 
 func _try_read_dictionary(path: String) -> Dictionary:

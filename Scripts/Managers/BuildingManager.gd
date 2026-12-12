@@ -117,7 +117,7 @@ func _close_building_info_panel() -> void:
 func register_obstacle(obstacle: Obstacle, cell: Vector2i) -> bool:
 	if not obstacle or not world_map or not buildings_container:
 		return false
-	if abs(cell.x) > world_map.map_radius or abs(cell.y) > world_map.map_radius:
+	if not world_map.is_footprint_on_map(cell, Vector2i.ONE):
 		return false
 	if placed_buildings.has(cell):
 		return false
@@ -244,9 +244,11 @@ func pick_up_building(building_to_move: Building) -> void:
 	var grid_pos: Vector2i = world_map.world_to_map(mouse_pos)
 	last_hovered_grid = grid_pos
 	_update_ghost_position(grid_pos)
+	_set_placement_controls(true)
 
 func cancel_placement() -> void:
 	if is_moving and current_ghost:
+		current_ghost.visible = true
 		current_ghost.rotation_steps = moving_original_rotation
 		current_ghost.grid_size = moving_original_size
 		current_ghost._apply_rotation_visuals()
@@ -279,6 +281,14 @@ func _update_ghost_position(grid_pos: Vector2i) -> void:
 	if not current_ghost or not world_map:
 		return
 
+	var on_map: bool = world_map.is_footprint_on_map(grid_pos, Vector2i.ONE)
+	if not on_map and world_map._island_placement_adapter:
+		current_ghost.visible = false
+		current_ghost.set_grid_position(grid_pos, current_ghost.position)
+		current_ghost.set_ghost_mode(true, false)
+		world_map.set_placement_footprint_preview(grid_pos, current_ghost.grid_size, false)
+		return
+	current_ghost.visible = true
 	var is_valid: bool = can_place_building(grid_pos, current_ghost.grid_size)
 	var world_pos: Vector2 = _calculate_footprint_center(grid_pos, current_ghost.grid_size)
 
@@ -348,12 +358,11 @@ func can_place_building(start_grid: Vector2i, size: Vector2i) -> bool:
 	if not world_map:
 		return false
 
-	var r: int = world_map.map_radius
+	if not world_map.is_footprint_on_map(start_grid, size):
+		return false
 	for x in range(start_grid.x, start_grid.x + size.x):
 		for y in range(start_grid.y, start_grid.y + size.y):
 			var check_pos := Vector2i(x, y)
-			if abs(check_pos.x) > r or abs(check_pos.y) > r:
-				return false
 			if placed_buildings.has(check_pos):
 				return false
 	return true
@@ -364,11 +373,11 @@ func can_place_building(start_grid: Vector2i, size: Vector2i) -> bool:
 func can_expand_building(building: Building, target_size: Vector2i) -> bool:
 	if not world_map or not building or building.is_ghost or is_moving:
 		return false
+	if not world_map.is_footprint_on_map(building.grid_position, target_size):
+		return false
 	for x in range(building.grid_position.x, building.grid_position.x + target_size.x):
 		for y in range(building.grid_position.y, building.grid_position.y + target_size.y):
 			var cell := Vector2i(x, y)
-			if abs(cell.x) > world_map.map_radius or abs(cell.y) > world_map.map_radius:
-				return false
 			var occupant: Variant = placed_buildings.get(cell, null)
 			if occupant != null and occupant != building:
 				return false
@@ -398,6 +407,4 @@ func _clear_footprint(start_grid: Vector2i, size: Vector2i, building: Building) 
 				placed_buildings.erase(check_pos)
 
 func _calculate_footprint_center(start_grid: Vector2i, size: Vector2i) -> Vector2:
-	var bottom_tile := Vector2i(start_grid.x + size.x - 1, start_grid.y + size.y - 1)
-	var bottom_world: Vector2 = world_map.map_to_world(bottom_tile)
-	return bottom_world + Vector2(0.0, world_map.tile_height * 0.5)
+	return world_map.footprint_anchor(start_grid, size)

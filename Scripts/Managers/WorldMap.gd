@@ -2,6 +2,15 @@ extends Node2D
 class_name WorldMap
 
 const GROUND_TEX_PATH: String = "res://Assets/Environment/GroundedMap_BG.png"
+const IslandLayout = preload("res://Scripts/World/FloatingIslandLayout.gd")
+const IslandAdapter = preload("res://Scripts/World/IslandWorldAdapter.gd")
+const IslandBackdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
+const MigrationPreflight = preload("res://Scripts/World/IslandMigrationPreflight.gd")
+const MigrationDraft = preload("res://Scripts/World/IslandMigrationDraft.gd")
+const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Candidate.png")
+const ISLAND_ART_SIZE := Vector2(1244.0, 864.0)
+const ISLAND_SCALE: float = 64.0 / 36.0
+const INVALID_GRID := Vector2i(1000000, 1000000)
 # Calibrated against the 2x-upscaled artwork: the clear grass diamond is centred
 # here; its conservative half-extents exclude the painted perimeter ruins.
 const GROUND_SOURCE_SIZE := Vector2(2730.0, 1536.0)
@@ -56,6 +65,13 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 @export var min_zoom: float = 0.2
 @export var max_zoom: float = 3.0
 
+# Legacy saves remain on the old map unless explicitly migrated.
+var _island_placement_adapter: Variant = null
+var _island_grids: Array = []
+var _island_migration_dialog: ConfirmationDialog = null
+var _island_migration_notice: AcceptDialog = null
+var _island_migration_draft: Dictionary = {}
+
 var ground_image: Sprite2D
 var pvp_scout_container: Node2D
 
@@ -74,8 +90,15 @@ var _touch_pinch_distance: float = 0.0
 var style_score: int = 0
 
 func _ready() -> void:
-	_setup_ground()
-	_update_ground()
+	if GameManager.world_layout == "floating_islands_v1":
+		_setup_floating_islands()
+		if not _island_placement_adapter:
+			SaveManager._island_transition_in_progress = true
+			push_error("Island world could not be configured; saving paused to protect the snapshot")
+			return
+	else:
+		_setup_ground()
+		_update_ground()
 	_setup_camera()
 	_connect_style_score_signals()
 	call_deferred("_initialize_sanctuary_entities")
@@ -103,6 +126,47 @@ func _consume_menu_handoff() -> void:
 		ui.call("open_roster_panel")
 	elif requested == "shop" and ui.has_method("open_shop_panel"):
 		ui.call("open_shop_panel")
+
+func _setup_floating_islands() -> void:
+	_island_grids = IslandLayout.grids()
+	_island_placement_adapter = IslandAdapter.new()
+	if not _island_placement_adapter.configure(_island_grids):
+		push_error("Floating island layout is invalid; do not restore a save into it")
+		_island_placement_adapter = null
+		return
+	tile_height = 32.0
+	var old_ground := get_node_or_null("GroundedMap") as Sprite2D
+	if old_ground:
+		old_ground.hide()
+	var art_origin: Vector2 = -ISLAND_ART_SIZE * 0.5 * ISLAND_SCALE
+	var backdrop := IslandBackdrop.new()
+	backdrop.name = "IslandSpaceBackdrop"
+	backdrop.field_size = ISLAND_ART_SIZE
+	backdrop.position = art_origin
+	backdrop.scale = Vector2.ONE * ISLAND_SCALE
+	backdrop.z_index = -55
+	backdrop.z_as_relative = false
+	add_child(backdrop)
+	ground_image = Sprite2D.new()
+	ground_image.name = "FloatingIslandArt"
+	ground_image.texture = ISLAND_ART
+	ground_image.centered = false
+	ground_image.position = art_origin
+	ground_image.scale = Vector2.ONE * (ISLAND_SCALE * 0.5)
+	ground_image.z_index = -50
+	ground_image.z_as_relative = false
+	add_child(ground_image)
+	var portal := Sprite2D.new()
+	portal.name = "AnimatedIslandPortal"
+	portal.texture = PORTAL_TEXTURE
+	portal.position = (Vector2(949, 111) - ISLAND_ART_SIZE * 0.5) * ISLAND_SCALE
+	portal.scale = Vector2(0.25, 0.29) * ISLAND_SCALE
+	portal.z_index = -49
+	portal.z_as_relative = false
+	var mat := ShaderMaterial.new()
+	mat.shader = PORTAL_SHADER
+	portal.material = mat
+	add_child(portal)
 
 func _setup_ground() -> void:
 	ground_image = get_node_or_null("GroundedMap") as Sprite2D
@@ -146,6 +210,8 @@ func _add_ground_rune() -> void:
 	ground_image.add_child(rune)
 
 func _update_ground() -> void:
+	if _island_placement_adapter:
+		return
 	if not is_inside_tree() or not ground_image or not ground_image.texture:
 		return
 	# A uniform scale preserves the authored composition. The field calibration
@@ -163,6 +229,14 @@ func _connect_style_score_signals() -> void:
 
 func _initialize_sanctuary_entities() -> void:
 	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
+	if GameManager.world_layout == "floating_islands_v1":
+		var verification: Dictionary = MigrationPreflight.inspect_island_save(GameManager.saved_buildings_snapshot, IslandLayout.grids())
+		if not verification.get("ok", false):
+			# Prevent autosave or later purchases from overwriting the preserved
+			# snapshot when even one building cannot be safely restored.
+			SaveManager._island_transition_in_progress = true
+			_show_migration_message("This island save could not be safely restored. Saving is paused to protect your data. A pre-island backup may be available in your user save folder.")
+			return
 	if GameManager.has_restored_world_once:
 		if bm:
 			# Preserve old obstacle data in saves, but do not restore blocking props.
@@ -171,6 +245,120 @@ func _initialize_sanctuary_entities() -> void:
 		# New maps start clear; old obstacles remain archived, never spawned.
 		GameManager.sync_placed_buildings_snapshot()
 	recalculate_style_score()
+	if GameManager.world_layout == "grounded":
+		call_deferred("_offer_floating_island_migration")
+
+func _offer_floating_island_migration() -> void:
+	if GameManager.world_layout != "grounded" or not SaveManager:
+		return
+	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
+	if not bm or bm.is_placing or bm.is_moving:
+		return
+	# Check original snapshots before syncing restored objects: a missing scene or
+	# invalid old record must not be silently removed during migration.
+	var original_check: Dictionary = MigrationPreflight.inspect(GameManager.saved_buildings_snapshot, IslandLayout.grids())
+	if not original_check.get("complete", false):
+		var unsafe_record: bool = false
+		for issue: Dictionary in original_check.get("issues", []):
+			if issue.get("reason", "") != "no_space_found":
+				unsafe_record = true
+		if unsafe_record:
+			SaveManager._island_transition_in_progress = true
+			_show_migration_message("Some saved building data could not be safely restored. Saving is paused to protect your data.")
+		else:
+			_show_migration_message("The island layout could not fit your base. Your current base remains unchanged.")
+		return
+	GameManager.sync_placed_buildings_snapshot()
+	var records: Array = GameManager.saved_buildings_snapshot.duplicate(true)
+	var islands: Array = IslandLayout.grids()
+	var check: Dictionary = MigrationPreflight.inspect(records, islands)
+	if not check.get("complete", false):
+		_show_migration_message("This base cannot be moved safely yet. Your current base remains unchanged.")
+		return
+	_island_migration_draft = MigrationDraft.create(records, islands)
+	var lines: Array[String] = []
+	for item: Dictionary in _island_migration_draft["proposal"]["proposals"]:
+		var record: Dictionary = records[item["record_index"]]
+		var label: String = str(record.get("building_name", "Building"))
+		var dest: Vector2i = item["cell"]
+		lines.append("%s → %s, tile (%d, %d)" % [label, str(item["island_id"]).replace("_", " "), dest.x, dest.y])
+	var details: String = "\n".join(PackedStringArray(lines)) if not lines.is_empty() else "Your base is currently empty."
+	_island_migration_dialog = ConfirmationDialog.new()
+	_island_migration_dialog.title = "Move to the floating islands?"
+	_island_migration_dialog.dialog_text = "Your buildings will be rearranged onto separate islands. An extra backup is saved first. You can cancel and keep the current map.\n\n" + details
+	_island_migration_dialog.ok_button_text = "Move base"
+	_island_migration_dialog.cancel_button_text = "Keep current map"
+	_island_migration_dialog.confirmed.connect(_confirm_floating_island_migration)
+	add_child(_island_migration_dialog)
+	_island_migration_dialog.popup_centered()
+
+func _confirm_floating_island_migration() -> void:
+	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
+	var main: Node = get_parent()
+	if not bm or bm.is_placing or bm.is_moving or not main or not main.has_method("go_to_base"):
+		_show_migration_message("Finish the current action and revisit your base to try again.")
+		return
+	if bool(main.get("_is_transitioning")):
+		_show_migration_message("Please wait for the current scene transition and try again.")
+		return
+	GameManager.sync_placed_buildings_snapshot()
+	var records: Array = GameManager.saved_buildings_snapshot.duplicate(true)
+	var islands: Array = IslandLayout.grids()
+	var checked: Dictionary = MigrationPreflight.inspect(records, islands)
+	var reviewed: Dictionary = MigrationDraft.rebase_volatile(records, islands, _island_migration_draft)
+	var prepared: Dictionary = MigrationDraft.prepare_copy(records, islands, reviewed, true)
+	if not checked.get("complete", false) or not prepared.get("ok", false):
+		_show_migration_message("Your base changed or could not be safely mapped. Your current base is unchanged; revisit it to try again.")
+		return
+	var adapter = IslandAdapter.new()
+	if not adapter.configure(islands):
+		_show_migration_message("The island layout is invalid. Your current base is unchanged.")
+		return
+	var converted: Array = prepared["records"]
+	for record: Dictionary in converted:
+		var local := Vector2i(int(record["grid_x"]), int(record["grid_y"]))
+		var global_hit: Dictionary = adapter.local_to_global(str(record["island_id"]), local)
+		if global_hit.is_empty():
+			_show_migration_message("An island location is invalid. Your current base is unchanged.")
+			return
+		var global: Vector2i = global_hit["cell"]
+		record["grid_x"] = global.x
+		record["grid_y"] = global.y
+	if not MigrationPreflight.inspect_island_save(converted, islands).get("ok", false):
+		_show_migration_message("The proposed island layout could not be validated. Your current base is unchanged.")
+		return
+	var backup_path: String = SaveManager.create_island_migration_backup()
+	if backup_path.is_empty() or GameManager.saved_buildings_snapshot != records:
+		_show_migration_message("A verified backup could not be created, or your base changed. Your current base is unchanged.")
+		return
+	# No yields: block saves while removing old nodes and swapping snapshots.
+	SaveManager._island_transition_in_progress = true
+	for child in bm.buildings_container.get_children():
+		if child is Building:
+			child.free()
+	bm.placed_buildings.clear()
+	GameManager.saved_buildings_snapshot = converted
+	GameManager.has_restored_world_once = true
+	GameManager.world_layout = "floating_islands_v1"
+	SaveManager._island_transition_in_progress = false
+	if not SaveManager.save_game() or not SaveManager._last_primary_write_ok:
+		# Rebuild the old live base; the separate verified backup also remains.
+		SaveManager._island_transition_in_progress = true
+		GameManager.world_layout = "grounded"
+		GameManager.saved_buildings_snapshot = records
+		bm.restore_saved_world(records, [])
+		SaveManager._island_transition_in_progress = false
+		_show_migration_message("Saving the new layout failed. Your old base was restored and a backup was kept.")
+		return
+	# Main.go_to_base writes once more, then replaces the old scene.
+	main.call("go_to_base")
+
+func _show_migration_message(message: String) -> void:
+	_island_migration_notice = AcceptDialog.new()
+	_island_migration_notice.title = "Floating island migration"
+	_island_migration_notice.dialog_text = message
+	add_child(_island_migration_notice)
+	_island_migration_notice.popup_centered()
 
 # BuildingManager retains old obstacle records while this map suppresses them.
 func archives_legacy_obstacles() -> bool:
@@ -197,6 +385,10 @@ func recalculate_style_score() -> int:
 # --- PHASE 4: CENTRALIZED MODAL INPUT GUARD (Prevents clicks/scrolls leaking to map underneath UI) ---
 
 func is_ui_modal_open() -> bool:
+	if _island_migration_dialog and is_instance_valid(_island_migration_dialog) and _island_migration_dialog.visible:
+		return true
+	if _island_migration_notice and is_instance_valid(_island_migration_notice) and _island_migration_notice.visible:
+		return true
 	if get_node_or_null("PauseMenu"):
 		return true
 
@@ -263,6 +455,8 @@ func _setup_camera() -> void:
 	_clamp_camera_position()
 
 func get_map_world_bounds() -> Rect2:
+	if _island_placement_adapter:
+		return Rect2(-ISLAND_ART_SIZE * 0.5 * ISLAND_SCALE, ISLAND_ART_SIZE * ISLAND_SCALE)
 	var grid_half: Vector2 = Vector2(tile_width, tile_height) * (float(map_radius) + 0.5)
 	var art_scale: float = maxf(grid_half.x / GROUND_FIELD_HALF.x, grid_half.y / GROUND_FIELD_HALF.y)
 	var art_size: Vector2 = GROUND_SOURCE_SIZE * art_scale
@@ -453,10 +647,33 @@ func _input(event: InputEvent) -> void:
 				has_hover = false
 				queue_redraw()
 
+## Shared placement boundary for new placements, moves and expansion. The
+## grounded map retains its original rectangular grid when no adapter exists.
+func is_footprint_on_map(origin: Vector2i, size: Vector2i) -> bool:
+	if size.x <= 0 or size.y <= 0:
+		return false
+	if _island_placement_adapter:
+		return _island_placement_adapter.footprint_fits(origin, size)
+	var last := origin + size - Vector2i.ONE
+	return origin.x >= -map_radius and origin.y >= -map_radius and last.x <= map_radius and last.y <= map_radius
+
 func map_to_world(grid: Vector2i) -> Vector2:
+	if _island_placement_adapter:
+		var hit: Dictionary = _island_placement_adapter.global_to_art_center(grid)
+		return (hit["point"] - ISLAND_ART_SIZE * 0.5) * ISLAND_SCALE if not hit.is_empty() else Vector2.ZERO
 	return Vector2((grid.x - grid.y) * (tile_width * 0.5), (grid.x + grid.y) * (tile_height * 0.5))
 
+func footprint_anchor(origin: Vector2i, size: Vector2i) -> Vector2:
+	if _island_placement_adapter:
+		var hit: Dictionary = _island_placement_adapter.footprint_art_corner(origin, size)
+		return (hit["point"] - ISLAND_ART_SIZE * 0.5) * ISLAND_SCALE if not hit.is_empty() else Vector2.ZERO
+	var bottom_tile := origin + size - Vector2i.ONE
+	return map_to_world(bottom_tile) + Vector2(0.0, tile_height * 0.5)
+
 func world_to_map(world_pos: Vector2) -> Vector2i:
+	if _island_placement_adapter:
+		var hit: Dictionary = _island_placement_adapter.art_to_global(world_pos / ISLAND_SCALE + ISLAND_ART_SIZE * 0.5)
+		return hit.get("cell", INVALID_GRID)
 	var half_w: float = tile_width * 0.5
 	var half_h: float = tile_height * 0.5
 	var gx: float = (world_pos.x / half_w + world_pos.y / half_h) * 0.5
@@ -514,32 +731,41 @@ func exit_pvp_scout_mode(restore_tint: bool = true) -> void:
 		ground_image.modulate = Color.WHITE
 
 func _draw() -> void:
-	if show_subtle_grid_lines:
-		for d in range(-2 * map_radius, 2 * map_radius + 1):
-			for x in range(-map_radius, map_radius + 1):
-				var y: int = d - x
-				if abs(y) > map_radius:
-					continue
-				_draw_grass_tile(Vector2i(x, y))
-
-		# Quiet perimeter beneath the cosmetic forest/rock ring.
-		var top_pt: Vector2 = map_to_world(Vector2i(-map_radius, -map_radius)) + Vector2(0.0, -tile_height * 0.5)
-		var right_pt: Vector2 = map_to_world(Vector2i(map_radius, -map_radius)) + Vector2(tile_width * 0.5, 0.0)
-		var bottom_pt: Vector2 = map_to_world(Vector2i(map_radius, map_radius)) + Vector2(0.0, tile_height * 0.5)
-		var left_pt: Vector2 = map_to_world(Vector2i(-map_radius, map_radius)) + Vector2(-tile_width * 0.5, 0.0)
-		draw_polyline(
-			PackedVector2Array([top_pt, right_pt, bottom_pt, left_pt, top_pt]),
-			Color(0.35, 0.52, 0.28, 0.05),
-			2.0,
-			true
-		)
-
+	# The grid and footprint are only visible while placing or moving a building.
+	# Normal mode remains clean, including when the pointer crosses the map.
 	if _show_footprint and _footprint_size.x > 0 and _footprint_size.y > 0:
+		_draw_placement_grid()
 		_draw_footprint_overlay()
-	elif has_hover:
-		_draw_hover_overlay(hovered_tile)
+
+func _draw_placement_grid() -> void:
+	if _island_placement_adapter:
+		for island: Dictionary in _island_grids:
+			var base: Vector2i = island["global_origin"]
+			var size: Vector2i = island["size"]
+			for x in range(size.x):
+				for y in range(size.y):
+					var cell: Vector2i = base + Vector2i(x, y)
+					if not is_footprint_on_map(cell, Vector2i.ONE):
+						continue
+					var pts: PackedVector2Array = _get_diamond_points(map_to_world(cell))
+					pts.append(pts[0])
+					draw_polyline(pts, Color(0.77, 0.91, 1.0, 0.30), 1.0, true)
+		return
+	# Draw grid-line families, rather than one polygon per tile. This keeps
+	# redraws inexpensive as the building ghost moves across the map.
+	var top_offset := Vector2(0.0, -tile_height * 0.5)
+	var left_offset := Vector2(-tile_width * 0.5, 0.0)
+	var right_offset := Vector2(tile_width * 0.5, 0.0)
+	var line_color := Color(0.77, 0.91, 1.0, 0.30)
+	for k in range(-map_radius, map_radius + 2):
+		draw_line(map_to_world(Vector2i(k, -map_radius)) + top_offset,
+			map_to_world(Vector2i(k, map_radius)) + left_offset, line_color, 1.0, true)
+		draw_line(map_to_world(Vector2i(-map_radius, k)) + top_offset,
+			map_to_world(Vector2i(map_radius, k)) + right_offset, line_color, 1.0, true)
 
 func _draw_footprint_overlay() -> void:
+	if _island_placement_adapter and not is_footprint_on_map(_footprint_origin, Vector2i.ONE):
+		return
 	var fill_col: Color = Color(0.18, 0.92, 0.42, 0.34) if _footprint_valid else Color(0.96, 0.24, 0.24, 0.38)
 	var line_col: Color = Color(0.35, 1.0, 0.58, 0.95) if _footprint_valid else Color(1.0, 0.38, 0.38, 0.95)
 
@@ -547,6 +773,11 @@ func _draw_footprint_overlay() -> void:
 		for dy in range(_footprint_size.y):
 			var cell := Vector2i(_footprint_origin.x + dx, _footprint_origin.y + dy)
 			var center: Vector2 = map_to_world(cell)
+			if _island_placement_adapter:
+				var corner: Dictionary = _island_placement_adapter.footprint_art_corner(_footprint_origin, Vector2i(dx, dy))
+				if corner.is_empty():
+					continue
+				center = (corner["point"] + Vector2(0, 9) - ISLAND_ART_SIZE * 0.5) * ISLAND_SCALE
 			var pts: PackedVector2Array = _get_diamond_points(center)
 			draw_colored_polygon(pts, fill_col)
 			var outline_pts: PackedVector2Array = pts.duplicate()
