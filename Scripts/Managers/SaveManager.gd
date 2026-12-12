@@ -2,6 +2,7 @@ extends Node
 
 const SAVE_PATH: String = "user://savegame.json"
 const BACKUP_SAVE_PATH: String = "user://savegame_backup.json"
+const IslandBackupRecords = preload("res://Scripts/World/IslandBackupRecords.gd")
 
 signal game_saved()
 signal game_loaded()
@@ -97,7 +98,7 @@ func create_island_migration_backup() -> String:
 	var saved: Dictionary = parsed.data
 	if str(saved.get("world_layout", "grounded")) != "grounded":
 		return ""
-	if saved.get("buildings_placed", []) != GameManager.saved_buildings_snapshot:
+	if not IslandBackupRecords.matches_serialized_records(saved.get("buildings_placed"), GameManager.saved_buildings_snapshot):
 		return ""
 	var backup_path := "user://savegame_before_islands_%d_%d.json" % [int(Time.get_unix_time_from_system()), Time.get_ticks_msec()]
 	if FileAccess.file_exists(backup_path) or not _write_json_string(backup_path, text):
