@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Prepare provisional visual assets, offline; never modifies gameplay or saves.
+
+Requires Pillow and NumPy. Green matte is keyed by green excess rather than hue
+alone to protect the comparatively muted green grass. This is not an automatic
+quality guarantee: the source island is clipped and has a painted portal.
+"""
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / 'Assets/Environment/Source/FloatingIslands'
+OUT = ROOT / 'Assets/Environment/FloatingIslands'
+
+
+def key_green(name: str, output: str, crop: bool = False) -> None:
+    image = Image.open(SOURCE / name).convert('RGB')
+    rgb = np.asarray(image, dtype=np.float32)
+    red, green, blue = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    excess = green - np.maximum(red, blue)
+    # Soft transition on chroma-dominant edge pixels, while ordinary grass
+    # remains opaque. Pixels in dim areas cannot be identified as the matte.
+    matte = np.clip((excess - 45.0) / 40.0, 0.0, 1.0) * np.clip((green - 120.0) / 30.0, 0.0, 1.0)
+    alpha = np.rint((1.0 - matte) * 255.0).astype(np.uint8)
+    # Reduce green contamination only where the key made pixels translucent.
+    rgb[:, :, 1] = np.where((alpha > 0) & (alpha < 255), np.minimum(green, np.maximum(red, blue) + 25.0), green)
+    rgba = np.dstack((np.clip(rgb, 0, 255).astype(np.uint8), alpha))
+    result = Image.fromarray(rgba, 'RGBA')
+    if crop:
+        bounds = result.getchannel('A').getbbox()
+        if bounds is None:
+            raise ValueError(f'{name}: no visible foreground remains')
+        left, top, right, bottom = bounds
+        padding = 12
+        result = result.crop((max(0, left - padding), max(0, top - padding), min(image.width, right + padding), min(image.height, bottom + padding)))
+    result.save(OUT / output, optimize=True)
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    key_green('Islands_Source.png', 'Islands_Draft.png')
+    key_green('Spaceship_Source.png', 'Spaceship.png', crop=True)
+    with Image.open(SOURCE / 'Space_Background_Source.png') as bg:
+        bg.convert('RGB').save(OUT / 'Space_Background.png', optimize=True)
+
+
+if __name__ == '__main__':
+    main()
