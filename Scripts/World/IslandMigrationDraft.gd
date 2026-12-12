@@ -33,3 +33,29 @@ static func prepare_copy(records: Array, islands: Array, draft: Dictionary, appr
 		building["grid_x"] = cell.x
 		building["grid_y"] = cell.y
 	return {"ok": true, "reason": "", "records": copies}
+
+## Income and in-progress timers can change while the player reads the dialog.
+## Rebase only those fields, and only when the exact proposed destinations and
+## every other building/layout field remain unchanged. No save is touched.
+static func rebase_volatile(records: Array, islands: Array, draft: Dictionary) -> Dictionary:
+	if not draft.has("records_snapshot") or not draft.has("islands_snapshot") or not draft.has("proposal"):
+		return {}
+	if draft["islands_snapshot"] != islands:
+		return {}
+	var old_records: Variant = draft["records_snapshot"]
+	if not old_records is Array or old_records.size() != records.size():
+		return {}
+	for index in range(records.size()):
+		if not old_records[index] is Dictionary or not records[index] is Dictionary:
+			return {}
+		var old: Dictionary = old_records[index].duplicate(true)
+		var current: Dictionary = records[index].duplicate(true)
+		for key in ["stored_gold", "upgrade_time_remaining"]:
+			old.erase(key)
+			current.erase(key)
+		if old != current:
+			return {}
+	var fresh: Dictionary = create(records, islands)
+	if fresh["proposal"] != draft["proposal"]:
+		return {}
+	return fresh

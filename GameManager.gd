@@ -91,6 +91,8 @@ var _hybrid_counter: int = 0
 var _mutant_instance_counter: int = 0
 
 # Snapshots persisted across scene transitions & user://savegame.json
+# Existing saves remain grounded unless a future migration explicitly changes this.
+var world_layout: String = "grounded"
 var saved_buildings_snapshot: Array = []
 var saved_obstacles_snapshot: Array = []
 var has_restored_world_once: bool = false
@@ -277,6 +279,7 @@ func _seed_starting_mutants(count: int) -> void:
 # --- SAVE / LOAD INTEGRATION ---
 
 func apply_loaded_save_data(data: Dictionary) -> void:
+	world_layout = "floating_islands_v1" if str(data.get("world_layout", "grounded")) == "floating_islands_v1" else "grounded"
 	selected_faction = str(data.get("selected_faction", selected_faction))
 	current_gold = int(data.get("current_gold", starting_gold))
 	premium_gems = int(data.get("premium_gems", starting_gems))

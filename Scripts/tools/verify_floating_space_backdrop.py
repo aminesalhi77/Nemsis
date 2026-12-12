@@ -10,7 +10,7 @@ assert all(x in b for x in ('BlinkingStars.gd', 'SpaceshipEngineFX.gd', 'Space_B
 assert 'fposmod(' in b and 'ship_speed * delta' in b
 assert 'draw_colored_polygon' in e and 'sin(_elapsed *' in e
 assert all(x not in b + e for x in ('GameManager', 'SaveManager', 'InputEvent'))
-assert 'FloatingSpaceBackdrop' not in w
+assert 'IslandBackdrop.new()' in w and 'GameManager.world_layout == "floating_islands_v1"' in w
 assert 'PORTAL_TEXTURE' in w and 'PORTAL_SHADER' in w and 'material.shader = PORTAL_SHADER' in w
 assert 'separate ship and engine effect' in t and 'ship moves to the right' in t
-print('PASS: isolated space plate, stars, moving ship, separate flame and unchanged portal (static only)')
+print('PASS: space plate, stars, moving ship, separate flame and unchanged portal (static only)')

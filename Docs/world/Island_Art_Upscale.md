@@ -12,7 +12,7 @@ Pillow installed; the upscaler runs only offline, not in the game.
 RGB is upscaled separately from alpha; alpha is enlarged linearly, and hidden
 colors are cleaned afterward. The isolated prototype displays the x2 image at
 half size so existing trial grid and portal coordinates remain unchanged. The
-playable world is not switched. The art model estimates rather than truly
+playable island layout uses this candidate after an opt-in migration. The art model estimates rather than truly
 restores detail; blurry or synthetic details, changed edges and halos remain
 possible. Numeric tests check dimensions, transparent outer border, strongly
 green pixels and sampled grass opacity—not whether the art looks good or the

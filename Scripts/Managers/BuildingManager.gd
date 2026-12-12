@@ -244,9 +244,11 @@ func pick_up_building(building_to_move: Building) -> void:
 	var grid_pos: Vector2i = world_map.world_to_map(mouse_pos)
 	last_hovered_grid = grid_pos
 	_update_ghost_position(grid_pos)
+	_set_placement_controls(true)
 
 func cancel_placement() -> void:
 	if is_moving and current_ghost:
+		current_ghost.visible = true
 		current_ghost.rotation_steps = moving_original_rotation
 		current_ghost.grid_size = moving_original_size
 		current_ghost._apply_rotation_visuals()
@@ -279,6 +281,14 @@ func _update_ghost_position(grid_pos: Vector2i) -> void:
 	if not current_ghost or not world_map:
 		return
 
+	var on_map: bool = world_map.is_footprint_on_map(grid_pos, Vector2i.ONE)
+	if not on_map and world_map._island_placement_adapter:
+		current_ghost.visible = false
+		current_ghost.set_grid_position(grid_pos, current_ghost.position)
+		current_ghost.set_ghost_mode(true, false)
+		world_map.set_placement_footprint_preview(grid_pos, current_ghost.grid_size, false)
+		return
+	current_ghost.visible = true
 	var is_valid: bool = can_place_building(grid_pos, current_ghost.grid_size)
 	var world_pos: Vector2 = _calculate_footprint_center(grid_pos, current_ghost.grid_size)
 
@@ -397,6 +407,4 @@ func _clear_footprint(start_grid: Vector2i, size: Vector2i, building: Building) 
 				placed_buildings.erase(check_pos)
 
 func _calculate_footprint_center(start_grid: Vector2i, size: Vector2i) -> Vector2:
-	var bottom_tile := Vector2i(start_grid.x + size.x - 1, start_grid.y + size.y - 1)
-	var bottom_world: Vector2 = world_map.map_to_world(bottom_tile)
-	return bottom_world + Vector2(0.0, world_map.tile_height * 0.5)
+	return world_map.footprint_anchor(start_grid, size)

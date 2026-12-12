@@ -53,6 +53,17 @@ func global_to_art_center(global_cell: Vector2i) -> Dictionary:
 			return {"point": Grids.cell_corner(island, local["cell"]) + (axis_x + axis_y) * 0.5}
 	return {}
 
+## Extrapolate from a valid start tile, allowing a red ghost footprint to
+## extend beyond its island while keeping its preview visually anchored.
+func footprint_art_corner(global_origin: Vector2i, offset: Vector2i) -> Dictionary:
+	var local: Dictionary = global_to_local(global_origin)
+	if local.is_empty():
+		return {}
+	for island: Dictionary in _islands:
+		if island["id"] == local["island_id"]:
+			return {"point": Grids.cell_corner(island, local["cell"] + offset)}
+	return {}
+
 func footprint_fits(global_origin: Vector2i, size: Vector2i) -> bool:
 	var local: Dictionary = global_to_local(global_origin)
 	if local.is_empty():

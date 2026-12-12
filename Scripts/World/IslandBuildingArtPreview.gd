@@ -3,7 +3,7 @@ extends RefCounted
 ## visual has no Building script, economy, collision, registration or saves.
 const Shadow = preload("res://Scripts/Managers/BuildingGroundShadow.gd")
 const WORLD_SCALE: float = 1.4
-const TRIAL_ART_SCALE: float = 46.0 / 64.0
+const TRIAL_ART_SCALE: float = 36.0 / 64.0
 
 static func describe(scene_path: String, requested_level: int) -> Dictionary:
 	var packed: PackedScene = load(scene_path) as PackedScene

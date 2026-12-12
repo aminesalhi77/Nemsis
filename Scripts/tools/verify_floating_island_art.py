@@ -26,6 +26,7 @@ with Image.open(out / 'Space_Background.png') as bg:
 world = (root / 'Scripts/Managers/WorldMap.gd').read_text()
 assert 'res://Assets/Environment/GroundedMap_BG.png' in world
 assert 'Islands_Draft.png' not in world and 'Space_Background.png' not in world
+assert 'GameManager.world_layout == "floating_islands_v1"' in world
 assert (root / 'Assets/Environment/Portal_Vortex.png').is_file()
 assert (root / 'Scripts/Shaders/GroundedPortal.gdshader').is_file()
-print('PASS: retained sources, draft alpha and unchanged active map (static only)')
+print('PASS: retained sources, draft alpha and guarded active map (static only)')

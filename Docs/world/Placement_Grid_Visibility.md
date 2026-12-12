@@ -11,7 +11,7 @@ This changes only drawing; placement validity, saves and purchases are unchanged
 The isolated island prototype starts without visible grid lines. Selecting a
 trial footprint reveals its separate island grids; Done hides them. Temporary
 marker fills remain, representing previously placed test objects. This behavior
-is not yet connected to real building placement on the future island map.
+is also used for real building placement on the opt-in island map.
 
 Static checks and `gdparse` are not rendering or interaction tests. On PC,
 review normal mode, starting placement and moving, confirm, cancellation,

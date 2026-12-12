@@ -9,6 +9,8 @@ for token in ('if not approved:', 'stale_draft', 'incomplete_proposal', 'modifie
 assert all(token not in s for token in ('FileAccess', 'SaveManager', 'GameManager', 'save_game('))
 for token in ('no draft without explicit approval', 'nested records are deep copied', 'changed save rejects draft', 'changed layout rejects draft', 'modified destination rejected'):
     assert token in t, token
-for path in ('Scripts/Managers/WorldMap.gd', 'Scripts/Managers/SaveManager.gd', 'Scripts/Managers/BuildingManager.gd'):
+world = (r / 'Scripts/Managers/WorldMap.gd').read_text()
+assert 'MigrationDraft.prepare_copy' in world and 'confirmed.connect(_confirm_floating_island_migration)' in world
+for path in ('Scripts/Managers/SaveManager.gd', 'Scripts/Managers/BuildingManager.gd'):
     assert 'IslandMigrationDraft' not in (r / path).read_text()
 print('PASS: approval-gated, stale-safe copied migration draft (static only)')

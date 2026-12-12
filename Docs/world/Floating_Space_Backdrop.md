@@ -7,19 +7,16 @@ flame separately from the ship image; it uses no particle or fire image. The
 ship and its flame wrap outside the field edges. Redraw-heavy star/flame effects
 are capped at 24 redraws per second; ship movement uses frame delta.
 
-This is **not wired to the current world**. The background needs camera and
-art alignment, layering, scale, actual in-engine performance checks, and PC
-visual review when integrated. No runtime or frame-rate measurements were made.
+The opt-in island world now uses this backdrop. Camera and art alignment,
+layering, scale, actual in-engine performance and PC visual review remain
+unverified. No runtime or frame-rate measurements were made.
 The spaceships, stars and fire do not change gameplay or saves.
 
-The present world still uses `Portal_Vortex.png` with `GroundedPortal.gdshader`.
-These were not replaced. The new island concept has a painted vortex: the
-future implementation must remove or reconcile that artwork and calibrate the
-old animated vortex at the portal arch, without a doubled or static portal.
-
-There must be separate placement areas for each island. The policy groundwork
-supports multiple regions and refuses a footprint spanning islands, but actual
-regions, precise tile masks and saved-world migration are not yet connected.
+Both worlds use `Portal_Vortex.png` with `GroundedPortal.gdshader`. The
+uncropped island candidate has an empty opening with the original moving vortex
+layered over it; the alignment remains an approximation requiring PC review.
+The opt-in island world uses three separate trial-calibrated placement areas;
+see `Floating_Islands_Integration.md` for migration and remaining limitations.
 
 `test_floating_space_backdrop.gd` is for a manual Godot run later. Static
 checks and `gdparse` do not verify rendering, imports, travel direction, glow,

@@ -15,7 +15,7 @@ func _run() -> void:
 		var level_one: Dictionary = Art.describe(path, 1)
 		check(not level_one.is_empty() and level_one["texture"] != null, name + " supplies level-one art")
 		if not level_one.is_empty():
-			var visual: Node2D = Art.make_visual(level_one, Vector2(46, 23))
+			var visual: Node2D = Art.make_visual(level_one, Vector2(36, 18))
 			check(visual != null and visual.get_node_or_null("PreviewGroundShadow") != null, name + " has preview shadow")
 			if visual:
 				visual.free()

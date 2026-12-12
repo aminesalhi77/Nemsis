@@ -19,6 +19,14 @@ func _run() -> void:
 	check(records == original and prepared["records"][0]["current_level"] == 7 and prepared["records"][0]["extra"]["gold"] == 25, "original and other fields preserved")
 	prepared["records"][0]["extra"]["gold"] = 999
 	check(records == original, "nested records are deep copied")
+	var active: Array = records.duplicate(true)
+	active[0]["stored_gold"] = 15
+	active[0]["upgrade_time_remaining"] = 14.5
+	var refreshed: Dictionary = Draft.rebase_volatile(active, islands, draft)
+	check(not refreshed.is_empty() and Draft.prepare_copy(active, islands, refreshed, true)["ok"], "timer and income can update while reviewing")
+	var moved: Array = records.duplicate(true)
+	moved[0]["grid_x"] = 6
+	check(Draft.rebase_volatile(moved, islands, draft).is_empty(), "position changes require fresh approval")
 	var changed: Array = records.duplicate(true)
 	changed[0]["current_level"] = 8
 	check(Draft.prepare_copy(changed, islands, draft, true)["reason"] == "stale_draft", "changed save rejects draft")

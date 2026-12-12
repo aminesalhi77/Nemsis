@@ -6,6 +6,7 @@ const Guide = preload("res://Scripts/World/IslandGridGuide.gd")
 const Grids = preload("res://Scripts/World/SeparateIslandGrids.gd")
 const GridRuntime = preload("res://Scripts/World/IslandGridRuntime.gd")
 const WorldAdapter = preload("res://Scripts/World/IslandWorldAdapter.gd")
+const IslandLayout = preload("res://Scripts/World/FloatingIslandLayout.gd")
 const BuildingArt = preload("res://Scripts/World/IslandBuildingArtPreview.gd")
 const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Candidate.png")
 const PORTAL_TEXTURE: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
@@ -17,12 +18,8 @@ const TRIAL_BUILDINGS: Array[String] = [
 	"LavaDragonLair", "LushForest", "ManaWell", "Marketplace", "MilitaryBarracks", "TownHall"
 ]
 
-# Image-coordinate examples to inspect on PC; not approved placement bounds.
-var trial_islands: Array = [
-	{"id": "upper_left", "global_origin": Vector2i(0, 0), "origin": Vector2(369, 125), "axis_x": Vector2(23, 11.5), "axis_y": Vector2(-23, 11.5), "size": Vector2i(6, 6)},
-	{"id": "front", "global_origin": Vector2i(20, 0), "origin": Vector2(595, 378), "axis_x": Vector2(23, 11.5), "axis_y": Vector2(-23, 11.5), "size": Vector2i(6, 6)},
-	{"id": "right", "global_origin": Vector2i(40, 0), "origin": Vector2(898, 285), "axis_x": Vector2(23, 11.5), "axis_y": Vector2(-23, 11.5), "size": Vector2i(5, 5)}
-]
+# Shared trial layout; no production map or save activation yet.
+var trial_islands: Array = IslandLayout.grids()
 var _camera: Camera2D
 var _guide: Variant = null
 var _grid_runtime = GridRuntime.new()
@@ -223,7 +220,7 @@ func _place_marker() -> void:
 	var marker_id := "marker_%d" % _next_marker_id
 	var art: Node2D = null
 	if not _building_path.is_empty():
-		art = BuildingArt.make_visual(_building_spec, Vector2(46, 23))
+		art = BuildingArt.make_visual(_building_spec, Vector2(36, 18))
 		if not art:
 			return
 	if not _grid_runtime.set_footprint(marker_id, island_id, cell, _preview_size):

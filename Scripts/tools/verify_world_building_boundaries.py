@@ -13,7 +13,8 @@ assert 'map_radius' in fn(w, 'is_footprint_on_map')
 for name in ('can_place_building', 'can_expand_building', 'register_obstacle'):
     assert 'is_footprint_on_map' in fn(b, name), name
 assert 'occupant != building' in fn(b, 'can_expand_building')
-assert '_island_placement_adapter =' not in w
+assert 'GameManager.world_layout == "floating_islands_v1"' in w
+assert '_island_placement_adapter.configure(_island_grids)' in w
 for x in ('ground boundary rejects overflow', 'island outside old radius is buildable', 'gap is not buildable', 'expansion cannot cover another occupant'):
     assert x in t, x
 print('PASS: shared gated ground/island building bounds and collision checks (static only)')
