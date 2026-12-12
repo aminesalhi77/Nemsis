@@ -456,7 +456,7 @@ func _layout_combat_hud_regions(ui_size: Vector2) -> void:
 	top_center.offset_left = -banner_w * 0.5
 	top_center.offset_right = banner_w * 0.5
 	top_center.offset_top = title_top
-	top_center.offset_bottom = title_top + banner_h + (78 if not short_screen else 18)
+	top_center.offset_bottom = title_top + banner_h + (96 if not short_screen else 18)
 	var banner: Control = top_center.get_node("LeagueBanner") as Control
 	banner.custom_minimum_size.y = banner_h
 	league_banner_label.add_theme_font_size_override("font_size", 14 if portrait or short_screen else (23 if large else 19))
@@ -517,10 +517,19 @@ func _layout_combat_hud_regions(ui_size: Vector2) -> void:
 	var util_row: Control = _ui_root.get_node("BottomLeftUtils") as Control
 	util_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	var utils_left: float = ui_size.x - edge - actions_w - 252 if ui_size.x >= 1000 else edge
-	util_row.offset_left = utils_left
+	# Auto sits outside the hideable HUD, but shares the same native anchors and
+	# position as this row. Retreat stays inside the normal hideable HUD.
+	var utils_top: float = -56 if stack_actions else -56 - maxf(0, (action_h - 44) * 0.5)
+	util_row.offset_left = utils_left + 124
 	util_row.offset_right = utils_left + 236
-	util_row.offset_top = -56 if stack_actions else -56 - maxf(0, (action_h - 44) * 0.5)
-	util_row.offset_bottom = util_row.offset_top + 44
+	util_row.offset_top = utils_top
+	util_row.offset_bottom = utils_top + 44
+	if auto_button:
+		auto_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		auto_button.offset_left = utils_left
+		auto_button.offset_right = utils_left + 116
+		auto_button.offset_top = utils_top
+		auto_button.offset_bottom = utils_top + 44
 
 	var card_w: float = clampf(ui_size.x * 0.17, 176, 260)
 	var card_h: float = 148 if large else SIDE_CARD_H
@@ -1325,8 +1334,9 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 	# platform ellipse and clear of the narrower side HUD columns.
 	var columns: Array[float] = [0.0, 1.0, 2.0]
 	var rows: Array[float] = [0.0, 1.0, 2.0]
-	# Feet land at y=414/460/506; the front wall is scenery, not footing.
-	var front_y: float = 414.0
+	# Move both teams slightly toward the foreground while preserving each row.
+	# Feet land at y=426/472/518; PC review should verify the arena floor edge.
+	var front_y: float = 426.0
 	var row_step: float = 46.0
 	var column_step: float = 70.0
 	var player_center_x: float = DESIGN_SIZE.x * 0.5 - 140.0
@@ -1695,13 +1705,15 @@ func _setup_combat_ui(p_team: Array[CharacterStats], e_team: Array[CharacterStat
 	util_row.add_theme_constant_override("separation", 8)
 	_ui_root.add_child(util_row)
 	auto_button = Button.new()
+	auto_button.theme = ui_theme
 	auto_button.name = "AutoButton"
 	auto_button.text = "AUTO: OFF"
 	auto_button.custom_minimum_size = Vector2(116, 44)
 	auto_button.add_theme_font_size_override("font_size", 12)
 	auto_button.pressed.connect(_on_auto_toggle_pressed)
 	UIManagerScript.style_small_chrome_button(auto_button)
-	util_row.add_child(auto_button)
+	# Sibling of CombatHudRoot: HUD can hide during an attack without hiding Auto.
+	ui_layer.add_child(auto_button)
 	_retreat_button = Button.new()
 	_retreat_button.name = "RetreatButton"
 	_retreat_button.text = "RETREAT"
@@ -2027,8 +2039,9 @@ func _refresh_turn_order_bar() -> void:
 		var is_ally: bool = turn_manager.is_player_combatant(unit)
 
 		var slot := PanelContainer.new()
-		var icon_sz: float = 38.0 if is_active else 30.0
+		var icon_sz: float = 54.0 if is_active else 48.0
 		slot.custom_minimum_size = Vector2(icon_sz, icon_sz)
+		slot.clip_contents = true
 		slot.tooltip_text = "%s (%s | SPD %d | HP %d/%d)" % [
 			unit.character_name,
 			"Ally" if is_ally else "Enemy",
@@ -2792,6 +2805,8 @@ func _show_combat_result() -> void:
 	if _result_shown:
 		return
 	_result_shown = true
+	if auto_button:
+		auto_button.hide()
 	_is_animating_turn = false
 	_flush_pending_defeats()
 	if visual_controller:
