@@ -7,6 +7,7 @@ const IslandAdapter = preload("res://Scripts/World/IslandWorldAdapter.gd")
 const IslandBackdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
 const MigrationPreflight = preload("res://Scripts/World/IslandMigrationPreflight.gd")
 const MigrationDraft = preload("res://Scripts/World/IslandMigrationDraft.gd")
+const FineGridDraft = preload("res://Scripts/World/IslandFineGridDraft.gd")
 const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Defringed.png")
 const DETAILED_ISLAND_ART: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Defringed_Draft.png")
 const ISLAND_SPACE: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Fantasy_Space_Selected.png")
@@ -94,7 +95,7 @@ var _touch_pinch_distance: float = 0.0
 var style_score: int = 0
 
 func _ready() -> void:
-	if GameManager.world_layout == "floating_islands_v1":
+	if GameManager.world_layout in ["floating_islands_v1", "floating_islands_v2"]:
 		_setup_floating_islands()
 		if not _island_placement_adapter:
 			SaveManager._island_transition_in_progress = true
@@ -133,12 +134,15 @@ func _consume_menu_handoff() -> void:
 
 func _setup_floating_islands() -> void:
 	_island_grids = IslandLayout.grids()
+	if GameManager.world_layout == "floating_islands_v2":
+		_island_grids = FineGridDraft.refine_layout(_island_grids)
 	_island_placement_adapter = IslandAdapter.new()
 	if not _island_placement_adapter.configure(_island_grids):
 		push_error("Floating island layout is invalid; do not restore a save into it")
 		_island_placement_adapter = null
 		return
-	tile_height = 32.0
+	tile_width = 32.0 if GameManager.world_layout == "floating_islands_v2" else 64.0
+	tile_height = 16.0 if GameManager.world_layout == "floating_islands_v2" else 32.0
 	var old_ground := get_node_or_null("GroundedMap") as Sprite2D
 	if old_ground:
 		old_ground.hide()
@@ -245,8 +249,8 @@ func _connect_style_score_signals() -> void:
 
 func _initialize_sanctuary_entities() -> void:
 	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
-	if GameManager.world_layout == "floating_islands_v1":
-		var verification: Dictionary = MigrationPreflight.inspect_island_save(GameManager.saved_buildings_snapshot, IslandLayout.grids())
+	if GameManager.world_layout in ["floating_islands_v1", "floating_islands_v2"]:
+		var verification: Dictionary = MigrationPreflight.inspect_island_save(GameManager.saved_buildings_snapshot, _island_grids)
 		if not verification.get("ok", false):
 			# Prevent autosave or later purchases from overwriting the preserved
 			# snapshot when even one building cannot be safely restored.

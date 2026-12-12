@@ -8,7 +8,8 @@ r = Path(__file__).resolve().parents[2]
 source = (r / 'Scripts/World/IslandFineGridDraft.gd').read_text()
 world = (r / 'Scripts/Managers/WorldMap.gd').read_text()
 save = (r / 'Scripts/Managers/SaveManager.gd').read_text()
-assert 'IslandFineGridDraft' not in world and 'IslandFineGridDraft' not in save
+assert 'FineGridDraft.refine_layout(_island_grids)' in world
+assert 'FineGridDraft.prepare(' not in world and 'IslandFineGridDraft' not in save
 assert 'item.duplicate(true)' in source and 'islands.duplicate(true)' in source
 assert 'overlapping_footprints' in source and 'island_id_mismatch' in source
 assert 'old_adapter.footprint_fits' in source and 'new_adapter.footprint_fits' in source
@@ -34,4 +35,4 @@ for i, (x1, y1, x2, y2) in enumerate(regions):
     for a, b, c, d in regions[i+1:]:
         assert not (x1 < c and a < x2 and y1 < d and b < y2)
 assert (old_count, new_count) == (194, 776)
-print('PASS: 194 old cells subdivide into 776 within same geometry, disjoint IDs; no extra area or integration (model only)')
+print('PASS: 194 old cells subdivide into 776 within same geometry, disjoint IDs; no extra area or save migration (model only)')

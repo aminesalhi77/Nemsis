@@ -16,6 +16,6 @@ assert 'island.scale = Vector2(0.5, 0.5)' in prototype
 assert 'SeparateIslandGrids.gd' in guide and 'draw_polyline' in guide
 assert 'FloatingIslandsPrototype.gd' in scene
 assert 'FloatingIslandsPrototype' not in world
-assert 'GameManager.world_layout == "floating_islands_v1"' in world
+assert 'GameManager.world_layout in ["floating_islands_v1", "floating_islands_v2"]' in world
 assert all(x not in prototype for x in ('GameManager', 'SaveManager', 'BuildingManager'))
 print('PASS: isolated prototype, three trial grids, original animated portal, guarded gameplay wiring (static only)')

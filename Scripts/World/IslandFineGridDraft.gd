@@ -1,6 +1,7 @@
 extends RefCounted
 ## Pure, opt-in draft only: never loads a building or reads/writes saves.
-## It is NOT wired to the playable world or a migration operation.
+## refine_layout supplies the fresh-game v2 grid; prepare remains a dry run.
+## No existing save is converted by this script.
 const Adapter = preload("res://Scripts/World/IslandWorldAdapter.gd")
 const Proposal = preload("res://Scripts/World/IslandSaveProposal.gd")
 const FACTOR := 2

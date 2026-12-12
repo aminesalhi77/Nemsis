@@ -7,6 +7,7 @@ const IslandLightMaterial: ShaderMaterial = preload("res://Assets/Materials/Buil
 # Visual-only scales; grid footprints and serialized positions stay intact.
 const WORLD_SPRITE_SCALE: float = 1.4
 const ISLAND_SPRITE_SCALE: float = 1.05
+const FINE_ISLAND_SPRITE_SCALE: float = ISLAND_SPRITE_SCALE * 0.5
 const ISLAND_SHADOW_SCALE: float = ISLAND_SPRITE_SCALE / WORLD_SPRITE_SCALE
 # Sized against each level's artwork. Levels 8–10 are the largest complexes.
 const GROWING_FOOTPRINTS: Dictionary = {
@@ -73,6 +74,8 @@ const DEFAULT_STATS: Dictionary = {
 func _ready() -> void:
 	if sprite:
 		var art_scale: float = ISLAND_SPRITE_SCALE if _on_floating_islands() else WORLD_SPRITE_SCALE
+		if GameManager and GameManager.world_layout == "floating_islands_v2":
+			art_scale = FINE_ISLAND_SPRITE_SCALE
 		sprite.scale *= art_scale
 		_base_sprite_scale = sprite.scale
 		_setup_island_lighting()
@@ -112,12 +115,12 @@ func is_town_hall() -> bool:
 	return building_name.to_lower().replace(" ", "") == "townhall"
 
 func _on_floating_islands() -> bool:
-	return GameManager != null and GameManager.world_layout == "floating_islands_v1"
+	return GameManager != null and GameManager.world_layout in ["floating_islands_v1", "floating_islands_v2"]
 
 func _setup_island_lighting() -> void:
 	# Never replace a scene's own material or change badges/shadows. This shared
 	# material has no per-building uniforms and only affects the island world.
-	if GameManager and GameManager.world_layout == "floating_islands_v1" and sprite.material == null and not sprite.use_parent_material:
+	if _on_floating_islands() and sprite.material == null and not sprite.use_parent_material:
 		sprite.material = IslandLightMaterial
 
 func refresh_faction_tint() -> void:

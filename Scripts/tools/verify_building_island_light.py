@@ -10,7 +10,8 @@ bm = (r / 'Scripts/Managers/BuildingManager.gd').read_text()
 def fn(src, name):
     return src.split('func ' + name + '(', 1)[1].split('\nfunc ', 1)[0]
 setup = fn(b, '_setup_island_lighting')
-assert 'world_layout == "floating_islands_v1"' in setup
+assert '_on_floating_islands()' in setup
+assert all(layout in fn(b, '_on_floating_islands') for layout in ('floating_islands_v1', 'floating_islands_v2'))
 assert 'sprite.material == null' in setup and 'not sprite.use_parent_material' in setup
 assert 'sprite.material = IslandLightMaterial' in setup
 assert '_setup_island_lighting()' in fn(b, '_ready')
