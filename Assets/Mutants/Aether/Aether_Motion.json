@@ -44,117 +44,6 @@
     "tail": 18
   },
   "animations": {
-    "idle": {
-      "frames": 72,
-      "fps": 18,
-      "loop": true,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 18,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                0,
-                -5
-              ]
-            },
-            "torso": {
-              "angle": -1,
-              "move": [
-                0,
-                -3
-              ],
-              "scale": [
-                1.008,
-                1.008
-              ]
-            },
-            "head": {
-              "angle": 1.5
-            },
-            "hair": {
-              "angle": -3
-            },
-            "tail": {
-              "angle": 4
-            },
-            "scarf": {
-              "angle": -3
-            },
-            "arm_l": {
-              "angle": 2
-            },
-            "arm_r": {
-              "angle": -2
-            }
-          }
-        },
-        {
-          "frame": 36,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                0,
-                -12
-              ]
-            },
-            "torso": {
-              "angle": 1,
-              "move": [
-                0,
-                -3
-              ]
-            },
-            "head": {
-              "angle": -1.5
-            },
-            "hair": {
-              "angle": 3
-            },
-            "tail": {
-              "angle": -4
-            },
-            "scarf": {
-              "angle": 4
-            }
-          }
-        },
-        {
-          "frame": 54,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                0,
-                -5
-              ]
-            },
-            "head": {
-              "angle": -0.5
-            },
-            "hair": {
-              "angle": 2
-            },
-            "tail": {
-              "angle": -2
-            },
-            "scarf": {
-              "angle": 2
-            }
-          }
-        },
-        {
-          "frame": 72,
-          "bones": {}
-        }
-      ]
-    },
     "attack": {
       "label": "Celestial Gale",
       "gene": "Aether",
@@ -903,5 +792,9 @@
         }
       ]
     }
-  }
+  },
+  "animation_files": {
+    "idle": "res://Assets/Mutants/Aether/Animations/idle.json"
+  },
+  "aether_idle_field": true
 }
