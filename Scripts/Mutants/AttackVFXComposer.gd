@@ -148,6 +148,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_aqua_tidal_floor(context["feet"], seconds - release)
 	if _aether and str(spec.get("vfx_style", "")) == "aether_celestial_gale" and seconds >= release:
 		_aether_gale_floor(context["feet"], seconds - release)
+	if _umbra and str(spec.get("vfx_style", "")) == "umbra_abyssal_maw" and seconds >= release:
+		_umbra_maw_floor(context["feet"], seconds - release)
 	if _prism and str(spec.get("vfx_style", "")) == "prism_spectrum_fracture" and seconds >= release:
 		_prism_fracture_floor(context["feet"], seconds - release)
 	if _grave and str(spec.get("vfx_style", "")) == "gravebound_grasp" and seconds >= release:
@@ -254,6 +256,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_aether_gale_stars(muzzle.lerp(target, reach), direction, fade)
 			elif _umbra:
 				_umbra_surge(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "umbra_abyssal_maw":
+					_umbra_maw_front(muzzle.lerp(target, reach), direction, fade)
 			elif _prism:
 				_prism_beam(muzzle, muzzle.lerp(target, reach), fade)
 				if str(spec.get("vfx_style", "")) == "prism_spectrum_fracture":
@@ -646,6 +650,33 @@ func _umbra_charge(point: Vector2, charge: float) -> void:
 		var angle: float = i * TAU / 12.0 - _time * 1.7
 		var at: Vector2 = point + Vector2.from_angle(angle) * (50.0 - 32.0 * phase) * _unit
 		_streak(at, at.lerp(point, .25), Color("e3adff"), charge * sin(phase * PI) * .75, 1.6 * _unit)
+
+# Abyssal Maw: release halo and sampled jaw-like surge-front arcs.
+func _umbra_maw_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (22.0 + age * (110.0 + float(ring) * 30.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(33):
+			var angle: float = float(i) * TAU / 32.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("ad65d9"), fade * (.6 - float(ring) * .1)), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _umbra_maw_front(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for jaw in range(2):
+		var sign_value: float = -1.0 if jaw == 0 else 1.0
+		var points := PackedVector2Array()
+		for i in range(13):
+			var u: float = float(i) / 12.0
+			points.append(point + normal * sign_value * sin(u * PI) * 48.0 * _unit - direction * (1.0 - u) * 80.0 * _unit)
+		_line(points, Color(Color("d5a0ef"), opacity * .75), 3.5 * _unit, "add")
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.1 + float(i) * .17, 1.0)
+		var at: Vector2 = point - direction * phase * 85.0 * _unit + normal * sin(float(i) * 2.1 + _time * 3.0) * (12.0 + phase * 36.0) * _unit
+		_diamond(at, Vector2(3.0, 8.0) * _unit * (1.0 - phase * .5), _time + float(i), Color(Color("c995e8"), opacity * (1.0 - phase) * .8), true)
 
 func _umbra_surge(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
