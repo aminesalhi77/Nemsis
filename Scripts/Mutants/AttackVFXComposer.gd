@@ -144,6 +144,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_black_floor(context["feet"], seconds - release)
 	if _serpent_aether and seconds >= release:
 		_serpent_celestial_floor(context["feet"], seconds - release)
+	if _cavalier and str(spec["gene"]) == "Umbra" and seconds >= release:
+		_cavalier_eclipse_floor(context["feet"], seconds - release)
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
 		if _sovereign_cleave:
@@ -188,6 +190,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_serpent_breath(muzzle, muzzle.lerp(target, reach), fade)
 			elif _cavalier and str(spec["gene"]) in ["Pyro", "Umbra"]:
 				_cavalier_crescent(muzzle, muzzle.lerp(target, reach), fade, str(spec["gene"]))
+				if str(spec["gene"]) == "Umbra":
+					_cavalier_eclipse_arc(muzzle.lerp(target, reach), direction, fade)
 			elif str(spec["gene"]) == "Pyro":
 				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
 			elif str(spec["gene"]) == "Aqua":
@@ -1551,6 +1555,28 @@ func _king_impact(point: Vector2, age: float, gene: String) -> void:
 			var ray := Vector2.from_angle(i * TAU / 20.0 + _hash(i) * .2)
 			var at: Vector2 = point + ray * age * (75.0 + _hash(i + 32) * 140.0) * _unit
 			_diamond(at, Vector2(3.0, 9.0) * _unit * fade, i + age * 4.0, Color(color, fade * .8), true)
+
+# Reaper's Eclipse: distinctive clock-sampled arcs and attacker-ground sigil.
+func _cavalier_eclipse_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .75)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (28.0 + age * (110.0 + float(ring) * 30.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("a35de0"), fade * .55), (3.0 - float(ring) * .5) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0 + age * .5
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .2) * (25.0 + age * 130.0) * _unit
+		_diamond(point, Vector2(2.5, 8.0) * _unit * fade, angle, Color(Color("d5adff"), fade * .7), true)
+
+func _cavalier_eclipse_arc(point: Vector2, direction: Vector2, opacity: float) -> void:
+	for i in range(4):
+		var turn: float = direction.angle() + _time * (1.4 if i % 2 == 0 else -1.2) + float(i) * .4
+		_arc(point, (28.0 + float(i) * 13.0) * _unit, turn, turn + 1.3, Color("d8a9ff"), opacity * .55, (3.0 - float(i) * .4) * _unit, .8)
 
 func _cavalier_charge(point: Vector2, amount: float, gene: String) -> void:
 	var color := Color("c5ab91") if gene == "Terra" else (Color("d6d4ff") if gene == "Aether" else Color("c884fa"))
