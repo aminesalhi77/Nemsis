@@ -144,6 +144,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_black_floor(context["feet"], seconds - release)
 	if _serpent_aether and seconds >= release:
 		_serpent_celestial_floor(context["feet"], seconds - release)
+	if _diver and str(spec.get("vfx_style", "")) == "diver_hadal_grasp" and seconds >= release:
+		_diver_hadal_floor(context["feet"], seconds - release)
 	if _diver and str(spec.get("vfx_style", "")) == "diver_pressure_jet" and seconds >= release:
 		_diver_pressure_floor(context["feet"], seconds - release)
 	if _king and str(spec.get("vfx_style", "")) == "king_royal_eclipse" and seconds >= release:
@@ -228,6 +230,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			elif _diver and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 				_diver_shadow(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "diver_hadal_grasp":
+					_diver_hadal_tendrils(muzzle.lerp(target, reach), direction, fade, reach)
 			elif _grave and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 			elif _aether:
@@ -1551,6 +1555,32 @@ func _diver_jet(start: Vector2, end: Vector2, opacity: float) -> void:
 		var phase: float = fposmod(_time * 1.5 + i * .17, 1.0)
 		var at: Vector2 = start.lerp(end, phase) + normal * sin(i * 3.2) * 30.0 * phase * _unit
 		_arc(at, (3.0 + phase * 6.0) * _unit, 0.0, TAU, Color("b5ffff"), opacity * .6, 1.5 * _unit, 1.0)
+
+# Hadal Grasp: clock-sampled release seal and tendrils at the advancing front.
+func _diver_hadal_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (25.0 + age * (115.0 + float(ring) * 25.0)) * _unit
+		for segment in range(8):
+			var points := PackedVector2Array()
+			for i in range(7):
+				var angle: float = float(segment) * TAU / 8.0 + float(i) * .09 + age * .3
+				points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+			_line(points, Color(Color("a968c9"), fade * .6), (3.2 - float(ring) * .5) * _unit, "add")
+
+func _diver_hadal_tendrils(point: Vector2, direction: Vector2, opacity: float, reach: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	var spread: float = lerpf(52.0, 20.0, reach)
+	for i in range(6):
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var points := PackedVector2Array()
+		for j in range(13):
+			var u: float = float(j) / 12.0
+			var lateral: float = side * (spread * (1.0 - u) + sin(u * PI + _time * 4.0 + float(i)) * 8.0)
+			points.append(point - direction * (1.0 - u) * (40.0 + float(i / 2) * 12.0) * _unit + normal * lateral * _unit)
+		_line(points, Color(Color("d29ae8"), opacity * .65), (3.2 - float(i % 3) * .5) * _unit, "add")
 
 func _diver_shadow(start: Vector2, end: Vector2, opacity: float) -> void:
 	for i in range(9):
