@@ -478,6 +478,10 @@ func register_building(building: Building) -> void:
 			building.upgraded.connect(_on_building_upgraded)
 		if not building.gold_collected.is_connected(_on_building_gold_collected):
 			building.gold_collected.connect(_on_building_gold_collected)
+		# During fine-grid reload, register nodes without advancing quests or
+		# granting rewards until the complete restored set has been verified.
+		if SaveManager and SaveManager._fine_grid_reload_pending:
+			return
 		recalculate_vault_capacity()
 		_refresh_town_hall_and_quests()
 		notify_builder_state_changed()
@@ -487,6 +491,9 @@ func unregister_building(building: Building) -> void:
 	if not building:
 		return
 	placed_buildings.erase(building)
+	# Removing the old scene during a fine-grid reload is not gameplay.
+	if SaveManager and SaveManager._fine_grid_reload_pending:
+		return
 	recalculate_vault_capacity()
 	_refresh_town_hall_and_quests()
 	notify_builder_state_changed()

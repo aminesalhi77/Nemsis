@@ -280,6 +280,13 @@ func _initialize_sanctuary_entities() -> void:
 			SaveManager._island_transition_in_progress = true
 			_show_migration_message("The finer-grid base did not fully restore. Saving remains paused; keep your pre-fine-grid backup.")
 			return
+		# Refresh display signals without re-evaluating quests or granting rewards
+		# during a save conversion. Keep saves paused throughout these signals.
+		GameManager.recalculate_vault_capacity()
+		GameManager.notify_builder_state_changed()
+		GameManager.town_hall_level_changed.emit(GameManager.get_town_hall_level())
+		GameManager.quest_updated.emit(GameManager.current_quest)
+		GameManager.buildings_updated.emit()
 		SaveManager._fine_grid_reload_pending = false
 		SaveManager._island_transition_in_progress = false
 	recalculate_style_score()
@@ -515,6 +522,8 @@ func recalculate_style_score() -> int:
 # --- PHASE 4: CENTRALIZED MODAL INPUT GUARD (Prevents clicks/scrolls leaking to map underneath UI) ---
 
 func is_ui_modal_open() -> bool:
+	if _fine_grid_dialog and is_instance_valid(_fine_grid_dialog) and _fine_grid_dialog.visible:
+		return true
 	if _island_migration_dialog and is_instance_valid(_island_migration_dialog) and _island_migration_dialog.visible:
 		return true
 	if _island_migration_notice and is_instance_valid(_island_migration_notice) and _island_migration_notice.visible:

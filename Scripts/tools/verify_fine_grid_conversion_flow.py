@@ -31,4 +31,14 @@ assert 'return' in failed_branch and '_island_transition_in_progress = false' no
 assert restore.index('_fine_grid_restore_matches') < restore.index('_fine_grid_reload_pending = false') < restore.index('_island_transition_in_progress = false')
 assert 'var fine_grid_offer_shown: bool = false' in g and 'var _fine_grid_reload_pending: bool = false' in s
 assert 'fine_grid_offer_shown' not in fn(s, 'save_game')
+register = fn(g, 'register_building')
+unregister = fn(g, 'unregister_building')
+assert register.index('placed_buildings.append(building)') < register.index('SaveManager._fine_grid_reload_pending') < register.index('_refresh_town_hall_and_quests()')
+assert unregister.index('placed_buildings.erase(building)') < unregister.index('SaveManager._fine_grid_reload_pending') < unregister.index('_refresh_town_hall_and_quests()')
+refresh = restore.split('if SaveManager._fine_grid_reload_pending:', 1)[1].split('recalculate_style_score()', 1)[0]
+assert 'GameManager.town_hall_level_changed.emit' in refresh and 'GameManager.quest_updated.emit' in refresh
+assert '_refresh_town_hall_and_quests' not in refresh
+assert refresh.index('GameManager.buildings_updated.emit()') < refresh.index('SaveManager._island_transition_in_progress = false')
+modal = fn(w, 'is_ui_modal_open')
+assert '_fine_grid_dialog.visible' in modal
 print('PASS: experimental off-by-default offer, approval/backup/commit ordering and restore guard (static only)')

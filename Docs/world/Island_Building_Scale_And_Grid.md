@@ -75,3 +75,9 @@ A separate full-cell check of the 54 positive-edge fine-grid candidates found on
 ## Disposable transaction fixture
 
 `test_island_fine_grid_transaction.gd` prepares uniquely named `user://fine_grid_safety_test_*` fixture files, refuses name collisions and checks paused/stale/write-failure cases plus backup preservation and a success or safely rejected rename. It doesn't intentionally access player save files. The transaction exposes a constrained test-fixture wrapper while the production wrapper retains its fixed real-save paths; the production wrapper is used only by the disabled-by-default experimental flow. The test code has been parsed, **not run**. Back up the project user-data directory before running any Godot test because project autoloads could access real saves independently of this test. A passing future fixture still would not prove crash recovery, simultaneous processes, platform-wide atomicity or the full gameplay/scene transition.
+
+## Reload side-effect guard
+
+While the experimental fine-grid reload is pending, building registration/unregistration updates the in-memory list and signal connections but skips the usual quest/economy refresh, avoiding quest advancement while the old and new scene nodes are being swapped. Once the restored nodes pass the structural check, the world refreshes display/capacity signals while saving is still paused, then releases the guard. The experimental confirmation dialog is also included in the modal-input guard, so placement input should not pass through it. Normal non-migration registration remains unchanged.
+
+These are code-level protections, not proof that every signal, reward, resource, transition or dialog behaves correctly in Godot. The conversion remains disabled by default and must only be tested on disposable backed-up data. Parser/static checks passed; no engine or shader test was run.
