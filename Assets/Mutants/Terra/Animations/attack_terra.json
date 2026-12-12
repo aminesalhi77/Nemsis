@@ -1,0 +1,215 @@
+{
+  "label": "Faultline Slam",
+  "gene": "Terra",
+  "delivery": "ground_wave",
+  "frames": 52,
+  "fps": 24,
+  "impact": 24,
+  "release": 15,
+  "sustain_end": 27,
+  "socket": "fist_r",
+  "tip": [
+    35,
+    50
+  ],
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 5,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "fist_r": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -4
+        },
+        "fist_r": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 14,
+      "bones": {
+        "head": {
+          "angle": 3
+        },
+        "arm_r": {
+          "angle": -6
+        },
+        "fist_r": {
+          "angle": -3
+        },
+        "tail": {
+          "angle": 3
+        }
+      }
+    },
+    {
+      "frame": 15,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 2
+        },
+        "fist_r": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "arm_r": {
+          "angle": 6
+        },
+        "fist_r": {
+          "angle": 3
+        },
+        "tail": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 21,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "arm_r": {
+          "angle": 5
+        },
+        "fist_r": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "arm_r": {
+          "angle": 4
+        },
+        "fist_r": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 27,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 3
+        },
+        "fist_r": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 34,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "fist_r": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 42,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "fist_r": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "fist_r": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 52,
+      "bones": {}
+    }
+  ],
+  "vfx_style": "terra_faultline_slam"
+}

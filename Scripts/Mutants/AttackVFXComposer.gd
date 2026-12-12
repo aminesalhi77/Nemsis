@@ -265,6 +265,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_sovereign_fault_wave(home, target, release, contact)
 		if _terra:
 			_terra_faultline(home, target, release, contact)
+			if str(spec.get("vfx_style", "")) == "terra_faultline_slam":
+				_terra_slam_teeth(home, target, release, contact)
 		if _grave and str(spec["gene"]) == "Terra":
 			_grave_faultline(home, target, release, contact)
 			if str(spec.get("vfx_style", "")) == "grave_tombstone_tremor":
@@ -915,6 +917,24 @@ func _ground_wave(start: Vector2, target: Vector2, release: float, contact: floa
 
 # Extra rock slabs and dust only for Terra's own ground-wave presentation.
 # They share the existing absolute-time clock and do not affect combat damage.
+# Faultline Slam: stone teeth emerge when the ground wave reaches each point.
+func _terra_slam_teeth(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	for i in range(1, 15):
+		var u: float = float(i) / 14.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age > .75:
+			continue
+		var fade: float = _fade(age, .75)
+		var point: Vector2 = start.lerp(target, u)
+		var height: float = (20.0 + minf(age, .15) * 150.0) * _unit * fade
+		var width: float = 15.0 * _unit
+		var outline := PackedVector2Array([point + Vector2(-width, 0), point + Vector2(-width * .6, -height * .55), point + Vector2(0, -height), point + Vector2(width * .55, -height * .5), point + Vector2(width, 0)])
+		_line(outline, Color(Color("bda47a"), fade * .85), 3.0 * _unit, "add")
+		_diamond(point + Vector2(0, -height), Vector2(4.0, 10.0) * _unit * fade, 0.0, Color(Color("9de085"), fade * .8), true)
+		for chip in range(3):
+			var at: Vector2 = point + Vector2((float(chip) - 1.0) * width * .6, -height - age * (18.0 + float(chip) * 10.0) * _unit)
+			_diamond(at, Vector2(2.5, 5.0) * _unit * fade, float(chip), Color(Color("d6c69d"), fade * .6), true)
+
 func _terra_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	var direction: Vector2 = (target - start).normalized()
 	if direction.length_squared() < .001:
