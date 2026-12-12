@@ -8,7 +8,7 @@ path='Assets/Mutants/CrowReactor/CrowReactor_Motion.json'
 cur=load_motion(root/path)
 prior=json.loads(subprocess.check_output(['git','show','5b56f59:'+path],cwd=root))
 for n,v in prior['animations'].items():
-    if n!='flex': assert cur['animations'][n]==v,n
+    if n not in ('flex', 'flex_spark'): assert cur['animations'][n]==v,n
 old_idle=json.loads(subprocess.check_output(['git','show','5b56f59:Assets/Mutants/CrowReactor/Animations/idle.json'],cwd=root))
 assert cur['animations']['idle']==old_idle
 for k,v in prior.items():
@@ -30,4 +30,4 @@ fx=(root/'Scripts/Mutants/CrowReactorFlex.gd').read_text()
 assert 'if variant == "flex_spark":\n\t\t_draw_spark()\n\t\treturn' in fx
 assert 'var launch_age: float = elapsed - 0.55' in fx and 'var return_age: float = elapsed - 6.45' in fx
 assert 'SURFACE_MAPPER.map_point(Vector2(340, 95)' in fx and 'SURFACE_MAPPER.map_point(Vector2(700, 713)' in fx
-print('PASS: split capsule flex, preserved spark variant, timing, mapper and scoped effects (static only)')
+print('PASS: split capsule flex, compatible spark variant, timing, mapper and scoped effects (static only)')

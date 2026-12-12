@@ -15,9 +15,8 @@ frame 13 the capsule leaves the pack; frame 41 is the first miss, frame 67 the
 rebound, frame 88 the catch; the capsule remains near the right claw until frame
 116, then returns to the pack by frame 155. Frames 155–192 settle. The head,
 torso, pack, arms/forearms and claws move on staggered keys around those beats.
-Root and leg tracks stay at rest. The existing `flex_spark` variant, its timings
-and the variant selection list are unchanged: they remain alternating random
-personality choices and have the same eight-second duration.
+Root and leg tracks stay at rest. The `flex_spark` variant was subsequently rebuilt separately; the selection
+list remains unchanged. Both personalities retain the same eight-second duration.
 
 The visible mutant remains one continuously UV-warped source image. The capsule
 is independently drawn and its pack/claw anchors use the existing inverse

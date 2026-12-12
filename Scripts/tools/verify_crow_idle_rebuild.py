@@ -8,7 +8,7 @@ path='Assets/Mutants/CrowReactor/CrowReactor_Motion.json'
 cur=load_motion(root/path)
 old=json.loads(subprocess.check_output(['git','show','84d3df6:'+path],cwd=root))
 for n,v in old['animations'].items():
-    if n not in ('idle', 'flex'): assert cur['animations'][n]==v,n
+    if n not in ('idle', 'flex', 'flex_spark'): assert cur['animations'][n]==v,n
 for key in old:
     if key!='animations': assert cur[key]==old[key],key
 clip=cur['animations']['idle']
@@ -29,4 +29,4 @@ assert '"idle" if state == "defeat" else state' in s
 fx=(root/'Scripts/Mutants/CrowIdleField.gd').read_text()
 assert 'visible = animation_state == "idle"' in fx and '12.0' in fx
 assert 'smoothstep(6.85, 7.35, t)' in (root/'Scripts/Mutants/CrowReactorIdle.gd').read_text()
-print('PASS: split Crow idle, unchanged non-flex clips, surface/vent/field routing (static only)')
+print('PASS: split Crow idle, unchanged non-personality clips, surface/vent/field routing (static only)')

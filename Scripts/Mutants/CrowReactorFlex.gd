@@ -133,6 +133,10 @@ func _draw_spark() -> void:
 				draw_circle(trail + Vector2(sin(elapsed * 8.0 + i) * 8.0, cos(elapsed * 6.0 + i) * 6.0), 2.0, Color(1.0, .55, .12, alpha * .65))
 		for i in range(4, 0, -1):
 			draw_circle(point, 8.0 + i * 8.0, Color(.55, 1.0, .15, visible * .045))
+		# Spark-only rotating electrical halo, reconstructed from the same clock.
+		for arc_index in range(3):
+			var angle: float = elapsed * (2.0 if arc_index % 2 == 0 else -2.0) + float(arc_index) * TAU / 3.0
+			draw_arc(point, 15.0 + float(arc_index) * 6.0, angle, angle + 1.4, 16, Color(.72, 1.0, .32, visible * .55), 2.0, true)
 		draw_circle(point, 5.0, Color(.88, 1.0, .56, visible))
 		draw_line(point + Vector2(-10, 0), point + Vector2(10, 0), Color(.8, 1.0, .4, visible * .8), 2.0, true)
 		draw_line(point + Vector2(0, -10), point + Vector2(0, 10), Color(.8, 1.0, .4, visible * .8), 2.0, true)
