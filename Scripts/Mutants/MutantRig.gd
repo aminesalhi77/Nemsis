@@ -14,6 +14,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/EmberSerpent/Animations/idle.json": preload("res://Assets/Mutants/EmberSerpent/Animations/idle.json"),
+	"res://Assets/Mutants/EmberSerpent/Animations/flex.json": preload("res://Assets/Mutants/EmberSerpent/Animations/flex.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/idle.json": preload("res://Assets/Mutants/CrowReactor/Animations/idle.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/flex.json": preload("res://Assets/Mutants/CrowReactor/Animations/flex.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/flex_spark.json": preload("res://Assets/Mutants/CrowReactor/Animations/flex_spark.json"),
@@ -118,6 +119,7 @@ var _crow_defeat: Node2D
 var _serpent_idle_surface: Sprite2D
 var _serpent_idle_material: ShaderMaterial
 var _serpent_idle_field: Node2D
+var _serpent_flex_cinder: Node2D
 var _crow_surface: Sprite2D
 var _crow_surface_material: ShaderMaterial
 var _crow_master_joints: Dictionary = {}
@@ -278,6 +280,9 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_serpent_idle_field)
 		move_child(_serpent_idle_field, _art_layer.get_index())
 		_serpent_idle_field.call("setup", master_size)
+		_serpent_flex_cinder = preload("res://Scripts/Mutants/EmberSerpentCinder.gd").new()
+		_serpent_flex_cinder.name = "CinderCuriosity"
+		add_child(_serpent_flex_cinder)
 	if bool(settings.get("crow_single_surface", false)):
 		# The skeleton remains the control rig, but no cutout pieces are drawn.
 		# This character renders as one flexible image so joints cannot separate.
@@ -751,6 +756,8 @@ func _update_flame() -> void:
 		_crow_idle_field.call("sample", state, elapsed)
 	if _serpent_idle_field:
 		_serpent_idle_field.call("sample", state, elapsed)
+	if _serpent_flex_cinder:
+		_serpent_flex_cinder.call("sample", state, elapsed)
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)
 		material.set_shader_parameter("dissolve", cooling)
@@ -778,7 +785,7 @@ func _sync_art() -> void:
 	for bone_name in art:
 		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
 	if is_instance_valid(_serpent_idle_surface) and _serpent_idle_material:
-		var idle_visible: bool = state == "idle"
+		var idle_visible: bool = state in ["idle", "flex"]
 		_art_layer.visible = not idle_visible
 		_serpent_idle_surface.visible = idle_visible
 		if idle_visible:
@@ -787,6 +794,19 @@ func _sync_art() -> void:
 			_serpent_idle_material.set_shader_parameter("mid_wave", (bones["body_3"] as Bone2D).rotation)
 			_serpent_idle_material.set_shader_parameter("tail_wave", (bones["tail"] as Bone2D).rotation)
 			_serpent_idle_material.set_shader_parameter("head_wave", (bones["neck"] as Bone2D).rotation)
+			if is_instance_valid(_serpent_flex_cinder):
+				# Invert the same bounded UV displacement at the estimated snout.
+				var source := Vector2(1145.0, 310.0) / master_size
+				var display := source
+				var mid: float = (bones["body_3"] as Bone2D).rotation
+				var tail: float = (bones["tail"] as Bone2D).rotation
+				var head: float = (bones["neck"] as Bone2D).rotation
+				for step in range(6):
+					var m: float = exp(-pow((display.x - .48) / .28, 2.0))
+					var t: float = exp(-pow((display.x - .14) / .19, 2.0))
+					var h: float = exp(-pow((display.x - .83) / .20, 2.0))
+					display = source + Vector2(m * mid * .10 + t * tail * .09 + h * head * .08, m * mid * .10 + t * tail * .08 - h * head * .08)
+				_serpent_flex_cinder.position = serpent_root * (display * master_size - Vector2(master_size.x * .5, master_size.y))
 	if is_instance_valid(_crow_surface) and _crow_surface_material:
 		var root_pose: Transform2D = inverse * (bones["root"] as Bone2D).global_transform
 		_crow_surface.transform = root_pose * Transform2D(0.0, Vector2(-master_size.x * .5, -master_size.y))
@@ -889,7 +909,7 @@ func _reset_idle_delay() -> void:
 func _draw() -> void:
 	# Dark articulated under-armor bridges are BEHIND the cutout paint. They
 	# cover rotating sockets, not the face, weapon edge or silhouette as a whole.
-	if state != "defeat" and defeat_debris == null and not is_instance_valid(_crow_surface) and not (is_instance_valid(_serpent_idle_surface) and state == "idle"):
+	if state != "defeat" and defeat_debris == null and not is_instance_valid(_crow_surface) and not (is_instance_valid(_serpent_idle_surface) and state in ["idle", "flex"]):
 		for bone_name in _joint_support:
 			if bones.has(bone_name):
 				var point: Vector2 = to_local((bones[bone_name] as Bone2D).global_position)

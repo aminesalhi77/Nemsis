@@ -657,99 +657,6 @@
         }
       ]
     },
-    "flex": {
-      "frames": 120,
-      "fps": 24,
-      "loop": false,
-      "personality": true,
-      "interpolation": "linear",
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 18,
-          "bones": {
-            "neck": {
-              "angle": -4
-            },
-            "head": {
-              "angle": -5
-            },
-            "tail": {
-              "angle": 3
-            }
-          }
-        },
-        {
-          "frame": 38,
-          "bones": {
-            "neck": {
-              "angle": 3
-            },
-            "head": {
-              "angle": 7
-            },
-            "jaw": {
-              "angle": 2
-            },
-            "front_hand": {
-              "angle": 4
-            }
-          }
-        },
-        {
-          "frame": 60,
-          "bones": {
-            "neck": {
-              "angle": 5
-            },
-            "head": {
-              "angle": 9
-            },
-            "jaw": {
-              "angle": 5
-            },
-            "tail": {
-              "angle": -4
-            }
-          }
-        },
-        {
-          "frame": 80,
-          "bones": {
-            "neck": {
-              "angle": -3
-            },
-            "head": {
-              "angle": -5
-            },
-            "jaw": {
-              "angle": 7
-            }
-          }
-        },
-        {
-          "frame": 100,
-          "bones": {
-            "neck": {
-              "angle": 1
-            },
-            "head": {
-              "angle": 2
-            },
-            "jaw": {
-              "angle": 1
-            }
-          }
-        },
-        {
-          "frame": 120,
-          "bones": {}
-        }
-      ]
-    },
     "attack_umbra": {
       "label": "Black Sun",
       "gene": "Umbra",
@@ -1823,7 +1730,8 @@
     }
   },
   "animation_files": {
-    "idle": "res://Assets/Mutants/EmberSerpent/Animations/idle.json"
+    "idle": "res://Assets/Mutants/EmberSerpent/Animations/idle.json",
+    "flex": "res://Assets/Mutants/EmberSerpent/Animations/flex.json"
   },
   "serpent_idle_surface": true
 }
