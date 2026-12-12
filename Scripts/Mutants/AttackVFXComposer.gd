@@ -15,6 +15,7 @@ var _sovereign_cleave: bool
 var _sovereign_voidflame: bool
 var _sovereign_aetherfall: bool
 var _sovereign_faultbreaker: bool
+var _warden_faultline: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
@@ -44,6 +45,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_sovereign_voidflame = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_voidflame"
 	_sovereign_aetherfall = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_aetherfall"
 	_sovereign_faultbreaker = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_faultbreaker"
+	_warden_faultline = str(context["identity"]) == "WolfskinWarden" and str(spec.get("vfx_style", "")) == "warden_faultline_executioner"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
@@ -87,6 +89,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_sovereign_aether_charge(muzzle, home, smoothstep(3.0, float(spec["travel_start"]), frame), frame, float(spec["travel_start"]))
 		if _sovereign_faultbreaker:
 			_sovereign_fault_charge(muzzle, home, smoothstep(3.0, float(spec["release"]), frame))
+		if _warden_faultline:
+			_warden_fault_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
 		if _serpent_aether:
 			_serpent_celestial_charge(muzzle.lerp(home, .35), smoothstep(3.0, float(spec["release"]), frame))
 		elif _serpent_terra:
@@ -130,6 +134,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_sovereign_cleave_trail(spec, frame, muzzle, direction)
 		if _sovereign_aetherfall:
 			_sovereign_aether_blade(spec, frame, muzzle, direction)
+		if _warden_faultline:
+			_warden_fault_trail(spec, frame, muzzle, direction)
 	elif str(spec["gene"]) == "Mecha" and not _crow:
 		_punch(spec, frame, tip, direction)
 		if _cheester_knuckle:
@@ -284,6 +290,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_cheester_rindquake_impact(target, age)
 				if _sovereign_faultbreaker:
 					_sovereign_fault_impact(target, age)
+				if _warden_faultline:
+					_warden_fault_impact(target, direction, age)
 				if _terra:
 					_terra_impact(target, age)
 				if _grave:
@@ -873,6 +881,43 @@ func _landing(point: Vector2, age: float) -> void:
 	for i in range(6):
 		var at: Vector2 = point + Vector2((_hash(i) - 0.5) * age * 160, -age * (45 + _hash(i + 1) * 70) + age * age * 140) * _unit
 		_diamond(at, Vector2(2, 5) * _unit * fade, age * 3 + i, Color(_tint, fade * 0.7), true)
+
+# Wolfskin Warden only: heavy mineral blade and grounded impact layers.
+func _warden_fault_charge(blade: Vector2, feet: Vector2, amount: float) -> void:
+	_light(blade, (35.0 + 55.0 * amount) * _unit, Color("cda275"), amount * 0.28)
+	for i in range(7):
+		var angle: float = TAU * float(i) / 7.0 - _time
+		var at: Vector2 = blade + Vector2.from_angle(angle) * (34.0 - 16.0 * amount) * _unit
+		_diamond(at, Vector2(2.5, 6.5) * _unit * amount, angle, Color(Color("d7bd95"), amount * 0.68), true)
+	_broken_ring(feet, 45.0 * _unit, 0.25, Color("a88d6a"), amount * 0.45, 1.8 * _unit)
+
+func _warden_fault_trail(spec: Dictionary, frame: float, blade: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame <= start or frame >= end:
+		return
+	var fade: float = sin(PI * (frame - start) / (end - start))
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(7):
+		var at: Vector2 = blade + normal * (float(i) - 3.0) * 5.0 * _unit
+		_streak(at - direction * (28.0 + float(i % 3) * 7.0) * _unit, at, Color("e5cba1"), fade * 0.7, 2.0 * _unit)
+	_light(blade, 62.0 * _unit, Color("d6af7b"), fade * 0.22)
+
+func _warden_fault_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.68)
+	if fade <= 0.0:
+		return
+	_light(point, (75.0 + age * 95.0) * _unit, Color("d6aa74"), fade * 0.3)
+	for ring in range(3):
+		_broken_ring(point, (14.0 + age * (140.0 - 22.0 * float(ring))) * _unit, 0.35, Color("d4b68c"), fade * 0.68, 2.0 * _unit)
+	for i in range(10):
+		_rock(point, age, i + 430, 1.1, true)
+		if i < 6:
+			_dust(point, age, 0.68, i + 450, 1.05)
+		var angle: float = direction.angle() + (float(i) - 4.5) * 0.35
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + ray * (12.0 + age * (75.0 + float(i) * 7.0)) * _unit
+		_streak(at - ray * 8.0 * _unit, at, Color("e7c99e"), fade * 0.65, 1.5 * _unit)
 
 # Sovereign Faultbreaker: amber mineral slabs on the director's sampled clock.
 func _sovereign_fault_charge(blade: Vector2, home: Vector2, amount: float) -> void:

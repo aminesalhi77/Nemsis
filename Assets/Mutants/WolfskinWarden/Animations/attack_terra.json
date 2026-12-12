@@ -1,0 +1,299 @@
+{
+  "frames": 56,
+  "fps": 24,
+  "loop": false,
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 6,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "pelt": {
+          "angle": 0.5
+        },
+        "hair": {
+          "angle": 0.5
+        },
+        "upper_arm_l": {
+          "angle": 4
+        },
+        "forearm_l": {
+          "angle": 3
+        },
+        "hand_l": {
+          "angle": 1
+        },
+        "torso": {
+          "angle": 2,
+          "move": [
+            3,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "pelt": {
+          "angle": 1
+        },
+        "hair": {
+          "angle": 1
+        },
+        "upper_arm_l": {
+          "angle": 9
+        },
+        "forearm_l": {
+          "angle": 7
+        },
+        "hand_l": {
+          "angle": 2
+        },
+        "torso": {
+          "angle": 4,
+          "move": [
+            6,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "pelt": {
+          "angle": 1.5
+        },
+        "hair": {
+          "angle": 1.5
+        },
+        "upper_arm_l": {
+          "angle": 13
+        },
+        "forearm_l": {
+          "angle": 10
+        },
+        "hand_l": {
+          "angle": 2
+        },
+        "torso": {
+          "angle": 5,
+          "move": [
+            7,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 20,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "pelt": {
+          "angle": 1.8
+        },
+        "hair": {
+          "angle": 1.5
+        },
+        "upper_arm_l": {
+          "angle": 11
+        },
+        "forearm_l": {
+          "angle": 8
+        },
+        "hand_l": {
+          "angle": 2
+        },
+        "torso": {
+          "angle": 4,
+          "move": [
+            5,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "frame": 22,
+      "bones": {
+        "head": {
+          "angle": 5
+        },
+        "pelt": {
+          "angle": -1
+        },
+        "hair": {
+          "angle": 0.5
+        },
+        "upper_arm_l": {
+          "angle": -9
+        },
+        "forearm_l": {
+          "angle": -12
+        },
+        "hand_l": {
+          "angle": -2
+        },
+        "torso": {
+          "angle": -7,
+          "move": [
+            -9,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "frame": 27,
+      "bones": {
+        "head": {
+          "angle": 4
+        },
+        "pelt": {
+          "angle": -2
+        },
+        "hair": {
+          "angle": -1
+        },
+        "upper_arm_l": {
+          "angle": -12
+        },
+        "forearm_l": {
+          "angle": -15
+        },
+        "hand_l": {
+          "angle": -2
+        },
+        "torso": {
+          "angle": -5,
+          "move": [
+            -6,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "frame": 32,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "pelt": {
+          "angle": -1.5
+        },
+        "hair": {
+          "angle": -1.5
+        },
+        "upper_arm_l": {
+          "angle": -7
+        },
+        "forearm_l": {
+          "angle": -9
+        },
+        "hand_l": {
+          "angle": -1
+        },
+        "torso": {
+          "angle": -2,
+          "move": [
+            -3,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 43,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "pelt": {
+          "angle": 0.8
+        },
+        "hair": {
+          "angle": -0.5
+        },
+        "upper_arm_l": {
+          "angle": 3
+        },
+        "forearm_l": {
+          "angle": 4
+        },
+        "hand_l": {
+          "angle": 1
+        },
+        "torso": {
+          "angle": 2,
+          "move": [
+            2,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 50,
+      "bones": {
+        "head": {
+          "angle": -0.5
+        },
+        "pelt": {
+          "angle": 0.6
+        },
+        "hair": {
+          "angle": 0.5
+        },
+        "upper_arm_l": {
+          "angle": 1
+        },
+        "forearm_l": {
+          "angle": 1
+        },
+        "torso": {
+          "angle": 1,
+          "move": [
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 56,
+      "bones": {}
+    }
+  ],
+  "impact": 22,
+  "release": 20,
+  "recover": 32,
+  "travel_start": 12,
+  "interpolation": "linear",
+  "socket": "sword",
+  "tip": [
+    -480,
+    618
+  ],
+  "trail_start": 18,
+  "trail_end": 27,
+  "gene": "Terra",
+  "delivery": "melee",
+  "equipment": "sword",
+  "label": "Faultline Executioner",
+  "vfx_style": "warden_faultline_executioner"
+}
