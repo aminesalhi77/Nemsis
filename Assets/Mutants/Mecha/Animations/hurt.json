@@ -1,0 +1,175 @@
+{
+  "frames": 20,
+  "fps": 24,
+  "loop": false,
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 1,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "arm_l": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": 2
+        },
+        "gear_head": {
+          "angle": 3
+        },
+        "gear_shoulder": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 3,
+      "bones": {
+        "head": {
+          "angle": -5
+        },
+        "arm_l": {
+          "angle": 3
+        },
+        "arm_r": {
+          "angle": 4
+        },
+        "gear_head": {
+          "angle": 8
+        },
+        "gear_shoulder": {
+          "angle": -8
+        }
+      }
+    },
+    {
+      "frame": 6,
+      "bones": {
+        "head": {
+          "angle": -4
+        },
+        "arm_l": {
+          "angle": 4
+        },
+        "arm_r": {
+          "angle": 3
+        },
+        "gear_head": {
+          "angle": 10
+        },
+        "gear_shoulder": {
+          "angle": -10
+        }
+      }
+    },
+    {
+      "frame": 8,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "arm_l": {
+          "angle": 3
+        },
+        "arm_r": {
+          "angle": 2
+        },
+        "gear_head": {
+          "angle": 8
+        },
+        "gear_shoulder": {
+          "angle": -8
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_l": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "gear_head": {
+          "angle": 4
+        },
+        "gear_shoulder": {
+          "angle": -4
+        }
+      }
+    },
+    {
+      "frame": 14,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "arm_l": {
+          "angle": -2
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "gear_head": {
+          "angle": -5
+        },
+        "gear_shoulder": {
+          "angle": 5
+        }
+      }
+    },
+    {
+      "frame": 17,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": -1
+        },
+        "gear_head": {
+          "angle": -2
+        },
+        "gear_shoulder": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 19,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_l": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "gear_head": {
+          "angle": 1
+        },
+        "gear_shoulder": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 20,
+      "bones": {}
+    }
+  ]
+}

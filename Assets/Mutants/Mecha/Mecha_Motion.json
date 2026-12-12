@@ -248,76 +248,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 20,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 3,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -8,
-                0
-              ]
-            },
-            "torso": {
-              "angle": -7,
-              "move": [
-                -7,
-                5
-              ]
-            },
-            "head": {
-              "angle": -8
-            },
-            "shoulder_l": {
-              "angle": 5
-            },
-            "arm_r": {
-              "angle": 6
-            },
-            "gear_head": {
-              "angle": 10
-            },
-            "gear_shoulder": {
-              "angle": -10
-            }
-          }
-        },
-        {
-          "frame": 10,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                2,
-                1
-              ]
-            },
-            "head": {
-              "angle": 4
-            },
-            "gear_head": {
-              "angle": -5
-            },
-            "gear_shoulder": {
-              "angle": 5
-            }
-          }
-        },
-        {
-          "frame": 20,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 78,
       "fps": 24,
@@ -521,7 +451,8 @@
   "animation_files": {
     "idle": "res://Assets/Mutants/Mecha/Animations/idle.json",
     "flex": "res://Assets/Mutants/Mecha/Animations/flex.json",
-    "attack_mecha": "res://Assets/Mutants/Mecha/Animations/attack_mecha.json"
+    "attack_mecha": "res://Assets/Mutants/Mecha/Animations/attack_mecha.json",
+    "hurt": "res://Assets/Mutants/Mecha/Animations/hurt.json"
   },
   "mecha_idle_field": true
 }
