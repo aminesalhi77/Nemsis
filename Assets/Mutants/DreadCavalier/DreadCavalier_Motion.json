@@ -43,129 +43,8 @@
     "leg_back_l": 22
   },
   "animations": {
-    "idle": {
-      "frames": 96,
-      "fps": 24,
-      "loop": true,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 24,
-          "bones": {
-            "horse_body": {
-              "angle": 0.5,
-              "move": [
-                0,
-                -4
-              ],
-              "scale": [
-                1.006,
-                1.006
-              ]
-            },
-            "horse_neck": {
-              "angle": -2
-            },
-            "horse_head": {
-              "angle": 2
-            },
-            "rider": {
-              "angle": 1
-            },
-            "rider_head": {
-              "angle": -2
-            },
-            "scythe": {
-              "angle": 1
-            },
-            "tail": {
-              "angle": -3
-            },
-            "mane": {
-              "angle": 2
-            },
-            "cloak": {
-              "angle": -2
-            },
-            "leg_front_r": {
-              "angle": 3
-            }
-          }
-        },
-        {
-          "frame": 48,
-          "bones": {
-            "horse_body": {
-              "angle": -0.4,
-              "move": [
-                0,
-                -7
-              ]
-            },
-            "horse_neck": {
-              "angle": 2
-            },
-            "horse_head": {
-              "angle": -2
-            },
-            "rider": {
-              "angle": -1
-            },
-            "rider_head": {
-              "angle": 2
-            },
-            "scythe": {
-              "angle": -1
-            },
-            "tail": {
-              "angle": 3
-            },
-            "mane": {
-              "angle": -2
-            },
-            "cloak": {
-              "angle": 2
-            },
-            "leg_front_r": {
-              "angle": -2
-            }
-          }
-        },
-        {
-          "frame": 72,
-          "bones": {
-            "horse_body": {
-              "angle": 0.2,
-              "move": [
-                0,
-                -2
-              ]
-            },
-            "horse_head": {
-              "angle": 1
-            },
-            "rider": {
-              "angle": 0.4
-            },
-            "tail": {
-              "angle": -1
-            },
-            "cloak": {
-              "angle": -1
-            }
-          }
-        },
-        {
-          "frame": 96,
-          "bones": {}
-        }
-      ]
-    },
     "attack": {
-      "label": "Reaper’s Eclipse",
+      "label": "Reaper\u2019s Eclipse",
       "gene": "Umbra",
       "delivery": "ranged",
       "frames": 60,
@@ -354,7 +233,7 @@
       "sustain_end": 34
     },
     "attack_umbra": {
-      "label": "Reaper’s Eclipse",
+      "label": "Reaper\u2019s Eclipse",
       "gene": "Umbra",
       "delivery": "ranged",
       "frames": 60,
@@ -1429,5 +1308,9 @@
         }
       ]
     }
-  }
+  },
+  "animation_files": {
+    "idle": "res://Assets/Mutants/DreadCavalier/Animations/idle.json"
+  },
+  "cavalier_idle_field": true
 }

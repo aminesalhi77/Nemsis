@@ -13,6 +13,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/DreadCavalier/Animations/idle.json": preload("res://Assets/Mutants/DreadCavalier/Animations/idle.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/idle.json": preload("res://Assets/Mutants/EmberSerpent/Animations/idle.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/flex.json": preload("res://Assets/Mutants/EmberSerpent/Animations/flex.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json": preload("res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json"),
@@ -114,6 +115,7 @@ var _grave_ambient: Array[Node2D] = []
 var _diver_ambient: Node2D
 var _king_ambient: Array[Node2D] = []
 var _cavalier_ambient: Array[Node2D] = []
+var _cavalier_idle_field: Node2D
 var _serpent_materials: Array[ShaderMaterial] = []
 var _serpent_ambient: Array[Node2D] = []
 var _crow_materials: Array[ShaderMaterial] = []
@@ -347,6 +349,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			ember.position = item[2]
 			(art[part_name] as Sprite2D).add_child(ember)
 			_serpent_ambient.append(ember)
+	if bool(settings.get("cavalier_idle_field", false)):
+		_cavalier_idle_field = preload("res://Scripts/Mutants/DreadCavalierIdleField.gd").new()
+		_cavalier_idle_field.name = "SpectralVigilField"
+		add_child(_cavalier_idle_field)
+		move_child(_cavalier_idle_field, _art_layer.get_index())
+		_cavalier_idle_field.call("setup", master_size)
 	if bool(settings.get("cavalier_ambient", false)):
 		for item in [["horse_head", "horse", Vector2(25, -5)], ["rider_head", "rider", Vector2(0, -28)], ["mane", "mane", Vector2(20, -75)], ["scythe", "scythe", Vector2(-210, -155)]]:
 			var part_name: String = item[0]
@@ -741,6 +749,8 @@ func _update_flame() -> void:
 		aura.call("sample", _flame_clock, state, elapsed, grave_power)
 	for aura in _cavalier_ambient:
 		aura.call("sample", _flame_clock, state, elapsed, grave_power)
+	if _cavalier_idle_field:
+		_cavalier_idle_field.call("sample", state, elapsed)
 	var serpent_flare: float = 0.0
 	if state == "roar" or state.begins_with("attack"):
 		serpent_flare = smoothstep(.2, .9, elapsed) * (1.0 - smoothstep(1.7, 2.9, elapsed))

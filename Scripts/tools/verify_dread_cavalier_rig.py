@@ -6,7 +6,8 @@ from PIL import Image, ImageChops
 root = Path(__file__).resolve().parents[2]
 base = root / 'Assets/Mutants/DreadCavalier'
 rig = json.loads((base / 'DreadCavalier_Rig.json').read_text())
-motion = json.loads((base / 'DreadCavalier_Motion.json').read_text())
+from motion_files import load_motion
+motion = load_motion(base / 'DreadCavalier_Motion.json')
 parts = rig['parts']
 master = Image.open(base / rig['master']).convert('RGBA')
 assert master.size == tuple(rig['master_size']) == (980, 815)

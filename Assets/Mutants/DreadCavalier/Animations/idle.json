@@ -1,0 +1,308 @@
+{
+  "frames": 144,
+  "fps": 24,
+  "loop": true,
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {
+        "horse_neck": {
+          "angle": 0.0
+        },
+        "horse_head": {
+          "angle": -0.847
+        },
+        "rider_head": {
+          "angle": -1.118
+        },
+        "mane": {
+          "angle": -2.228
+        },
+        "tail": {
+          "angle": -2.499
+        },
+        "cloak": {
+          "angle": -1.893
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "horse_neck": {
+          "angle": 1.0
+        },
+        "horse_head": {
+          "angle": -0.114
+        },
+        "rider_head": {
+          "angle": -0.751
+        },
+        "mane": {
+          "angle": -1.363
+        },
+        "tail": {
+          "angle": -2.201
+        },
+        "cloak": {
+          "angle": -1.962
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "horse_neck": {
+          "angle": 1.732
+        },
+        "horse_head": {
+          "angle": 0.649
+        },
+        "rider_head": {
+          "angle": -0.183
+        },
+        "mane": {
+          "angle": -0.132
+        },
+        "tail": {
+          "angle": -1.313
+        },
+        "cloak": {
+          "angle": -1.506
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {
+        "horse_neck": {
+          "angle": 2.0
+        },
+        "horse_head": {
+          "angle": 1.238
+        },
+        "rider_head": {
+          "angle": 0.435
+        },
+        "mane": {
+          "angle": 1.134
+        },
+        "tail": {
+          "angle": -0.073
+        },
+        "cloak": {
+          "angle": -0.647
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "horse_neck": {
+          "angle": 1.732
+        },
+        "horse_head": {
+          "angle": 1.496
+        },
+        "rider_head": {
+          "angle": 0.936
+        },
+        "mane": {
+          "angle": 2.096
+        },
+        "tail": {
+          "angle": 1.186
+        },
+        "cloak": {
+          "angle": 0.386
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "horse_neck": {
+          "angle": 1.0
+        },
+        "horse_head": {
+          "angle": 1.352
+        },
+        "rider_head": {
+          "angle": 1.186
+        },
+        "mane": {
+          "angle": 2.497
+        },
+        "tail": {
+          "angle": 2.128
+        },
+        "cloak": {
+          "angle": 1.316
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "bones": {
+        "horse_neck": {
+          "angle": 0.0
+        },
+        "horse_head": {
+          "angle": 0.847
+        },
+        "rider_head": {
+          "angle": 1.118
+        },
+        "mane": {
+          "angle": 2.228
+        },
+        "tail": {
+          "angle": 2.499
+        },
+        "cloak": {
+          "angle": 1.893
+        }
+      }
+    },
+    {
+      "frame": 84,
+      "bones": {
+        "horse_neck": {
+          "angle": -1.0
+        },
+        "horse_head": {
+          "angle": 0.114
+        },
+        "rider_head": {
+          "angle": 0.751
+        },
+        "mane": {
+          "angle": 1.363
+        },
+        "tail": {
+          "angle": 2.201
+        },
+        "cloak": {
+          "angle": 1.962
+        }
+      }
+    },
+    {
+      "frame": 96,
+      "bones": {
+        "horse_neck": {
+          "angle": -1.732
+        },
+        "horse_head": {
+          "angle": -0.649
+        },
+        "rider_head": {
+          "angle": 0.183
+        },
+        "mane": {
+          "angle": 0.132
+        },
+        "tail": {
+          "angle": 1.313
+        },
+        "cloak": {
+          "angle": 1.506
+        }
+      }
+    },
+    {
+      "frame": 108,
+      "bones": {
+        "horse_neck": {
+          "angle": -2.0
+        },
+        "horse_head": {
+          "angle": -1.238
+        },
+        "rider_head": {
+          "angle": -0.435
+        },
+        "mane": {
+          "angle": -1.134
+        },
+        "tail": {
+          "angle": 0.073
+        },
+        "cloak": {
+          "angle": 0.647
+        }
+      }
+    },
+    {
+      "frame": 120,
+      "bones": {
+        "horse_neck": {
+          "angle": -1.732
+        },
+        "horse_head": {
+          "angle": -1.496
+        },
+        "rider_head": {
+          "angle": -0.936
+        },
+        "mane": {
+          "angle": -2.096
+        },
+        "tail": {
+          "angle": -1.186
+        },
+        "cloak": {
+          "angle": -0.386
+        }
+      }
+    },
+    {
+      "frame": 132,
+      "bones": {
+        "horse_neck": {
+          "angle": -1.0
+        },
+        "horse_head": {
+          "angle": -1.352
+        },
+        "rider_head": {
+          "angle": -1.186
+        },
+        "mane": {
+          "angle": -2.497
+        },
+        "tail": {
+          "angle": -2.128
+        },
+        "cloak": {
+          "angle": -1.316
+        }
+      }
+    },
+    {
+      "frame": 144,
+      "bones": {
+        "horse_neck": {
+          "angle": 0.0
+        },
+        "horse_head": {
+          "angle": -0.847
+        },
+        "rider_head": {
+          "angle": -1.118
+        },
+        "mane": {
+          "angle": -2.228
+        },
+        "tail": {
+          "angle": -2.499
+        },
+        "cloak": {
+          "angle": -1.893
+        }
+      }
+    }
+  ],
+  "interpolation": "linear",
+  "label": "Spectral Vigil"
+}
