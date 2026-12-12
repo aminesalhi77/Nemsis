@@ -1,14 +1,22 @@
 extends Building
-## Habitat scene prototype. Not yet offered for purchase: slot UI, real mutant
-## rendering and safe assignment persistence must be connected before enabling.
+## Habitat scene integration. Store, assignment, rendering and persistence are
+## wired but remain untested in Godot; use disposable saves for initial review.
 const HabitatRules = preload("res://Scripts/World/MutantHabitatRules.gd")
 const GeneLight = preload("res://Scripts/World/HabitatGeneLight.gd")
+const HabitatAssignments = preload("res://Scripts/World/MutantHabitatAssignments.gd")
+const MutantVisualRegistry = preload("res://Scripts/Mutants/MutantVisuals.gd")
+const MutantRigScript = preload("res://Scripts/Mutants/MutantRig.gd")
 
 @export_enum("Pyro", "Terra", "Aqua", "Mecha", "Aether", "Umbra", "Prism") var habitat_gene: String = "Pyro"
 var _gene_light: Variant = null
 # Four stable corner slots, saved as owned instance UIDs rather than indices.
-# Mutation/UI and handling of unknown/corrupt values are not yet integrated.
+# Corrupt or unsupported saved metadata is preserved and kept read-only.
 var habitat_slots: Variant = ["", "", "", ""]
+var _saved_habitat_id: Variant = null
+var _saved_habitat_gene: Variant = null
+var _metadata_read_only: bool = false
+var _mutant_holder: Node2D = null
+var _display_rigs: Array = []
 
 func _ready() -> void:
 	# Habitats are homes, not sources of gold or style.
@@ -20,7 +28,14 @@ func _ready() -> void:
 	_gene_light.name = "GeneLight"
 	_gene_light.gene = habitat_gene
 	add_child(_gene_light)
+	_mutant_holder = Node2D.new()
+	_mutant_holder.name = "DisplayedMutants"
+	_mutant_holder.y_sort_enabled = true
+	add_child(_mutant_holder)
+	if GameManager and not GameManager.mutants_inventory_changed.is_connected(_refresh_displayed_mutants):
+		GameManager.mutants_inventory_changed.connect(_refresh_displayed_mutants)
 	_update_gene_light()
+	_refresh_displayed_mutants()
 
 func _initialize_economy_defaults() -> void:
 	building_data["income"] = 0
@@ -70,6 +85,7 @@ func _recalculate_sprite_offset() -> void:
 	var bounds_center_x: float = float(bounds.position.x) + float(bounds.size.x) * 0.5
 	sprite.offset = Vector2(texture_center.x - bounds_center_x, texture_center.y - float(bounds.end.y))
 	_update_gene_light()
+	_position_displayed_mutants()
 
 func _update_gene_light() -> void:
 	if not _gene_light or not sprite or not sprite.texture:
@@ -90,3 +106,137 @@ func set_ghost_mode(ghost_active: bool, valid: bool = true) -> void:
 	super.set_ghost_mode(ghost_active, valid)
 	if _gene_light:
 		_gene_light.visible = not ghost_active
+	if _mutant_holder:
+		_mutant_holder.visible = not ghost_active
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if not is_ghost and is_visible_in_tree():
+		for rig in _display_rigs:
+			if is_instance_valid(rig):
+				rig.advance(delta)
+
+## Metadata is serialized with the building, so moving it does not change the
+## assignment identity. The current prototype permits one habitat per gene.
+func serialize_building() -> Dictionary:
+	var state: Dictionary = super.serialize_building()
+	state["habitat_id"] = _saved_habitat_id if _metadata_read_only else building_name
+	state["habitat_gene"] = _saved_habitat_gene if _metadata_read_only else habitat_gene
+	state["habitat_slots"] = _copy_variant(habitat_slots)
+	return state
+
+func apply_saved_state(state: Dictionary) -> void:
+	# Preserve raw values on invalid/missing metadata rather than manufacturing
+	# an empty assignment, which could discard a player's existing references.
+	_saved_habitat_id = _copy_variant(state.get("habitat_id"))
+	_saved_habitat_gene = _copy_variant(state.get("habitat_gene"))
+	habitat_slots = _copy_variant(state.get("habitat_slots"))
+	_metadata_read_only = not state.has("habitat_id") or not state.has("habitat_gene") or not state.has("habitat_slots")
+	_metadata_read_only = _metadata_read_only or _saved_habitat_id != building_name or _saved_habitat_gene != habitat_gene
+	super.apply_saved_state(state)
+	_refresh_displayed_mutants()
+
+func _copy_variant(value: Variant) -> Variant:
+	return value.duplicate(true) if value is Array or value is Dictionary else value
+
+## Validate a full live snapshot before changing anything; fail if saving or
+## the world is unavailable. Filesystem atomicity remains untested.
+func try_assign_mutant(uid: String) -> Dictionary:
+	return _change_habitat_assignment(uid, -1)
+
+func try_remove_mutant(corner: int) -> Dictionary:
+	return _change_habitat_assignment("", corner)
+
+func _change_habitat_assignment(uid: String, corner: int) -> Dictionary:
+	if _metadata_read_only or is_ghost or not is_inside_tree() or not GameManager or not SaveManager:
+		return {"ok": false, "reason": "habitat_unavailable"}
+	var manager: Variant = _building_manager()
+	if not manager or manager.is_placing or manager.is_moving or SaveManager._island_transition_in_progress:
+		return {"ok": false, "reason": "world_unavailable"}
+	GameManager.sync_placed_buildings_snapshot()
+	var records: Array = GameManager.saved_buildings_snapshot.duplicate(true)
+	var review: Array = records.duplicate(true)
+	var result: Dictionary
+	if corner < 0:
+		result = HabitatAssignments.assign(records, review, GameManager.owned_mutants, building_name, uid)
+	else:
+		result = HabitatAssignments.remove(records, review, GameManager.owned_mutants, building_name, corner)
+	if not result.get("ok", false):
+		return result
+	var new_slots: Variant = null
+	for record in result["records"]:
+		if record is Dictionary and record.get("habitat_id") == building_name:
+			new_slots = record.get("habitat_slots")
+			break
+	if not new_slots is Array:
+		return {"ok": false, "reason": "habitat_not_found"}
+	var old_slots: Variant = _copy_variant(habitat_slots)
+	habitat_slots = new_slots.duplicate(true)
+	if not SaveManager.save_game():
+		habitat_slots = old_slots
+		GameManager.sync_placed_buildings_snapshot()
+		return {"ok": false, "reason": "save_failed"}
+	_refresh_displayed_mutants()
+	return {"ok": true, "corner": result.get("corner", corner), "primary_written": SaveManager._last_primary_write_ok}
+
+func _refresh_displayed_mutants() -> void:
+	if not _mutant_holder:
+		return
+	for child in _mutant_holder.get_children():
+		_mutant_holder.remove_child(child)
+		child.queue_free()
+	_display_rigs.clear()
+	if _metadata_read_only or not habitat_slots is Array or habitat_slots.size() != 4 or not GameManager:
+		return
+	for corner in range(4):
+		if not habitat_slots[corner] is String or habitat_slots[corner].is_empty():
+			continue
+		var uid: String = habitat_slots[corner]
+		var matches: Array = []
+		for mutant in GameManager.owned_mutants:
+			if mutant is Dictionary and str(mutant.get("uid", "")) == uid:
+				matches.append(mutant)
+		if matches.size() != 1:
+			continue
+		var data: Dictionary = matches[0]
+		var genes: Variant = data.get("genes")
+		if not genes is Array or habitat_gene not in genes:
+			continue
+		var identity := str(data.get("template_id", data.get("id", "")))
+		var key: String = MutantVisualRegistry.resolve(identity, str(data.get("sheet_prefix", "")), str(data.get("name", "")))
+		# Do not replace an unknown mutant with some other mutant's art.
+		if key == "Unrigged":
+			continue
+		var visual: Dictionary = MutantVisualRegistry.definition(key)
+		var rig: Variant = MutantRigScript.new()
+		rig.auto_flex = false
+		_mutant_holder.add_child(rig)
+		if not rig.build(str(visual.get("rig", "")), str(visual.get("motion", ""))):
+			_mutant_holder.remove_child(rig)
+			rig.queue_free()
+			continue
+		rig.set_meta("habitat_corner", corner)
+		rig.play("idle", true, 0.0)
+		_display_rigs.append(rig)
+	_position_displayed_mutants()
+
+func _position_displayed_mutants() -> void:
+	if not sprite or not sprite.texture or _display_rigs.is_empty():
+		return
+	var image: Image = sprite.texture.get_image()
+	if not image:
+		return
+	var bounds: Rect2i = image.get_used_rect()
+	var width: float = float(bounds.size.x) * sprite.scale.x
+	var height: float = float(bounds.size.y) * sprite.scale.y
+	# Approximate corners inside the diamond; actual rig clipping, occlusion,
+	# and placement must be checked in the game on every level and device.
+	var corners: Array[Vector2] = [Vector2(0.0, -height * 0.82), Vector2(-width * 0.36, -height * 0.49), Vector2(width * 0.36, -height * 0.49), Vector2(0.0, -height * 0.16)]
+	for rig in _display_rigs:
+		if not is_instance_valid(rig):
+			continue
+		var corner: int = int(rig.get_meta("habitat_corner", 0))
+		var master: Vector2 = rig.master_size
+		var factor: float = minf(height * 0.55 / maxf(master.y, 1.0), width * 0.28 / maxf(master.x, 1.0))
+		rig.scale = Vector2.ONE * maxf(0.001, factor)
+		rig.position = corners[clampi(corner, 0, 3)]

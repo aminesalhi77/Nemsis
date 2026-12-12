@@ -1,8 +1,7 @@
 extends RefCounted
-## Copy-only assignment transaction for a future habitat integration.
-## This is intentionally NOT wired to live saves, UI, roster mutation, or store.
-## A future caller must serialize a unique, stable habitat_id on each habitat,
-## coordinate with the live building tree and persist the result atomically.
+## Copy-only assignment validation for the habitat integration.
+## The building caller serializes stable habitat IDs and passes a live snapshot.
+## Persistence uses the existing save manager and is not an atomic transaction.
 const Rules = preload("res://Scripts/World/MutantHabitatRules.gd")
 
 ## Validate all habitat records, including uniqueness of habitat IDs and slots.

@@ -33,7 +33,8 @@ assert 'item_id.begins_with("building:")' in consume and 'inventory.erase(item_i
 assert 'SaveManager.save_game()' in fn(game, 'notify_building_placed')
 assert '"TownHall": 0' in shop and 'PLACE OWNED' in fn(shop, '_make_building_card')
 assert 'const WORLD_SPRITE_SCALE: float = 1.4' in building
-assert 'sprite.scale *= WORLD_SPRITE_SCALE' in fn(building, '_ready')
+assert 'ISLAND_SPRITE_SCALE if _on_floating_islands() else WORLD_SPRITE_SCALE' in fn(building, '_ready')
+assert 'sprite.scale *= art_scale' in fn(building, '_ready')
 assert 'grid_size' not in fn(building, '_ready')
 assert 'add_inventory_item' in fn(game, 'purchase_mutant_larva')
 print('PASS: deferred payment guards, legacy owned items, free hall, cancellation, placement guards and larva routing (static only)')

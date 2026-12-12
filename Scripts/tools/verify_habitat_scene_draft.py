@@ -19,4 +19,4 @@ for gene in genes:
     for level in range(1, 4):
         assert f'{gene}_Level_{level:02}.png' in scene
 print('PASS: seven isolated habitat scenes reference their three art levels and prototype script.')
-print('No store, assignment, engine, save, visual or performance verification.')
+print('This check does not verify store, assignment, engine, saves, visuals or performance.')

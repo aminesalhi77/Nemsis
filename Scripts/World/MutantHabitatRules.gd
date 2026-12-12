@@ -1,5 +1,5 @@
 extends RefCounted
-## Pure habitat rules. Not yet connected to store, buildings, or save data.
+## Pure habitat rules used by the habitat building assignment flow.
 ## These helpers do not mutate their inputs; callers must persist assignments.
 
 const GENES := ["Pyro", "Terra", "Aqua", "Mecha", "Aether", "Umbra", "Prism"]
