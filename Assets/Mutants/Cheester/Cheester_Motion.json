@@ -457,105 +457,6 @@
       "trail_start": 14,
       "trail_end": 22
     },
-    "hurt": {
-      "frames": 10,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 2,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -18,
-                0
-              ]
-            },
-            "torso": {
-              "angle": -3.8,
-              "move": [
-                -24,
-                15
-              ],
-              "scale": [
-                1.0,
-                0.97
-              ]
-            },
-            "head": {
-              "angle": -6
-            },
-            "shoulder_l": {
-              "angle": 4
-            },
-            "shoulder_r": {
-              "angle": 4
-            },
-            "forearm_l": {
-              "angle": 8
-            },
-            "forearm_r": {
-              "angle": 8
-            },
-            "cape": {
-              "angle": 9
-            }
-          }
-        },
-        {
-          "frame": 4,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -10,
-                0
-              ]
-            },
-            "torso": {
-              "angle": -2,
-              "move": [
-                -10,
-                8
-              ]
-            },
-            "head": {
-              "angle": -3
-            },
-            "cape": {
-              "angle": -6
-            }
-          }
-        },
-        {
-          "frame": 7,
-          "bones": {
-            "torso": {
-              "angle": 0.8,
-              "move": [
-                5,
-                -5
-              ]
-            },
-            "head": {
-              "angle": 1.8
-            },
-            "cape": {
-              "angle": 3
-            }
-          }
-        },
-        {
-          "frame": 10,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 60,
       "fps": 24,
@@ -1328,6 +1229,8 @@
     "idle": "res://Assets/Mutants/Cheester/Animations/idle.json",
     "flex": "res://Assets/Mutants/Cheester/Animations/flex.json",
     "attack_mecha": "res://Assets/Mutants/Cheester/Animations/attack_mecha.json",
-    "attack_terra": "res://Assets/Mutants/Cheester/Animations/attack_terra.json"
-  }
+    "attack_terra": "res://Assets/Mutants/Cheester/Animations/attack_terra.json",
+    "hurt": "res://Assets/Mutants/Cheester/Animations/hurt.json"
+  },
+  "cheester_hurt_reactor": true
 }

@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[2]
 rel = Path('Assets/Mutants/Cheester/Cheester_Motion.json')
 manifest = json.loads((root / rel).read_text())
 clips = load_motion(root / rel)['animations']
-expected = {'idle', 'flex', 'attack_mecha', 'attack_terra'}
+expected = {'idle', 'flex', 'attack_mecha', 'attack_terra', 'hurt'}
 assert set(manifest['animation_files']) == expected
 assert not (set(manifest['animations']) & expected)
 loader = (root / 'Scripts/Mutants/MutantRig.gd').read_text()
@@ -28,4 +28,4 @@ vfx = (root / 'Scripts/Mutants/AttackVFXComposer.gd').read_text()
 assert '_cheese and str(spec.get("vfx_style", "")) == "cheester_rindquake"' in vfx
 assert '_cheester_rindquake_wave(home, target, release, contact)' in vfx
 assert '_cheester_rindquake_impact(target, age)' in vfx
-print('PASS: four separately registered clips, original inline compatibility, Rindquake timing and scoped VFX (static only)')
+print('PASS: five separately registered clips, original inline compatibility, Rindquake timing and scoped VFX (static only)')

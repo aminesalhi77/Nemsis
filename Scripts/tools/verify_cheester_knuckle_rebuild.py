@@ -19,7 +19,7 @@ assert all(set(p['bones']) <= set(rig['parts']) for p in poses)
 assert all(not ({'hip','thigh_l','thigh_r','shin_l','shin_r','boot_l','boot_r'} & set(p['bones'])) for p in poses)
 assert all('move' not in p['bones'].get('fist_r', {}) for p in poses)
 for name in base['animations']:
-    if name not in ('idle', 'flex', 'attack_mecha', 'attack_terra', 'attack_terra'):
+    if name not in ('idle', 'flex', 'attack_mecha', 'attack_terra', 'attack_terra', 'hurt'):
         assert now['animations'][name] == base['animations'][name], name
 for key in base:
     if key not in ('animations', 'cheester_flex_reactor'):

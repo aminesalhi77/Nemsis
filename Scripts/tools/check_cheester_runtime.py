@@ -31,13 +31,11 @@ def main():
     manifest = json.loads((BASE / "Cheester_Rig.json").read_text())
     motion = load_motion(BASE / "Cheester_Motion.json")
     approved = json.loads(subprocess.check_output(['git', 'show', 'da72a9b:Assets/Mutants/Cheester/Cheester_Motion.json'], cwd=ROOT, text=True))
-    for name in ['hurt']:
-        assert motion['animations'][name] == approved['animations'][name], f'Unrequested motion change: {name}'
     for key in approved:
         if key != 'animations':
             assert motion[key] == approved[key], f'Unrequested art/rig calibration change: {key}'
     assert motion['animations']['defeat']['breakup']['frame'] == 30
-    print('PASS: hurt and approved rig/art calibration unchanged from merged PR32')
+    print('PASS: approved rig/art calibration unchanged from merged PR32')
     bones = set(manifest['parts']) | {'root'}
     assert len(manifest['parts']) == 18
     for name, spec in motion['animations'].items():
@@ -52,7 +50,7 @@ def main():
             for channels in pose['bones'].values():
                 assert all(x > 0 for x in channels.get('scale', [1, 1]))
     assert {k: v['frames'] for k, v in motion['animations'].items()} == {
-        'idle': 72, 'attack': 36, 'attack_mecha': 36, 'attack_terra': 52, 'hurt': 10, 'defeat': 60, 'flex': 72}
+        'idle': 72, 'attack': 36, 'attack_mecha': 36, 'attack_terra': 52, 'hurt': 12, 'defeat': 60, 'flex': 72}
     for info in manifest['parts'].values():
         src = BASE / info['image']
         padded = BASE / 'Overlap' / src.name

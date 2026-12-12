@@ -1,7 +1,7 @@
 # Cheester's separate animation files
 
 Each JSON file here is the **authoritative** clip for its named action:
-`idle.json`, `flex.json`, `attack_mecha.json` (Reactor Knuckle) and
+`idle.json`, `flex.json`, `hurt.json`, `attack_mecha.json` (Reactor Knuckle) and
 `attack_terra.json` (Rindquake). `Cheester_Motion.json` retains shared rig/VFX
 settings, legacy clips that have not yet been reworked, and an `animation_files`
 manifest. Do not maintain duplicate inline copies of these clips.

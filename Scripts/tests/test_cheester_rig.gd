@@ -26,9 +26,9 @@ func _run() -> void:
 	actor.animation_finished.connect(func(state: String) -> void: _finishes.append(state))
 	_check(actor.rig.bones.size() == 19, "18 bones plus root constructed from non-parent-first JSON")
 	_check(actor.rig.art.size() == 18, "all 18 part textures attached")
-	for clip in ["idle", "flex", "attack_mecha", "attack_terra"]:
+	for clip in ["idle", "flex", "hurt", "attack_mecha", "attack_terra"]:
 		_check(actor.rig.motions.has(clip) and actor.rig.player.has_animation(clip), "split animation loads: " + clip)
-	_check(actor.rig.motions.has("hurt") and actor.rig.motions.has("defeat"), "inline legacy clips still load")
+	_check(actor.rig.motions.has("hurt") and actor.rig.motions.has("defeat"), "hurt and inline defeat still load")
 	var all_loaded: bool = true
 	for sprite in actor.rig.art.values():
 		all_loaded = all_loaded and (sprite as Sprite2D).texture != null
@@ -38,7 +38,7 @@ func _run() -> void:
 		_check(actor.has_state(state), "animation available: " + state)
 	_check(actor.frames_in_state("idle") == 72, "idle 72 frames")
 	_check(actor.frames_in_state("attack") == 36, "heavy attack 36 frames")
-	_check(actor.frames_in_state("hurt") == 10, "hurt 10 frames")
+	_check(actor.frames_in_state("hurt") == 12, "hurt 12 frames")
 	_check(actor.frames_in_state("defeat") == 60, "defeat 60 frames with breakup")
 	actor.rig.seek_time(0.0)
 	var boot: Bone2D = actor.rig.bones["boot_l"]
@@ -66,10 +66,12 @@ func _run() -> void:
 	actor.rig.seek_time(1.25)
 	_check(actor.rig._cheester_flex_effects.size() == 2 and actor.rig._cheester_flex_effects[0].visible and actor.rig._cheester_flex_effects[1].visible, "personality effect follows core and gauntlet")
 	actor.play_animation("hurt")
+	_check(actor.rig._cheester_hurt_reactor != null and actor.rig._cheester_hurt_reactor.visible, "hurt reactor flicker starts at impact")
 	_check(not actor.rig._cheester_flex_effects[0].visible and not actor.rig._cheester_flex_effects[1].visible, "interrupted personality effect clears immediately")
 	actor._process(0.5)
 	_check(_finishes.count("flex") == 0, "combat interrupts flex with no delayed completion")
 	_check(_finishes.count("hurt") == 1 and actor.current_state == "idle", "hurt recovers to idle")
+	_check(not actor.rig._cheester_hurt_reactor.visible, "hurt reactor flicker clears after recovery")
 	actor.play_animation("defeat")
 	actor._process(actor.rig.duration("defeat") + 0.05)
 	var held: Transform2D = (actor.rig.bones["root"] as Bone2D).transform

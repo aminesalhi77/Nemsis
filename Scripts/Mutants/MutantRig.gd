@@ -14,6 +14,7 @@ const MASTER: String = "res://Assets/Mutants/Cheester/Cheester_Keyed.png"
 const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/Cheester/Animations/idle.json": preload("res://Assets/Mutants/Cheester/Animations/idle.json"),
 	"res://Assets/Mutants/Cheester/Animations/flex.json": preload("res://Assets/Mutants/Cheester/Animations/flex.json"),
+	"res://Assets/Mutants/Cheester/Animations/hurt.json": preload("res://Assets/Mutants/Cheester/Animations/hurt.json"),
 	"res://Assets/Mutants/Cheester/Animations/attack_mecha.json": preload("res://Assets/Mutants/Cheester/Animations/attack_mecha.json"),
 	"res://Assets/Mutants/Cheester/Animations/attack_terra.json": preload("res://Assets/Mutants/Cheester/Animations/attack_terra.json"),
 }
@@ -48,6 +49,7 @@ var _rng := RandomNumberGenerator.new()
 var _art_layer: Node2D
 var _glow: Node2D
 var _cheester_idle_aura: Node2D
+var _cheester_hurt_reactor: Node2D
 var _cheester_flex_effects: Array[Node2D] = []
 var _blink: Node2D
 var defeat_debris: RigDefeatDebris
@@ -412,6 +414,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			_glow.set("radius", float(core["radius"]))
 			_glow.position = _vec(core["point_in_master"]) - (joints[core_bone] as Vector2)
 			(art[core_bone] as Sprite2D).add_child(_glow)
+			if bool(settings.get("cheester_hurt_reactor", false)):
+				_cheester_hurt_reactor = preload("res://Scripts/Mutants/CheesterHurtReactor.gd").new()
+				_cheester_hurt_reactor.name = "CheesterHurtReactor"
+				_cheester_hurt_reactor.position = _glow.position
+				(art[core_bone] as Sprite2D).add_child(_cheester_hurt_reactor)
 			if bool(settings.get("cheester_idle_aura", false)):
 				_cheester_idle_aura = preload("res://Scripts/Mutants/CheesterIdleAura.gd").new()
 				_cheester_idle_aura.name = "CheesterIdleAura"
@@ -535,6 +542,8 @@ func seek_time(seconds: float) -> void:
 	queue_redraw()
 
 func _update_flame() -> void:
+	if _cheester_hurt_reactor:
+		_cheester_hurt_reactor.call("sample", state, elapsed)
 	for effect in _cheester_flex_effects:
 		effect.call("sample", state, elapsed)
 	var cooling: float = smoothstep(0.35, maxf(0.36, duration("defeat") * 0.9), elapsed) if state == "defeat" else 0.0

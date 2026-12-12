@@ -19,7 +19,7 @@ assert all(not ({'root', 'hip', 'thigh_l', 'thigh_r', 'shin_l', 'shin_r', 'boot_
 assert max(abs(p['bones'].get('cape', {}).get('angle', 0)) for p in poses) >= 4
 assert current['cheester_idle_aura'] is True
 for name, clip in baseline['animations'].items():
-    if name not in ('idle', 'flex', 'attack_mecha', 'attack_terra', 'attack_terra'):
+    if name not in ('idle', 'flex', 'attack_mecha', 'attack_terra', 'attack_terra', 'hurt'):
         assert current['animations'][name] == clip, name
 for key in baseline:
     if key not in ('animations', 'cheester_flex_reactor'):

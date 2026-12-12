@@ -19,7 +19,7 @@ assert all(not ({'hip','thigh_l','thigh_r','shin_l','shin_r','boot_l','boot_r'} 
 assert min(p['bones'].get('forearm_r', {}).get('angle', 0) for p in poses) < -30
 assert now['cheester_flex_reactor'] is True
 for name in base['animations']:
-    if name not in ('flex', 'attack_mecha', 'attack_terra'):
+    if name not in ('flex', 'attack_mecha', 'attack_terra', 'hurt'):
         assert now['animations'][name] == base['animations'][name], name
 for key in base:
     if key != 'animations':
