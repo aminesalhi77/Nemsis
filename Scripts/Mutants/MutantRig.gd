@@ -16,6 +16,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/Pyro/Animations/idle.json": preload("res://Assets/Mutants/Pyro/Animations/idle.json"),
 	"res://Assets/Mutants/Pyro/Animations/flex.json": preload("res://Assets/Mutants/Pyro/Animations/flex.json"),
 	"res://Assets/Mutants/Pyro/Animations/attack_pyro.json": preload("res://Assets/Mutants/Pyro/Animations/attack_pyro.json"),
+	"res://Assets/Mutants/Pyro/Animations/hurt.json": preload("res://Assets/Mutants/Pyro/Animations/hurt.json"),
 	"res://Assets/Mutants/Umbra/Animations/idle.json": preload("res://Assets/Mutants/Umbra/Animations/idle.json"),
 	"res://Assets/Mutants/Umbra/Animations/flex.json": preload("res://Assets/Mutants/Umbra/Animations/flex.json"),
 	"res://Assets/Mutants/Umbra/Animations/attack_umbra.json": preload("res://Assets/Mutants/Umbra/Animations/attack_umbra.json"),
@@ -148,6 +149,7 @@ var _flame_clock: float = 0.0
 var _ember_nodes: Array[Node2D] = []
 var _pyro_idle_field: Node2D
 var _pyro_flex_field: Node2D
+var _pyro_hurt_field: Node2D
 var _mouth: Node2D
 var _flex_fire_nodes: Array[Node2D] = []
 var _water_materials: Array[ShaderMaterial] = []
@@ -696,6 +698,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_pyro_flex_field)
 		move_child(_pyro_flex_field, _art_layer.get_index())
 		_pyro_flex_field.call("setup", master_size)
+	if bool(settings.get("pyro_hurt_field", false)):
+		_pyro_hurt_field = preload("res://Scripts/Mutants/PyroHurtField.gd").new()
+		_pyro_hurt_field.name = "CinderFlinchField"
+		add_child(_pyro_hurt_field)
+		move_child(_pyro_hurt_field, _art_layer.get_index())
+		_pyro_hurt_field.call("setup", master_size)
 	if bool(settings.get("pyro_mouth", false)) and art.has("head") and bones.has("jaw"):
 		_mouth = preload("res://Scripts/Mutants/PyroMouth.gd").new()
 		_mouth.name = "MouthInterior"
@@ -930,6 +938,8 @@ func _update_flame() -> void:
 		_pyro_idle_field.call("sample", state, elapsed)
 	if _pyro_flex_field:
 		_pyro_flex_field.call("sample", state, elapsed)
+	if _pyro_hurt_field:
+		_pyro_hurt_field.call("sample", state, elapsed)
 	for effect in _flex_fire_nodes:
 		effect.call("sample", _flame_clock, flare)
 	var celestial_surge: float = 0.0

@@ -8,7 +8,7 @@ path = 'Assets/Mutants/Pyro/Pyro_Motion.json'
 d = load_motion(root / path)
 old = json.loads(subprocess.check_output(['git', 'show', '195752b:' + path], cwd=root))
 for name, clip in old['animations'].items():
-    if name != 'attack_pyro': assert d['animations'][name] == clip, name
+    if name not in ('attack_pyro', 'hurt'): assert d['animations'][name] == clip, name
 for name in ('idle', 'flex'):
     raw = subprocess.check_output(['git', 'show', f'195752b:Assets/Mutants/Pyro/Animations/{name}.json'], cwd=root)
     assert d['animations'][name] == json.loads(raw), name

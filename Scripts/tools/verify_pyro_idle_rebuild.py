@@ -8,7 +8,7 @@ path = 'Assets/Mutants/Pyro/Pyro_Motion.json'
 d = load_motion(root / path)
 old = json.loads(subprocess.check_output(['git', 'show', '79ccb7d:' + path], cwd=root))
 for name, clip in old['animations'].items():
-    if name not in ('idle', 'flex', 'attack_pyro'): assert d['animations'][name] == clip, name
+    if name not in ('idle', 'flex', 'attack_pyro', 'hurt'): assert d['animations'][name] == clip, name
 for key, value in old.items():
     if key != 'animations': assert d[key] == value, key
 c = d['animations']['idle']

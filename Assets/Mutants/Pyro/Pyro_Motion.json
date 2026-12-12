@@ -170,76 +170,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 14,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 3,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -10,
-                0
-              ]
-            },
-            "torso": {
-              "angle": -7,
-              "move": [
-                -5,
-                5
-              ]
-            },
-            "head": {
-              "angle": -6
-            },
-            "arm_r": {
-              "angle": 8
-            },
-            "arm_l": {
-              "angle": -6
-            },
-            "tail": {
-              "angle": 6
-            },
-            "jaw": {
-              "angle": 4
-            }
-          }
-        },
-        {
-          "frame": 8,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                2,
-                1
-              ]
-            },
-            "head": {
-              "angle": 3
-            },
-            "tail": {
-              "angle": -3
-            },
-            "jaw": {
-              "angle": 2
-            }
-          }
-        },
-        {
-          "frame": 14,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 72,
       "fps": 24,
@@ -513,8 +443,10 @@
   "animation_files": {
     "idle": "res://Assets/Mutants/Pyro/Animations/idle.json",
     "flex": "res://Assets/Mutants/Pyro/Animations/flex.json",
-    "attack_pyro": "res://Assets/Mutants/Pyro/Animations/attack_pyro.json"
+    "attack_pyro": "res://Assets/Mutants/Pyro/Animations/attack_pyro.json",
+    "hurt": "res://Assets/Mutants/Pyro/Animations/hurt.json"
   },
   "pyro_idle_field": true,
-  "pyro_flex_field": true
+  "pyro_flex_field": true,
+  "pyro_hurt_field": true
 }
