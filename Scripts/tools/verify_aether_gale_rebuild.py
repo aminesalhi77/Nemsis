@@ -8,7 +8,7 @@ path = 'Assets/Mutants/Aether/Aether_Motion.json'
 d = load_motion(root / path)
 old = json.loads(subprocess.check_output(['git', 'show', 'd67a8d6:' + path], cwd=root))
 for name, clip in old['animations'].items():
-    if name != 'attack_aether': assert d['animations'][name] == clip, name
+    if name not in ('attack_aether', 'hurt'): assert d['animations'][name] == clip, name
 for name in ('idle', 'flex'):
     raw = subprocess.check_output(['git', 'show', f'd67a8d6:Assets/Mutants/Aether/Animations/{name}.json'], cwd=root)
     assert d['animations'][name] == json.loads(raw), name

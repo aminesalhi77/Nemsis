@@ -245,79 +245,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 22,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 4,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -12,
-                10
-              ]
-            },
-            "torso": {
-              "angle": -7,
-              "move": [
-                -3,
-                5
-              ]
-            },
-            "head": {
-              "angle": -6
-            },
-            "hair": {
-              "angle": 8
-            },
-            "tail": {
-              "angle": 7
-            },
-            "arm_l": {
-              "angle": 6
-            },
-            "arm_r": {
-              "angle": 6
-            }
-          }
-        },
-        {
-          "frame": 11,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                2,
-                4
-              ]
-            },
-            "torso": {
-              "angle": 3
-            },
-            "head": {
-              "angle": 3
-            },
-            "hair": {
-              "angle": -5
-            },
-            "tail": {
-              "angle": -4
-            }
-          }
-        },
-        {
-          "frame": 22,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 84,
       "fps": 24,
@@ -463,7 +390,8 @@
   "animation_files": {
     "idle": "res://Assets/Mutants/Aether/Animations/idle.json",
     "flex": "res://Assets/Mutants/Aether/Animations/flex.json",
-    "attack_aether": "res://Assets/Mutants/Aether/Animations/attack_aether.json"
+    "attack_aether": "res://Assets/Mutants/Aether/Animations/attack_aether.json",
+    "hurt": "res://Assets/Mutants/Aether/Animations/hurt.json"
   },
   "aether_idle_field": true
 }
