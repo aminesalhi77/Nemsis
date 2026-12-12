@@ -60,6 +60,10 @@ static func cell_corner(island: Dictionary, local_cell: Vector2i) -> Vector2:
 static func locate_point(point: Vector2, islands: Array) -> Dictionary:
 	if not layout_valid(islands):
 		return {}
+	return locate_point_validated(point, islands)
+
+## Only for callers retaining a previously validated private copy.
+static func locate_point_validated(point: Vector2, islands: Array) -> Dictionary:
 	var result: Dictionary = {}
 	for island: Dictionary in islands:
 		var grid_origin: Vector2 = island["origin"]

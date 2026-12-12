@@ -4,8 +4,11 @@ class_name Building
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 const GroundShadowScript = preload("res://Scripts/Managers/BuildingGroundShadow.gd")
 const IslandLightMaterial: ShaderMaterial = preload("res://Assets/Materials/BuildingIslandLight.tres")
-# Visual-only enlargement. Grid footprints and serialized positions stay intact.
+# Visual-only scales; grid footprints and serialized positions stay intact.
 const WORLD_SPRITE_SCALE: float = 1.4
+const ISLAND_SPRITE_SCALE: float = 1.05
+const FINE_ISLAND_SPRITE_SCALE: float = ISLAND_SPRITE_SCALE * 0.5
+const ISLAND_SHADOW_SCALE: float = ISLAND_SPRITE_SCALE / WORLD_SPRITE_SCALE
 # Sized against each level's artwork. Levels 8–10 are the largest complexes.
 const GROWING_FOOTPRINTS: Dictionary = {
 	"townhall": [2, 2, 2, 3, 3, 3, 3, 4, 4, 4],
@@ -46,6 +49,8 @@ var scene_path_override: String = ""
 
 var _storage_badge: Label = null
 var _timer_badge: Label = null
+# 2 only for an explicitly converted v1 footprint; fresh v2 and all v1 use 1.
+var _fine_footprint_factor: int = 1
 var _base_sprite_scale: Vector2 = Vector2.ONE
 var _waiting_for_space: bool = false
 var _ground_shadow: Variant = null
@@ -70,7 +75,10 @@ const DEFAULT_STATS: Dictionary = {
 
 func _ready() -> void:
 	if sprite:
-		sprite.scale *= WORLD_SPRITE_SCALE
+		var art_scale: float = ISLAND_SPRITE_SCALE if _on_floating_islands() else WORLD_SPRITE_SCALE
+		if GameManager and GameManager.world_layout == "floating_islands_v2":
+			art_scale = FINE_ISLAND_SPRITE_SCALE
+		sprite.scale *= art_scale
 		_base_sprite_scale = sprite.scale
 		_setup_island_lighting()
 	if scene_file_path != "":
@@ -98,7 +106,8 @@ func _update_ground_shadow() -> void:
 	var manager: Variant = _building_manager()
 	if manager and manager.world_map:
 		tile_size = Vector2(manager.world_map.tile_width, manager.world_map.tile_height)
-	_ground_shadow.configure(grid_size, tile_size)
+	var shadow_scale: float = ISLAND_SHADOW_SCALE if _on_floating_islands() else 1.0
+	_ground_shadow.configure(grid_size, tile_size, shadow_scale)
 	_ground_shadow.visible = not is_ghost
 
 func _on_faction_changed(_new_faction: String) -> void:
@@ -107,10 +116,13 @@ func _on_faction_changed(_new_faction: String) -> void:
 func is_town_hall() -> bool:
 	return building_name.to_lower().replace(" ", "") == "townhall"
 
+func _on_floating_islands() -> bool:
+	return GameManager != null and GameManager.world_layout in ["floating_islands_v1", "floating_islands_v2"]
+
 func _setup_island_lighting() -> void:
 	# Never replace a scene's own material or change badges/shadows. This shared
 	# material has no per-building uniforms and only affects the island world.
-	if GameManager and GameManager.world_layout == "floating_islands_v1" and sprite.material == null and not sprite.use_parent_material:
+	if _on_floating_islands() and sprite.material == null and not sprite.use_parent_material:
 		sprite.material = IslandLightMaterial
 
 func refresh_faction_tint() -> void:
@@ -313,7 +325,7 @@ func footprint_for_level(level: int) -> Vector2i:
 		return grid_size
 	var key := building_name.to_lower().replace(" ", "")
 	var sizes: Array = GROWING_FOOTPRINTS[key]
-	var side: int = int(sizes[clampi(level - 1, 0, sizes.size() - 1)])
+	var side: int = int(sizes[clampi(level - 1, 0, sizes.size() - 1)]) * _fine_footprint_factor
 	return Vector2i(maxi(grid_size.x, side), maxi(grid_size.y, side))
 
 func _building_manager() -> Variant:
@@ -333,7 +345,7 @@ func _apply_footprint_scale() -> void:
 		return
 	# The existing Town Hall art was sized for 4x4; mine art for 2x2.
 	var reference: float = 4.0 if is_town_hall() else 2.0
-	sprite.scale = _base_sprite_scale * (float(maxi(grid_size.x, grid_size.y)) / reference)
+	sprite.scale = _base_sprite_scale * (float(maxi(grid_size.x, grid_size.y)) / (reference * float(_fine_footprint_factor)))
 
 # --- TIMED UPGRADES & GEM RUSH ---
 
@@ -466,7 +478,7 @@ func _recalculate_sprite_offset() -> void:
 # --- SAVE / RESTORE SERIALIZATION ---
 
 func serialize_building() -> Dictionary:
-	return {
+	var data: Dictionary = {
 		"scene_path": scene_path_override if scene_path_override != "" else ("res://Scenes/Buildings/%s.tscn" % building_name),
 		"building_name": building_name,
 		"grid_x": grid_position.x,
@@ -482,8 +494,12 @@ func serialize_building() -> Dictionary:
 		"is_upgrading": is_upgrading,
 		"upgrade_time_remaining": upgrade_time_remaining
 	}
+	if _fine_footprint_factor > 1:
+		data["fine_footprint_factor"] = _fine_footprint_factor
+	return data
 
 func apply_saved_state(state: Dictionary) -> void:
+	_fine_footprint_factor = 2 if GameManager and GameManager.world_layout == "floating_islands_v2" and int(state.get("fine_footprint_factor", 1)) == 2 else 1
 	rotation_steps = int(state.get("rotation_steps", 0))
 	grid_size = Vector2i(int(state.get("size_x", grid_size.x)), int(state.get("size_y", grid_size.y)))
 	current_level = clampi(int(state.get("current_level", 1)), 1, max_level)

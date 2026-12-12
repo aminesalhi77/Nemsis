@@ -92,7 +92,8 @@ var _mutant_instance_counter: int = 0
 
 # Snapshots persisted across scene transitions & user://savegame.json
 # Existing saves remain grounded unless a future migration explicitly changes this.
-var world_layout: String = "floating_islands_v1" # Fresh games; legacy saves default to grounded on load.
+var world_layout: String = "floating_islands_v2" # Fresh games; legacy saves retain their stored layout.
+var fine_grid_offer_shown: bool = false # Session only; never serialized.
 var saved_buildings_snapshot: Array = []
 var saved_obstacles_snapshot: Array = []
 var has_restored_world_once: bool = false
@@ -279,7 +280,8 @@ func _seed_starting_mutants(count: int) -> void:
 # --- SAVE / LOAD INTEGRATION ---
 
 func apply_loaded_save_data(data: Dictionary) -> void:
-	world_layout = "floating_islands_v1" if str(data.get("world_layout", "grounded")) == "floating_islands_v1" else "grounded"
+	var saved_layout: String = str(data.get("world_layout", "grounded"))
+	world_layout = saved_layout if saved_layout in ["floating_islands_v1", "floating_islands_v2"] else "grounded"
 	selected_faction = str(data.get("selected_faction", selected_faction))
 	current_gold = int(data.get("current_gold", starting_gold))
 	premium_gems = int(data.get("premium_gems", starting_gems))
@@ -476,6 +478,10 @@ func register_building(building: Building) -> void:
 			building.upgraded.connect(_on_building_upgraded)
 		if not building.gold_collected.is_connected(_on_building_gold_collected):
 			building.gold_collected.connect(_on_building_gold_collected)
+		# During fine-grid reload, register nodes without advancing quests or
+		# granting rewards until the complete restored set has been verified.
+		if SaveManager and SaveManager._fine_grid_reload_pending:
+			return
 		recalculate_vault_capacity()
 		_refresh_town_hall_and_quests()
 		notify_builder_state_changed()
@@ -485,6 +491,9 @@ func unregister_building(building: Building) -> void:
 	if not building:
 		return
 	placed_buildings.erase(building)
+	# Removing the old scene during a fine-grid reload is not gameplay.
+	if SaveManager and SaveManager._fine_grid_reload_pending:
+		return
 	recalculate_vault_capacity()
 	_refresh_town_hall_and_quests()
 	notify_builder_state_changed()

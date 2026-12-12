@@ -51,7 +51,7 @@ assert 'drift_multiplier' in stars and 'refresh_fps: float = 24.0' in stars
 assert 0.15 > 0.10
 assert 'draw_colored_polygon' in e and 'sin(_elapsed *' in e
 assert all(x not in b + e for x in ('GameManager', 'SaveManager', 'InputEvent'))
-assert 'IslandBackdrop.new()' in w and 'GameManager.world_layout == "floating_islands_v1"' in w
+assert 'IslandBackdrop.new()' in w and 'GameManager.world_layout in ["floating_islands_v1", "floating_islands_v2"]' in w
 assert 'PORTAL_TEXTURE' in w and 'PORTAL_SHADER' in w and 'material.shader = PORTAL_SHADER' in w
 assert 'separate ship and engine effect' in t and 'ship moves to the right' in t
 print('PASS: space plate, stars, moving ship, separate flame and unchanged portal (static only)')

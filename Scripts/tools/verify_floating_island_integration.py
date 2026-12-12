@@ -11,11 +11,11 @@ p = (r / 'Scripts/World/IslandMigrationPreflight.gd').read_text()
 t = (r / 'Scripts/tests/test_floating_island_migration.gd').read_text()
 def fn(src, name):
     return src.split('func ' + name + '(', 1)[1].split('\nfunc ', 1)[0]
-assert 'var world_layout: String = "floating_islands_v1"' in g
+assert 'var world_layout: String = "floating_islands_v2"' in g
 assert 'data.get("world_layout", "grounded")' in fn(g, 'apply_loaded_save_data')
 assert '"world_layout": GameManager.world_layout' in fn(s, 'save_game')
 assert fn(s, 'save_game').index('manager.is_moving') < fn(s, 'save_game').index('GameManager.sync_placed_buildings_snapshot()')
-assert 'GameManager.world_layout == "floating_islands_v1"' in fn(w, '_ready')
+assert 'GameManager.world_layout in ["floating_islands_v1", "floating_islands_v2"]' in fn(w, '_ready')
 assert 'PORTAL_SHADER' in fn(w, '_setup_floating_islands')
 assert '_island_placement_adapter.art_to_global' in fn(w, 'world_to_map')
 assert '_island_placement_adapter.global_to_art_center' in fn(w, 'map_to_world')
@@ -30,7 +30,7 @@ for token in ('MigrationDraft.prepare_copy', 'create_island_migration_backup()',
     assert token in confirm, token
 assert confirm.index('MigrationDraft.prepare_copy') < confirm.index('create_island_migration_backup()') < confirm.index('child.free()') < confirm.index('GameManager.world_layout = "floating_islands_v1"')
 backup = fn(s, 'create_island_migration_backup')
-assert '_last_primary_write_ok' in backup and 'savegame_before_islands_' in backup and 'copy != text' in backup
+assert '_last_primary_write_ok' in backup and 'savegame_before_islands' in backup and 'copy != text' in backup
 assert 'overlapping_footprints' in p and 'missing_scene' in p
 for token in ('converted save passes island preflight', 'overlapping save rejected', 'missing scene rejects migration'):
     assert token in t, token

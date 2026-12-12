@@ -3,12 +3,12 @@ extends Node2D
 ## No collision, input, gameplay state, or save data.
 var half_extents: Vector2 = Vector2(48.0, 18.0)
 
-func configure(footprint: Vector2i, tile_size: Vector2) -> void:
+func configure(footprint: Vector2i, tile_size: Vector2, visual_scale: float = 1.0) -> void:
 	var width: float = float(maxi(1, footprint.x))
 	var height: float = float(maxi(1, footprint.y))
 	# Building origin is anchored at the bottom tip of its isometric footprint.
 	position = Vector2((height - width) * tile_size.x * 0.25, -(width + height) * tile_size.y * 0.25)
-	half_extents = Vector2((width + height) * tile_size.x * 0.25 * 0.84, (width + height) * tile_size.y * 0.25 * 0.72)
+	half_extents = Vector2((width + height) * tile_size.x * 0.25 * 0.84, (width + height) * tile_size.y * 0.25 * 0.72) * maxf(0.0, visual_scale)
 	queue_redraw()
 
 func _draw() -> void:

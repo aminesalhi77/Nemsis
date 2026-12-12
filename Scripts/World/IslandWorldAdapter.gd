@@ -36,7 +36,7 @@ func local_to_global(island_id: String, cell: Vector2i) -> Dictionary:
 	return {}
 
 func art_to_global(art_point: Vector2) -> Dictionary:
-	var local: Dictionary = Grids.locate_point(art_point, _islands)
+	var local: Dictionary = Grids.locate_point_validated(art_point, _islands)
 	if local.is_empty():
 		return {}
 	return local_to_global(local["island_id"], local["cell"])
