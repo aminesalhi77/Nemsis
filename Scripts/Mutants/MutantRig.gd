@@ -16,6 +16,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/WolfskinWarden/Animations/idle.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/idle.json"),
 	"res://Assets/Mutants/WolfskinWarden/Animations/flex.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/flex.json"),
 	"res://Assets/Mutants/WolfskinWarden/Animations/attack_terra.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/attack_terra.json"),
+	"res://Assets/Mutants/WolfskinWarden/Animations/attack_umbra.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/attack_umbra.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/idle.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/idle.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/flex.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/flex.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json"),

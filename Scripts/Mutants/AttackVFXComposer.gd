@@ -16,6 +16,7 @@ var _sovereign_voidflame: bool
 var _sovereign_aetherfall: bool
 var _sovereign_faultbreaker: bool
 var _warden_faultline: bool
+var _warden_howl: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
@@ -46,6 +47,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_sovereign_aetherfall = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_aetherfall"
 	_sovereign_faultbreaker = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_faultbreaker"
 	_warden_faultline = str(context["identity"]) == "WolfskinWarden" and str(spec.get("vfx_style", "")) == "warden_faultline_executioner"
+	_warden_howl = str(context["identity"]) == "WolfskinWarden" and str(spec.get("vfx_style", "")) == "warden_wolfsbane_howl"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
@@ -91,6 +93,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_sovereign_fault_charge(muzzle, home, smoothstep(3.0, float(spec["release"]), frame))
 		if _warden_faultline:
 			_warden_fault_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
+		if _warden_howl:
+			_warden_howl_charge(muzzle, smoothstep(3.0, float(spec["release"]), frame))
 		if _serpent_aether:
 			_serpent_celestial_charge(muzzle.lerp(home, .35), smoothstep(3.0, float(spec["release"]), frame))
 		elif _serpent_terra:
@@ -149,7 +153,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
 		var reach: float = clampf((seconds - release) / maxf(0.01, contact - release), 0, 1)
 		if fade > 0:
-			if _sovereign_voidflame:
+			if _warden_howl:
+				_warden_howl_wave(muzzle, target, reach, fade)
+			elif _sovereign_voidflame:
 				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 				_sovereign_void_stream(muzzle, muzzle.lerp(target, reach), fade)
 			elif _serpent_aether:
@@ -237,7 +243,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				if _diver:
 					_diver_impact(target, age, "Aqua")
 			"Umbra":
-				if _sovereign_voidflame:
+				if _warden_howl:
+					_warden_howl_impact(target, direction, age)
+				elif _sovereign_voidflame:
 					_sovereign_void_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
 				elif _serpent_dark:
 					_serpent_black_impact(target, direction, age)
@@ -881,6 +889,46 @@ func _landing(point: Vector2, age: float) -> void:
 	for i in range(6):
 		var at: Vector2 = point + Vector2((_hash(i) - 0.5) * age * 160, -age * (45 + _hash(i + 1) * 70) + age * age * 140) * _unit
 		_diamond(at, Vector2(2, 5) * _unit * fade, age * 3 + i, Color(_tint, fade * 0.7), true)
+
+# Warden howl: shadow pressure rings, not flame; all sampled on attack clock.
+func _warden_howl_charge(mouth: Vector2, amount: float) -> void:
+	_light(mouth, (28.0 + 50.0 * amount) * _unit, Color("a989cc"), amount * 0.3)
+	for ring in range(3):
+		var radius: float = (12.0 + float(ring) * 8.0 + amount * 8.0) * _unit
+		_arc(mouth, radius, _time + float(ring), _time + float(ring) + 4.4, Color("ccafe8"), amount * 0.55, 1.8 * _unit, 0.75)
+
+func _warden_howl_wave(start: Vector2, target: Vector2, reach: float, opacity: float) -> void:
+	var delta: Vector2 = target - start
+	if delta.length() < _unit or reach <= 0.0:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(9):
+		var u: float = reach * (float(i + 1) / 10.0)
+		var at: Vector2 = start.lerp(target, u)
+		var radius: float = (9.0 + 26.0 * u) * _unit
+		_arc(at, radius, direction.angle() - 1.2, direction.angle() + 1.2, Color("c1a1df"), opacity * (0.35 + 0.35 * u), 2.0 * _unit, 0.85)
+		var wobble: float = sin(_time * 8.0 + float(i) * 2.0) * 8.0 * u * _unit
+		_stamp("smoke", at + normal * wobble, Vector2(28.0, 23.0) * _unit * (0.5 + u), _time + float(i), Color(Color("30233e"), opacity * 0.35), "mix")
+	for i in range(12):
+		var u: float = reach * fposmod(_time * 1.3 + float(i) / 12.0, 1.0)
+		var at: Vector2 = start.lerp(target, u) + normal * sin(float(i) * 4.0 + _time * 5.0) * u * 12.0 * _unit
+		_streak(at - direction * 7.0 * _unit, at, Color("dfc5f2"), opacity * sin(PI * u) * 0.65, 1.5 * _unit)
+
+func _warden_howl_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.58)
+	if fade <= 0.0:
+		return
+	_light(point, (70.0 + age * 70.0) * _unit, Color("ac88d0"), fade * 0.3)
+	for ring in range(3):
+		_broken_ring(point, (16.0 + age * (140.0 - 20.0 * float(ring))) * _unit, 0.8, Color("c6a8e1"), fade * 0.65, 2.0 * _unit)
+	for i in range(12):
+		var angle: float = direction.angle() + float(i) * TAU / 12.0
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + ray * (12.0 + age * (80.0 + float(i % 4) * 8.0)) * _unit
+		_diamond(at, Vector2(2.5, 7.0) * _unit * fade, angle, Color(Color("d9bdf2"), fade * 0.75), true)
+		if i < 4:
+			_stamp("smoke", at, Vector2(26.0, 22.0) * _unit, angle + age, Color(Color("34243f"), fade * 0.35), "mix")
 
 # Wolfskin Warden only: heavy mineral blade and grounded impact layers.
 func _warden_fault_charge(blade: Vector2, feet: Vector2, amount: float) -> void:
