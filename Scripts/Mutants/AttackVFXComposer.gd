@@ -138,6 +138,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_role = "travel"
 	if _crow_pyro and seconds >= release:
 		_crow_furnace_floor(context["feet"], seconds - release)
+	if _serpent and str(spec["gene"]) == "Pyro" and seconds >= release:
+		_serpent_breath_floor(context["feet"], seconds - release)
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
 		if _sovereign_cleave:
@@ -1613,6 +1615,23 @@ func _cavalier_impact(point: Vector2, age: float, gene: String) -> void:
 			var ray := Vector2.from_angle(i * TAU / 24.0 + _hash(i) * .2)
 			var at: Vector2 = point + ray * age * (90.0 + _hash(i + 60) * 150.0) * _unit
 			_diamond(at, Vector2(3.0, 9.0) * _unit * fade, i + age * 5.0, Color(color, fade * .85), true)
+
+# Pyro-only low pressure rings around the attacker's feet presentation anchor.
+func _serpent_breath_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (35.0 + age * (95.0 + float(ring) * 32.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("b54316") if ring % 2 else Color("e98132"), fade * .58), (3.0 - float(ring) * .5) * _unit, "add")
+	for i in range(14):
+		var angle: float = float(i) * TAU / 14.0
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .2) * (28.0 + age * 140.0) * _unit
+		_diamond(point, Vector2(2.5, 8.0) * _unit * fade, angle, Color(Color("e9762a"), fade * .7), true)
 
 func _serpent_charge(point: Vector2, amount: float) -> void:
 	_light(point, (85.0 + amount * 150.0) * _unit, Color("b94712"), amount * .4)

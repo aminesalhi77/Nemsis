@@ -23,8 +23,8 @@ The cosmetic orange cinder and motes are independently drawn at an approximate
 snout point (1145,310 in source pixels), inverse-mapped by the same UV formula.
 The visual snout anchor and sprite-layer interaction are estimates, not verified
 contact. Existing cutout-attached flex embers are hidden while this surface is
-visible. Other non-idle states continue to use the older cutout rig and can
-still pop or separate at transitions. No gameplay, attack damage, or inherited
+visible. The Pyro attack also uses the continuous surface; other attack and hurt states
+still use the older cutout rig and can pop or separate at transitions. No gameplay, attack damage, or inherited
 shared ash defeat is changed.
 
 ## Verification

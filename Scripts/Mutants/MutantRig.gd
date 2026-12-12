@@ -15,6 +15,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/EmberSerpent/Animations/idle.json": preload("res://Assets/Mutants/EmberSerpent/Animations/idle.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/flex.json": preload("res://Assets/Mutants/EmberSerpent/Animations/flex.json"),
+	"res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json": preload("res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/idle.json": preload("res://Assets/Mutants/CrowReactor/Animations/idle.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/flex.json": preload("res://Assets/Mutants/CrowReactor/Animations/flex.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/flex_spark.json": preload("res://Assets/Mutants/CrowReactor/Animations/flex_spark.json"),
@@ -785,7 +786,7 @@ func _sync_art() -> void:
 	for bone_name in art:
 		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
 	if is_instance_valid(_serpent_idle_surface) and _serpent_idle_material:
-		var idle_visible: bool = state in ["idle", "flex"]
+		var idle_visible: bool = state in ["idle", "flex", "attack_pyro"]
 		_art_layer.visible = not idle_visible
 		_serpent_idle_surface.visible = idle_visible
 		if idle_visible:
@@ -909,7 +910,7 @@ func _reset_idle_delay() -> void:
 func _draw() -> void:
 	# Dark articulated under-armor bridges are BEHIND the cutout paint. They
 	# cover rotating sockets, not the face, weapon edge or silhouette as a whole.
-	if state != "defeat" and defeat_debris == null and not is_instance_valid(_crow_surface) and not (is_instance_valid(_serpent_idle_surface) and state in ["idle", "flex"]):
+	if state != "defeat" and defeat_debris == null and not is_instance_valid(_crow_surface) and not (is_instance_valid(_serpent_idle_surface) and state in ["idle", "flex", "attack_pyro"]):
 		for bone_name in _joint_support:
 			if bones.has(bone_name):
 				var point: Vector2 = to_local((bones[bone_name] as Bone2D).global_position)
@@ -938,6 +939,27 @@ func socket_at(motion_name: String, seconds: float, bone_name: String, point: Ve
 			var path: String = str(get_path_to(bones[name]))
 			tracks[name] = [animation.find_track(NodePath(path + ":position"), Animation.TYPE_VALUE), animation.find_track(NodePath(path + ":rotation"), Animation.TYPE_VALUE), animation.find_track(NodePath(path + ":scale"), Animation.TYPE_VALUE)]
 		_socket_tracks[motion_name] = tracks
+	if is_instance_valid(_serpent_idle_surface) and motion_name == "attack_pyro" and bone_name == "jaw":
+		# The hidden jaw cutout is not the rendered mouth; invert the shader at
+		# arbitrary requested time, using the original jaw joint and tip.
+		var at: float = clampf(seconds, 0.0, animation.length)
+		var all_tracks: Dictionary = _socket_tracks[motion_name]
+		var mid: float = _crow_rotation_at(animation, all_tracks, "body_3", at)
+		var tail: float = _crow_rotation_at(animation, all_tracks, "tail", at)
+		var head: float = _crow_rotation_at(animation, all_tracks, "neck", at)
+		var source: Vector2 = (Vector2(1042.0, 320.0) + point) / master_size
+		var display: Vector2 = source
+		for step in range(6):
+			var m: float = exp(-pow((display.x - .48) / .28, 2.0))
+			var t: float = exp(-pow((display.x - .14) / .19, 2.0))
+			var h: float = exp(-pow((display.x - .83) / .20, 2.0))
+			display = source + Vector2(m * mid * .10 + t * tail * .09 + h * head * .08, m * mid * .10 + t * tail * .08 - h * head * .08)
+		var root_tracks: Array = all_tracks["root"]
+		var root_position: Vector2 = animation.value_track_interpolate(int(root_tracks[0]), at)
+		var root_angle: float = float(animation.value_track_interpolate(int(root_tracks[1]), at))
+		var root_scale: Vector2 = animation.value_track_interpolate(int(root_tracks[2]), at)
+		var root_pose := Transform2D(root_angle, root_scale, 0.0, root_position)
+		return root_pose * (display * master_size - Vector2(master_size.x * .5, master_size.y))
 	if is_instance_valid(_crow_surface) and _crow_master_joints.has(bone_name):
 		# Sample the *rendered* surface, not a hidden independently rotated part.
 		# This is evaluated at arbitrary time without mutating the live pose.
