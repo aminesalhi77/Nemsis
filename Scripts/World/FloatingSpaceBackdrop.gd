@@ -11,6 +11,7 @@ const SHIP: Texture2D = preload("res://Assets/Environment/FloatingIslands/Spaces
 @export_range(0.05, 1.0, 0.01) var ship_scale: float = 0.14
 
 var _plate: Sprite2D
+var _nebula: Sprite2D
 var _ship: Node2D
 var _ship_x: float = 0.0
 var _elapsed: float = 0.0
@@ -27,12 +28,33 @@ func _ready() -> void:
 	plate.position = -field_size * 0.15
 	plate.z_index = -3
 	add_child(plate)
+	# Reuse the same texture: a faint, independently drifting layer adds depth
+	# without loading a second large image into texture memory.
+	_nebula = Sprite2D.new()
+	_nebula.name = "DriftingNebula"
+	_nebula.texture = BACKGROUND
+	_nebula.centered = false
+	_nebula.scale = field_size * 1.5 / Vector2(BACKGROUND.get_size())
+	_nebula.position = -field_size * 0.25
+	_nebula.modulate = Color(0.65, 0.72, 1.0, 0.14)
+	_nebula.z_index = -3
+	add_child(_nebula)
 	var stars := StarField.new()
 	stars.name = "BlinkingStars"
 	stars.field_size = field_size
 	stars.star_count = 230
 	stars.z_index = -2
 	add_child(stars)
+	# A sparser, faster field reads as nearer dust; both fields are procedural
+	# and share the same bounded 24 fps redraw cadence.
+	var near_stars := StarField.new()
+	near_stars.name = "NearDriftingStars"
+	near_stars.field_size = field_size
+	near_stars.star_count = 60
+	near_stars.random_seed = 48271
+	near_stars.drift_multiplier = 2.2
+	near_stars.z_index = -2
+	add_child(near_stars)
 	_ship = Node2D.new()
 	_ship.name = "DistantSpaceship"
 	_ship.z_index = -1
@@ -59,6 +81,7 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	# Overscan keeps the image covering the entire field while it drifts.
 	_plate.position = -field_size * 0.15 + Vector2(sin(_elapsed * 0.11) * field_size.x * 0.10, cos(_elapsed * 0.08) * field_size.y * 0.10)
+	_nebula.position = -field_size * 0.25 + Vector2(cos(_elapsed * 0.17) * field_size.x * 0.16, sin(_elapsed * 0.13) * field_size.y * 0.16)
 	var travel_span: float = field_size.x + 2.0 * _travel_margin
 	if travel_span > 0.0:
 		_ship_x = fposmod(_ship_x + _travel_margin + ship_speed * delta, travel_span) - _travel_margin

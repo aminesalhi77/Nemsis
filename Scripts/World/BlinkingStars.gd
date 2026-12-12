@@ -5,6 +5,7 @@ extends Node2D
 @export_range(1, 400, 1) var star_count: int = 100
 @export var field_size: Vector2 = Vector2(1920.0, 1080.0)
 @export var random_seed: int = 74291
+@export_range(0.0, 4.0, 0.1) var drift_multiplier: float = 1.0
 @export_range(1.0, 60.0, 1.0) var refresh_fps: float = 24.0
 
 var _stars: Array[Dictionary] = []
@@ -42,7 +43,7 @@ func _draw() -> void:
 		var alpha: float = float(star["brightness"]) * pulse
 		var tint: Color = star["tint"]
 		var original: Vector2 = star["position"]
-		var drift: float = 3.0 + float(star["radius"]) * 3.0
+		var drift: float = (3.0 + float(star["radius"]) * 3.0) * drift_multiplier
 		var pos := Vector2(fposmod(original.x - _elapsed * drift, field_size.x), original.y)
 		var radius: float = float(star["radius"])
 		# Three concentric low-alpha circles give each star a soft halo without

@@ -15,6 +15,13 @@ func _run() -> void:
 	await process_frame
 	check(background.get_node_or_null("SpacePlate") != null, "space plate exists")
 	check(background.get_node_or_null("BlinkingStars") != null, "star field exists")
+	check(background.get_node_or_null("NearDriftingStars") != null, "second star layer exists")
+	var nebula: Sprite2D = background.get_node_or_null("DriftingNebula") as Sprite2D
+	check(nebula != null, "moving nebula layer exists")
+	if nebula:
+		var initial_nebula: Vector2 = nebula.position
+		background._process(1.0)
+		check(nebula.position != initial_nebula, "nebula layer moves")
 	var ship: Node2D = background.get_node_or_null("DistantSpaceship") as Node2D
 	check(ship != null and ship.get_node_or_null("EngineFX") != null, "separate ship and engine effect")
 	if ship:
