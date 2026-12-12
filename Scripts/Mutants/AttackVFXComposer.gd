@@ -11,6 +11,7 @@ var _role: String = "travel"
 var _cheese: bool
 var _cheester_knuckle: bool
 var _cheester_rindquake: bool
+var _sovereign_cleave: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
@@ -36,6 +37,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_cheese = str(context["identity"]) == "Cheester"
 	_cheester_knuckle = _cheese and str(spec.get("vfx_style", "")) == "cheester_reactor_knuckle"
 	_cheester_rindquake = _cheese and str(spec.get("vfx_style", "")) == "cheester_rindquake"
+	_sovereign_cleave = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_prism_cleave"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
@@ -71,6 +73,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
 		if _cheester_knuckle:
 			_cheester_knuckle_charge(muzzle, smoothstep(3.0, float(spec["release"]), frame))
+		if _sovereign_cleave:
+			_sovereign_cleave_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
 		if _serpent_aether:
 			_serpent_celestial_charge(muzzle.lerp(home, .35), smoothstep(3.0, float(spec["release"]), frame))
 		elif _serpent_terra:
@@ -110,6 +114,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_role = "travel"
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
+		if _sovereign_cleave:
+			_sovereign_cleave_trail(spec, frame, muzzle, direction)
 	elif str(spec["gene"]) == "Mecha" and not _crow:
 		_punch(spec, frame, tip, direction)
 		if _cheester_knuckle:
@@ -184,7 +190,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		var age: float = seconds - contact
 		match str(spec["gene"]):
 			"Prism":
-				if _prism:
+				if _sovereign_cleave:
+					_sovereign_cleave_impact(target, direction, age)
+				elif _prism:
 					_prism_impact(target, direction, age)
 				else:
 					_crystal_impact(target, direction, age)
@@ -838,6 +846,45 @@ func _landing(point: Vector2, age: float) -> void:
 	for i in range(6):
 		var at: Vector2 = point + Vector2((_hash(i) - 0.5) * age * 160, -age * (45 + _hash(i + 1) * 70) + age * age * 140) * _unit
 		_diamond(at, Vector2(2, 5) * _unit * fade, age * 3 + i, Color(_tint, fade * 0.7), true)
+
+# Original Sovereign-only crystal blade layers; every packet uses sampled time.
+func _sovereign_cleave_charge(point: Vector2, feet: Vector2, amount: float) -> void:
+	_light(point, (42.0 + 58.0 * amount) * _unit, Color("d8a7ff"), amount * 0.30)
+	for i in range(8):
+		var angle: float = float(i) * TAU / 8.0 + _time * 1.4
+		var radius: float = (36.0 - 18.0 * amount) * _unit
+		var at: Vector2 = point + Vector2.from_angle(angle) * radius
+		_diamond(at, Vector2(2.5, 8.0) * _unit * amount, angle, Color(Color("e7ceff"), amount * 0.75), true)
+	for ring in range(2):
+		_arc(feet, (28.0 + ring * 17.0) * _unit, _time + ring, _time + ring + 4.7, Color("b77dff"), amount * 0.55, 2.0 * _unit, 0.3)
+
+func _sovereign_cleave_trail(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame < start or frame > end:
+		return
+	var strength: float = sin(PI * clampf((frame - start) / (end - start), 0.0, 1.0))
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(9):
+		var offset: Vector2 = normal * (float(i) - 4.0) * 4.0 * _unit
+		var length: float = (24.0 + float(i % 3) * 9.0) * _unit
+		_streak(tip + offset - direction * length, tip + offset, Color("e6cbff"), strength * 0.7, 1.8 * _unit)
+	_light(tip, 65.0 * _unit, Color("c38bff"), strength * 0.3)
+
+func _sovereign_cleave_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.60)
+	if fade <= 0.0:
+		return
+	_light(point, (80.0 + age * 100.0) * _unit, Color("ce9bff"), fade * 0.4)
+	for ring in range(3):
+		for seg in range(6):
+			var angle: float = float(seg) * TAU / 6.0 + float(ring) * 0.3
+			_arc(point, (16.0 + age * (160.0 - 20.0 * ring)) * _unit, angle, angle + 0.65, Color("ead6ff"), fade * 0.65, 2.0 * _unit, 0.8)
+	for i in range(16):
+		var angle: float = direction.angle() + float(i) * TAU / 16.0
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + ray * (12.0 + age * (95.0 + 9.0 * float(i % 4))) * _unit
+		_diamond(at, Vector2(3.0, 9.0) * _unit * fade, angle, Color(Color("e9d5ff"), fade * 0.85), true)
 
 # Original Cheester-only reactor layers, sampled on the director's attack clock.
 func _cheester_knuckle_charge(point: Vector2, amount: float) -> void:

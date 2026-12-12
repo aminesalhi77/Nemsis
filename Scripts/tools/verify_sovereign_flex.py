@@ -8,7 +8,7 @@ path=root/'Assets/Mutants/CrystallineSovereign/Sovereign_Motion.json'
 cur=load_motion(path)
 prior=json.loads(subprocess.check_output(['git','show','c09121d:Assets/Mutants/CrystallineSovereign/Sovereign_Motion.json'],cwd=root))
 for key,value in prior['animations'].items():
-    if key!='flex': assert cur['animations'][key]==value,key
+    if key not in ('flex', 'attack_prism'): assert cur['animations'][key]==value,key
 idle=json.loads((root/'Assets/Mutants/CrystallineSovereign/Animations/idle.json').read_text())
 assert cur['animations']['idle']==idle
 clip=cur['animations']['flex']
@@ -30,4 +30,4 @@ fx=(root/'Scripts/Mutants/SovereignFlexAura.gd').read_text()
 assert 'animation_state == "flex" and clip == "flex"' in fx
 assert 'visible = _strength > 0.001' in fx
 assert 'smoothstep(0.45, 1.12, elapsed)' in fx and 'smoothstep(1.85, 2.75, elapsed)' in fx
-print('PASS: one registered flex, planted tracks, preserved non-flex clips, state-gated VFX (static only)')
+print('PASS: one registered flex, planted tracks, preserved other clips, state-gated VFX (static only)')
