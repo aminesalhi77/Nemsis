@@ -6,7 +6,7 @@ const Guide = preload("res://Scripts/World/IslandGridGuide.gd")
 const Grids = preload("res://Scripts/World/SeparateIslandGrids.gd")
 const GridRuntime = preload("res://Scripts/World/IslandGridRuntime.gd")
 const BuildingArt = preload("res://Scripts/World/IslandBuildingArtPreview.gd")
-const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Uncropped_Candidate.png")
+const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Candidate.png")
 const PORTAL_TEXTURE: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
 const PORTAL_SHADER: Shader = preload("res://Scripts/Shaders/GroundedPortal.gdshader")
 const ART_SIZE := Vector2(1244.0, 864.0)
@@ -48,6 +48,8 @@ func _ready() -> void:
 	island.name = "IslandsDraft"
 	island.texture = ISLAND_ART
 	island.centered = false
+	# 2x art displayed at original coordinate scale; grid and portal stay aligned.
+	island.scale = Vector2(0.5, 0.5)
 	island.z_index = 1
 	add_child(island)
 	var portal := Sprite2D.new()
