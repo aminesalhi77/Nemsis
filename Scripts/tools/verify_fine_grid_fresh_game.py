@@ -14,7 +14,7 @@ assert 'var world_layout: String = "floating_islands_v2"' in g
 assert 'data.get("world_layout", "grounded")' in load
 assert 'saved_layout in ["floating_islands_v1", "floating_islands_v2"]' in load
 assert '"world_layout": GameManager.world_layout' in s
-assert 'FineGridDraft.refine_layout(_island_grids)' in setup
+assert 'FineGridExpansion.extend(FineGridDraft.refine_layout(_island_grids))' in setup
 assert 'tile_width = 32.0 if GameManager.world_layout == "floating_islands_v2" else 64.0' in setup
 assert 'tile_height = 16.0 if GameManager.world_layout == "floating_islands_v2" else 32.0' in setup
 assert 'inspect_island_save(GameManager.saved_buildings_snapshot, _island_grids)' in restore

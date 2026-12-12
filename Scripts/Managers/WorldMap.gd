@@ -8,6 +8,7 @@ const IslandBackdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
 const MigrationPreflight = preload("res://Scripts/World/IslandMigrationPreflight.gd")
 const MigrationDraft = preload("res://Scripts/World/IslandMigrationDraft.gd")
 const FineGridDraft = preload("res://Scripts/World/IslandFineGridDraft.gd")
+const FineGridExpansion = preload("res://Scripts/World/IslandFineGridExpansion.gd")
 const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Defringed.png")
 const DETAILED_ISLAND_ART: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Defringed_Draft.png")
 const ISLAND_SPACE: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Fantasy_Space_Selected.png")
@@ -135,7 +136,7 @@ func _consume_menu_handoff() -> void:
 func _setup_floating_islands() -> void:
 	_island_grids = IslandLayout.grids()
 	if GameManager.world_layout == "floating_islands_v2":
-		_island_grids = FineGridDraft.refine_layout(_island_grids)
+		_island_grids = FineGridExpansion.extend(FineGridDraft.refine_layout(_island_grids))
 	_island_placement_adapter = IslandAdapter.new()
 	if not _island_placement_adapter.configure(_island_grids):
 		push_error("Floating island layout is invalid; do not restore a save into it")
@@ -800,7 +801,7 @@ func _draw_footprint_overlay() -> void:
 				var corner: Dictionary = _island_placement_adapter.footprint_art_corner(_footprint_origin, Vector2i(dx, dy))
 				if corner.is_empty():
 					continue
-				center = (corner["point"] + Vector2(0, 9) - ISLAND_ART_SIZE * 0.5) * ISLAND_SCALE
+				center = (corner["point"] - ISLAND_ART_SIZE * 0.5) * ISLAND_SCALE + Vector2(0, tile_height * 0.5)
 			var pts: PackedVector2Array = _get_diamond_points(center)
 			draw_colored_polygon(pts, fill_col)
 			var outline_pts: PackedVector2Array = pts.duplicate()
