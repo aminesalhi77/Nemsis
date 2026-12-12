@@ -3,11 +3,12 @@
 import json
 from pathlib import Path
 from PIL import Image, ImageChops
+from motion_files import load_motion
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / 'Assets/Mutants/Aqua'
 rig = json.loads((BASE / 'Aqua_Rig.json').read_text())
-motion = json.loads((BASE / 'Aqua_Motion.json').read_text())
+motion = load_motion(BASE / 'Aqua_Motion.json')
 parts = rig['parts']
 master = Image.open(BASE / rig['master']).convert('RGBA')
 assert master.size == tuple(rig['master_size']) == (890, 940)

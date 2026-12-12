@@ -46,125 +46,6 @@
     "tail": 20
   },
   "animations": {
-    "idle": {
-      "frames": 64,
-      "fps": 16,
-      "loop": true,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 16,
-          "bones": {
-            "torso": {
-              "angle": -1,
-              "move": [
-                0,
-                -4
-              ],
-              "scale": [
-                1.01,
-                1.01
-              ]
-            },
-            "head": {
-              "angle": 2
-            },
-            "gill_l": {
-              "angle": -2
-            },
-            "gill_r": {
-              "angle": 2
-            },
-            "tail": {
-              "angle": -3
-            },
-            "orb": {
-              "angle": 4,
-              "move": [
-                0,
-                -5
-              ]
-            }
-          }
-        },
-        {
-          "frame": 32,
-          "bones": {
-            "torso": {
-              "angle": 1,
-              "move": [
-                0,
-                -7
-              ],
-              "scale": [
-                1.015,
-                1.015
-              ]
-            },
-            "head": {
-              "angle": -1
-            },
-            "gill_l": {
-              "angle": 2
-            },
-            "gill_r": {
-              "angle": -2
-            },
-            "tail": {
-              "angle": 4
-            },
-            "orb": {
-              "angle": -4,
-              "move": [
-                4,
-                -9
-              ]
-            },
-            "arm_l": {
-              "angle": -2
-            }
-          }
-        },
-        {
-          "frame": 48,
-          "bones": {
-            "torso": {
-              "angle": 0.5,
-              "move": [
-                0,
-                -3
-              ]
-            },
-            "head": {
-              "angle": -2
-            },
-            "gill_l": {
-              "angle": -1
-            },
-            "gill_r": {
-              "angle": 1
-            },
-            "tail": {
-              "angle": 2
-            },
-            "orb": {
-              "angle": 3,
-              "move": [
-                -2,
-                -4
-              ]
-            }
-          }
-        },
-        {
-          "frame": 64,
-          "bones": {}
-        }
-      ]
-    },
     "attack": {
       "label": "Tidal Surge",
       "gene": "Aqua",
@@ -931,5 +812,9 @@
         }
       ]
     }
-  }
+  },
+  "animation_files": {
+    "idle": "res://Assets/Mutants/Aqua/Animations/idle.json"
+  },
+  "aqua_idle_field": true
 }
