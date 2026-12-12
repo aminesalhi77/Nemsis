@@ -1714,6 +1714,11 @@ func _crow_impact(point: Vector2, direction: Vector2, age: float) -> void:
 	_light(point, (160.0 + age * 150.0) * _unit, Color("a7fc58"), fade * .42)
 	if age < .25:
 		_stamp("flare", point, Vector2.ONE * (95.0 + age * 120.0) * _unit, direction.angle(), Color(Color("ddffb1"), _fade(age, .25) * .7), "add")
+	# Expanding ion arcs around the impact point. The ranged target is a
+	# torso-height aim point, not the defender's feet: do not claim floor contact.
+	for i in range(3):
+		var phase: float = age * (3.0 if i % 2 == 0 else -3.0) + i * TAU / 3.0
+		_arc(point, (28.0 + age * (95.0 + i * 22.0)) * _unit, phase, phase + 2.2, Color("d8ff9a"), fade * .75, (4.0 - i * .6) * _unit, .8)
 	for i in range(6):
 		_broken_ring(point, (24.0 + age * (130.0 + i * 25.0)) * _unit, .68, Color("a9ec5d"), fade * .7, (3.5 - i * .35) * _unit)
 	for i in range(26):

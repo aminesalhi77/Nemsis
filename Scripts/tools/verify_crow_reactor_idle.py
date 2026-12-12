@@ -132,7 +132,7 @@ print('PASS: flex attachment points track the one-surface deformation (static ma
 
 # Attack timing and pose contracts, including interpolated deformation.
 attack = motion['animations']['attack_mecha']
-assert motion['animations']['attack'] == attack
+assert motion['animations']['attack'] != attack  # legacy fallback remains independent
 assert (attack['fps'], attack['frames'], attack['release'], attack['impact'], attack['sustain_end']) == (24, 96, 28, 44, 58)
 assert attack['gene'] == 'Mecha' and attack['delivery'] == 'ranged' and attack['socket'] == 'claws_r'
 assert attack['interpolation'] == 'linear' and not attack['loop']
