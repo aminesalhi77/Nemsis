@@ -13,6 +13,7 @@ var _cheester_knuckle: bool
 var _cheester_rindquake: bool
 var _sovereign_cleave: bool
 var _sovereign_voidflame: bool
+var _sovereign_aetherfall: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
@@ -40,6 +41,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_cheester_rindquake = _cheese and str(spec.get("vfx_style", "")) == "cheester_rindquake"
 	_sovereign_cleave = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_prism_cleave"
 	_sovereign_voidflame = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_voidflame"
+	_sovereign_aetherfall = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_aetherfall"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
@@ -79,6 +81,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_sovereign_cleave_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
 		if _sovereign_voidflame:
 			_sovereign_void_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
+		if _sovereign_aetherfall:
+			_sovereign_aether_charge(muzzle, home, smoothstep(3.0, float(spec["travel_start"]), frame), frame, float(spec["travel_start"]))
 		if _serpent_aether:
 			_serpent_celestial_charge(muzzle.lerp(home, .35), smoothstep(3.0, float(spec["release"]), frame))
 		elif _serpent_terra:
@@ -120,6 +124,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_blade(spec, frame, tip)
 		if _sovereign_cleave:
 			_sovereign_cleave_trail(spec, frame, muzzle, direction)
+		if _sovereign_aetherfall:
+			_sovereign_aether_blade(spec, frame, muzzle, direction)
 	elif str(spec["gene"]) == "Mecha" and not _crow:
 		_punch(spec, frame, tip, direction)
 		if _cheester_knuckle:
@@ -192,6 +198,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_cavalier_stampede(home, target, release, contact)
 	if delivery == "leap":
 		_aerial(context["feet"], home, direction, seconds, float(spec["travel_start"]) / fps, contact)
+		if _sovereign_aetherfall and frame >= float(spec["travel_start"]) and frame < float(spec["impact"]):
+			_sovereign_aether_ascent(context["feet"], direction, frame, float(spec["travel_start"]), float(spec["impact"]))
 	_role = "impact"
 	if seconds >= contact:
 		var age: float = seconds - contact
@@ -238,7 +246,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				else:
 					_fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
 			"Aether":
-				if _serpent_aether:
+				if _sovereign_aetherfall:
+					_sovereign_aether_impact(target, age)
+				elif _serpent_aether:
 					_serpent_celestial_impact(target, direction, age)
 				elif _cavalier:
 					_cavalier_impact(target, age, "Aether")
@@ -855,6 +865,52 @@ func _landing(point: Vector2, age: float) -> void:
 	for i in range(6):
 		var at: Vector2 = point + Vector2((_hash(i) - 0.5) * age * 160, -age * (45 + _hash(i + 1) * 70) + age * age * 140) * _unit
 		_diamond(at, Vector2(2, 5) * _unit * fade, age * 3 + i, Color(_tint, fade * 0.7), true)
+
+# Sovereign Aetherfall: sampled-clock takeoff, aerial blade and landing effects.
+func _sovereign_aether_charge(blade: Vector2, home: Vector2, amount: float, frame: float, takeoff: float) -> void:
+	if frame >= takeoff:
+		return
+	_light(blade, (28.0 + amount * 55.0) * _unit, Color("caeaff"), amount * 0.32)
+	for ring in range(3):
+		_broken_ring(home, (28.0 + ring * 18.0) * _unit, 0.26, Color("e5d7aa"), amount * 0.65, 2.0 * _unit)
+	for i in range(8):
+		var angle: float = float(i) * TAU / 8.0 + _time
+		var at: Vector2 = home + Vector2(cos(angle) * 55.0, sin(angle) * 15.0) * _unit
+		_diamond(at, Vector2(2.0, 6.0) * _unit * amount, angle, Color(Color("e5f4ff"), amount * 0.75), true)
+
+func _sovereign_aether_ascent(feet: Vector2, direction: Vector2, frame: float, start: float, impact: float) -> void:
+	var progress: float = clampf((frame - start) / maxf(1.0, impact - start), 0.0, 1.0)
+	var fade: float = sin(PI * progress)
+	for i in range(9):
+		var side: float = (float(i) - 4.0) * 5.0 * _unit
+		var point: Vector2 = feet + Vector2(side, (10.0 + float(i % 3) * 6.0) * _unit)
+		_streak(point, point + Vector2(0, (24.0 + float(i % 4) * 9.0) * _unit), Color("b8e5ff"), fade * 0.55, 1.5 * _unit)
+	_light(feet, 62.0 * _unit, Color("b7ddff"), fade * 0.2)
+
+func _sovereign_aether_blade(spec: Dictionary, frame: float, blade: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame <= start or frame >= end:
+		return
+	var strength: float = sin(PI * (frame - start) / (end - start))
+	for i in range(7):
+		var offset: Vector2 = direction.orthogonal() * (float(i) - 3.0) * 5.0 * _unit
+		_streak(blade + offset - direction * 34.0 * _unit, blade + offset, Color("f4eacb"), strength * 0.65, 1.8 * _unit)
+	_light(blade, 75.0 * _unit, Color("d4eeff"), strength * 0.3)
+
+func _sovereign_aether_impact(point: Vector2, age: float) -> void:
+	_landing(point, age)
+	var fade: float = _fade(age, 0.7)
+	if fade <= 0.0:
+		return
+	_light(point, (90.0 + age * 70.0) * _unit, Color("d5eaff"), fade * 0.35)
+	for ring in range(3):
+		_broken_ring(point, (18.0 + age * (180.0 - ring * 28.0)) * _unit, 0.32, Color("f2dfaa"), fade * 0.7, 2.0 * _unit)
+	for i in range(16):
+		var angle: float = TAU * float(i) / 16.0
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + Vector2(ray.x, ray.y * 0.45) * (14.0 + age * (110.0 + 8.0 * float(i % 4))) * _unit + Vector2(0, -age * 25.0) * _unit
+		_diamond(at, Vector2(3.0, 9.0) * _unit * fade, angle, Color(Color("e5f4ff"), fade * 0.85), true)
 
 # Original Sovereign breath accents: sampled-clock shadow crystals and flame.
 func _sovereign_void_charge(mouth: Vector2, feet: Vector2, amount: float) -> void:

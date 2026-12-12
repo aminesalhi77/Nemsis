@@ -17,6 +17,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/CrystallineSovereign/Animations/flex.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/flex.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/attack_umbra.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/attack_umbra.json"),
+	"res://Assets/Mutants/CrystallineSovereign/Animations/attack_aether.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/attack_aether.json"),
 	"res://Assets/Mutants/Cheester/Animations/idle.json": preload("res://Assets/Mutants/Cheester/Animations/idle.json"),
 	"res://Assets/Mutants/Cheester/Animations/flex.json": preload("res://Assets/Mutants/Cheester/Animations/flex.json"),
 	"res://Assets/Mutants/Cheester/Animations/hurt.json": preload("res://Assets/Mutants/Cheester/Animations/hurt.json"),
