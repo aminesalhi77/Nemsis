@@ -144,6 +144,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_black_floor(context["feet"], seconds - release)
 	if _serpent_aether and seconds >= release:
 		_serpent_celestial_floor(context["feet"], seconds - release)
+	if str(context["identity"]) == "Aqua" and str(spec.get("vfx_style", "")) == "aqua_tidal_surge" and seconds >= release:
+		_aqua_tidal_floor(context["feet"], seconds - release)
 	if _prism and str(spec.get("vfx_style", "")) == "prism_spectrum_fracture" and seconds >= release:
 		_prism_fracture_floor(context["feet"], seconds - release)
 	if _grave and str(spec.get("vfx_style", "")) == "gravebound_grasp" and seconds >= release:
@@ -222,6 +224,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
 			elif str(spec["gene"]) == "Aqua":
 				_aqua_surge(muzzle, muzzle.lerp(target, reach), fade)
+				if str(context["identity"]) == "Aqua" and str(spec.get("vfx_style", "")) == "aqua_tidal_surge":
+					_aqua_tidal_crest(muzzle.lerp(target, reach), direction, fade)
 				if _diver:
 					_diver_jet(muzzle, muzzle.lerp(target, reach), fade)
 					if str(spec.get("vfx_style", "")) == "diver_pressure_jet":
@@ -716,6 +720,33 @@ func _aqua_charge(point: Vector2, charge: float) -> void:
 		var angle: float = i * TAU / 8.0 + _time * 2.0
 		var at: Vector2 = point + Vector2.from_angle(angle) * (30.0 - phase * 18.0) * _unit
 		_stamp("glow", at, Vector2.ONE * (5.0 + charge * 5.0) * _unit, 0.0, Color(Color("aef9ff"), charge * sin(phase * PI) * .7), "add")
+
+# Tidal Surge: actor-floor ripples and foam at the sampled wave front.
+func _aqua_tidal_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .75)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (20.0 + age * (105.0 + float(ring) * 35.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(33):
+			var angle: float = float(i) * TAU / 32.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("81edff"), fade * (.65 - float(ring) * .12)), (3.5 - float(ring) * .6) * _unit, "add")
+
+func _aqua_tidal_crest(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for crest in range(3):
+		var points := PackedVector2Array()
+		for i in range(13):
+			var u: float = float(i) / 12.0 * 2.0 - 1.0
+			var at: Vector2 = point + normal * u * (36.0 + float(crest) * 13.0) * _unit - direction * (float(crest) * 14.0 + u * u * 18.0) * _unit
+			points.append(at)
+		_line(points, Color(Color("d9ffff"), opacity * (.75 - float(crest) * .14)), (3.5 - float(crest) * .6) * _unit, "add")
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.3 + float(i) * .17, 1.0)
+		var at: Vector2 = point - direction * phase * 75.0 * _unit + normal * sin(float(i) * 2.3 + _time * 3.0) * (12.0 + phase * 37.0) * _unit
+		_diamond(at, Vector2(2.5, 6.0) * _unit * (1.0 - phase * .5), direction.angle(), Color(Color("b9fbff"), opacity * (1.0 - phase) * .8), true)
 
 func _aqua_surge(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start

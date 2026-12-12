@@ -15,6 +15,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/Aqua/Animations/idle.json": preload("res://Assets/Mutants/Aqua/Animations/idle.json"),
 	"res://Assets/Mutants/Aqua/Animations/flex.json": preload("res://Assets/Mutants/Aqua/Animations/flex.json"),
+	"res://Assets/Mutants/Aqua/Animations/attack_aqua.json": preload("res://Assets/Mutants/Aqua/Animations/attack_aqua.json"),
 	"res://Assets/Mutants/Prism/Animations/idle.json": preload("res://Assets/Mutants/Prism/Animations/idle.json"),
 	"res://Assets/Mutants/Prism/Animations/flex.json": preload("res://Assets/Mutants/Prism/Animations/flex.json"),
 	"res://Assets/Mutants/Prism/Animations/attack_prism.json": preload("res://Assets/Mutants/Prism/Animations/attack_prism.json"),
