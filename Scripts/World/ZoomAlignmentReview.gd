@@ -84,7 +84,7 @@ func _ready() -> void:
 	_tile_renderer.set_process(false)
 	var overlay := CanvasLayer.new()
 	var legend := Label.new()
-	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: inspect | Cursor: 4x4 guide | G: grid | B: background | E: edge draft | T: original tiles | Wheel: zoom | Arrows: pan"
+	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: inspect | Cursor: 4x4 guide | G: grid | B: background | E: edge draft | T: original tiles | 1/2/3: zoom presets | Wheel: zoom | Arrows: pan"
 	legend.position = Vector2(16, 16)
 	legend.add_theme_color_override("font_color", Color.WHITE)
 	legend.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -105,9 +105,9 @@ func _process(_delta: float) -> void:
 	if not _status:
 		return
 	if _tiled_mode and _tile_renderer:
-		_status.text = "Original tiled preview | LOD %d | load failures %d | reduced detail %s | full image loaded; not a memory test" % [_tile_renderer.current_level, _tile_renderer.failed_tiles, str(_tile_renderer.quality_degraded)]
+		_status.text = "Original tiled preview | LOD %d | load failures %d | reduced detail %s | zoom %.2f | full images loaded; not a memory test" % [_tile_renderer.current_level, _tile_renderer.failed_tiles, str(_tile_renderer.quality_degraded), _camera.zoom.x]
 	else:
-		_status.text = "Full-image preview: %s | E: compare edges | T: original tiles | Not placement validation" % ("CLEANUP CANDIDATE" if _cleaned_mode else "ORIGINAL ALPHA DRAFT")
+		_status.text = "Full-image preview: %s | E: compare edges | T: original tiles | zoom %.2f | Not placement validation" % ["CLEANUP CANDIDATE" if _cleaned_mode else "ORIGINAL ALPHA DRAFT", _camera.zoom.x]
 
 func _draw() -> void:
 	if not _data_ready or not _show_grid:
@@ -160,7 +160,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		queue_redraw()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_camera.zoom = Vector2.ONE * minf(2.5, _camera.zoom.x * 1.15)
+			_camera.zoom = Vector2.ONE * minf(6.0, _camera.zoom.x * 1.15)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_camera.zoom = Vector2.ONE * maxf(0.35, _camera.zoom.x / 1.15)
 	elif event is InputEventKey and event.pressed:
@@ -196,6 +196,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					_contrast.color = Color(0.5, 0.5, 0.5)
 				elif _contrast_mode == 3:
 					_contrast.color = Color(0.7, 0.05, 0.5)
+			KEY_1: _camera.zoom = Vector2.ONE
+			KEY_2: _camera.zoom = Vector2.ONE * 3.0
+			KEY_3: _camera.zoom = Vector2.ONE * 6.0
 			KEY_LEFT: _camera.position.x -= 100.0
 			KEY_RIGHT: _camera.position.x += 100.0
 			KEY_UP: _camera.position.y -= 100.0
