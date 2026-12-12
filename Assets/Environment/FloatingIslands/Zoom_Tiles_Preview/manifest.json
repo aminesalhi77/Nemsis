@@ -1,0 +1,27 @@
+{
+  "sha256": "8b4f2e9c0cad56188b4193b4d858d45a29280b8e8d1b560a824ee250b6fe30d9",
+  "tile": 512,
+  "gutter": 4,
+  "levels": [
+    {
+      "width": 4096,
+      "height": 4096,
+      "count": 64
+    },
+    {
+      "width": 2048,
+      "height": 2048,
+      "count": 16
+    },
+    {
+      "width": 1024,
+      "height": 1024,
+      "count": 4
+    },
+    {
+      "width": 512,
+      "height": 512,
+      "count": 1
+    }
+  ]
+}
