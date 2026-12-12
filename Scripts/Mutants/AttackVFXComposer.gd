@@ -144,6 +144,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_black_floor(context["feet"], seconds - release)
 	if _serpent_aether and seconds >= release:
 		_serpent_celestial_floor(context["feet"], seconds - release)
+	if _diver and str(spec.get("vfx_style", "")) == "diver_pressure_jet" and seconds >= release:
+		_diver_pressure_floor(context["feet"], seconds - release)
 	if _king and str(spec.get("vfx_style", "")) == "king_royal_eclipse" and seconds >= release:
 		_king_royal_seal(context["feet"], seconds - release)
 	if _cavalier and str(spec["gene"]) == "Umbra" and seconds >= release:
@@ -211,6 +213,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_aqua_surge(muzzle, muzzle.lerp(target, reach), fade)
 				if _diver:
 					_diver_jet(muzzle, muzzle.lerp(target, reach), fade)
+					if str(spec.get("vfx_style", "")) == "diver_pressure_jet":
+						_diver_pressure_bubbles(muzzle.lerp(target, reach), direction, fade)
 			elif _king and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 				_king_eclipse(muzzle, muzzle.lerp(target, reach), fade)
@@ -1482,6 +1486,30 @@ func _diver_charge(point: Vector2, amount: float, gene: String) -> void:
 		var phase: float = fposmod(_time * 1.1 + i / 12.0, 1.0)
 		var at: Vector2 = point + Vector2.from_angle(i * TAU / 12.0 + _time) * (65.0 - phase * 48.0) * _unit
 		_diamond(at, Vector2(2, 6) * _unit, i, Color(color, amount * sin(phase * PI) * .7), true)
+
+# Catalog Pressure Jet: sampled launch rings and bubbles at the jet front.
+func _diver_pressure_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (24.0 + age * (120.0 + float(ring) * 26.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("82eef1"), fade * .6), (3.2 - float(ring) * .5) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0
+		var point: Vector2 = feet + Vector2(cos(angle) * (25.0 + age * 120.0), sin(angle) * (5.0 + age * 24.0) - age * (20.0 + float(i % 3) * 10.0)) * _unit
+		_arc(point, (3.0 + float(i % 3) * 2.0) * _unit, 0.0, TAU, Color("c6ffff"), fade * .7, 1.7 * _unit, .7)
+
+func _diver_pressure_bubbles(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(12):
+		var phase: float = fposmod(_time * 1.2 + float(i) * .19, 1.0)
+		var at: Vector2 = point - direction * phase * 80.0 * _unit + normal * sin(float(i) * 2.0 + _time * 4.0) * (10.0 + phase * 24.0) * _unit
+		_arc(at, (3.0 + float(i % 3) * 2.5) * _unit, 0.0, TAU, Color("c5ffff"), opacity * (1.0 - phase) * .8, 1.8 * _unit, .7)
 
 func _diver_jet(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
