@@ -146,6 +146,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_celestial_floor(context["feet"], seconds - release)
 	if str(context["identity"]) == "Aqua" and str(spec.get("vfx_style", "")) == "aqua_tidal_surge" and seconds >= release:
 		_aqua_tidal_floor(context["feet"], seconds - release)
+	if str(context["identity"]) == "Pyro" and str(spec.get("vfx_style", "")) == "pyro_cinder_cast" and seconds >= release:
+		_pyro_cinder_floor(context["feet"], seconds - release)
 	if _aether and str(spec.get("vfx_style", "")) == "aether_celestial_gale" and seconds >= release:
 		_aether_gale_floor(context["feet"], seconds - release)
 	if _umbra and str(spec.get("vfx_style", "")) == "umbra_abyssal_maw" and seconds >= release:
@@ -228,6 +230,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_cavalier_hellfire_sparks(muzzle.lerp(target, reach), direction, fade)
 			elif str(spec["gene"]) == "Pyro":
 				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
+				if str(context["identity"]) == "Pyro" and str(spec.get("vfx_style", "")) == "pyro_cinder_cast":
+					_pyro_cinder_front(muzzle.lerp(target, reach), direction, fade)
 			elif str(spec["gene"]) == "Aqua":
 				_aqua_surge(muzzle, muzzle.lerp(target, reach), fade)
 				if str(context["identity"]) == "Aqua" and str(spec.get("vfx_style", "")) == "aqua_tidal_surge":
@@ -891,6 +895,29 @@ func _aqua_impact(point: Vector2, age: float) -> void:
 		_streak(position, position + Vector2(0, 8.0 + 8.0 * age) * _unit, Color("b7fbff"), fade * .85, (1.5 + _hash(i) * 2.0) * _unit)
 		if i % 4 == 0:
 			_stamp("glow", position, Vector2.ONE * 11.0 * _unit, 0.0, Color(Color("e4ffff"), fade * .35), "add")
+
+# Cinder Cast: attacker-foot release rings and moving plume-front cinders.
+func _pyro_cinder_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (25.0 + age * (105.0 + float(ring) * 35.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(33):
+			var angle: float = float(i) * TAU / 32.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("ff8431"), fade * (.62 - float(ring) * .1)), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _pyro_cinder_front(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for arc in range(3):
+		var angle: float = direction.angle() + _time * (1.1 if arc % 2 == 0 else -1.1) + float(arc)
+		_arc(point, (22.0 + float(arc) * 17.0) * _unit, angle, angle + PI * 1.3, Color("ffc25b") if arc == 1 else Color("ff5e14"), opacity * .65, (3.5 - float(arc) * .5) * _unit, 1.0)
+	for i in range(16):
+		var phase: float = fposmod(_time * 1.25 + float(i) / 16.0, 1.0)
+		var at: Vector2 = point - direction * phase * 85.0 * _unit + normal * sin(float(i) * 2.2 + _time * 4.0) * (12.0 + phase * 32.0) * _unit
+		_streak(at, at - direction * (10.0 + phase * 20.0) * _unit, Color("ffdc78"), opacity * (1.0 - phase) * .85, 2.0 * _unit)
 
 func _pyro_charge(point: Vector2, charge: float) -> void:
 	var pulse: float = 0.88 + 0.12 * sin(_time * 17.0)
