@@ -1,0 +1,171 @@
+{
+  "label": "Piston Breaker",
+  "gene": "Mecha",
+  "delivery": "melee",
+  "frames": 60,
+  "fps": 24,
+  "impact": 30,
+  "release": 18,
+  "socket": "claw_r",
+  "tip": [
+    50,
+    15
+  ],
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 8,
+      "bones": {
+        "arm_r": {
+          "angle": -2
+        },
+        "head": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 11,
+      "bones": {
+        "arm_r": {
+          "angle": -3
+        },
+        "head": {
+          "angle": 2
+        },
+        "arm_l": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 15,
+      "bones": {
+        "arm_r": {
+          "angle": -6
+        },
+        "head": {
+          "angle": 3
+        },
+        "arm_l": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {
+        "arm_r": {
+          "angle": -4
+        },
+        "head": {
+          "angle": 2
+        },
+        "arm_l": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "arm_r": {
+          "angle": 4
+        },
+        "head": {
+          "angle": -2
+        },
+        "arm_l": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 30,
+      "bones": {
+        "arm_r": {
+          "angle": 7
+        },
+        "head": {
+          "angle": -3
+        },
+        "arm_l": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 34,
+      "bones": {
+        "arm_r": {
+          "angle": 5
+        },
+        "head": {
+          "angle": -2
+        },
+        "arm_l": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 39,
+      "bones": {
+        "arm_r": {
+          "angle": 3
+        },
+        "head": {
+          "angle": -1
+        },
+        "arm_l": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 46,
+      "bones": {
+        "arm_r": {
+          "angle": -2
+        },
+        "head": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 53,
+      "bones": {
+        "arm_r": {
+          "angle": -1
+        },
+        "head": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {}
+    }
+  ],
+  "travel_start": 11,
+  "recover": 39,
+  "trail_start": 15,
+  "trail_end": 34,
+  "vfx_style": "diver_piston_breaker"
+}

@@ -168,6 +168,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_cheester_knuckle_trail(spec, frame, muzzle, direction)
 		if _mecha or _diver or _king:
 			_mecha_drive(spec, frame, tip, direction)
+	if _diver and str(spec.get("vfx_style", "")) == "diver_piston_breaker":
+		if frame >= float(spec["travel_start"]):
+			_diver_piston_launch(home, seconds - float(spec["travel_start"]) / fps)
+		if frame >= float(spec["trail_start"]) and frame <= float(spec["trail_end"]):
+			_diver_piston_arcs(muzzle, direction, frame)
 	if _king and str(spec.get("vfx_style", "")) == "king_sovereign_drive":
 		if frame >= float(spec["travel_start"]):
 			_king_drive_launch(home, seconds - float(spec["travel_start"]) / fps)
@@ -1510,6 +1515,26 @@ func _diver_pressure_bubbles(point: Vector2, direction: Vector2, opacity: float)
 		var phase: float = fposmod(_time * 1.2 + float(i) * .19, 1.0)
 		var at: Vector2 = point - direction * phase * 80.0 * _unit + normal * sin(float(i) * 2.0 + _time * 4.0) * (10.0 + phase * 24.0) * _unit
 		_arc(at, (3.0 + float(i % 3) * 2.5) * _unit, 0.0, TAU, Color("c5ffff"), opacity * (1.0 - phase) * .8, 1.8 * _unit, .7)
+
+# Piston Breaker: cosmetic hydraulic launch and sampled claw accents.
+func _diver_piston_launch(home: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .65)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (22.0 + age * (105.0 + float(ring) * 26.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(home + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("7edee8"), fade * .58), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _diver_piston_arcs(point: Vector2, direction: Vector2, frame: float) -> void:
+	var fade: float = smoothstep(15.0, 19.0, frame) * (1.0 - smoothstep(30.0, 34.0, frame))
+	for i in range(4):
+		var turn: float = direction.angle() + _time * (1.5 if i % 2 == 0 else -1.2) + float(i) * .3
+		var color := Color("b7fcff") if i % 2 == 0 else Color("96b5dd")
+		_arc(point, (22.0 + float(i) * 14.0) * _unit, turn, turn + 1.35, color, fade * .65, (3.5 - float(i) * .5) * _unit, .8)
 
 func _diver_jet(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
