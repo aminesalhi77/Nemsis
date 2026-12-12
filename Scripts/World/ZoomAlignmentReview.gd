@@ -1,0 +1,100 @@
+extends Node2D
+## Isolated visual review only. Amber cells are uncertain samples, NOT blocked
+## or confirmed invalid. This scene never performs placement or modifies saves.
+const Layout = preload("res://Scripts/World/FloatingIslandLayout.gd")
+const Backdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
+const ART: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Alpha_Draft.png")
+const SPACE: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Fantasy_Space_Selected.png")
+const PORTAL: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
+const PORTAL_SHADER: Shader = preload("res://Scripts/Shaders/GroundedPortal.gdshader")
+const REVIEW_PATH := "res://Assets/Environment/Source/FloatingIslands/Zoom_Alignment_Review.json"
+
+var _transform: Transform2D
+var _warnings: Dictionary = {}
+var _data_ready: bool = false
+var _camera: Camera2D
+
+func _ready() -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(REVIEW_PATH))
+	if not data is Dictionary or not data.has("matrix") or not data.has("flagged"):
+		push_error("Zoom review data missing; do not infer placement validity")
+		return
+	var rows: Array = data["matrix"]
+	if rows.size() != 2 or rows[0].size() != 3 or rows[1].size() != 3:
+		push_error("Zoom review transform is invalid")
+		return
+	_transform = Transform2D(Vector2(float(rows[0][0]), float(rows[1][0])), Vector2(float(rows[0][1]), float(rows[1][1])), Vector2(float(rows[0][2]), float(rows[1][2])))
+	_warnings = data["flagged"]
+	_data_ready = true
+	var space := Backdrop.new()
+	space.field_size = Vector2(2048, 2048)
+	space.atmosphere_texture = SPACE
+	space.extra_space_life = true
+	space.z_index = -55
+	add_child(space)
+	var islands := Sprite2D.new()
+	islands.texture = ART
+	islands.centered = false
+	islands.scale = Vector2(0.5, 0.5)
+	islands.z_index = -50
+	add_child(islands)
+	var portal := Sprite2D.new()
+	portal.texture = PORTAL
+	portal.position = _transform * Vector2(949, 111)
+	portal.scale = Vector2(0.25 * 1.9357, 0.29 * 2.0436)
+	portal.z_index = -49
+	var portal_material := ShaderMaterial.new()
+	portal_material.shader = PORTAL_SHADER
+	portal.material = portal_material
+	add_child(portal)
+	var camera := Camera2D.new()
+	_camera = camera
+	camera.position = Vector2(1024, 1024)
+	camera.zoom = Vector2(0.5, 0.5)
+	add_child(camera)
+	camera.make_current()
+	var overlay := CanvasLayer.new()
+	var legend := Label.new()
+	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: needs inspection | Wheel: zoom | Arrow keys: pan"
+	legend.position = Vector2(16, 16)
+	legend.add_theme_color_override("font_color", Color.WHITE)
+	legend.add_theme_color_override("font_shadow_color", Color.BLACK)
+	legend.add_theme_constant_override("shadow_offset_x", 2)
+	legend.add_theme_constant_override("shadow_offset_y", 2)
+	overlay.add_child(legend)
+	add_child(overlay)
+	queue_redraw()
+
+func _draw() -> void:
+	if not _data_ready:
+		return
+	for island: Dictionary in Layout.grids():
+		var id: String = island["id"]
+		var size: Vector2i = island["size"]
+		var origin: Vector2 = island["origin"]
+		var ax: Vector2 = island["axis_x"]
+		var ay: Vector2 = island["axis_y"]
+		var warnings: Array = _warnings.get(id, [])
+		for x in range(size.x):
+			for y in range(size.y):
+				var corner := origin + ax * float(x) + ay * float(y)
+				var polygon := PackedVector2Array([_transform * corner, _transform * (corner + ax), _transform * (corner + ax + ay), _transform * (corner + ay)])
+				var warning: bool = warnings.has([x, y])
+				draw_colored_polygon(polygon, Color(1.0, 0.57, 0.05, 0.30) if warning else Color(0.10, 1.0, 0.55, 0.13))
+				polygon.append(polygon[0])
+				draw_polyline(polygon, Color(1.0, 0.72, 0.15, 0.9) if warning else Color(0.4, 1.0, 0.72, 0.6), 1.5, true)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _camera:
+		return
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_camera.zoom = Vector2.ONE * minf(2.5, _camera.zoom.x * 1.15)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_camera.zoom = Vector2.ONE * maxf(0.35, _camera.zoom.x / 1.15)
+	elif event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_LEFT: _camera.position.x -= 100.0
+			KEY_RIGHT: _camera.position.x += 100.0
+			KEY_UP: _camera.position.y -= 100.0
+			KEY_DOWN: _camera.position.y += 100.0

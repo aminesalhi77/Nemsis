@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Validate review inputs and isolation, not Godot semantics or visual alignment."""
+from hashlib import sha256
+import json
+from pathlib import Path
+root = Path(__file__).resolve().parents[2]
+layout = root / 'Scripts/World/FloatingIslandLayout.gd'
+art = root / 'Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Alpha_Draft.png'
+data = json.loads((root / 'Assets/Environment/Source/FloatingIslands/Zoom_Alignment_Review.json').read_text())
+assert data['layout_sha256'] == sha256(layout.read_bytes()).hexdigest()
+assert data['art_sha256'] == sha256(art.read_bytes()).hexdigest()
+assert [len(data['flagged'][key]) for key in ('upper_left', 'front', 'right')] == [12, 8, 20]
+assert data['matrix'] == [[1.9357, .0009, -180.5354], [.0009, 2.0436, 124.3059]]
+s = (root / 'Scripts/World/ZoomAlignmentReview.gd').read_text()
+world = (root / 'Scripts/Managers/WorldMap.gd').read_text()
+assert 'ZoomAlignmentReview' not in world and 'Zoom_Composite_2x_Alpha_Draft.png' not in world
+assert 'Layout.grids()' in s and 'warnings.has([x, y])' in s and 'PORTAL_SHADER' in s
+assert all(x not in s for x in ('GameManager', 'SaveManager', 'save_game(', 'restore_saved_world'))
+assert 'MOUSE_BUTTON_WHEEL_UP' in s and 'KEY_LEFT' in s
+print('PASS: preview data matches current art/layout and remains separate from playable world (static only)')

@@ -1,0 +1,11 @@
+# Alignment review scene
+
+**Status:** isolated review scene prepared; not run or visually approved. The playable map and serialized cells remain unchanged.
+
+`Scenes/Prototype/ZoomAlignmentReview.tscn` renders the selected 4096px art at 2048 concept units, overlays the current 194 tile diamonds projected using the rounded proposed affine matrix, and approximates the existing animated portal location/scale. It uses the selected dark space plate, existing ships and procedural effects. Green indicates that sampled pixels passed the crude grass-color filter; amber means one or more samples did not. **Neither color guarantees whether an actual building or footprint is valid**; color checks may flag shadows, grass-colored paths or other misleading details. The projected matrix and portal scaling are candidates, not approved gameplay coordinates.
+
+The diagnostic data is generated reproducibly from the art and layout into `Zoom_Alignment_Review.json` by `build_zoom_alignment_review.py`. It records hashes of both inputs. Because this preview uses a rounded matrix, it flags 12 upper-left + 8 front + 20 right = **40** cells, rather than the initial audit's 39 with its full-precision fitted transform. `verify_zoom_alignment_review.py` detects changed source hashes and validates expected matrix/counts and that this scene isn't referenced by the playable world. Rerun the generator and review the results if the layout, art or transform changes; do not silently treat stale data as valid.
+
+The scene script has no game-manager/save calls and supports mouse-wheel zoom and arrow-key panning, but project-wide autoloads may still load or save data when Godot runs a scene. Back up the user save folder before running any Godot project test. The scene does not test real placement, building art extents, save/reload, mobile touch or runtime memory; it loads the full 4096px draft (~64 MiB uncompressed RGBA before overhead). Its portal approximation, alpha fringe and all tiles still require PC inspection. Do not treat a clean view as approval of lossless zoom or every saved building.
+
+`gdparse`, review-data, alpha, live-world isolation and fantasy-space static checks passed. No Godot, screenshot or live-save test was run.
