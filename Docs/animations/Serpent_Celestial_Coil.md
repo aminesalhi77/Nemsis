@@ -21,7 +21,7 @@ control bounded 2D warp; it does not articulate the jaw or form a true 3D coil.
 The mouth socket inverse-maps the original jaw joint (1042,320) plus tip (70,0)
 at each requested animation time. It is an estimate of the visible mouth, not
 visually verified. The surface itself was not fully approved; it can stretch or
-look too subtle. Hurt and the legacy fallback attack still use cutout art, so transitions may pop.
+look too subtle. Defeat and the legacy fallback attack still use cutout art, so transitions may pop.
 
 ## Effects and verification
 Existing blue-gold charge, light strands, rings and target burst remain. A new

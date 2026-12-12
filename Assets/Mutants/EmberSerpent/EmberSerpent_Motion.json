@@ -319,65 +319,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 24,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 4,
-          "bones": {
-            "head": {
-              "angle": -10,
-              "move": [
-                -10,
-                3
-              ]
-            },
-            "neck": {
-              "angle": -7
-            },
-            "body_6": {
-              "angle": -4
-            },
-            "body_5": {
-              "angle": -2
-            },
-            "jaw": {
-              "angle": 5
-            }
-          }
-        },
-        {
-          "frame": 10,
-          "bones": {
-            "head": {
-              "angle": 4
-            },
-            "neck": {
-              "angle": 3
-            },
-            "body_5": {
-              "angle": 3
-            },
-            "body_3": {
-              "angle": -3
-            },
-            "tail": {
-              "angle": 4
-            }
-          }
-        },
-        {
-          "frame": 24,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 96,
       "fps": 24,
@@ -477,7 +418,8 @@
     "attack_pyro": "res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json",
     "attack_umbra": "res://Assets/Mutants/EmberSerpent/Animations/attack_umbra.json",
     "attack_aether": "res://Assets/Mutants/EmberSerpent/Animations/attack_aether.json",
-    "attack_terra": "res://Assets/Mutants/EmberSerpent/Animations/attack_terra.json"
+    "attack_terra": "res://Assets/Mutants/EmberSerpent/Animations/attack_terra.json",
+    "hurt": "res://Assets/Mutants/EmberSerpent/Animations/hurt.json"
   },
   "serpent_idle_surface": true
 }

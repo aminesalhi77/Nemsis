@@ -19,6 +19,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/EmberSerpent/Animations/attack_umbra.json": preload("res://Assets/Mutants/EmberSerpent/Animations/attack_umbra.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/attack_aether.json": preload("res://Assets/Mutants/EmberSerpent/Animations/attack_aether.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/attack_terra.json": preload("res://Assets/Mutants/EmberSerpent/Animations/attack_terra.json"),
+	"res://Assets/Mutants/EmberSerpent/Animations/hurt.json": preload("res://Assets/Mutants/EmberSerpent/Animations/hurt.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/idle.json": preload("res://Assets/Mutants/CrowReactor/Animations/idle.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/flex.json": preload("res://Assets/Mutants/CrowReactor/Animations/flex.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/flex_spark.json": preload("res://Assets/Mutants/CrowReactor/Animations/flex_spark.json"),
@@ -124,6 +125,7 @@ var _serpent_idle_surface: Sprite2D
 var _serpent_idle_material: ShaderMaterial
 var _serpent_idle_field: Node2D
 var _serpent_flex_cinder: Node2D
+var _serpent_hurt_sparks: Node2D
 var _crow_surface: Sprite2D
 var _crow_surface_material: ShaderMaterial
 var _crow_master_joints: Dictionary = {}
@@ -287,6 +289,9 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		_serpent_flex_cinder = preload("res://Scripts/Mutants/EmberSerpentCinder.gd").new()
 		_serpent_flex_cinder.name = "CinderCuriosity"
 		add_child(_serpent_flex_cinder)
+		_serpent_hurt_sparks = preload("res://Scripts/Mutants/EmberSerpentHurtSparks.gd").new()
+		_serpent_hurt_sparks.name = "EmberRecoilSparks"
+		add_child(_serpent_hurt_sparks)
 	if bool(settings.get("crow_single_surface", false)):
 		# The skeleton remains the control rig, but no cutout pieces are drawn.
 		# This character renders as one flexible image so joints cannot separate.
@@ -762,6 +767,8 @@ func _update_flame() -> void:
 		_serpent_idle_field.call("sample", state, elapsed)
 	if _serpent_flex_cinder:
 		_serpent_flex_cinder.call("sample", state, elapsed)
+	if _serpent_hurt_sparks:
+		_serpent_hurt_sparks.call("sample", state, elapsed)
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)
 		material.set_shader_parameter("dissolve", cooling)
@@ -789,7 +796,7 @@ func _sync_art() -> void:
 	for bone_name in art:
 		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
 	if is_instance_valid(_serpent_idle_surface) and _serpent_idle_material:
-		var idle_visible: bool = state in ["idle", "flex", "attack_pyro", "attack_umbra", "attack_aether", "attack_terra"]
+		var idle_visible: bool = state in ["idle", "flex", "attack_pyro", "attack_umbra", "attack_aether", "attack_terra", "hurt"]
 		_art_layer.visible = not idle_visible
 		_serpent_idle_surface.visible = idle_visible
 		if idle_visible:
@@ -811,6 +818,8 @@ func _sync_art() -> void:
 					var h: float = exp(-pow((display.x - .83) / .20, 2.0))
 					display = source + Vector2(m * mid * .10 + t * tail * .09 + h * head * .08, m * mid * .10 + t * tail * .08 - h * head * .08)
 				_serpent_flex_cinder.position = serpent_root * (display * master_size - Vector2(master_size.x * .5, master_size.y))
+				if is_instance_valid(_serpent_hurt_sparks):
+					_serpent_hurt_sparks.position = _serpent_flex_cinder.position
 	if is_instance_valid(_crow_surface) and _crow_surface_material:
 		var root_pose: Transform2D = inverse * (bones["root"] as Bone2D).global_transform
 		_crow_surface.transform = root_pose * Transform2D(0.0, Vector2(-master_size.x * .5, -master_size.y))
@@ -913,7 +922,7 @@ func _reset_idle_delay() -> void:
 func _draw() -> void:
 	# Dark articulated under-armor bridges are BEHIND the cutout paint. They
 	# cover rotating sockets, not the face, weapon edge or silhouette as a whole.
-	if state != "defeat" and defeat_debris == null and not is_instance_valid(_crow_surface) and not (is_instance_valid(_serpent_idle_surface) and state in ["idle", "flex", "attack_pyro", "attack_umbra", "attack_aether", "attack_terra"]):
+	if state != "defeat" and defeat_debris == null and not is_instance_valid(_crow_surface) and not (is_instance_valid(_serpent_idle_surface) and state in ["idle", "flex", "attack_pyro", "attack_umbra", "attack_aether", "attack_terra", "hurt"]):
 		for bone_name in _joint_support:
 			if bones.has(bone_name):
 				var point: Vector2 = to_local((bones[bone_name] as Bone2D).global_position)

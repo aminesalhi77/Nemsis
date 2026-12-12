@@ -13,14 +13,14 @@ were used, and MyCreativeFX game redistribution remains unverified.
 ## Idle and rig
 `Animations/idle.json` is a 192-frame / 24 fps loop with a phase-shifted wave
 through body controls, neck, tail and limbs. Body 3, tail and neck rotations feed
-a bounded inverse-UV shader on a single master-image surface, visible in idle, the personality flex and the subsequently rebuilt Pyro, Umbra, Aether and Terra attacks. It remains horizontally side-facing; the wave is a 2D deformation, not
+a bounded inverse-UV shader on a single master-image surface, visible in idle, the personality flex and the subsequently rebuilt Pyro, Umbra, Aether and Terra attacks and hurt. It remains horizontally side-facing; the wave is a 2D deformation, not
 a real coiling, 3D rotation, gait or independent articulated limbs. The control
 rig still exists; it does not guarantee body-space contacts or match every
 texture displacement. Idle-only surface hides the old cutout art and its
 attached embers. A separate original ember field and low broken amber heat arcs
 sit behind the image and sample the same 8-second loop.
 
-Outside idle, flex and the four catalog attacks the old cutout renderer and existing non-idle clips remain. That
+Outside idle, flex, hurt and the four catalog attacks the old cutout renderer and existing non-idle clips remain. That
 means the changeover may pop, and those other animations can still show the
 reported seams. Shared ash defeat remains inherited and uses the existing
 non-idle art. The four catalog attacks have surface-mapped jaw sockets; Terra’s wave begins at the home anchor, not the jaw. Flex uses its own mapped cinder.

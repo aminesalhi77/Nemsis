@@ -22,7 +22,7 @@ flex. Body 3, tail and neck drive the bounded 2D warp; it does not articulate
 jaws or create true 3D coiling. The jaw socket is mapped for consistency but
 this wave is emitted from the actor's home ground anchor, **not a sampled claw
 or jaw contact**. The surface was not visually approved; stretching, apparent
-weight and attack connection require PC review. Hurt and the legacy fallback
+weight and attack connection require PC review. Defeat and the legacy fallback
 still use cutouts and may pop at transition.
 
 ## VFX and verification

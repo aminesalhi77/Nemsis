@@ -6,7 +6,7 @@ from motion_files import load_motion
 root=Path(__file__).resolve().parents[2];path='Assets/Mutants/EmberSerpent/EmberSerpent_Motion.json'
 d=load_motion(root/path);old=json.loads(subprocess.check_output(['git','show','41ba8fc:'+path],cwd=root))
 for n,v in old['animations'].items():
-    if n not in ('attack_pyro','attack_umbra','attack_aether','attack_terra'): assert d['animations'][n]==v,n
+    if n not in ('attack_pyro','attack_umbra','attack_aether','attack_terra','hurt'): assert d['animations'][n]==v,n
 for n in ('idle','flex'):
     raw=subprocess.check_output(['git','show',f'41ba8fc:Assets/Mutants/EmberSerpent/Animations/{n}.json'],cwd=root)
     assert d['animations'][n]==json.loads(raw),n
@@ -20,7 +20,7 @@ assert c['poses'][0]['bones']==c['poses'][-1]['bones']
 assert all(set(p['bones'])=={'body_3','tail','neck'} for p in c['poses'])
 rig=(root/'Scripts/Mutants/MutantRig.gd').read_text()
 assert 'preload("'+d['animation_files']['attack_pyro']+'")' in rig
-assert 'state in ["idle", "flex", "attack_pyro", "attack_umbra", "attack_aether", "attack_terra"]' in rig
+assert 'state in ["idle", "flex", "attack_pyro", "attack_umbra", "attack_aether", "attack_terra", "hurt"]' in rig
 assert 'motion_name in ["attack_pyro", "attack_umbra", "attack_aether", "attack_terra"] and bone_name == "jaw"' in rig
 assert '(Vector2(1042.0, 320.0) + point) / master_size' in rig
 assert 'motions["defeat"] = (SHARED_ASH_DEFEAT.data as Dictionary).duplicate(true)' in rig
