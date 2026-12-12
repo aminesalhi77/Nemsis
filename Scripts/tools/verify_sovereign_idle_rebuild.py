@@ -20,7 +20,7 @@ assert all(not ({'root','hip','thigh_l','thigh_r','shin_l','shin_r','boot_l','bo
 assert rig['parts']['sword']['parent'] == 'hand_l'
 assert all(abs(ch.get('angle',0)) <= 4 for p in clip['poses'] for ch in p['bones'].values())
 for name, spec in previous['animations'].items():
-    if name not in {'idle', 'flex', 'attack_prism'}: assert current['animations'][name] == spec, name
+    if name not in {'idle', 'flex', 'attack_prism', 'attack_umbra'}: assert current['animations'][name] == spec, name
 for key in previous:
     if key != 'animations': assert current[key] == previous[key], key
 uri = current['animation_files']['idle']

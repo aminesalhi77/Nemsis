@@ -12,6 +12,7 @@ var _cheese: bool
 var _cheester_knuckle: bool
 var _cheester_rindquake: bool
 var _sovereign_cleave: bool
+var _sovereign_voidflame: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
@@ -38,6 +39,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_cheester_knuckle = _cheese and str(spec.get("vfx_style", "")) == "cheester_reactor_knuckle"
 	_cheester_rindquake = _cheese and str(spec.get("vfx_style", "")) == "cheester_rindquake"
 	_sovereign_cleave = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_prism_cleave"
+	_sovereign_voidflame = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_voidflame"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
@@ -75,6 +77,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_cheester_knuckle_charge(muzzle, smoothstep(3.0, float(spec["release"]), frame))
 		if _sovereign_cleave:
 			_sovereign_cleave_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
+		if _sovereign_voidflame:
+			_sovereign_void_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
 		if _serpent_aether:
 			_serpent_celestial_charge(muzzle.lerp(home, .35), smoothstep(3.0, float(spec["release"]), frame))
 		elif _serpent_terra:
@@ -129,7 +133,10 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
 		var reach: float = clampf((seconds - release) / maxf(0.01, contact - release), 0, 1)
 		if fade > 0:
-			if _serpent_aether:
+			if _sovereign_voidflame:
+				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
+				_sovereign_void_stream(muzzle, muzzle.lerp(target, reach), fade)
+			elif _serpent_aether:
 				_serpent_celestial_surge(muzzle, muzzle.lerp(target, reach), fade)
 			elif _serpent_dark:
 				if seconds < contact:
@@ -210,7 +217,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				if _diver:
 					_diver_impact(target, age, "Aqua")
 			"Umbra":
-				if _serpent_dark:
+				if _sovereign_voidflame:
+					_sovereign_void_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
+				elif _serpent_dark:
 					_serpent_black_impact(target, direction, age)
 				elif _crow_umbra:
 					_crow_shadow_impact(target, direction, age)
@@ -846,6 +855,45 @@ func _landing(point: Vector2, age: float) -> void:
 	for i in range(6):
 		var at: Vector2 = point + Vector2((_hash(i) - 0.5) * age * 160, -age * (45 + _hash(i + 1) * 70) + age * age * 140) * _unit
 		_diamond(at, Vector2(2, 5) * _unit * fade, age * 3 + i, Color(_tint, fade * 0.7), true)
+
+# Original Sovereign breath accents: sampled-clock shadow crystals and flame.
+func _sovereign_void_charge(mouth: Vector2, feet: Vector2, amount: float) -> void:
+	_light(mouth, (30.0 + amount * 70.0) * _unit, Color("a65ce0"), amount * 0.32)
+	for i in range(10):
+		var angle: float = float(i) * TAU / 10.0 - _time * 2.2
+		var at: Vector2 = mouth + Vector2.from_angle(angle) * (45.0 - amount * 26.0) * _unit
+		_diamond(at, Vector2(2.8, 7.5) * _unit * amount, angle, Color(Color("c896f4"), amount * 0.72), true)
+	for ring in range(2):
+		_broken_ring(feet, (36.0 + ring * 18.0) * _unit, 0.27, Color("a965e8"), amount * 0.5, 1.6 * _unit)
+
+func _sovereign_void_stream(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length() < _unit:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(14):
+		var u: float = fposmod(_time * 1.2 + float(i) / 14.0, 1.0)
+		var at: Vector2 = start.lerp(end, u) + normal * sin(_time * 7.0 + i * 2.3) * (4.0 + u * 18.0) * _unit
+		var strength: float = opacity * sin(PI * u)
+		_stamp("smoke", at, Vector2(35.0, 24.0) * _unit * (0.6 + u), _time + i, Color(Color("281436"), strength * 0.6))
+		_diamond(at, Vector2(2.5, 8.0) * _unit * (0.7 + u), direction.angle() + 0.4, Color(Color("d9a8ff"), strength * 0.7), true)
+
+func _sovereign_void_impact(point: Vector2, direction: Vector2, age: float, sustain: float) -> void:
+	_fire_impact(point, direction, age, sustain)
+	var fade: float = _fade(maxf(0.0, age - sustain), 0.42)
+	if fade <= 0.0:
+		return
+	_light(point, 86.0 * _unit, Color("b876ea"), fade * 0.34)
+	for ring in range(2):
+		var radius: float = (18.0 + minf(age, 0.42) * (140.0 - ring * 30.0)) * _unit
+		_broken_ring(point, radius, 0.75, Color("cb9afa"), fade * 0.6, 2.0 * _unit)
+	for i in range(12):
+		var phase: float = fposmod(age * 1.3 + float(i) / 12.0, 1.0)
+		var angle: float = float(i) * TAU / 12.0 + direction.angle()
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + ray * (14.0 + phase * 65.0) * _unit + Vector2(0, -phase * 10.0) * _unit
+		_diamond(at, Vector2(3.0, 9.0) * _unit * (1.0 - phase * 0.5), angle, Color(Color("dcadff"), fade * sin(phase * PI) * 0.8), true)
 
 # Original Sovereign-only crystal blade layers; every packet uses sampled time.
 func _sovereign_cleave_charge(point: Vector2, feet: Vector2, amount: float) -> void:
