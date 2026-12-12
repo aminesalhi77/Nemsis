@@ -17,4 +17,6 @@ assert 'ZoomAlignmentReview' not in world and 'Zoom_Composite_2x_Alpha_Draft.png
 assert 'Layout.grids()' in s and 'warnings.has([x, y])' in s and 'PORTAL_SHADER' in s
 assert all(x not in s for x in ('GameManager', 'SaveManager', 'save_game(', 'restore_saved_world'))
 assert 'MOUSE_BUTTON_WHEEL_UP' in s and 'KEY_LEFT' in s
+assert '_draw_footprint_guide()' in s and 'x + 4 <= size.x' in s
+assert 'ignores buildings, occupancy' in s
 print('PASS: preview data matches current art/layout and remains separate from playable world (static only)')

@@ -9,3 +9,11 @@ The diagnostic data is generated reproducibly from the art and layout into `Zoom
 The scene script has no game-manager/save calls and supports mouse-wheel zoom and arrow-key panning, but project-wide autoloads may still load or save data when Godot runs a scene. Back up the user save folder before running any Godot project test. The scene does not test real placement, building art extents, save/reload, mobile touch or runtime memory; it loads the full 4096px draft (~64 MiB uncompressed RGBA before overhead). Its portal approximation, alpha fringe and all tiles still require PC inspection. Do not treat a clean view as approval of lossless zoom or every saved building.
 
 `gdparse`, review-data, alpha, live-world isolation and fantasy-space static checks passed. No Godot, screenshot or live-save test was run.
+
+## Warning comparison and 4×4 visual guide
+
+`compare_zoom_warning_samples.py` compares the same 25-point locations on old and candidate art for the 40 rounded-transform warning cells. It reports 17 + 11 + 41 = **69 failing samples** in the candidate. All 69 had alpha ≥250, so none of those specific samples was flagged for transparency; all passed the same grass-color proxy on the old artwork. This rules out transparency as the reason for those particular warnings, but it does **not** establish that the new pixels are safe grass: generated terrain colors and actual features differ, and the heuristic cannot semantically distinguish dirt, shadow, paths or vegetation. All 40 cells remain review warnings.
+
+The review scene now draws a cursor-following 4×4 outline, using the current island rectangle and the candidate transform. White means the rectangle fits the numerical island bounds; red means it extends beyond them. This is **only a visual boundary guide**: it ignores buildings, occupancy, actual art, color-warning cells, upgrade logic, save data and real placement. It does not interact with or instantiate a building. Wheel zoom and arrow pan still work. The source alpha can still have untested edge issues and the 4096px draft remains an upscale.
+
+The comparison, review, isolation and world integration static/model checks passed; `gdparse` passed. Godot was not run and project autoloads may touch saves during user tests. Visual placement and save review remain required.

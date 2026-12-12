@@ -13,6 +13,7 @@ var _transform: Transform2D
 var _warnings: Dictionary = {}
 var _data_ready: bool = false
 var _camera: Camera2D
+var _mouse_art_position := Vector2(-10000, -10000)
 
 func _ready() -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(REVIEW_PATH))
@@ -55,7 +56,7 @@ func _ready() -> void:
 	camera.make_current()
 	var overlay := CanvasLayer.new()
 	var legend := Label.new()
-	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: needs inspection | Wheel: zoom | Arrow keys: pan"
+	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: inspect | Cursor: 4x4 boundary guide (not placement) | Wheel: zoom | Arrows: pan"
 	legend.position = Vector2(16, 16)
 	legend.add_theme_color_override("font_color", Color.WHITE)
 	legend.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -83,11 +84,38 @@ func _draw() -> void:
 				draw_colored_polygon(polygon, Color(1.0, 0.57, 0.05, 0.30) if warning else Color(0.10, 1.0, 0.55, 0.13))
 				polygon.append(polygon[0])
 				draw_polyline(polygon, Color(1.0, 0.72, 0.15, 0.9) if warning else Color(0.4, 1.0, 0.72, 0.6), 1.5, true)
+	_draw_footprint_guide()
+
+func _draw_footprint_guide() -> void:
+	# Only shows the island rectangle boundary; ignores buildings, occupancy,
+	# art and real placement logic. It is not a building or a save operation.
+	var original: Vector2 = _transform.affine_inverse() * _mouse_art_position
+	for island: Dictionary in Layout.grids():
+		var origin: Vector2 = island["origin"]
+		var ax: Vector2 = island["axis_x"]
+		var ay: Vector2 = island["axis_y"]
+		var delta: Vector2 = original - origin
+		var det: float = ax.cross(ay)
+		if absf(det) < 0.001:
+			continue
+		var x := floori(delta.cross(ay) / det)
+		var y := floori(ax.cross(delta) / det)
+		var size: Vector2i = island["size"]
+		if x < 0 or y < 0 or x >= size.x or y >= size.y:
+			continue
+		var corner := origin + ax * float(x) + ay * float(y)
+		var outline := PackedVector2Array([_transform * corner, _transform * (corner + ax * 4.0), _transform * (corner + (ax + ay) * 4.0), _transform * (corner + ay * 4.0), _transform * corner])
+		var inside := x + 4 <= size.x and y + 4 <= size.y
+		draw_polyline(outline, Color(0.85, 0.93, 1.0, 0.95) if inside else Color(1.0, 0.3, 0.2, 0.95), 3.5, true)
+		return
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _camera:
 		return
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseMotion:
+		_mouse_art_position = get_global_mouse_position()
+		queue_redraw()
+	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_camera.zoom = Vector2.ONE * minf(2.5, _camera.zoom.x * 1.15)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
