@@ -50,7 +50,7 @@ def main():
             for channels in pose['bones'].values():
                 assert all(x > 0 for x in channels.get('scale', [1, 1]))
     assert {k: v['frames'] for k, v in motion['animations'].items()} == {
-        'idle': 72, 'attack': 36, 'attack_mecha': 36, 'attack_terra': 52, 'hurt': 12, 'defeat': 60, 'flex': 72}
+        'idle': 72, 'attack': 36, 'attack_mecha': 36, 'attack_terra': 52, 'hurt': 18, 'defeat': 60, 'flex': 72}
     for info in manifest['parts'].values():
         src = BASE / info['image']
         padded = BASE / 'Overlap' / src.name

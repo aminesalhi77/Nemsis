@@ -38,7 +38,7 @@ func _run() -> void:
 		_check(actor.has_state(state), "animation available: " + state)
 	_check(actor.frames_in_state("idle") == 72, "idle 72 frames")
 	_check(actor.frames_in_state("attack") == 36, "heavy attack 36 frames")
-	_check(actor.frames_in_state("hurt") == 12, "hurt 12 frames")
+	_check(actor.frames_in_state("hurt") == 18, "hurt 18 frames")
 	_check(actor.frames_in_state("defeat") == 60, "defeat 60 frames with breakup")
 	actor.rig.seek_time(0.0)
 	var boot: Bone2D = actor.rig.bones["boot_l"]
@@ -68,7 +68,7 @@ func _run() -> void:
 	actor.play_animation("hurt")
 	_check(actor.rig._cheester_hurt_reactor != null and actor.rig._cheester_hurt_reactor.visible, "hurt reactor flicker starts at impact")
 	_check(not actor.rig._cheester_flex_effects[0].visible and not actor.rig._cheester_flex_effects[1].visible, "interrupted personality effect clears immediately")
-	actor._process(0.5)
+	actor._process(0.76)
 	_check(_finishes.count("flex") == 0, "combat interrupts flex with no delayed completion")
 	_check(_finishes.count("hurt") == 1 and actor.current_state == "idle", "hurt recovers to idle")
 	_check(not actor.rig._cheester_hurt_reactor.visible, "hurt reactor flicker clears after recovery")
