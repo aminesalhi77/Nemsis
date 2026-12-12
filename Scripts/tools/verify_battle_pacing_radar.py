@@ -12,7 +12,7 @@ assert 'for anim in player_animators:' in visual and 'for anim in enemy_animator
 assert 'var attack_speed_multiplier: float = 1.0' in animator
 assert 'attack_playback_speed() if current_state == STATE_ATTACK else _speed()' in animator
 assert 'rig.impact_time() / attack_playback_speed()' in animator
-assert 'sample(elapsed + delta * actor.attack_playback_speed())' in director
+assert 'elapsed + delta * actor.attack_playback_speed()' in director and 'sample(next_time, refresh_effect)' in director
 assert 'effect.sample(elapsed)' in director and 'and not contact_sent:' in director
 assert scene.count('0.30 / _presentation_scale()).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)') == 2
 assert 'return base * (2.0 if is_double_speed else 1.0)' in scene

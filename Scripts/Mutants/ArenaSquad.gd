@@ -3,10 +3,15 @@ class_name ArenaSquad
 ## Owned-instance squad preferences and pure pre-battle queries. No stat writes,
 ## ownership grants, balancing, costs, save migration or named-mutant shortcuts.
 const CAPACITY: int = 3
+# Retired catalog IDs stay in old saves but cannot be chosen for battle.
+const RETIRED_IDS: Array[String] = ["mutant_085", "mutant_086", "mutant_006", "mutant_012", "mutant_061", "mutant_093", "mutant_057", "mutant_044", "mutant_010"]
 const GENES: Array[String] = ["Pyro", "Aqua", "Terra", "Aether", "Umbra", "Mecha", "Prism"]
 const RARITIES: Array[String] = ["Common", "Rare", "Epic", "Legendary"]
 const SORTS: Array[String] = ["Level", "HP", "Attack", "Defense", "Speed", "Rarity", "Name"]
 static var _uids: Array[String] = []
+
+static func is_retired(mutant: Dictionary) -> bool:
+	return str(mutant.get("template_id", mutant.get("id", ""))) in RETIRED_IDS
 
 static func resolve(uids: Array[String], owned: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -14,7 +19,7 @@ static func resolve(uids: Array[String], owned: Array) -> Array[Dictionary]:
 	for uid in uids:
 		if uid.is_empty() or seen.has(uid): continue
 		for mutant in owned:
-			if mutant is Dictionary and str(mutant.get("uid", "")) == uid:
+			if mutant is Dictionary and not is_retired(mutant) and str(mutant.get("uid", "")) == uid:
 				result.append(mutant.duplicate(true))
 				seen.append(uid)
 				break
@@ -27,7 +32,8 @@ static func selected(owned: Array) -> Array[String]:
 	return _uids.duplicate()
 
 static func confirm(uids: Array[String], owned: Array) -> bool:
-	if uids.size() != CAPACITY or resolve(uids, owned).size() != CAPACITY: return false
+	var required: int = mini(CAPACITY, query(owned).size())
+	if uids.size() != required or resolve(uids, owned).size() != required: return false
 	_uids = uids.duplicate()
 	return true
 
@@ -46,7 +52,7 @@ static func prioritize(owned: Array[Dictionary]) -> Array[Dictionary]:
 	var chosen: Array[String] = selected(owned)
 	var result: Array[Dictionary] = resolve(chosen, owned)
 	for mutant in owned:
-		if not chosen.has(str(mutant.get("uid", ""))): result.append(mutant.duplicate(true))
+		if not is_retired(mutant) and not chosen.has(str(mutant.get("uid", ""))): result.append(mutant.duplicate(true))
 	return result
 
 static func genes(mutant: Dictionary) -> Array[String]:
@@ -62,7 +68,7 @@ static func genes(mutant: Dictionary) -> Array[String]:
 static func query(owned: Array, gene: String = "", rarity: String = "", attack_type: String = "", sort_by: String = "Level", search: String = "") -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for mutant in owned:
-		if mutant is not Dictionary or str(mutant.get("uid", "")).is_empty(): continue
+		if mutant is not Dictionary or is_retired(mutant) or str(mutant.get("uid", "")).is_empty(): continue
 		if not gene.is_empty() and not genes(mutant).has(gene): continue
 		if not rarity.is_empty() and str(mutant.get("rarity", "")) != rarity: continue
 		if not attack_type.is_empty() and str(mutant.get("attack_type", "")).to_lower() != attack_type.to_lower(): continue

@@ -240,7 +240,8 @@ func play_attack_sequence(
 		return
 
 	var move: Dictionary = current_gene_move(attacker)
-	if not move.is_empty() and def_anim != null and atk_anim.has_state(str(move["animation"])):
+	var motion_key: String = str(move.get("animation", ""))
+	if not move.is_empty() and not motion_key.is_empty() and def_anim != null and atk_anim.has_state(motion_key):
 		await _play_gene_choreography(attacker, defender, damage, elemental_mult, was_special, atk_anim, def_anim, atk_root, move, impact_callback)
 		return
 

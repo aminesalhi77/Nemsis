@@ -355,10 +355,12 @@ func _clear_children(parent: Node) -> void:
 func _refresh() -> void:
 	_rebuild_slots()
 	_rebuild_grid()
-	_count.text = "SELECTED  %d / 3     •     OWNED  %d\nFormation order: Vanguard → Center → Flank" % [draft.size(), owned.size()]
-	start_button.disabled = draft.size() != ArenaSquad.CAPACITY or _leaving
-	start_button.text = "START BATTLE" if draft.size() == 3 else "CHOOSE %d MORE" % (3 - draft.size())
-	auto_button.disabled = owned.size() < 3 or draft.size() == 3
+	var eligible: int = ArenaSquad.query(owned).size()
+	var required: int = mini(ArenaSquad.CAPACITY, eligible)
+	_count.text = "SELECTED  %d / 3     •     AVAILABLE  %d\nFormation order: Vanguard → Center → Flank" % [draft.size(), eligible]
+	start_button.disabled = draft.size() != required or _leaving
+	start_button.text = ("START BATTLE • LOANERS FILL EMPTY" if required < 3 else "START BATTLE") if draft.size() == required else "CHOOSE %d MORE" % (required - draft.size())
+	auto_button.disabled = draft.size() >= required
 
 func _rebuild_slots() -> void:
 	_clear_children(_slots)

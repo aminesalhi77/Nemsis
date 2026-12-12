@@ -72,7 +72,7 @@ func _run() -> void:
 	settings.set("auto_battle", false)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://Data/mutants.json"))
 	var owned: Array = []
-	for id in ["mutant_063", "mutant_011", "mutant_085", "mutant_011"]:
+	for id in ["mutant_063", "mutant_011", "mutant_101", "mutant_011"]:
 		for entry in data["mutants"]:
 			if entry["id"] == id:
 				var instance: Dictionary = entry.duplicate(true)
@@ -116,7 +116,7 @@ func _run() -> void:
 	var players: Array = tm.get("player_team")
 	var enemies: Array = tm.get("enemy_team")
 	check(players.size() == 3 and enemies.size() == 3 and not arena.get("is_replay_battle"), "selected squad enters the existing normal 3v3 arena, not a fixed duel/replay")
-	check(players[0].mutant_id == "mutant_063" and players[1].mutant_id == "mutant_011" and players[2].mutant_id == "mutant_085", "explicit owned choices keep formation order; remaining slot uses existing auto-draft")
+	check(players[0].mutant_id == "mutant_063" and players[1].mutant_id == "mutant_011" and players[2].mutant_id == "mutant_101", "explicit owned choices keep formation order; remaining slot uses existing auto-draft")
 	var animators: Array = arena.get("player_animators")
 	check(animators[0].sheet_prefix == "CrystallineSovereign" and animators[1].sheet_prefix == "Cheester" and animators[0].texture == null and animators[1].texture == null, "normal battle resolves both named skeletal actors, not sheets or stand-ins")
 	# Check real scene nodes in the shared 1280x720 stage coordinate space.

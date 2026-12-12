@@ -18,6 +18,8 @@ var done: bool = false
 var contact_sent: bool = false
 var cancelled: bool = false
 var _original_process: bool = true
+var _vfx_wall_accumulator: float = 0.0
+const VFX_INTERVAL: float = 1.0 / 30.0
 
 func start(source: CombatSpriteAnimator, root_slot: Node2D, target_point: Vector2, motion_key: String) -> bool:
 	if not source.play_attack_presentation(motion_key):
@@ -49,7 +51,15 @@ func _process(delta: float) -> void:
 		cancelled = true
 		finish()
 		return
-	sample(elapsed + delta * actor.attack_playback_speed())
+	var next_time: float = minf(elapsed + delta * actor.attack_playback_speed(), duration())
+	_vfx_wall_accumulator += delta
+	var release_time: float = float(spec.get("release", 0)) / float(spec.get("fps", 24))
+	var impact_time: float = float(spec["impact"]) / float(spec["fps"])
+	var crosses_key: bool = (elapsed < release_time and next_time >= release_time) or (elapsed < impact_time and next_time >= impact_time) or next_time >= duration()
+	var refresh_effect: bool = _vfx_wall_accumulator >= VFX_INTERVAL or crosses_key
+	if refresh_effect:
+		_vfx_wall_accumulator = 0.0
+	sample(next_time, refresh_effect)
 	if elapsed >= float(spec["impact"]) / float(spec["fps"]) and not contact_sent:
 		contact_sent = true
 		actor.rig.impact_reached.emit()
@@ -61,7 +71,7 @@ func _process(delta: float) -> void:
 func duration() -> float:
 	return float(spec.get("frames", 1)) / float(spec.get("fps", 24))
 
-func sample(seconds: float) -> void:
+func sample(seconds: float, refresh_effect: bool = true) -> void:
 	elapsed = clampf(seconds, 0, duration())
 	if actor.rig.state != motion:
 		actor.rig.play(motion, true, 0)
@@ -69,8 +79,9 @@ func sample(seconds: float) -> void:
 	actor.rig.seek_time(elapsed)
 	actor.current_frame_in_anim = mini(int(elapsed * float(spec["fps"])), int(spec["frames"]) - 1)
 	slot.global_position = MoveChoreography.position_at(actor, target, home, elapsed, spec)
-	effect.sample(elapsed)
-	_emit_environment_light()
+	if refresh_effect:
+		effect.sample(elapsed)
+		_emit_environment_light()
 
 # Select the strongest explicitly tagged colored glow, never generic smoke or
 # white sparks. Coordinates are converted from the VFX canvas to world space.

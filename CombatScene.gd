@@ -221,9 +221,11 @@ func configure_3v3_arena(
 func configure_player_squad(squad: Array[Dictionary]) -> void:
 	# Called before entering the tree. Opponent drafting remains normal/random;
 	# a replay supplies its own snapshots and never calls this method.
-	if squad.size() != 3: return
+	if squad.size() > 3: return
 	_initial_player_dicts.clear()
-	for mutant in squad: _initial_player_dicts.append(mutant.duplicate(true))
+	for mutant in squad:
+		if not ArenaSquad.is_retired(mutant):
+			_initial_player_dicts.append(mutant.duplicate(true))
 
 func _exit_tree() -> void:
 	# Always restore Engine.time_scale to 1.0 when leaving CombatScene
@@ -266,10 +268,16 @@ func _ready() -> void:
 	# 3. Task 2: Arena Floor (z_index = -5), Referee (bobbing Tween), and Dynamic PointLight2Ds
 
 	# 4. Draft or Restore Deterministic 3v3 Rosters
-	if _initial_player_dicts.size() < 3:
+	# Old replay/squad entries can still contain retired IDs. Preserve the save
+	# but never instantiate those entries as combat placeholders.
+	_initial_player_dicts = _without_retired(_initial_player_dicts)
+	_initial_enemy_dicts = _without_retired(_initial_enemy_dicts)
+	if _initial_player_dicts.is_empty():
 		_initial_player_dicts = _pick_player_squad_mutants(3, rng)
+	if _initial_player_dicts.size() < 3:
+		_initial_player_dicts.append_array(_pick_league_scaled_enemies(3 - _initial_player_dicts.size(), rng, false))
 	if _initial_enemy_dicts.size() < 3:
-		_initial_enemy_dicts = _pick_league_scaled_enemies(3, rng)
+		_initial_enemy_dicts.append_array(_pick_league_scaled_enemies(3 - _initial_enemy_dicts.size(), rng))
 
 	var p_team: Array[CharacterStats] = []
 	var e_team: Array[CharacterStats] = []
@@ -1153,11 +1161,18 @@ func _ensure_data_loaded() -> void:
 
 	if mutants_pool.is_empty() and game_data.has("mutants") and game_data["mutants"] is Array:
 		mutants_pool = game_data["mutants"]
+	# A caller or replay may still supply the older catalog.
+	mutants_pool = _without_retired(mutants_pool)
+
+func _without_retired(items: Array) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item in items:
+		if item is Dictionary and not ArenaSquad.is_retired(item):
+			result.append((item as Dictionary).duplicate(true))
+	return result
 
 func _pick_player_squad_mutants(count: int, rng: RandomNumberGenerator) -> Array[Dictionary]:
-	var owned_dicts: Array[Dictionary] = GameManager.get_all_owned_mutant_dicts()
-	if owned_dicts.size() < count:
-		return _pick_league_scaled_enemies(count, rng)
+	var owned_dicts: Array[Dictionary] = _without_retired(GameManager.get_all_owned_mutant_dicts())
 
 	owned_dicts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a.get("tier", 1)) != int(b.get("tier", 1)):
@@ -1167,11 +1182,15 @@ func _pick_player_squad_mutants(count: int, rng: RandomNumberGenerator) -> Array
 
 	owned_dicts = ArenaSquad.prioritize(owned_dicts)
 	var picked: Array[Dictionary] = []
-	for i in range(count):
+	for i in range(mini(count, owned_dicts.size())):
 		picked.append(owned_dicts[i].duplicate(true))
+	# Temporary loaners keep arena playable for saves with fewer than three
+	# available fighters; these are not written to owned inventory.
+	if picked.size() < count:
+		picked.append_array(_pick_league_scaled_enemies(count - picked.size(), rng, false))
 	return picked
 
-func _pick_league_scaled_enemies(count: int, rng: RandomNumberGenerator) -> Array[Dictionary]:
+func _pick_league_scaled_enemies(count: int, rng: RandomNumberGenerator, allow_boss: bool = true) -> Array[Dictionary]:
 	var league: Dictionary = GameManager.get_current_league()
 	var lvl_range: Array = league.get("enemy_level_range", [1, 3])
 	var min_lv: int = int(lvl_range[0]) if lvl_range.size() > 0 else 1
@@ -1186,21 +1205,8 @@ func _pick_league_scaled_enemies(count: int, rng: RandomNumberGenerator) -> Arra
 			var pick_idx: int = rng.randi_range(0, pool_size - 1)
 			base_dict = (mutants_pool[pick_idx] as Dictionary).duplicate(true)
 		else:
-			base_dict = {
-				"id": "mutant_006",
-				"name": "Aethertech Artillery",
-				"sheet_prefix": "AethertechArtillery",
-				"family": "Mechatron",
-				"attack_type": "Ranged",
-				"tier": 1,
-				"rarity": "Legendary",
-				"hp": 240,
-				"attack": 38,
-				"defense": 14,
-				"speed": 40 + i * 8,
-				"element": "Mecha",
-				"trait": "Stoic"
-			}
+			# Safe known rigged fallback, not a retired catalog ID.
+			base_dict = GeneCombatRoster.catalog_entry("mutant_011")
 
 		var e_lvl: int = rng.randi_range(min_lv, max_lv)
 		var extra_lvls: int = maxi(0, e_lvl - 1)
@@ -1211,9 +1217,9 @@ func _pick_league_scaled_enemies(count: int, rng: RandomNumberGenerator) -> Arra
 		base_dict["speed"] = int(base_dict.get("speed", 45)) + (1 * extra_lvls)
 
 		# 10% chance per enemy to spawn as a massive Colosseum Boss (3x HP & 3x ATK using its 4x2 HD Mutant Sheets!)
-		if rng.randf() < 0.10:
+		if allow_boss and rng.randf() < 0.10:
 			base_dict["is_boss"] = true
-			base_dict["name"] = "[BOSS] %s" % str(base_dict.get("name", "Magma Golem"))
+			base_dict["name"] = "[BOSS] %s" % str(base_dict.get("name", "Mutant"))
 			base_dict["rarity"] = "Legendary"
 			base_dict["hp"] = int(base_dict["hp"]) * 3
 			base_dict["attack"] = int(base_dict["attack"]) * 3
@@ -1223,8 +1229,8 @@ func _pick_league_scaled_enemies(count: int, rng: RandomNumberGenerator) -> Arra
 	return result
 
 func _build_stats_from_mutant_dict(data: Dictionary) -> CharacterStats:
-	var m_id: String = str(data.get("id", "mutant_085"))
-	var m_name: String = str(data.get("name", "Magma Golem"))
+	var m_id: String = str(data.get("id", "mutant_011"))
+	var m_name: String = str(data.get("name", "Cheester"))
 	var m_prefix: String = str(data.get("sheet_prefix", ""))
 	var m_family: String = str(data.get("family", "Pyroclast"))
 	var m_atk_type: String = str(data.get("attack_type", ""))
