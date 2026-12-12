@@ -333,8 +333,11 @@ func _confirm_floating_island_migration() -> void:
 		_show_migration_message("The proposed island layout could not be validated. Your current base is unchanged.")
 		return
 	var backup_path: String = SaveManager.create_island_migration_backup()
-	if backup_path.is_empty() or GameManager.saved_buildings_snapshot != records:
-		_show_migration_message("A verified backup could not be created, or your base changed. Your current base is unchanged.")
+	if backup_path.is_empty():
+		_show_migration_message("A verified backup could not be created (stage: %s). Your current base is unchanged." % SaveManager.island_backup_failure_stage)
+		return
+	if GameManager.saved_buildings_snapshot != records:
+		_show_migration_message("Your base changed while preparing the backup. Your current base is unchanged; revisit it to try again.")
 		return
 	# No yields: block saves while removing old nodes and swapping snapshots.
 	SaveManager._island_transition_in_progress = true
