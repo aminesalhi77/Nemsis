@@ -22,7 +22,10 @@ func _check(condition: bool, message: String) -> void:
 		print("PASS: " + message)
 
 func _run() -> void:
-	var actor := CombatSpriteAnimator.new()
+	# Defer loading the animator until the test actually runs. A dynamically
+	# typed actor prevents the editor's analyzer from resolving the nested
+	# animator/rig members while it is still indexing their class dependencies.
+	var actor: Variant = load("res://CombatSpriteAnimator.gd").new()
 	root.add_child(actor)
 	actor.set_process(false)
 	actor.rig.auto_flex = false
