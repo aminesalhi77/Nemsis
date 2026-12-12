@@ -3,6 +3,7 @@ extends Node2D
 ## Grid sizes and positions are provisional and do not represent real capacity.
 const Backdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
 const Guide = preload("res://Scripts/World/IslandGridGuide.gd")
+const Grids = preload("res://Scripts/World/SeparateIslandGrids.gd")
 const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Uncropped_Candidate.png")
 const PORTAL_TEXTURE: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
 const PORTAL_SHADER: Shader = preload("res://Scripts/Shaders/GroundedPortal.gdshader")
@@ -15,6 +16,11 @@ var trial_islands: Array = [
 	{"id": "right", "origin": Vector2(898, 285), "axis_x": Vector2(23, 11.5), "axis_y": Vector2(-23, 11.5), "size": Vector2i(5, 5)}
 ]
 var _camera: Camera2D
+var _guide: Variant = null
+var _occupied: Dictionary = {}
+var _preview: Dictionary = {}
+var _footprint: int = 2
+var _status: Label
 
 func _ready() -> void:
 	var space := Backdrop.new()
@@ -38,11 +44,12 @@ func _ready() -> void:
 	mat.shader = PORTAL_SHADER
 	portal.material = mat
 	add_child(portal)
-	var guide := Guide.new()
-	guide.name = "TrialGridGuide"
-	guide.islands = trial_islands
-	guide.z_index = 3
-	add_child(guide)
+	_guide = Guide.new()
+	_guide.name = "TrialGridGuide"
+	_guide.islands = trial_islands
+	_guide.z_index = 3
+	add_child(_guide)
+	_setup_trial_controls()
 	_camera = Camera2D.new()
 	_camera.name = "PrototypeCamera"
 	_camera.position = ART_SIZE * 0.5
@@ -56,3 +63,90 @@ func _fit_camera() -> void:
 	var viewport_size: Vector2 = get_viewport_rect().size
 	var fit: float = minf(viewport_size.x / ART_SIZE.x, viewport_size.y / ART_SIZE.y)
 	_camera.zoom = Vector2.ONE * maxf(0.01, fit)
+
+func _setup_trial_controls() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "PrototypeControls"
+	add_child(layer)
+	var column := VBoxContainer.new()
+	column.position = Vector2(12, 12)
+	layer.add_child(column)
+	var row := HBoxContainer.new()
+	column.add_child(row)
+	for side in range(1, 5):
+		var button := Button.new()
+		button.text = "%d×%d" % [side, side]
+		button.custom_minimum_size = Vector2(58, 44)
+		var selected_size: int = side
+		button.pressed.connect(func() -> void: _set_footprint(selected_size))
+		row.add_child(button)
+	var clear := Button.new()
+	clear.text = "Clear markers"
+	clear.custom_minimum_size.y = 44
+	clear.pressed.connect(_clear_markers)
+	row.add_child(clear)
+	_status = Label.new()
+	_status.add_theme_color_override("font_color", Color.WHITE)
+	_status.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_status.add_theme_constant_override("shadow_offset_x", 2)
+	_status.add_theme_constant_override("shadow_offset_y", 2)
+	column.add_child(_status)
+	_update_status()
+
+func _set_footprint(side: int) -> void:
+	_footprint = clampi(side, 1, 4)
+	_update_guide()
+
+func _clear_markers() -> void:
+	_occupied.clear()
+	_update_guide()
+
+func _update_status() -> void:
+	if _status:
+		_status.text = "TEST ONLY • %d×%d • tap a green area to place a temporary marker" % [_footprint, _footprint]
+
+func _update_guide() -> void:
+	if not _guide:
+		return
+	_guide.occupied_by_island = _occupied
+	_guide.preview = _preview
+	_guide.preview_size = Vector2i(_footprint, _footprint)
+	_guide.preview_valid = not _preview.is_empty() and Grids.can_place(
+		_preview.get("island_id", ""), _preview.get("cell", Vector2i.ZERO),
+		Vector2i(_footprint, _footprint), trial_islands, _occupied)
+	_guide.queue_redraw()
+	_update_status()
+
+func _point_from_screen(screen_point: Vector2) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * screen_point
+
+func _update_preview(screen_point: Vector2) -> void:
+	_preview = Grids.locate_point(_point_from_screen(screen_point), trial_islands)
+	_update_guide()
+
+func _place_marker() -> void:
+	if _preview.is_empty():
+		return
+	var island_id: String = _preview["island_id"]
+	var cell: Vector2i = _preview["cell"]
+	var size := Vector2i(_footprint, _footprint)
+	if not Grids.can_place(island_id, cell, size, trial_islands, _occupied):
+		return
+	if not _occupied.has(island_id):
+		_occupied[island_id] = {}
+	for x in range(cell.x, cell.x + size.x):
+		for y in range(cell.y, cell.y + size.y):
+			_occupied[island_id][Vector2i(x, y)] = true
+	_update_guide()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_update_preview(event.position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_update_preview(event.position)
+		_place_marker()
+	elif event is InputEventScreenTouch and event.pressed:
+		_update_preview(event.position)
+		_place_marker()
+	elif event is InputEventScreenDrag:
+		_update_preview(event.position)

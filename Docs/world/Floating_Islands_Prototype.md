@@ -25,3 +25,18 @@ portal must remain animated. No migration is implemented here.
 
 `verify_floating_island_prototype.py` is static; `gdparse` checks syntax only.
 No Godot scene, rendering, performance or interaction was tested here.
+
+## Temporary placement markers
+
+The isolated prototype offers 1×1 through 4×4 buttons and a clear button.
+Mouse hover shows a green or red trial footprint; clicking or tapping adds a
+blue temporary marker only if that footprint fits an unoccupied allowed region.
+Markers are simple colored cells, not real buildings, and are lost when the
+scene exits. No purchases, building nodes, game managers or save files are
+involved. Prototype guides are intentionally always visible for calibration;
+the intended playable game should show placement tiles only when needed.
+
+Mouse/touch handling and the marker controls have not been run in Godot. The
+manual scene test `test_island_prototype_markers.gd` also has not been run.
+The prototype still needs PC testing for input, visual alignment, sprites,
+portal, camera, effects and performance; do not use it to migrate real saves.
