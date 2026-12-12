@@ -2,6 +2,7 @@ extends Node
 
 const SAVE_PATH: String = "user://savegame.json"
 const BACKUP_SAVE_PATH: String = "user://savegame_backup.json"
+const IslandBackupRecords = preload("res://Scripts/World/IslandBackupRecords.gd")
 
 signal game_saved()
 signal game_loaded()
@@ -11,6 +12,8 @@ var has_loaded_save: bool = false
 var _autosave_timer: Timer
 var _last_primary_write_ok: bool = false
 var _island_transition_in_progress: bool = false
+# Short stage code only; never include save contents or player paths.
+var island_backup_failure_stage: String = ""
 
 func _ready() -> void:
 	load_game()
@@ -82,34 +85,41 @@ func save_game() -> bool:
 ## backup is overwritten by autosave, so it is not sufficient for migration.
 ## Returns an empty string on failure; no world state is changed here.
 func create_island_migration_backup() -> String:
+	island_backup_failure_stage = ""
 	if not save_game() or not _last_primary_write_ok:
-		return ""
+		return _island_backup_failed("primary_save")
 	var source := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if not source:
-		return ""
+		return _island_backup_failed("primary_read")
 	var text: String = source.get_as_text()
 	source.close()
 	if text.strip_edges().is_empty():
-		return ""
+		return _island_backup_failed("primary_empty")
 	var parsed := JSON.new()
 	if parsed.parse(text) != OK or not parsed.data is Dictionary:
-		return ""
+		return _island_backup_failed("primary_invalid_json")
 	var saved: Dictionary = parsed.data
 	if str(saved.get("world_layout", "grounded")) != "grounded":
-		return ""
-	if saved.get("buildings_placed", []) != GameManager.saved_buildings_snapshot:
-		return ""
+		return _island_backup_failed("unexpected_layout")
+	if not IslandBackupRecords.matches_serialized_records(saved.get("buildings_placed"), GameManager.saved_buildings_snapshot):
+		return _island_backup_failed("building_snapshot_mismatch")
 	var backup_path := "user://savegame_before_islands_%d_%d.json" % [int(Time.get_unix_time_from_system()), Time.get_ticks_msec()]
-	if FileAccess.file_exists(backup_path) or not _write_json_string(backup_path, text):
-		return ""
+	if FileAccess.file_exists(backup_path):
+		return _island_backup_failed("backup_name_exists")
+	if not _write_json_string(backup_path, text):
+		return _island_backup_failed("backup_write")
 	var verify := FileAccess.open(backup_path, FileAccess.READ)
 	if not verify:
-		return ""
+		return _island_backup_failed("backup_read")
 	var copy: String = verify.get_as_text()
 	verify.close()
 	if copy != text:
-		return ""
+		return _island_backup_failed("backup_mismatch")
 	return backup_path
+
+func _island_backup_failed(stage: String) -> String:
+	island_backup_failure_stage = stage
+	return ""
 
 func _write_json_string(path: String, content: String) -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)

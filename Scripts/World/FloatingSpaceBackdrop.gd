@@ -3,10 +3,14 @@ extends Node2D
 
 const StarField = preload("res://Scripts/World/BlinkingStars.gd")
 const EngineFX = preload("res://Scripts/World/SpaceshipEngineFX.gd")
+const FantasyLife = preload("res://Scripts/World/FantasySpaceLife.gd")
 const BACKGROUND: Texture2D = preload("res://Assets/Environment/FloatingIslands/Space_Background.png")
 const SHIP: Texture2D = preload("res://Assets/Environment/FloatingIslands/Spaceship.png")
 
 @export var field_size: Vector2 = Vector2(1920.0, 1080.0)
+# Optional isolated preview overrides. Defaults preserve the live world.
+@export var atmosphere_texture: Texture2D
+@export var extra_space_life: bool = false
 @export_range(0.0, 200.0, 1.0) var ship_speed: float = 28.0
 @export_range(0.05, 1.0, 0.01) var ship_scale: float = 0.09
 
@@ -22,12 +26,13 @@ var _elapsed: float = 0.0
 
 func _ready() -> void:
 	# Top-left origin, matching the star field's own field coordinates.
+	var plate_texture: Texture2D = atmosphere_texture if atmosphere_texture else BACKGROUND
 	var plate := Sprite2D.new()
 	_plate = plate
 	plate.name = "SpacePlate"
-	plate.texture = BACKGROUND
+	plate.texture = plate_texture
 	plate.centered = false
-	plate.scale = field_size * 1.3 / Vector2(BACKGROUND.get_size())
+	plate.scale = field_size * 1.3 / Vector2(plate_texture.get_size())
 	plate.position = -field_size * 0.15
 	plate.z_index = -3
 	add_child(plate)
@@ -35,9 +40,9 @@ func _ready() -> void:
 	# without loading a second large image into texture memory.
 	_nebula = Sprite2D.new()
 	_nebula.name = "DriftingNebula"
-	_nebula.texture = BACKGROUND
+	_nebula.texture = plate_texture
 	_nebula.centered = false
-	_nebula.scale = field_size * 1.5 / Vector2(BACKGROUND.get_size())
+	_nebula.scale = field_size * 1.5 / Vector2(plate_texture.get_size())
 	_nebula.position = -field_size * 0.25
 	_nebula.modulate = Color(0.65, 0.72, 1.0, 0.14)
 	_nebula.z_index = -3
@@ -58,6 +63,12 @@ func _ready() -> void:
 	near_stars.drift_multiplier = 2.2
 	near_stars.z_index = -2
 	add_child(near_stars)
+	if extra_space_life:
+		var life := FantasyLife.new()
+		life.name = "FantasySpaceLife"
+		life.field_size = field_size
+		life.z_index = -2
+		add_child(life)
 	# Fixed fleet, with separate animated flame and deterministic starting phase.
 	_add_ship("DistantSpaceship", 1.0, 1.0, 0.25, 0.18)
 	_add_ship("DistantSpaceship2", 0.78, 0.70, 0.42, 0.46)
