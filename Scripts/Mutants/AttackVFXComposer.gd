@@ -1627,6 +1627,16 @@ func _cavalier_stampede(start: Vector2, target: Vector2, release: float, contact
 		var point: Vector2 = start.lerp(target, u)
 		_broken_ring(point, (15.0 + age * 75.0) * _unit, .23, Color("b9ab9d"), _fade(age, .8) * .7, 3.0 * _unit)
 		_dust(point, age, .8, 610 + i, 1.8)
+		# Each spectral hoof mark appears only when its wave segment arrives.
+		var fade: float = _fade(age, .8)
+		var hoof := PackedVector2Array()
+		for arc_step in range(17):
+			var angle: float = PI * .18 + float(arc_step) * PI * 1.64 / 16.0
+			hoof.append(point + Vector2(cos(angle) * 16.0, sin(angle) * 6.0) * _unit)
+		_line(hoof, Color(Color("b993e4"), fade * .65), 2.5 * _unit, "add")
+		for spark in range(3):
+			var at: Vector2 = point + Vector2((float(spark) - 1.0) * 9.0, -age * (28.0 + float(spark) * 8.0)) * _unit
+			_diamond(at, Vector2(2.0, 6.0) * _unit * fade, float(spark), Color(Color("d5b8ef"), fade * .7), true)
 
 func _cavalier_impact(point: Vector2, age: float, gene: String) -> void:
 	var fade: float = _fade(age, 1.1)
