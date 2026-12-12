@@ -97,7 +97,8 @@ func _update_gene_light() -> void:
 	var height: float = float(bounds.size.y) * sprite.scale.y
 	_gene_light.position = Vector2(0.0, -height * 0.67)
 	_gene_light.glyph_size = clampf(height * 0.26, 8.0, 160.0)
-	_gene_light.hover_height = clampf(height * 0.36, 12.0, 240.0)
+	# Leave vertical room for a full-height mutant on the rear corner.
+	_gene_light.hover_height = clampf(height * 0.85, 12.0, 240.0)
 	_gene_light.beam_width = clampf(height * 0.12, 4.0, 80.0)
 	_gene_light.visible = not is_ghost
 	_gene_light.queue_redraw()
