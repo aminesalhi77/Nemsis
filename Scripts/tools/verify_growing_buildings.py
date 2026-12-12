@@ -15,6 +15,8 @@ manager = read('Scripts/Managers/BuildingManager.gd')
 scene = read('Scenes/Buildings/GoldMine.tscn')
 shop = read('Scripts/UI/ShopData.gd')
 assert 'grid_size = Vector2i(2, 2)' in scene
+assert 'max_level = 10' in scene
+assert 'max_level = 10' in read('Scenes/Buildings/TownHall.tscn')
 assert '"size": "2x2 to 4x4"' in shop
 assert 'GROWING_FOOTPRINTS[key]' in fn(building, 'footprint_for_level')
 for key in ('townhall', 'goldmine'):

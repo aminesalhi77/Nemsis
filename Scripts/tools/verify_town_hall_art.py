@@ -10,7 +10,7 @@ shop = (root / 'Scenes/shop_ui.gd').read_text()
 building = (root / 'Scripts/Managers/Building.gd').read_text()
 paths = [root / 'Assets/Buildings/Town Hall.png'] + [root / f'Assets/Buildings/TownHallLevels/TownHall_Level_{i:02}.png' for i in range(2, 11)]
 assert 'grid_size = Vector2i(2, 2)' in scene
-assert 'max_level = ' not in scene and '@export var max_level: int = 3' in building
+assert 'max_level = 10' in scene and '@export var max_level: int = 3' in building
 assert 'scene_name == "TownHall" or not ResourceLoader.exists(card_art)' in shop
 assert '"TownHall": 0' in shop
 assert scene.count('type="Texture2D"') == 10
@@ -25,4 +25,4 @@ for i, path in enumerate(paths, 1):
     if i > 1:
         assert f'ExtResource("th_{i:02}")' in scene and f'res://Assets/Buildings/TownHallLevels/TownHall_Level_{i:02}.png' in scene
 assert len({sha256(p.read_bytes()).digest() for p in paths}) == 10
-print('Town Hall: 10 distinct transparent textures, ordered scene references, 2x2 starting footprint and free shop entry verified')
+print('Town Hall: 10 distinct transparent textures, ordered scene references, 2x2 starting footprint, level 10 cap and free shop entry verified')

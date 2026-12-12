@@ -17,6 +17,7 @@
 script = ExtResource("1_q4533")
 building_name = "GoldMine"
 grid_size = Vector2i(2, 2)
+max_level = 10
 level_textures = Array[Texture2D]([ExtResource("2_12wsg"), ExtResource("gm_02"), ExtResource("gm_03"), ExtResource("gm_04"), ExtResource("gm_05"), ExtResource("gm_06"), ExtResource("gm_07"), ExtResource("gm_08"), ExtResource("gm_09"), ExtResource("gm_10")])
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=257385527]
