@@ -14,7 +14,6 @@ is_decoration = true
 max_level = 1
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=881010402]
-modulate = Color(0.55, 0.95, 1.0, 1.0)
 scale = Vector2(0.18, 0.18)
 texture = ExtResource("2_tex")
 offset = Vector2(0, -76.8)

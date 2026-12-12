@@ -25,7 +25,7 @@ The grid is shown while placing or moving, and hidden in normal mode. Full
 
 The island world uses the upscaled art candidate, separate space plate,
 blinking stars, moving ship, procedural engine flame and the original animated
-portal texture/shader. The current provisional grids have 64, 64 and 49 tiles.
+portal texture/shader. The current provisional grids have 64, 81 and 49 tiles (194 total); the additional front-island cells require PC visual verification.
 Saving is also deferred while an existing building is being moved, because
 it is temporarily a ghost and would otherwise be omitted from the snapshot.
 An independent packing model fits one of every currently listed building with

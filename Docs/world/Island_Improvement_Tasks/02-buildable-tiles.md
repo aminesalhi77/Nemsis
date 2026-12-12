@@ -1,6 +1,6 @@
 # 02 — More safe buildable tiles
 
-**Status:** not started. **Depends on:** step 01's stable artwork and coordinates. **Review gate:** user tests placement before step 03.
+**Status:** provisional implementation; awaiting PC visual review. **Depends on:** step 01's stable artwork and coordinates. **Review gate:** user tests placement before step 03.
 
 ## Reasoning and objective
 
@@ -17,3 +17,9 @@ The user wants more **capacity**, not merely bigger spacing. `Scripts/World/Floa
 ## Acceptance and review
 
 More usable cells are demonstrated without moving or losing existing buildings. The user checks tile outlines, placement and growth at edges, moving/cancel, save/reload and mobile touch. Static samples do not prove visual alignment or real-save safety; back up saves before testing.
+
+## Work in progress — awaiting user visual review
+
+The front island's rectangle was extended from 8×8 to 9×9: **17 additional cells**, for 194 total (64 + 81 + 49). No island origin, axis or global namespace changed; all old cells retain the same coordinates and centers. The other two grids were not extended: sampled expansions had pixels outside the green/opaque filter near their margins. The new front cells were sampled at 49 points each, including a 10% margin outside each tile diamond; all passed the numerical green/opacity filter. This does not prove grass continuity or usable clearance for every sprite, nor does it prove visual placement is correct.
+
+The coordinate/grass model, existing sampled-grass, adapter, migration-draft, placement-policy and integration/packing checks passed, along with `gdparse`. The integration model uses the new sizes; there was no engine, actual save, upgrade, collision, touch or rendering test. Existing 4×4 footprints still fit the enlarged rectangle, but whether an individual building can upgrade depends on occupancy. Review placement and movement on the 17 added cells, all edges and save/reload with a backup. Step 01's visual review also remains outstanding.

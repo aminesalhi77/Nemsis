@@ -7,7 +7,7 @@ const IslandAdapter = preload("res://Scripts/World/IslandWorldAdapter.gd")
 const IslandBackdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
 const MigrationPreflight = preload("res://Scripts/World/IslandMigrationPreflight.gd")
 const MigrationDraft = preload("res://Scripts/World/IslandMigrationDraft.gd")
-const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Candidate.png")
+const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Defringed.png")
 const ISLAND_ART_SIZE := Vector2(1244.0, 864.0)
 const ISLAND_SCALE: float = 64.0 / 36.0
 const INVALID_GRID := Vector2i(1000000, 1000000)
@@ -151,6 +151,7 @@ func _setup_floating_islands() -> void:
 	ground_image = Sprite2D.new()
 	ground_image.name = "FloatingIslandArt"
 	ground_image.texture = ISLAND_ART
+	ground_image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	ground_image.centered = false
 	ground_image.position = art_origin
 	ground_image.scale = Vector2.ONE * (ISLAND_SCALE * 0.5)

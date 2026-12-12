@@ -1,6 +1,6 @@
 # 05 — Correct building colors and add subtle map lighting
 
-**Status:** not started. **Depends on:** earlier art, space and placement review. **Review gate:** user checks buildings in normal, placement and move states.
+**Status:** provisional implementation; awaiting PC visual review. **Depends on:** earlier art, space and placement review. **Review gate:** user checks buildings in normal, placement and move states.
 
 ## Reasoning and objective
 
@@ -16,3 +16,11 @@ The user reports unwanted red/blue color and low opacity on some buildings; this
 ## Acceptance and review
 
 User checks solid buildings for natural colors and subtle light across multiple buildings/levels, including Town Hall, valid/invalid placement, move/cancel and reload. Confirm badges and shadows are unaffected and mobile performance remains acceptable. Report any remaining issue with examples.
+
+## Work in progress — awaiting user visual review
+
+Code inspection found that whole-Town-Hall tint came from faction color, and five scenes applied extra sprite modulations; placement ghosts use alpha 0.65. The static inspection does not establish that these were the cause of every user-reported case. Placed building root modulation now returns to opaque white rather than faction color, while faction data and faction-change API remain intact. Five scene-level sprite tints were removed so their original source textures show through; some of those buildings reuse the same source texture, so they may now look more alike. Placement ghosts retain the existing green/red translucent feedback and `set_ghost_mode(false)` restores white after move, cancel, placement or restore.
+
+A shared sprite-only `BuildingIslandLight` material applies a mild neutral vertical brightness gradient for the floating layout; it does not write alpha or modify labels and shadows. It is applied only if the sprite has no material and does not inherit one, so custom materials are not overwritten. Grounded worlds do not receive the new lighting shader, although neutral placed colors apply there too. Lighting and materials require real Godot shader compilation and visual review; these were not performed.
+
+Static checks covering the shader text, scene tints, ghost reset, save restoration path, growing-building model, shadows, placement and island integration passed; `gdparse` passed Building.gd. The initial system-Python growing-buildings run failed because Pillow was missing; rerunning using the available check environment passed. No actual building placement, save, shader render or performance test was run. If color or transparency remains, ask for a screenshot identifying the building and whether it was being placed or moved.

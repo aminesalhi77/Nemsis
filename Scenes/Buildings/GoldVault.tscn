@@ -14,7 +14,6 @@ style_bonus = 12
 upgrade_cost = 600
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=881010102]
-modulate = Color(1.0, 0.88, 0.38, 1.0)
 scale = Vector2(0.21, 0.21)
 texture = ExtResource("2_tex")
 offset = Vector2(0, -76.8)
