@@ -16,6 +16,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/Aqua/Animations/idle.json": preload("res://Assets/Mutants/Aqua/Animations/idle.json"),
 	"res://Assets/Mutants/Aqua/Animations/flex.json": preload("res://Assets/Mutants/Aqua/Animations/flex.json"),
 	"res://Assets/Mutants/Aqua/Animations/attack_aqua.json": preload("res://Assets/Mutants/Aqua/Animations/attack_aqua.json"),
+	"res://Assets/Mutants/Aqua/Animations/hurt.json": preload("res://Assets/Mutants/Aqua/Animations/hurt.json"),
 	"res://Assets/Mutants/Prism/Animations/idle.json": preload("res://Assets/Mutants/Prism/Animations/idle.json"),
 	"res://Assets/Mutants/Prism/Animations/flex.json": preload("res://Assets/Mutants/Prism/Animations/flex.json"),
 	"res://Assets/Mutants/Prism/Animations/attack_prism.json": preload("res://Assets/Mutants/Prism/Animations/attack_prism.json"),
@@ -132,6 +133,7 @@ var _water_materials: Array[ShaderMaterial] = []
 var _water_ambient: Node2D
 var _aqua_idle_field: Node2D
 var _aqua_flex_field: Node2D
+var _aqua_hurt_field: Node2D
 var _terra_ambient: Node2D
 var _terra_pebble: Node2D
 var _aether_materials: Array[ShaderMaterial] = []
@@ -475,6 +477,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_aqua_idle_field)
 		move_child(_aqua_idle_field, _art_layer.get_index())
 		_aqua_idle_field.call("setup", master_size)
+		_aqua_hurt_field = preload("res://Scripts/Mutants/AquaHurtField.gd").new()
+		_aqua_hurt_field.name = "RippleRecoilField"
+		add_child(_aqua_hurt_field)
+		move_child(_aqua_hurt_field, _art_layer.get_index())
+		_aqua_hurt_field.call("setup", master_size)
 		if art.has("orb"):
 			_aqua_flex_field = preload("res://Scripts/Mutants/AquaFlexField.gd").new()
 			_aqua_flex_field.name = "OrbTossDroplets"
@@ -948,6 +955,8 @@ func _update_flame() -> void:
 		_aqua_idle_field.call("sample", state, elapsed)
 	if _aqua_flex_field:
 		_aqua_flex_field.call("sample", state, elapsed)
+	if _aqua_hurt_field:
+		_aqua_hurt_field.call("sample", state, elapsed)
 	if _water_ambient:
 		_water_ambient.call("sample", _flame_clock, state, elapsed, duration("defeat"))
 		if _blink:

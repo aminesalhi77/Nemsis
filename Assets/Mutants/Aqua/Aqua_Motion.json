@@ -226,84 +226,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 18,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 3,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                12,
-                0
-              ]
-            },
-            "torso": {
-              "angle": 8,
-              "move": [
-                8,
-                7
-              ],
-              "scale": [
-                0.96,
-                1.02
-              ]
-            },
-            "head": {
-              "angle": -9
-            },
-            "arm_l": {
-              "angle": 8
-            },
-            "arm_r": {
-              "angle": -8
-            },
-            "gill_l": {
-              "angle": 6
-            },
-            "gill_r": {
-              "angle": -6
-            },
-            "tail": {
-              "angle": -8
-            }
-          }
-        },
-        {
-          "frame": 9,
-          "bones": {
-            "torso": {
-              "angle": -3,
-              "move": [
-                -3,
-                1
-              ],
-              "scale": [
-                1.02,
-                0.98
-              ]
-            },
-            "head": {
-              "angle": 4
-            },
-            "tail": {
-              "angle": 5
-            }
-          }
-        },
-        {
-          "frame": 18,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 72,
       "fps": 24,
@@ -474,7 +396,8 @@
   "animation_files": {
     "idle": "res://Assets/Mutants/Aqua/Animations/idle.json",
     "flex": "res://Assets/Mutants/Aqua/Animations/flex.json",
-    "attack_aqua": "res://Assets/Mutants/Aqua/Animations/attack_aqua.json"
+    "attack_aqua": "res://Assets/Mutants/Aqua/Animations/attack_aqua.json",
+    "hurt": "res://Assets/Mutants/Aqua/Animations/hurt.json"
   },
   "aqua_idle_field": true
 }
