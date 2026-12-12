@@ -14,6 +14,7 @@ var _cheester_rindquake: bool
 var _sovereign_cleave: bool
 var _sovereign_voidflame: bool
 var _sovereign_aetherfall: bool
+var _sovereign_faultbreaker: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
@@ -42,6 +43,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_sovereign_cleave = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_prism_cleave"
 	_sovereign_voidflame = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_voidflame"
 	_sovereign_aetherfall = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_aetherfall"
+	_sovereign_faultbreaker = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_faultbreaker"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
@@ -83,6 +85,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_sovereign_void_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
 		if _sovereign_aetherfall:
 			_sovereign_aether_charge(muzzle, home, smoothstep(3.0, float(spec["travel_start"]), frame), frame, float(spec["travel_start"]))
+		if _sovereign_faultbreaker:
+			_sovereign_fault_charge(muzzle, home, smoothstep(3.0, float(spec["release"]), frame))
 		if _serpent_aether:
 			_serpent_celestial_charge(muzzle.lerp(home, .35), smoothstep(3.0, float(spec["release"]), frame))
 		elif _serpent_terra:
@@ -187,6 +191,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_ground_wave(home, target, release, contact)
 		if _cheester_rindquake:
 			_cheester_rindquake_wave(home, target, release, contact)
+		if _sovereign_faultbreaker:
+			_sovereign_fault_wave(home, target, release, contact)
 		if _terra:
 			_terra_faultline(home, target, release, contact)
 		if _grave and str(spec["gene"]) == "Terra":
@@ -276,6 +282,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_earth_impact(target, age)
 				if _cheester_rindquake:
 					_cheester_rindquake_impact(target, age)
+				if _sovereign_faultbreaker:
+					_sovereign_fault_impact(target, age)
 				if _terra:
 					_terra_impact(target, age)
 				if _grave:
@@ -865,6 +873,56 @@ func _landing(point: Vector2, age: float) -> void:
 	for i in range(6):
 		var at: Vector2 = point + Vector2((_hash(i) - 0.5) * age * 160, -age * (45 + _hash(i + 1) * 70) + age * age * 140) * _unit
 		_diamond(at, Vector2(2, 5) * _unit * fade, age * 3 + i, Color(_tint, fade * 0.7), true)
+
+# Sovereign Faultbreaker: amber mineral slabs on the director's sampled clock.
+func _sovereign_fault_charge(blade: Vector2, home: Vector2, amount: float) -> void:
+	_light(blade, (32.0 + amount * 64.0) * _unit, Color("edb46b"), amount * 0.32)
+	for ring in range(2):
+		_broken_ring(home, (32.0 + float(ring) * 20.0) * _unit, 0.25, Color("b98a54"), amount * 0.55, 2.0 * _unit)
+	for i in range(8):
+		var angle: float = float(i) * TAU / 8.0 + _time * 0.8
+		var at: Vector2 = blade + Vector2.from_angle(angle) * (35.0 - amount * 15.0) * _unit
+		_diamond(at, Vector2(3.0, 7.0) * _unit * amount, angle, Color(Color("f2c88a"), amount * 0.75), true)
+
+func _sovereign_fault_wave(home: Vector2, target: Vector2, release: float, contact: float) -> void:
+	var direction: Vector2 = (target - home).normalized()
+	if direction.length_squared() < 0.001:
+		direction = Vector2.RIGHT
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(1, 13):
+		var u: float = float(i) / 12.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age >= 0.65:
+			continue
+		var fade: float = _fade(age, 0.65)
+		var at: Vector2 = home.lerp(target, u) + normal * sin(float(i) * 3.0) * 4.0 * _unit
+		_rock(at, age, i + 310, 1.05, true)
+		if i % 2 == 0:
+			_dust(at, age, 0.65, i + 330, 1.0)
+		var height: float = sin(PI * clampf(age / 0.65, 0.0, 1.0)) * (18.0 + 6.0 * float(i % 3)) * _unit
+		if height > 0.5:
+			var shard := PackedVector2Array([at + Vector2(-7.0, 0) * _unit, at + Vector2(0, -height), at + Vector2(7.0, 0) * _unit])
+			_poly(shard, Color(Color("9e744f"), fade * 0.8))
+			_line(PackedVector2Array([shard[0], shard[1], shard[2]]), Color(Color("f1c789"), fade * 0.6), 1.3 * _unit, "add")
+	var launch_age: float = _time - release
+	if launch_age >= 0.0 and launch_age < 0.38:
+		_light(home, (65.0 + launch_age * 70.0) * _unit, Color("edbb74"), _fade(launch_age, 0.38) * 0.35)
+		for i in range(4):
+			_dust(home, launch_age, 0.38, i + 350, 1.0)
+
+func _sovereign_fault_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.8)
+	if fade <= 0.0:
+		return
+	_light(point, (85.0 + age * 80.0) * _unit, Color("e4ae67"), fade * 0.35)
+	for ring in range(3):
+		_broken_ring(point, (15.0 + age * (155.0 - float(ring) * 25.0)) * _unit, 0.28, Color("e8be81"), fade * 0.7, 2.0 * _unit)
+	for i in range(12):
+		_rock(point, age, i + 370, 1.25, true)
+		var angle: float = TAU * float(i) / 12.0
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + Vector2(ray.x, ray.y * 0.35) * (12.0 + age * 100.0) * _unit + Vector2(0, -age * 38.0) * _unit
+		_diamond(at, Vector2(3.0, 8.0) * _unit * fade, angle, Color(Color("f0c58c"), fade * 0.75), true)
 
 # Sovereign Aetherfall: sampled-clock takeoff, aerial blade and landing effects.
 func _sovereign_aether_charge(blade: Vector2, home: Vector2, amount: float, frame: float, takeoff: float) -> void:

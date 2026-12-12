@@ -8,7 +8,7 @@ path='Assets/Mutants/CrystallineSovereign/Sovereign_Motion.json'
 cur=load_motion(root/path)
 base=json.loads(subprocess.check_output(['git','show','131d475:'+path],cwd=root))
 for k,v in base['animations'].items():
-    if k!='attack_aether': assert cur['animations'][k]==v,k
+    if k not in ('attack_aether', 'attack_terra'): assert cur['animations'][k]==v,k
 for n in ('idle','flex','attack_prism','attack_umbra'):
     prior=json.loads(subprocess.check_output(['git','show','131d475:Assets/Mutants/CrystallineSovereign/Animations/'+n+'.json'],cwd=root))
     assert cur['animations'][n]==prior,n

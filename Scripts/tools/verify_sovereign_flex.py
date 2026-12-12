@@ -8,7 +8,7 @@ path=root/'Assets/Mutants/CrystallineSovereign/Sovereign_Motion.json'
 cur=load_motion(path)
 prior=json.loads(subprocess.check_output(['git','show','c09121d:Assets/Mutants/CrystallineSovereign/Sovereign_Motion.json'],cwd=root))
 for key,value in prior['animations'].items():
-    if key not in ('flex', 'attack_prism', 'attack_umbra', 'attack_aether'): assert cur['animations'][key]==value,key
+    if key not in ('flex', 'attack_prism', 'attack_umbra', 'attack_aether', 'attack_terra'): assert cur['animations'][key]==value,key
 idle=json.loads((root/'Assets/Mutants/CrystallineSovereign/Animations/idle.json').read_text())
 assert cur['animations']['idle']==idle
 clip=cur['animations']['flex']
