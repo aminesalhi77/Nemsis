@@ -8,14 +8,17 @@ const SHIP: Texture2D = preload("res://Assets/Environment/FloatingIslands/Spaces
 
 @export var field_size: Vector2 = Vector2(1920.0, 1080.0)
 @export_range(0.0, 200.0, 1.0) var ship_speed: float = 28.0
-@export_range(0.05, 1.0, 0.01) var ship_scale: float = 0.14
+@export_range(0.05, 1.0, 0.01) var ship_scale: float = 0.09
 
 var _plate: Sprite2D
 var _nebula: Sprite2D
 var _ship: Node2D
-var _ship_x: float = 0.0
+var _ships: Array[Node2D] = []
+var _ship_speeds: Array[float] = []
+var _ship_lanes: Array[float] = []
+var _ship_phases: Array[float] = []
+var _ship_positions: Array[float] = []
 var _elapsed: float = 0.0
-var _travel_margin: float = 0.0
 
 func _ready() -> void:
 	# Top-left origin, matching the star field's own field coordinates.
@@ -55,25 +58,40 @@ func _ready() -> void:
 	near_stars.drift_multiplier = 2.2
 	near_stars.z_index = -2
 	add_child(near_stars)
-	_ship = Node2D.new()
-	_ship.name = "DistantSpaceship"
-	_ship.z_index = -1
-	add_child(_ship)
+	# Fixed fleet, with separate animated flame and deterministic starting phase.
+	_add_ship("DistantSpaceship", 1.0, 1.0, 0.25, 0.18)
+	_add_ship("DistantSpaceship2", 0.78, 0.70, 0.42, 0.46)
+	_add_ship("DistantSpaceship3", 0.62, 1.25, 0.70, 0.75)
+
+func _add_ship(node_name: String, scale_factor: float, speed_factor: float, lane: float, phase: float) -> void:
+	var size: float = ship_scale * scale_factor
+	var vessel := Node2D.new()
+	vessel.name = node_name
+	vessel.z_index = -1
+	add_child(vessel)
 	var ship_sprite := Sprite2D.new()
 	ship_sprite.name = "ShipSprite"
 	ship_sprite.texture = SHIP
-	ship_sprite.scale = Vector2.ONE * ship_scale
-	_ship.add_child(ship_sprite)
+	ship_sprite.scale = Vector2.ONE * size
+	vessel.add_child(ship_sprite)
 	var engine := EngineFX.new()
 	engine.name = "EngineFX"
-	# Source was cropped with a 12px margin; engine flame sits behind nozzle.
-	engine.position = Vector2((-float(SHIP.get_width()) * 0.5 + 12.0) * ship_scale, 0.0)
-	engine.scale = Vector2.ONE * (ship_scale / 0.24)
+	# Keep the nozzle offset and the separate flame scaled with the hull.
+	engine.position = Vector2((-float(SHIP.get_width()) * 0.5 + 12.0) * size, 0.0)
+	engine.scale = Vector2.ONE * (size / 0.24)
 	engine.z_index = -1
-	_ship.add_child(engine)
-	_travel_margin = float(SHIP.get_width()) * ship_scale * 0.5 + 55.0
-	_ship_x = -_travel_margin
-	_update_ship_position()
+	vessel.add_child(engine)
+	_ships.append(vessel)
+	_ship_speeds.append(ship_speed * speed_factor)
+	_ship_lanes.append(lane)
+	_ship_phases.append(phase * TAU)
+	# Ships wrap outside the whole background field, itself extending past the
+	# map bounds, so neither hull nor flame crosses a visible edge at wrap.
+	var margin: float = float(SHIP.get_width()) * ship_scale * 0.5 + 55.0
+	_ship_positions.append(lerpf(-margin, field_size.x + margin, phase))
+	if _ship == null:
+		_ship = vessel
+	_update_ship_position(_ships.size() - 1)
 
 func _process(delta: float) -> void:
 	if not _ship:
@@ -82,10 +100,12 @@ func _process(delta: float) -> void:
 	# Overscan keeps the image covering the entire field while it drifts.
 	_plate.position = -field_size * 0.15 + Vector2(sin(_elapsed * 0.11) * field_size.x * 0.10, cos(_elapsed * 0.08) * field_size.y * 0.10)
 	_nebula.position = -field_size * 0.25 + Vector2(cos(_elapsed * 0.17) * field_size.x * 0.16, sin(_elapsed * 0.13) * field_size.y * 0.16)
-	var travel_span: float = field_size.x + 2.0 * _travel_margin
+	var margin: float = float(SHIP.get_width()) * ship_scale * 0.5 + 55.0
+	var travel_span: float = field_size.x + 2.0 * margin
 	if travel_span > 0.0:
-		_ship_x = fposmod(_ship_x + _travel_margin + ship_speed * delta, travel_span) - _travel_margin
-	_update_ship_position()
+		for i in range(_ships.size()):
+			_ship_positions[i] = fposmod(_ship_positions[i] + margin + _ship_speeds[i] * delta, travel_span) - margin
+			_update_ship_position(i)
 
-func _update_ship_position() -> void:
-	_ship.position = Vector2(_ship_x, field_size.y * 0.30 + sin(_elapsed * 0.55) * 5.0)
+func _update_ship_position(index: int) -> void:
+	_ships[index].position = Vector2(_ship_positions[index], field_size.y * _ship_lanes[index] + sin(_elapsed * 0.55 + _ship_phases[index]) * 5.0)
