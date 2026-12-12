@@ -16,6 +16,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/Prism/Animations/idle.json": preload("res://Assets/Mutants/Prism/Animations/idle.json"),
 	"res://Assets/Mutants/Prism/Animations/flex.json": preload("res://Assets/Mutants/Prism/Animations/flex.json"),
 	"res://Assets/Mutants/Prism/Animations/attack_prism.json": preload("res://Assets/Mutants/Prism/Animations/attack_prism.json"),
+	"res://Assets/Mutants/Prism/Animations/hurt.json": preload("res://Assets/Mutants/Prism/Animations/hurt.json"),
 	"res://Assets/Mutants/Gravebound/Animations/idle.json": preload("res://Assets/Mutants/Gravebound/Animations/idle.json"),
 	"res://Assets/Mutants/Gravebound/Animations/flex.json": preload("res://Assets/Mutants/Gravebound/Animations/flex.json"),
 	"res://Assets/Mutants/Gravebound/Animations/attack_umbra.json": preload("res://Assets/Mutants/Gravebound/Animations/attack_umbra.json"),
@@ -138,6 +139,7 @@ var _prism_materials: Array[ShaderMaterial] = []
 var _prism_systems: Array[Node2D] = []
 var _prism_idle_field: Node2D
 var _prism_flex_field: Node2D
+var _prism_hurt_field: Node2D
 var _grave_materials: Array[ShaderMaterial] = []
 var _grave_ambient: Array[Node2D] = []
 var _grave_idle_field: Node2D
@@ -520,6 +522,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_prism_flex_field)
 		move_child(_prism_flex_field, _art_layer.get_index())
 		_prism_flex_field.call("setup", master_size)
+		_prism_hurt_field = preload("res://Scripts/Mutants/PrismHurtField.gd").new()
+		_prism_hurt_field.name = "FacetJoltField"
+		add_child(_prism_hurt_field)
+		move_child(_prism_hurt_field, _art_layer.get_index())
+		_prism_hurt_field.call("setup", master_size)
 	if bool(settings.get("prism_ambient", false)) and art.has("torso"):
 		var glints: Node2D = preload("res://Scripts/Mutants/PrismSystems.gd").new()
 		glints.name = "CrystalGlints"
@@ -845,6 +852,8 @@ func _update_flame() -> void:
 		_prism_idle_field.call("sample", state, elapsed)
 	if _prism_flex_field:
 		_prism_flex_field.call("sample", state, elapsed)
+	if _prism_hurt_field:
+		_prism_hurt_field.call("sample", state, elapsed)
 	var grave_charge: float = 0.0
 	if state.begins_with("attack"):
 		grave_charge = smoothstep(.15, .72, elapsed) * (1.0 - smoothstep(1.25, 2.0, elapsed))

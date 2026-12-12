@@ -178,70 +178,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 22,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 4,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -10,
-                0
-              ]
-            },
-            "torso": {
-              "angle": -7,
-              "move": [
-                -6,
-                6
-              ]
-            },
-            "head": {
-              "angle": -7
-            },
-            "arm_l": {
-              "angle": 6
-            },
-            "arm_r": {
-              "angle": 6
-            },
-            "tail": {
-              "angle": 7
-            }
-          }
-        },
-        {
-          "frame": 11,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                2,
-                1
-              ]
-            },
-            "head": {
-              "angle": 3
-            },
-            "tail": {
-              "angle": -4
-            }
-          }
-        },
-        {
-          "frame": 22,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 84,
       "fps": 24,
@@ -406,7 +342,8 @@
   "animation_files": {
     "idle": "res://Assets/Mutants/Prism/Animations/idle.json",
     "flex": "res://Assets/Mutants/Prism/Animations/flex.json",
-    "attack_prism": "res://Assets/Mutants/Prism/Animations/attack_prism.json"
+    "attack_prism": "res://Assets/Mutants/Prism/Animations/attack_prism.json",
+    "hurt": "res://Assets/Mutants/Prism/Animations/hurt.json"
   },
   "prism_idle_field": true
 }

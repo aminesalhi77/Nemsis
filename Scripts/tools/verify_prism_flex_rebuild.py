@@ -6,7 +6,7 @@ from motion_files import load_motion
 root=Path(__file__).resolve().parents[2];path='Assets/Mutants/Prism/Prism_Motion.json'
 d=load_motion(root/path);old=json.loads(subprocess.check_output(['git','show','a5a78bf:'+path],cwd=root))
 for n,v in old['animations'].items():
-    if n not in ('flex','attack_prism'): assert d['animations'][n]==v,n
+    if n not in ('flex','attack_prism','hurt'): assert d['animations'][n]==v,n
 raw=subprocess.check_output(['git','show','a5a78bf:Assets/Mutants/Prism/Animations/idle.json'],cwd=root)
 assert d['animations']['idle']==json.loads(raw)
 for k,v in old.items():
