@@ -47,26 +47,13 @@ const BUILDING_CARDS: Array[Dictionary] = [
 		"scene": "GoldMine", "name": "Gold Mine", "art": "gold mine.png",
 		"size": "2x2 to 4x4", "blurb": "Steady gold income",
 	},
-	{
-		"scene": "ManaWell", "name": "Mana Well", "art": "mana well.png",
-		"size": "2x2", "blurb": "Font of arcane mana",
-	},
-	{
-		"scene": "Blacksmith", "name": "Blacksmith", "art": "blacksmith.png",
-		"size": "2x2", "blurb": "War Forge · +10 Style",
-	},
-	{
-		"scene": "DefenseTower", "name": "Defense Tower", "art": "defense tower.png",
-		"size": "1x1", "blurb": "Bastion · +10 Style",
-	},
-	{
-		"scene": "MilitaryBarracks", "name": "Military Barracks", "art": "military barrack.png",
-		"size": "2x2", "blurb": "Garrison · +10 Style",
-	},
-	{
-		"scene": "Aviary", "name": "Aetherian Aviary", "art": "aviary.png",
-		"size": "3x3", "blurb": "Aetherian habitat",
-	},
+	{"scene": "PyroHabitat", "name": "Pyro Habitat", "art": "Habitats/Pyro_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Pyro mutants"},
+	{"scene": "TerraHabitat", "name": "Terra Habitat", "art": "Habitats/Terra_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Terra mutants"},
+	{"scene": "AquaHabitat", "name": "Aqua Habitat", "art": "Habitats/Aqua_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Aqua mutants"},
+	{"scene": "MechaHabitat", "name": "Mecha Habitat", "art": "Habitats/Mecha_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Mecha mutants"},
+	{"scene": "AetherHabitat", "name": "Aether Habitat", "art": "Habitats/Aether_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Aether mutants"},
+	{"scene": "UmbraHabitat", "name": "Umbra Habitat", "art": "Habitats/Umbra_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Umbra mutants"},
+	{"scene": "PrismHabitat", "name": "Prism Habitat", "art": "Habitats/Prism_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Prism mutants"},
 ]
 
 ## Mutant cards. Only rigged identities are listed — the shop promises an

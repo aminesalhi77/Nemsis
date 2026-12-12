@@ -43,6 +43,14 @@ const DOCK_MAX_W := 1180.0
 const BUILDING_COSTS: Dictionary = {
 	"TownHall": 0,
 	"GoldMine": 150,
+	# Provisional habitat purchase price; economy tuning can revise it later.
+	"PyroHabitat": 300,
+	"TerraHabitat": 300,
+	"AquaHabitat": 300,
+	"MechaHabitat": 300,
+	"AetherHabitat": 300,
+	"UmbraHabitat": 300,
+	"PrismHabitat": 300,
 	"GoldVault": 300,
 	"Marketplace": 250,
 	"ManaWell": 250,
@@ -844,9 +852,10 @@ func _make_building_card(entry: Dictionary) -> Control:
 
 
 func _explain_upgrade(building_name: String) -> void:
+	var benefit := "upgrades increase its capacity and footprint." if building_name.ends_with("Habitat") else "upgrades raise its output without a new purchase."
 	ConfirmDialogScript.prompt(self,
 		"Your %s is already built. Tap it in the sanctuary to upgrade it — "
-		% building_name + "upgrades raise its output without a new purchase.",
+		% building_name + benefit,
 		func() -> void:
 			close_shop())
 

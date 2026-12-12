@@ -732,6 +732,30 @@ func level_up_mutant_with_gold(inv_index: int) -> bool:
 		SaveManager.save_game()
 	return true
 
+# Until a habitat assignment is removed explicitly, consuming its mutant
+# would leave an orphaned UID. Check both live buildings and saved snapshots,
+# since roster actions can happen while the world scene is absent.
+func _mutant_referenced_by_habitat(mutant: Dictionary) -> bool:
+	var uid: String = str(mutant.get("uid", ""))
+	var records: Array = saved_buildings_snapshot.duplicate(true)
+	for building in placed_buildings:
+		if is_instance_valid(building) and not building.is_ghost and building.has_method("try_assign_mutant"):
+			records.append(building.serialize_building())
+	for record in records:
+		if not record is Dictionary:
+			continue
+		if not record.has("habitat_id") and not record.has("habitat_slots") and not record.has("habitat_gene"):
+			continue
+		var slots: Variant = record.get("habitat_slots")
+		# An unreadable record must not allow a possibly assigned mutant to be
+		# destroyed. Do not auto-repair or discard it here.
+		if uid.is_empty() or not slots is Array or slots.size() != 4:
+			return true
+		for slot in slots:
+			if not slot is String or slot == uid:
+				return true
+	return false
+
 func feed_mutant(target_inv_index: int, fodder_inv_index: int) -> int:
 	if target_inv_index == fodder_inv_index:
 		purchase_failed.emit("Cannot feed a mutant to itself!")
@@ -749,6 +773,9 @@ func feed_mutant(target_inv_index: int, fodder_inv_index: int) -> int:
 		return 0
 
 	var fodder: Dictionary = owned_mutants[fodder_inv_index]
+	if _mutant_referenced_by_habitat(fodder):
+		purchase_failed.emit("Remove this mutant from its habitat before using it as fodder.")
+		return 0
 	var fodder_tier: int = int(fodder.get("tier", 1))
 	var fodder_lvl: int = int(fodder.get("level", 1))
 	var xp_gain: int = (300 * fodder_tier) + (fodder_lvl * 80) # Massive XP boost (3+ levels on low levels!)
@@ -818,6 +845,10 @@ func sacrifice_merge_three_identical(mutant_name_key: String) -> Dictionary:
 	var to_remove: Array[int] = [int(indices[0]), int(indices[1]), int(indices[2])]
 	to_remove.sort()
 	to_remove.reverse()
+	for idx in to_remove:
+		if _mutant_referenced_by_habitat(owned_mutants[idx]):
+			purchase_failed.emit("Remove assigned mutants from their habitats before merging them.")
+			return {}
 
 	var sample_parent: Dictionary = owned_mutants[to_remove[0]].duplicate(true)
 	for idx in to_remove:
@@ -975,6 +1006,9 @@ func splice_mutants(inv_index_a: int, inv_index_b: int, splice_cost: int = 1000)
 		purchase_failed.emit("Invalid mutant selection!")
 		return {}
 
+	if _mutant_referenced_by_habitat(owned_mutants[inv_index_a]) or _mutant_referenced_by_habitat(owned_mutants[inv_index_b]):
+		purchase_failed.emit("Remove assigned mutants from their habitats before splicing them.")
+		return {}
 	var preview: Dictionary = preview_hybrid_from_dicts(owned_mutants[inv_index_a], owned_mutants[inv_index_b])
 	if preview.is_empty():
 		return {}

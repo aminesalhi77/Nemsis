@@ -1,0 +1,111 @@
+{
+  "status": "Provisional binary-alpha cutouts; some light is baked in and edge/in-game review remains required.",
+  "assets": [
+    {
+      "file": "Pyro_Level_01.png",
+      "source_preview_sha256": "bd4ac6622b28df0f6b70cfdf926a1dff0259c8325c4191da3fe820ff465247a5",
+      "output_sha256": "af178a45b55bfcfe4bc7892c91c7a824553a98538e27c04c2f38773e4d287a20"
+    },
+    {
+      "file": "Pyro_Level_02.png",
+      "source_preview_sha256": "d3f6a5beb172a5d2f45a11fa01eec8746eb4fd5324cfa00ce7cfbd01d622d5f1",
+      "output_sha256": "bcbae46fcce6d1a1811d3e79677801f286638f2f3b99e5efb628ef72259ac99e"
+    },
+    {
+      "file": "Pyro_Level_03.png",
+      "source_preview_sha256": "aa65f50b049e280261002fc48d5c46fe0fa2596581cc4e0d20a779f5a7e9bb88",
+      "output_sha256": "d8d59b13a19c52fec2729ca51dd71a52fb834d0f4647702e11f577c351a6a0a7"
+    },
+    {
+      "file": "Terra_Level_01.png",
+      "source_preview_sha256": "268c63a52a7b5997dfc06ea9ac981e864a3491156077aec397982b7bd167ed36",
+      "output_sha256": "a138471de4e1b7af5ed2e0e129eebeb1f47f97bcc76219731c0e9988625a65c8"
+    },
+    {
+      "file": "Terra_Level_02.png",
+      "source_preview_sha256": "6bc54d3a36fb7930e20498a9b1e586dc51174d8c640f9bf25ed34d7b593b94d6",
+      "output_sha256": "7e05764215a7bc068c922cb5f37561d4af08e490d405f5c80ba567cd0bead828"
+    },
+    {
+      "file": "Terra_Level_03.png",
+      "source_preview_sha256": "cc6c5764b927ed8de36ac6712f914ce7d1f0664753229137b4da593420060f4d",
+      "output_sha256": "cd69be2eecd73b539b227b5a5e0ef2d84a5d42a4ea7493c0af705d4c9a6f6b90"
+    },
+    {
+      "file": "Aqua_Level_01.png",
+      "source_preview_sha256": "5c4e903ef3ecfee7839cae5d9be6581a7b1773af48e4d772a62ea6319c343fe8",
+      "output_sha256": "f9ee93b8ffbb441fb15a70166d427e78e52f5e0d98395382061f6381e909cdee"
+    },
+    {
+      "file": "Aqua_Level_02.png",
+      "source_preview_sha256": "c2e7937ec4724e1eb2c83197885e3dfdb7752d2e9ed4cc841433788b4590355f",
+      "output_sha256": "0d38f046e4b5e936a0182180b4336748a433167c5958b9b35943fc66eebc4b4d"
+    },
+    {
+      "file": "Aqua_Level_03.png",
+      "source_preview_sha256": "c0fb705d3aacc4db4979a61d0a8814ddeb91e0960494d4485e755bf147305297",
+      "output_sha256": "6563e3cc7e47da004312fddef29e04b647c1012f01b1543faca6253442f2de7d"
+    },
+    {
+      "file": "Mecha_Level_01.png",
+      "source_preview_sha256": "5ae8248e86ca1ab4b5bd5c49841ec610231b988206d396385a111bed628c5aca",
+      "output_sha256": "affb4764af6e5efb3084f74389d0dd0bd9041cf6f7ff80fc461c219479d50fe5"
+    },
+    {
+      "file": "Mecha_Level_02.png",
+      "source_preview_sha256": "77c1da2340fd73e23bb56f9b748c6f1c57225263dd00702a1fb6b204500b4e67",
+      "output_sha256": "de3b4d3a5a8227ccb927ddeea82b0482da71bdca2ebb6009fcc36d51b049f050"
+    },
+    {
+      "file": "Mecha_Level_03.png",
+      "source_preview_sha256": "d7b3a89289ea12c147517ab8f02ced265b7218dfd9707b36a192643e57b4b486",
+      "output_sha256": "52111b9bbdeebfa8c90eeca63de739b09f4ed40da9b22714778e43f3a1b0a337"
+    },
+    {
+      "file": "Aether_Level_01.png",
+      "source_preview_sha256": "8f6b8652b5318ba33d33a12ba6363d7acd1d28aded5ca972a74f7b979e63ac54",
+      "output_sha256": "80d114ec3fb06433e3864259ec3883877386283331a0f52a5226017bf2317e7c"
+    },
+    {
+      "file": "Aether_Level_02.png",
+      "source_preview_sha256": "fa9fb4d8e727a57e27afb5c01cfebeebb62d9179d0c7df4291b4a546b55175af",
+      "output_sha256": "f55d5b037d54a402b01099aac91c3e1baeafae26d6ab103987c81c01719cc03e"
+    },
+    {
+      "file": "Aether_Level_03.png",
+      "source_preview_sha256": "b874fe4096d2aa5b8bc745ec6285dc777d8fd03266fd220f88a1346d360f37af",
+      "output_sha256": "f0586c3ab596378c3bfe7e424b91bb919fc9323461eec0163f39e805ffd0631b"
+    },
+    {
+      "file": "Umbra_Level_01.png",
+      "source_preview_sha256": "c8f4a63d95d733a705d6083ec411c652280ef3adb4212542e4db40ae96093380",
+      "output_sha256": "2e67dd88409eeb6c3581928182ffc4872e0307ed24942ee8d9404fb832b164d6"
+    },
+    {
+      "file": "Umbra_Level_02.png",
+      "source_preview_sha256": "de245661cf7f0eb6e208024c5d48f4f8d4b98c84be9de245e16b2c62ae623ed0",
+      "output_sha256": "32fb6b6e77d8c876efed0f7ea7b29f0510d1cb8a037d5d7e6c975cb671a0e5c4"
+    },
+    {
+      "file": "Umbra_Level_03.png",
+      "source_preview_sha256": "fd4584d9e5a9ebb3ff8d1de60e21162dd4c2559467c1cebdd4e36dcfa2097e26",
+      "output_sha256": "ae251552c88af9a92758651bda43d19224b70632c4405e3855fbf2e7b4c8e638"
+    },
+    {
+      "file": "Prism_Level_01.png",
+      "source_preview_sha256": "a5a14a9395a1425ece55750e6182048038101acfb14c5c0572e99fe1bb2e7fb9",
+      "output_sha256": "ad7f6da202db98697bbf3e71be87d2abc927ba72d9e707233f97a1877eaafac7"
+    },
+    {
+      "file": "Prism_Level_02.png",
+      "source_preview_sha256": "997692d214f30b0ddb4769ba198dfc12f7fb05f6058ae5f6e79135d56f5731fb",
+      "output_sha256": "dc99aa8773c087344b2b9461c30561fe3ffcc2c094cf0cfd77cb0e3b882922d1"
+    },
+    {
+      "file": "Prism_Level_03.png",
+      "source_preview_sha256": "96e5a030cfc783b9dffdeb362c414e7014bf6059a31ccae57a6ce485e1c5ec1e",
+      "output_sha256": "96e5a030cfc783b9dffdeb362c414e7014bf6059a31ccae57a6ce485e1c5ec1e"
+    }
+  ],
+  "method": "An initial dark-object silhouette is cleaned of border-connected near-gray source background. Automatic extraction may cut details or retain non-gray background."
+}

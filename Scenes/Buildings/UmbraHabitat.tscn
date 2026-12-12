@@ -1,0 +1,19 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/World/MutantHabitatBuilding.gd" id="habitat"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/Habitats/Umbra_Level_01.png" id="level1"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/Habitats/Umbra_Level_02.png" id="level2"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/Habitats/Umbra_Level_03.png" id="level3"]
+
+[node name="UmbraHabitat" type="Node2D"]
+script = ExtResource("habitat")
+building_name = "UmbraHabitat"
+grid_size = Vector2i(3, 3)
+max_level = 3
+base_income_per_tick = 0
+max_storage = 0
+habitat_gene = "Umbra"
+level_textures = Array[Texture2D]([ExtResource("level1"), ExtResource("level2"), ExtResource("level3")])
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("level1")

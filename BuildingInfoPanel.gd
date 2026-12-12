@@ -20,6 +20,11 @@ var building_manager: BuildingManager
 var current_building: Building = null
 var current_obstacle: Obstacle = null
 var storage_progress_bar: TextureProgressBar = null
+var _habitat_scroller: ScrollContainer = null
+var _habitat_controls: VBoxContainer = null
+var _habitat_mutant_choice: OptionButton = null
+var _habitat_assign_button: Button = null
+var _habitat_corner_buttons: Array[Button] = []
 
 func _ready() -> void:
 	theme = UIManagerScript.create_mobile_theme()
@@ -46,6 +51,8 @@ func _ready() -> void:
 		if upgrade_button:
 			vb.move_child(rush_button, upgrade_button.get_index() + 1)
 
+	if vb:
+		_build_habitat_controls(vb)
 	if close_button:
 		UIManagerScript.style_close_button(close_button, Vector2(36, 36))
 		close_button.tooltip_text = "Close Building Info"
@@ -150,10 +157,13 @@ func _refresh_ui() -> void:
 			current_building.grid_size.y
 		]
 
+	_refresh_habitat_controls()
 	var income: int = current_building.get_income_per_tick()
 	var vault_bonus: int = current_building.get_vault_capacity_bonus()
 	income_label.visible = true
-	if vault_bonus > 0 and income == 0:
+	if current_building.has_method("try_assign_mutant"):
+		income_label.text = "%s habitat · capacity %d" % [str(current_building.get("habitat_gene")), mini(4, current_building.current_level + 1)]
+	elif vault_bonus > 0 and income == 0:
 		income_label.text = "Vault Capacity: +%d Max Gold" % vault_bonus
 	elif current_building.is_decoration:
 		income_label.text = "Boosts Sanctuary Gold Yield!"
@@ -226,6 +236,8 @@ func _refresh_ui() -> void:
 			rush_button.visible = false
 
 func _refresh_obstacle_ui() -> void:
+	if _habitat_scroller:
+		_habitat_scroller.visible = false
 	if not current_obstacle or not is_instance_valid(current_obstacle):
 		close_panel()
 		return
@@ -333,3 +345,97 @@ func _get_building_manager() -> BuildingManager:
 	if panel_parent:
 		building_manager = panel_parent.get_node_or_null("../BuildingManager") as BuildingManager
 	return building_manager
+
+# Habitat controls are hidden for every other building and obstacle. These
+# operate on owned UIDs; the habitat performs the final validation and save.
+func _build_habitat_controls(container: VBoxContainer) -> void:
+	_habitat_scroller = ScrollContainer.new()
+	_habitat_scroller.name = "HabitatScroller"
+	_habitat_scroller.custom_minimum_size = Vector2(0, 130)
+	_habitat_scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_habitat_scroller.visible = false
+	container.add_child(_habitat_scroller)
+	_habitat_controls = VBoxContainer.new()
+	_habitat_controls.name = "HabitatControls"
+	_habitat_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_habitat_scroller.add_child(_habitat_controls)
+	_habitat_mutant_choice = OptionButton.new()
+	_habitat_controls.add_child(_habitat_mutant_choice)
+	_habitat_assign_button = Button.new()
+	_habitat_assign_button.text = "Place mutant"
+	_habitat_assign_button.pressed.connect(_on_habitat_assign_pressed)
+	_habitat_controls.add_child(_habitat_assign_button)
+	for i in range(4):
+		var button := Button.new()
+		button.pressed.connect(_on_habitat_remove_pressed.bind(i))
+		_habitat_controls.add_child(button)
+		_habitat_corner_buttons.append(button)
+
+func _refresh_habitat_controls() -> void:
+	if not _habitat_controls:
+		return
+	var enabled: bool = current_building != null and current_building.has_method("try_assign_mutant")
+	_habitat_scroller.visible = enabled
+	if not enabled:
+		return
+	var previous_uid := ""
+	if _habitat_mutant_choice.selected >= 0:
+		previous_uid = str(_habitat_mutant_choice.get_item_metadata(_habitat_mutant_choice.selected))
+	_habitat_mutant_choice.clear()
+	_habitat_mutant_choice.add_item("Select a compatible mutant")
+	_habitat_mutant_choice.set_item_metadata(0, "")
+	var habitat_gene := str(current_building.get("habitat_gene"))
+	for mutant in GameManager.owned_mutants:
+		if not mutant is Dictionary:
+			continue
+		var uid := str(mutant.get("uid", ""))
+		var genes: Variant = mutant.get("genes")
+		if uid.is_empty() or not genes is Array or habitat_gene not in genes:
+			continue
+		var index: int = _habitat_mutant_choice.item_count
+		_habitat_mutant_choice.add_item("%s · %s" % [str(mutant.get("name", "Mutant")), uid])
+		_habitat_mutant_choice.set_item_metadata(index, uid)
+		if uid == previous_uid:
+			_habitat_mutant_choice.select(index)
+	var slots: Variant = current_building.get("habitat_slots")
+	var valid: bool = slots is Array and slots.size() == 4 and not bool(current_building.get("_metadata_read_only"))
+	_habitat_assign_button.disabled = not valid
+	for i in range(_habitat_corner_buttons.size()):
+		var button: Button = _habitat_corner_buttons[i]
+		if not valid or not slots[i] is String:
+			button.text = "Corner %d: unavailable" % (i + 1)
+			button.disabled = true
+		elif slots[i].is_empty():
+			button.text = "Corner %d: empty" % (i + 1)
+			button.disabled = true
+		else:
+			var label := str(slots[i])
+			for mutant in GameManager.owned_mutants:
+				if mutant is Dictionary and str(mutant.get("uid", "")) == slots[i]:
+					label = str(mutant.get("name", label))
+					break
+			button.text = "Remove %s (corner %d)" % [label, i + 1]
+			button.disabled = false
+
+func _on_habitat_assign_pressed() -> void:
+	if not current_building or not current_building.has_method("try_assign_mutant") or _habitat_mutant_choice.selected < 0:
+		return
+	var uid: String = str(_habitat_mutant_choice.get_item_metadata(_habitat_mutant_choice.selected))
+	if uid.is_empty():
+		return
+	var result: Dictionary = current_building.call("try_assign_mutant", uid)
+	if not result.get("ok", false):
+		GameManager.purchase_failed.emit("Could not assign mutant: %s" % str(result.get("reason", "unknown")))
+	elif not result.get("primary_written", false):
+		GameManager.purchase_failed.emit("Warning: primary save failed; only the backup may contain this assignment.")
+	_refresh_ui()
+
+func _on_habitat_remove_pressed(corner: int) -> void:
+	if not current_building or not current_building.has_method("try_remove_mutant"):
+		return
+	var result: Dictionary = current_building.call("try_remove_mutant", corner)
+	if not result.get("ok", false):
+		GameManager.purchase_failed.emit("Could not remove mutant: %s" % str(result.get("reason", "unknown")))
+	elif not result.get("primary_written", false):
+		GameManager.purchase_failed.emit("Warning: primary save failed; only the backup may contain this change.")
+	_refresh_ui()

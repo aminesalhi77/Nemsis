@@ -1,0 +1,24 @@
+# Mutant habitats — implementation plan
+
+## Approved direction
+
+Seven gene-specific habitats (Pyro, Terra, Aqua, Mecha, Aether, Umbra and Prism), available from the Buildings store. A habitat accepts an owned mutant when any of its genes matches the habitat's gene. The approved square platform has a center pipe; show assigned mutants at separate corners and float the game's existing matching gene glyph with an animated matching glow. Animate the pipe light in code rather than relying on static artwork. Preserve the Town Hall and Gold Mine.
+
+| Level | Footprint in active grid cells | Capacity |
+| --- | --- | --- |
+| 1 | 3×3 | 2 |
+| 2 | 4×4 | 3 |
+| 3 | 5×5 | 4 |
+
+## Current branch integration and review limits
+
+- The Buildings store lists Town Hall, Gold Mine and seven gene habitats. Old building scenes are retained for existing saves, but the five other store cards are hidden. Habitat purchase price is **provisional 300 gold**; upgrade pricing and Town Hall requirements use the existing building system. The current shop permits one habitat per gene.
+- Each habitat scene has three level textures and the existing building manager's checked footprint expansion. Four corner slots are serialized as owned instance UIDs. The building panel selects matching genes and assigns/removes slots through the copy-only rules. Roster feeding, merging and splicing check for assigned UIDs first. Unknown or damaged habitat metadata is retained rather than silently repaired. Assignment calls the existing save manager; that manager's primary/backup writes are not atomic and have not been tested here.
+- Registered mutants are displayed with their existing idle rigs. Unknown identities are not impersonated; they currently have no habitat visual. Their master rectangles are budgeted to at most 55% of the habitat's height and 28% of its width; the floating glyph is raised above the rear-corner size budget. `verify_habitat_display_geometry.py` checks those budgets across 16 authored rigs and both island cell sizes, not animated bounds or rendering. The four corner positions, rig scale and depth ordering remain approximations. The gene light effect uses the game's glyphs, a procedural beam, bobbing and colored halo; its placement and colors need visual review.
+- The 21 art assets have transparent borders, but automatic cutouts are **not final**: the concepts contain baked light and the process can cut details or retain fringe pixels. `verify_habitat_art_alpha.py` checks alpha borders and checksums, not semantic background removal. Dynamic effects have not been cleanly separated from the artwork.
+- **Not runtime-verified:** GDScript parsing and static checks do not prove Godot semantic types, asset import, store/placement interactions, layout on mobile, visuals, performance, upgrades, assignment, save/reload or handling of corrupted data. Preserve the user's no-Godot constraint. Before using this branch with a real game, back up the entire user-data directory; only with permission test a disposable save, all levels/genes and failure paths on target platforms.
+- The historical quest chain can still use roster merge for its merge/splice step; old building instances and their existing scene files were not removed. Visual quality, future gene data, upgrade costs and economy balance need review. Never silently delete existing placed buildings.
+
+## Concept files
+
+Approved source concepts and provisional transparent previews are in the workspace's untracked `Concepts/` directory. They are not game assets and are not included in a commit. Do not indiscriminately stage that directory.
