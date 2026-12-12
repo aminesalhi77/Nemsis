@@ -2,94 +2,8 @@
   "version": 1,
   "native_faces_left": true,
   "animations": {
-    "idle": {
-      "frames": 48,
-      "fps": 16,
-      "loop": true,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 12,
-          "bones": {
-            "torso": {
-              "angle": -0.4,
-              "move": [
-                0,
-                -3
-              ],
-              "scale": [
-                1.004,
-                1.006
-              ]
-            },
-            "head": {
-              "angle": 0.6
-            },
-            "tail_base": {
-              "angle": -1.5
-            },
-            "tail_tip": {
-              "angle": 2
-            },
-            "forearm_l": {
-              "angle": 0.5
-            }
-          }
-        },
-        {
-          "frame": 24,
-          "bones": {
-            "torso": {
-              "angle": 0.4,
-              "move": [
-                0,
-                -6
-              ],
-              "scale": [
-                1.008,
-                1.01
-              ]
-            },
-            "head": {
-              "angle": -0.6
-            },
-            "tail_base": {
-              "angle": 1.5
-            },
-            "tail_tip": {
-              "angle": -2
-            }
-          }
-        },
-        {
-          "frame": 36,
-          "bones": {
-            "torso": {
-              "angle": 0,
-              "move": [
-                0,
-                -2
-              ]
-            },
-            "head": {
-              "angle": 0.3
-            },
-            "tail_tip": {
-              "angle": 1
-            }
-          }
-        },
-        {
-          "frame": 48,
-          "bones": {}
-        }
-      ]
-    },
     "attack": {
-      "label": "Sovereign’s Cleave",
+      "label": "Sovereign\u2019s Cleave",
       "gene": "Prism",
       "delivery": "melee",
       "frames": 44,
@@ -479,7 +393,7 @@
       "trail_end": 26
     },
     "attack_prism": {
-      "label": "Sovereign’s Cleave",
+      "label": "Sovereign\u2019s Cleave",
       "gene": "Prism",
       "delivery": "melee",
       "frames": 44,
@@ -2128,7 +2042,7 @@
       "fps": 24,
       "loop": false,
       "interpolation": "linear",
-      "label": "The Sovereign’s Challenge",
+      "label": "The Sovereign\u2019s Challenge",
       "personality": true,
       "poses": [
         {
@@ -2655,5 +2569,9 @@
     "shin_r": 24,
     "head": 22,
     "jaw": 10
-  }
+  },
+  "animation_files": {
+    "idle": "res://Assets/Mutants/CrystallineSovereign/Animations/idle.json"
+  },
+  "sovereign_idle_aura": true
 }

@@ -13,6 +13,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/CrystallineSovereign/Animations/idle.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/idle.json"),
 	"res://Assets/Mutants/Cheester/Animations/idle.json": preload("res://Assets/Mutants/Cheester/Animations/idle.json"),
 	"res://Assets/Mutants/Cheester/Animations/flex.json": preload("res://Assets/Mutants/Cheester/Animations/flex.json"),
 	"res://Assets/Mutants/Cheester/Animations/hurt.json": preload("res://Assets/Mutants/Cheester/Animations/hurt.json"),
@@ -50,6 +51,7 @@ var _rng := RandomNumberGenerator.new()
 var _art_layer: Node2D
 var _glow: Node2D
 var _cheester_idle_aura: Node2D
+var _sovereign_idle_aura: Node2D
 var _cheester_hurt_reactor: Node2D
 var _cheester_flex_effects: Array[Node2D] = []
 var _blink: Node2D
@@ -439,6 +441,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			flex_effect.position = (item[1] as Vector2) - (joints[effect_bone] as Vector2)
 			(art[effect_bone] as Sprite2D).add_child(flex_effect)
 			_cheester_flex_effects.append(flex_effect)
+	if bool(settings.get("sovereign_idle_aura", false)):
+		_sovereign_idle_aura = preload("res://Scripts/Mutants/SovereignIdleAura.gd").new()
+		_sovereign_idle_aura.name = "SovereignIdleAura"
+		add_child(_sovereign_idle_aura)
+		move_child(_sovereign_idle_aura, _art_layer.get_index())
+		_sovereign_idle_aura.call("setup", master_size)
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	add_child(player)
@@ -546,6 +554,8 @@ func seek_time(seconds: float) -> void:
 	queue_redraw()
 
 func _update_flame() -> void:
+	if _sovereign_idle_aura:
+		_sovereign_idle_aura.call("sample", state, elapsed)
 	if _cheester_hurt_reactor:
 		_cheester_hurt_reactor.call("sample", state, elapsed)
 	for effect in _cheester_flex_effects:
