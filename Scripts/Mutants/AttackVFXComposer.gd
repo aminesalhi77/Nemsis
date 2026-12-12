@@ -166,6 +166,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_cheester_knuckle_trail(spec, frame, muzzle, direction)
 		if _mecha or _diver or _king:
 			_mecha_drive(spec, frame, tip, direction)
+	if _king and str(spec.get("vfx_style", "")) == "king_sovereign_drive":
+		if frame >= float(spec["travel_start"]):
+			_king_drive_launch(home, seconds - float(spec["travel_start"]) / fps)
+		if frame >= float(spec["trail_start"]) and frame <= float(spec["trail_end"]):
+			_king_drive_arcs(muzzle, direction, frame)
 	if _cavalier and str(spec["gene"]) == "Aether" and frame >= 10 and frame <= 40:
 		_cavalier_gallop(context["feet"], direction, frame)
 		if frame >= float(spec.get("trail_start", 15)) and frame <= float(spec.get("trail_end", 34)):
@@ -1563,6 +1568,26 @@ func _king_eclipse(start: Vector2, end: Vector2, opacity: float) -> void:
 		_line(points, Color(Color("b56bdf"), opacity * .5), 3.0 * _unit, "add")
 
 # Catalog Crownfall: each crown fragment appears as the wave reaches it.
+# Sovereign Drive: presentation-only launch ring and sampled staff-tip arcs.
+func _king_drive_launch(home: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .65)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (22.0 + age * (100.0 + float(ring) * 25.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(home + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("c8a070"), fade * .55), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _king_drive_arcs(point: Vector2, direction: Vector2, frame: float) -> void:
+	var fade: float = smoothstep(15.0, 19.0, frame) * (1.0 - smoothstep(30.0, 34.0, frame))
+	for i in range(4):
+		var turn: float = direction.angle() + _time * (1.5 if i % 2 == 0 else -1.2) + float(i) * .3
+		var color := Color("f2c98c") if i % 2 == 0 else Color("c194e6")
+		_arc(point, (22.0 + float(i) * 14.0) * _unit, turn, turn + 1.35, color, fade * .65, (3.5 - float(i) * .5) * _unit, .8)
+
 func _king_crownfall(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	for i in range(1, 13):
 		var u: float = float(i) / 12.0
