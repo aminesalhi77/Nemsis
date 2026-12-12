@@ -1,0 +1,27 @@
+# Mutant habitats — implementation plan
+
+## Approved direction
+
+Seven gene-specific habitats (Pyro, Terra, Aqua, Mecha, Aether, Umbra and Prism), available from the Buildings store. A habitat accepts an owned mutant when any of its genes matches the habitat's gene. The approved square platform has a center pipe; show assigned mutants at separate corners and float the game's existing matching gene glyph with an animated matching glow. Animate the pipe light in code rather than relying on static artwork. Preserve the Town Hall and Gold Mine.
+
+| Level | Footprint in active grid cells | Capacity |
+| --- | --- | --- |
+| 1 | 3×3 | 2 |
+| 2 | 4×4 | 3 |
+| 3 | 5×5 | 4 |
+
+## Safety and integration work remaining
+
+- `MutantHabitatRules.gd` is an isolated, non-mutating rules draft only. Neither store nor game currently uses it. The footprint is expressed in the active layout's cells. Existing buildings, mutants and saves are unchanged by this draft.
+- Prepare and inspect all 21 approved concept images for clean transparent edges and consistent alignment. Automatic cutouts are **not final**: some images have effects baked into the platform, and color-based extraction can cut details or retain fringe pixels. Produce game-ready assets with the beam separated before integration; verify against light and dark backgrounds.
+- Decide store prices, purchase limits and upgrade costs without presenting arbitrary values as agreed game design. Add seven placement scenes and shop entries, with no free/unpurchasable default from a missing cost entry.
+- Integrate footprint growth with the existing occupancy manager, including blocked upgrades, restore, movement and rotation. Test both floating-island grid versions and grounded saves. Do not move an existing building automatically.
+- Persist four stable corner slots per habitat using owned mutant UIDs, not roster indexes. Validate identity, gene, capacity and duplicates across all habitats; do not overwrite invalid or unknown saved assignments. Ensure removal, fusion/consumption and breeding cannot leave stale references or silently destroy ownership. Account for save/load, simultaneous UI actions and scene transitions.
+- Display actual mutant rigs at separate corners with appropriate depth ordering and scale; test all existing mutant variants, rotations and occupied footprints. Add a usable assign/remove interface.
+- Build separate animated pipe light and matching glow around the existing gene glyphs; keep the glow and pipe unobstructed by the mutant rigs. Validate mobile performance, clipping and visibility.
+- Retire other building types from the store only after auditing quest, economy and progression dependencies. Do not delete or replace existing placed buildings in saved bases without an explicit, verified migration and user approval.
+- Run engine, graphics and save/restore tests only with user permission, on disposable user data. `gdparse` and Python models are not Godot runtime verification.
+
+## Concept files
+
+Approved source concepts and provisional transparent previews are in the workspace's untracked `Concepts/` directory. They are not game assets and are not included in a commit. Do not indiscriminately stage that directory.
