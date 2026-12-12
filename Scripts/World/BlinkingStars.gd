@@ -22,10 +22,10 @@ func _build_stars() -> void:
 	for i in range(star_count):
 		_stars.append({
 			"position": Vector2(rng.randf(), rng.randf()) * field_size,
-			"radius": rng.randf_range(0.6, 1.7),
+			"radius": rng.randf_range(0.9, 2.4),
 			"phase": rng.randf_range(0.0, TAU),
 			"speed": rng.randf_range(0.55, 1.7),
-			"brightness": rng.randf_range(0.32, 0.82),
+			"brightness": rng.randf_range(0.55, 1.0),
 			"tint": Color(0.76, 0.73, 1.0) if rng.randf() < 0.3 else Color(0.89, 0.93, 1.0),
 		})
 
@@ -38,10 +38,12 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	for star: Dictionary in _stars:
-		var pulse: float = 0.42 + 0.58 * (0.5 + 0.5 * sin(_elapsed * float(star["speed"]) + float(star["phase"])))
+		var pulse: float = 0.10 + 0.90 * (0.5 + 0.5 * sin(_elapsed * float(star["speed"]) + float(star["phase"])))
 		var alpha: float = float(star["brightness"]) * pulse
 		var tint: Color = star["tint"]
-		var pos: Vector2 = star["position"]
+		var original: Vector2 = star["position"]
+		var drift: float = 3.0 + float(star["radius"]) * 3.0
+		var pos := Vector2(fposmod(original.x - _elapsed * drift, field_size.x), original.y)
 		var radius: float = float(star["radius"])
 		# Three concentric low-alpha circles give each star a soft halo without
 		# allocating a texture, shader material, or node for every particle.
