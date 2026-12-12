@@ -18,7 +18,7 @@ assert all(not ({'hip','thigh_l','thigh_r','shin_l','shin_r','boot_l','boot_r'} 
 assert min(p['bones'].get('forearm_r', {}).get('angle', 0) for p in poses) < -30
 assert now['cheester_flex_reactor'] is True
 for name in base['animations']:
-    if name != 'flex':
+    if name not in ('flex', 'attack_mecha'):
         assert now['animations'][name] == base['animations'][name], name
 for key in base:
     if key != 'animations':
@@ -28,4 +28,4 @@ assert 'settings.get("cheester_flex_reactor", false)' in source
 assert 'effect.call("sample", state, elapsed)' in source
 fx = (root / 'Scripts/Mutants/CheesterFlexReactor.gd').read_text()
 assert 'if animation_state == "flex"' in fx and 'visible = _strength > 0.001' in fx
-print('PASS: Cheester personality timing, planted legs, scoped effect, other clips unchanged (static only)')
+print('PASS: Cheester personality timing, planted legs, scoped effect, unrelated clips unchanged (static only)')

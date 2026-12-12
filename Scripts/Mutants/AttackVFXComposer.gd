@@ -9,6 +9,7 @@ var _socket: Callable
 var _tint: Color
 var _role: String = "travel"
 var _cheese: bool
+var _cheester_knuckle: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
@@ -32,6 +33,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_unit = float(context["unit"])
 	_socket = socket_query
 	_cheese = str(context["identity"]) == "Cheester"
+	_cheester_knuckle = _cheese and str(spec.get("vfx_style", "")) == "cheester_reactor_knuckle"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
@@ -65,6 +67,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	if frame > 3 and seconds < release:
 		if not _crow and not _crow_umbra and not _crow_pyro and not _serpent_dark and not _serpent_aether and not _serpent_terra:
 			_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
+		if _cheester_knuckle:
+			_cheester_knuckle_charge(muzzle, smoothstep(3.0, float(spec["release"]), frame))
 		if _serpent_aether:
 			_serpent_celestial_charge(muzzle.lerp(home, .35), smoothstep(3.0, float(spec["release"]), frame))
 		elif _serpent_terra:
@@ -106,6 +110,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_blade(spec, frame, tip)
 	elif str(spec["gene"]) == "Mecha" and not _crow:
 		_punch(spec, frame, tip, direction)
+		if _cheester_knuckle:
+			_cheester_knuckle_trail(spec, frame, muzzle, direction)
 		if _mecha or _diver or _king:
 			_mecha_drive(spec, frame, tip, direction)
 	if _cavalier and str(spec["gene"]) == "Aether" and frame >= 10 and frame <= 40:
@@ -224,6 +230,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_crow_impact(target, direction, age)
 				else:
 					_reactor_impact(target, direction, age)
+					if _cheester_knuckle:
+						_cheester_knuckle_impact(target, direction, age)
 					if _mecha or _diver or _king:
 						_mecha_impact(target, direction, age)
 					if _diver:
@@ -824,6 +832,44 @@ func _landing(point: Vector2, age: float) -> void:
 	for i in range(6):
 		var at: Vector2 = point + Vector2((_hash(i) - 0.5) * age * 160, -age * (45 + _hash(i + 1) * 70) + age * age * 140) * _unit
 		_diamond(at, Vector2(2, 5) * _unit * fade, age * 3 + i, Color(_tint, fade * 0.7), true)
+
+# Original Cheester-only reactor layers, sampled on the director's attack clock.
+func _cheester_knuckle_charge(point: Vector2, amount: float) -> void:
+	_light(point, (55.0 + amount * 70.0) * _unit, Color("35e2f6"), amount * 0.32)
+	for i in range(3):
+		var angle: float = _time * (2.4 if i % 2 == 0 else -1.8) + float(i) * TAU / 3.0
+		_arc(point, (18.0 + i * 8.0 + amount * 7.0) * _unit, angle, angle + 1.5, Color("8bf7ff"), amount * 0.65, 2.0 * _unit, 0.8)
+	for i in range(8):
+		var phase: float = fposmod(_time * 1.5 + float(i) / 8.0, 1.0)
+		var direction := Vector2.from_angle(float(i) * TAU / 8.0 - _time * 1.4)
+		var start: Vector2 = point + direction * (18.0 + (1.0 - phase) * 30.0) * _unit
+		_streak(start, start - direction * 7.0 * _unit, Color("b3fbff"), sin(phase * PI) * amount * 0.7, 1.5 * _unit)
+
+func _cheester_knuckle_trail(spec: Dictionary, frame: float, fist: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame < start or frame > end:
+		return
+	var fade: float = sin(clampf((frame - start) / maxf(1.0, end - start), 0.0, 1.0) * PI)
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(5):
+		var offset: Vector2 = normal * (float(i) - 2.0) * 6.0 * _unit
+		_streak(fist + offset - direction * (38.0 + i * 5.0) * _unit, fist + offset, Color("5deeff"), fade * 0.5, (2.0 if i == 2 else 1.0) * _unit)
+	_light(fist, 65.0 * _unit, Color("7ceeff"), fade * 0.24)
+
+func _cheester_knuckle_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.48)
+	if fade <= 0.0:
+		return
+	_light(point, (75.0 + age * 100.0) * _unit, Color("56dfff"), fade * 0.32)
+	for ring in range(3):
+		var radius: float = (18.0 + age * (150.0 - ring * 25.0)) * _unit
+		_arc(point, radius, direction.angle() - 1.3, direction.angle() + 1.3, Color("b9faff"), fade * (0.65 - ring * 0.15), 2.0 * _unit, 0.7)
+	for i in range(12):
+		var angle: float = direction.angle() + (float(i) - 5.5) * 0.26
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + ray * (18.0 + age * (100.0 + i * 6.0)) * _unit
+		_streak(at - ray * 12.0 * _unit, at, Color("c1fcff"), fade * 0.75, 1.5 * _unit)
 
 func _reactor_impact(point: Vector2, direction: Vector2, age: float) -> void:
 	var fade: float = _fade(age, 0.42)
