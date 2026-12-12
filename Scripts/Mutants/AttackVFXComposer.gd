@@ -1598,7 +1598,10 @@ func _streak(start: Vector2, end: Vector2, color: Color, alpha: float, width: fl
 	_stamp("spark", (start + end) * 0.5, Vector2(delta.length() * 1.65, maxf(1.8, width * 5)), delta.angle(), Color(color, alpha * 0.8), "add")
 
 func _light(point: Vector2, diameter: float, color: Color, alpha: float) -> void:
-	_stamp("glow", point, Vector2.ONE * diameter, 0, Color(color, alpha), "add")
+	# Tag only actual colored glow sources for optional battle environment lighting.
+	if alpha <= 0.001 or diameter < 0.01:
+		return
+	_out.append({"kind":"sprite", "texture":"glow", "position":point, "size":Vector2.ONE * diameter, "angle":0.0, "color":Color(color, alpha), "blend":"add", "role":_role, "environment_light":true})
 
 func _stamp(texture: String, point: Vector2, size: Vector2, angle: float, color: Color, blend: String = "mix") -> void:
 	if color.a <= 0.001 or size.x < 0.01 or size.y < 0.01: return

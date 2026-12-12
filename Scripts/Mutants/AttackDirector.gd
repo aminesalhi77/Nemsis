@@ -4,6 +4,7 @@ class_name AttackDirector
 ## shared by the battle adapter and studio; no anchored Control is animated.
 signal contact_reached
 signal completed
+signal environment_light_sampled(color: Color, world_position: Vector2, strength: float, diameter: float)
 var actor: CombatSpriteAnimator
 var slot: Node2D
 var effect: AttackVFX
@@ -69,6 +70,26 @@ func sample(seconds: float) -> void:
 	actor.current_frame_in_anim = mini(int(elapsed * float(spec["fps"])), int(spec["frames"]) - 1)
 	slot.global_position = MoveChoreography.position_at(actor, target, home, elapsed, spec)
 	effect.sample(elapsed)
+	_emit_environment_light()
+
+# Select the strongest explicitly tagged colored glow, never generic smoke or
+# white sparks. Coordinates are converted from the VFX canvas to world space.
+func _emit_environment_light() -> void:
+	var best: float = 0.0
+	var chosen: Dictionary = {}
+	for command in effect.commands:
+		if not bool(command.get("environment_light", false)):
+			continue
+		var color: Color = command["color"]
+		var spread: float = maxf(color.r, maxf(color.g, color.b)) - minf(color.r, minf(color.g, color.b))
+		if spread > 0.08 and color.a > best:
+			best = color.a
+			chosen = command
+	if chosen.is_empty():
+		environment_light_sampled.emit(Color.WHITE, Vector2.ZERO, 0.0, 0.0)
+	else:
+		var size: Vector2 = chosen["size"]
+		environment_light_sampled.emit(chosen["color"], effect.to_global(chosen["position"]), clampf(best, 0.0, 1.0), maxf(size.x, size.y))
 
 func wait_for_contact() -> bool:
 	while not contact_sent and not done and is_inside_tree():
