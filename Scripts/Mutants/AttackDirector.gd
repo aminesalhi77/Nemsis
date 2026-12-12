@@ -49,7 +49,7 @@ func _process(delta: float) -> void:
 		cancelled = true
 		finish()
 		return
-	sample(elapsed + delta * maxf(0.05, actor.animation_speed / 10.0))
+	sample(elapsed + delta * actor.attack_playback_speed())
 	if elapsed >= float(spec["impact"]) / float(spec["fps"]) and not contact_sent:
 		contact_sent = true
 		actor.rig.impact_reached.emit()

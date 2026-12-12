@@ -2239,13 +2239,20 @@ func _setup_gene_chart() -> void:
 	chart_body.add_child(legend)
 	var radar := GeneRadarView.new()
 	radar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	radar.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	radar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	chart_body.add_child(radar)
 	var explanation := Label.new()
 	explanation.text = "Other matchups are neutral. Damage = attack × matchup."
 	explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	chart_body.add_child(explanation)
-	gene_chart_button.pressed.connect(func() -> void: gene_chart_dialog.popup_centered())
+	gene_chart_button.pressed.connect(_show_gene_chart)
+
+func _show_gene_chart() -> void:
+	# An explicit compact popup avoids retaining an oversized window from a
+	# prior layout; VBox keeps the chart near the legend instead of stretching it.
+	gene_chart_dialog.size = Vector2i(440, 520)
+	gene_chart_dialog.popup_centered(Vector2i(440, 520))
 
 func _gene_matchup_text(gene: String, strong: bool) -> String:
 	var lines: PackedStringArray = []
@@ -2386,8 +2393,8 @@ func _set_attack_presentation(active: bool, attacker: CharacterStats = null, def
 			var center: Vector2 = _viewport_size * .5
 			focus = focus.clamp(center - margin, center + margin)
 	_attack_camera_tween = create_tween().set_parallel(true)
-	_attack_camera_tween.tween_property(combat_camera, "zoom", zoom_target, 0.18 / _presentation_scale()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_attack_camera_tween.tween_property(combat_camera, "position", focus, 0.18 / _presentation_scale()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_attack_camera_tween.tween_property(combat_camera, "zoom", zoom_target, 0.30 / _presentation_scale()).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_attack_camera_tween.tween_property(combat_camera, "position", focus, 0.30 / _presentation_scale()).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _set_combat_buttons_enabled(enabled: bool) -> void:
 	if gene_attack_grid:
