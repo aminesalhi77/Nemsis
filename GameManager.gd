@@ -92,7 +92,7 @@ var _mutant_instance_counter: int = 0
 
 # Snapshots persisted across scene transitions & user://savegame.json
 # Existing saves remain grounded unless a future migration explicitly changes this.
-var world_layout: String = "grounded"
+var world_layout: String = "floating_islands_v1" # Fresh games; legacy saves default to grounded on load.
 var saved_buildings_snapshot: Array = []
 var saved_obstacles_snapshot: Array = []
 var has_restored_world_once: bool = false

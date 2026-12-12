@@ -1,6 +1,6 @@
 # Floating island world integration
 
-The grounded world is the default for old saves. After the base restores, an
+Fresh games start on the floating islands. The grounded world is the default for old saves. After the base restores, an
 opt-in dialog proposes moving every building to named islands and local tiles.
 The player may cancel. Before switching, the code checks scene availability,
 levels, old footprint overlap, island capacity and current snapshot; it then
