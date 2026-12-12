@@ -249,93 +249,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 22,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {
-            "staff": {
-              "angle": 0
-            },
-            "cape": {
-              "angle": 0
-            }
-          }
-        },
-        {
-          "frame": 4,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -10,
-                0
-              ]
-            },
-            "torso": {
-              "angle": -7,
-              "move": [
-                -6,
-                8
-              ]
-            },
-            "head": {
-              "angle": -8
-            },
-            "shoulder_l": {
-              "angle": 5
-            },
-            "shoulder_r": {
-              "angle": 5
-            },
-            "arm_r": {
-              "angle": 6
-            },
-            "staff": {
-              "angle": -4
-            },
-            "cape": {
-              "angle": 6
-            }
-          }
-        },
-        {
-          "frame": 11,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                2,
-                2
-              ]
-            },
-            "head": {
-              "angle": 4
-            },
-            "staff": {
-              "angle": 3
-            },
-            "cape": {
-              "angle": -3
-            }
-          }
-        },
-        {
-          "frame": 22,
-          "bones": {
-            "staff": {
-              "angle": 0
-            },
-            "cape": {
-              "angle": 0
-            }
-          }
-        }
-      ]
-    },
     "defeat": {
       "frames": 88,
       "fps": 24,
@@ -545,7 +458,8 @@
     "flex": "res://Assets/Mutants/SkeletonKing/Animations/flex.json",
     "attack_umbra": "res://Assets/Mutants/SkeletonKing/Animations/attack_umbra.json",
     "attack_terra": "res://Assets/Mutants/SkeletonKing/Animations/attack_terra.json",
-    "attack_mecha": "res://Assets/Mutants/SkeletonKing/Animations/attack_mecha.json"
+    "attack_mecha": "res://Assets/Mutants/SkeletonKing/Animations/attack_mecha.json",
+    "hurt": "res://Assets/Mutants/SkeletonKing/Animations/hurt.json"
   },
   "king_idle_field": true
 }
