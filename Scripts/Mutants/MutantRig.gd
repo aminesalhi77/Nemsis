@@ -13,6 +13,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/CrowReactor/Animations/idle.json": preload("res://Assets/Mutants/CrowReactor/Animations/idle.json"),
 	"res://Assets/Mutants/WolfskinWarden/Animations/idle.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/idle.json"),
 	"res://Assets/Mutants/WolfskinWarden/Animations/flex.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/flex.json"),
 	"res://Assets/Mutants/WolfskinWarden/Animations/attack_terra.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/attack_terra.json"),
@@ -103,6 +104,7 @@ var _serpent_materials: Array[ShaderMaterial] = []
 var _serpent_ambient: Array[Node2D] = []
 var _crow_materials: Array[ShaderMaterial] = []
 var _crow_ambient: Array[Node2D] = []
+var _crow_idle_field: Node2D
 var _crow_flex: Node2D
 var _crow_defeat: Node2D
 var _crow_surface: Sprite2D
@@ -268,6 +270,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		_crow_defeat = preload("res://Scripts/Mutants/CrowReactorDefeat.gd").new()
 		_crow_defeat.name = "ReactorMeltdown"
 		add_child(_crow_defeat)
+	if bool(settings.get("crow_ambient", false)) and is_instance_valid(_crow_surface):
+		_crow_idle_field = preload("res://Scripts/Mutants/CrowIdleField.gd").new()
+		_crow_idle_field.name = "CrowIdleField"
+		add_child(_crow_idle_field)
+		move_child(_crow_idle_field, _crow_surface.get_index())
+		_crow_idle_field.call("setup", master_size)
 	if bool(settings.get("crow_ambient", false)):
 		for item in [["pack", "core", Vector2(-145, -70)], ["pack", "vent", Vector2(-190, -225)], ["head", "eye", Vector2(75, -120)]]:
 			var part_name: String = item[0]
@@ -710,7 +718,12 @@ func _update_flame() -> void:
 	for material in _crow_materials:
 		material.set_shader_parameter("reactor_clock", _flame_clock)
 	for effect in _crow_ambient:
-		effect.call("sample", _flame_clock, state, elapsed)
+		# Tie the idle vent beat to the idle pose, while preserving the continuous
+		# reactor clock for the core/eye and other animation states.
+		var effect_clock: float = elapsed if state == "idle" and str(effect.get("mode")) == "vent" else _flame_clock
+		effect.call("sample", effect_clock, state, elapsed)
+	if _crow_idle_field:
+		_crow_idle_field.call("sample", state, elapsed)
 	for material in _water_materials:
 		material.set_shader_parameter("water_clock", _flame_clock)
 		material.set_shader_parameter("dissolve", cooling)
