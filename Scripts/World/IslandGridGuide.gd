@@ -6,6 +6,7 @@ var occupied_by_island: Dictionary = {}
 var preview: Dictionary = {}
 var preview_size: Vector2i = Vector2i.ONE
 var preview_valid: bool = false
+var placement_active: bool = false
 
 func _tile_points(island: Dictionary, cell: Vector2i) -> PackedVector2Array:
 	return PackedVector2Array([
@@ -33,8 +34,9 @@ func _draw() -> void:
 				var points: PackedVector2Array = _tile_points(island, cell)
 				if occupied.has(cell):
 					draw_colored_polygon(points, Color(0.30, 0.55, 0.95, 0.42))
-				_outline(points, Color(0.67, 0.87, 1.0, 0.34))
-		if preview.get("island_id", "") != island_id:
+				if placement_active:
+					_outline(points, Color(0.67, 0.87, 1.0, 0.34))
+		if not placement_active or preview.get("island_id", "") != island_id:
 			continue
 		var origin: Vector2i = preview["cell"]
 		var col := Color(0.24, 0.93, 0.43, 0.40) if preview_valid else Color(1.0, 0.22, 0.20, 0.45)

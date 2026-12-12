@@ -514,30 +514,24 @@ func exit_pvp_scout_mode(restore_tint: bool = true) -> void:
 		ground_image.modulate = Color.WHITE
 
 func _draw() -> void:
-	if show_subtle_grid_lines:
-		for d in range(-2 * map_radius, 2 * map_radius + 1):
-			for x in range(-map_radius, map_radius + 1):
-				var y: int = d - x
-				if abs(y) > map_radius:
-					continue
-				_draw_grass_tile(Vector2i(x, y))
-
-		# Quiet perimeter beneath the cosmetic forest/rock ring.
-		var top_pt: Vector2 = map_to_world(Vector2i(-map_radius, -map_radius)) + Vector2(0.0, -tile_height * 0.5)
-		var right_pt: Vector2 = map_to_world(Vector2i(map_radius, -map_radius)) + Vector2(tile_width * 0.5, 0.0)
-		var bottom_pt: Vector2 = map_to_world(Vector2i(map_radius, map_radius)) + Vector2(0.0, tile_height * 0.5)
-		var left_pt: Vector2 = map_to_world(Vector2i(-map_radius, map_radius)) + Vector2(-tile_width * 0.5, 0.0)
-		draw_polyline(
-			PackedVector2Array([top_pt, right_pt, bottom_pt, left_pt, top_pt]),
-			Color(0.35, 0.52, 0.28, 0.05),
-			2.0,
-			true
-		)
-
+	# The grid and footprint are only visible while placing or moving a building.
+	# Normal mode remains clean, including when the pointer crosses the map.
 	if _show_footprint and _footprint_size.x > 0 and _footprint_size.y > 0:
+		_draw_placement_grid()
 		_draw_footprint_overlay()
-	elif has_hover:
-		_draw_hover_overlay(hovered_tile)
+
+func _draw_placement_grid() -> void:
+	# Draw grid-line families, rather than one polygon per tile. This keeps
+	# redraws inexpensive as the building ghost moves across the map.
+	var top_offset := Vector2(0.0, -tile_height * 0.5)
+	var left_offset := Vector2(-tile_width * 0.5, 0.0)
+	var right_offset := Vector2(tile_width * 0.5, 0.0)
+	var line_color := Color(0.77, 0.91, 1.0, 0.30)
+	for k in range(-map_radius, map_radius + 2):
+		draw_line(map_to_world(Vector2i(k, -map_radius)) + top_offset,
+			map_to_world(Vector2i(k, map_radius)) + left_offset, line_color, 1.0, true)
+		draw_line(map_to_world(Vector2i(-map_radius, k)) + top_offset,
+			map_to_world(Vector2i(map_radius, k)) + right_offset, line_color, 1.0, true)
 
 func _draw_footprint_overlay() -> void:
 	var fill_col: Color = Color(0.18, 0.92, 0.42, 0.34) if _footprint_valid else Color(0.96, 0.24, 0.24, 0.38)

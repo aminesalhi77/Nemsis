@@ -12,7 +12,9 @@ func _run() -> void:
 	var prototype = Scene.instantiate()
 	root.add_child(prototype)
 	await process_frame
+	check(prototype._footprint == 0 and not prototype._guide.placement_active, "grid hidden in normal mode")
 	prototype._set_footprint(4)
+	check(prototype._guide.placement_active, "grid visible when footprint selected")
 	prototype._preview = {"island_id": "upper_left", "cell": Vector2i.ZERO}
 	prototype._place_marker()
 	check(prototype._occupied["upper_left"].size() == 16, "4x4 trial marker occupies 16 cells")
@@ -24,5 +26,7 @@ func _run() -> void:
 	check(not prototype._occupied.has("right"), "marker cannot extend beyond island")
 	prototype._clear_markers()
 	check(prototype._occupied.is_empty(), "clear removes temporary markers")
+	prototype._end_placement()
+	check(not prototype._guide.placement_active and prototype._preview.is_empty(), "done hides grid and preview")
 	prototype.queue_free()
 	quit(1 if failures else 0)

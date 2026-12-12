@@ -19,7 +19,7 @@ var _camera: Camera2D
 var _guide: Variant = null
 var _occupied: Dictionary = {}
 var _preview: Dictionary = {}
-var _footprint: int = 2
+var _footprint: int = 0 # No grid until a test footprint is selected.
 var _status: Label
 
 func _ready() -> void:
@@ -85,6 +85,11 @@ func _setup_trial_controls() -> void:
 	clear.custom_minimum_size.y = 44
 	clear.pressed.connect(_clear_markers)
 	row.add_child(clear)
+	var done := Button.new()
+	done.text = "Done"
+	done.custom_minimum_size.y = 44
+	done.pressed.connect(_end_placement)
+	row.add_child(done)
 	_status = Label.new()
 	_status.add_theme_color_override("font_color", Color.WHITE)
 	_status.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -97,21 +102,27 @@ func _set_footprint(side: int) -> void:
 	_footprint = clampi(side, 1, 4)
 	_update_guide()
 
+func _end_placement() -> void:
+	_footprint = 0
+	_preview.clear()
+	_update_guide()
+
 func _clear_markers() -> void:
 	_occupied.clear()
 	_update_guide()
 
 func _update_status() -> void:
 	if _status:
-		_status.text = "TEST ONLY • %d×%d • tap a green area to place a temporary marker" % [_footprint, _footprint]
+		_status.text = "TEST ONLY • choose a footprint" if _footprint == 0 else "TEST ONLY • %d×%d • tap a green area to place a temporary marker" % [_footprint, _footprint]
 
 func _update_guide() -> void:
 	if not _guide:
 		return
 	_guide.occupied_by_island = _occupied
 	_guide.preview = _preview
+	_guide.placement_active = _footprint > 0
 	_guide.preview_size = Vector2i(_footprint, _footprint)
-	_guide.preview_valid = not _preview.is_empty() and Grids.can_place(
+	_guide.preview_valid = _footprint > 0 and not _preview.is_empty() and Grids.can_place(
 		_preview.get("island_id", ""), _preview.get("cell", Vector2i.ZERO),
 		Vector2i(_footprint, _footprint), trial_islands, _occupied)
 	_guide.queue_redraw()
@@ -121,11 +132,13 @@ func _point_from_screen(screen_point: Vector2) -> Vector2:
 	return get_global_transform_with_canvas().affine_inverse() * screen_point
 
 func _update_preview(screen_point: Vector2) -> void:
+	if _footprint == 0:
+		return
 	_preview = Grids.locate_point(_point_from_screen(screen_point), trial_islands)
 	_update_guide()
 
 func _place_marker() -> void:
-	if _preview.is_empty():
+	if _footprint == 0 or _preview.is_empty():
 		return
 	var island_id: String = _preview["island_id"]
 	var cell: Vector2i = _preview["cell"]

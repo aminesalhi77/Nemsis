@@ -33,8 +33,8 @@ Mouse hover shows a green or red trial footprint; clicking or tapping adds a
 blue temporary marker only if that footprint fits an unoccupied allowed region.
 Markers are simple colored cells, not real buildings, and are lost when the
 scene exits. No purchases, building nodes, game managers or save files are
-involved. Prototype guides are intentionally always visible for calibration;
-the intended playable game should show placement tiles only when needed.
+involved. Prototype guides appear after selecting a footprint and disappear when Done
+is pressed; marker fills remain to represent previously placed test objects.
 
 Mouse/touch handling and the marker controls have not been run in Godot. The
 manual scene test `test_island_prototype_markers.gd` also has not been run.
