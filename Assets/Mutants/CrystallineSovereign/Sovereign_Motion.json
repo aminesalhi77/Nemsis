@@ -3,7 +3,7 @@
   "native_faces_left": true,
   "animations": {
     "attack": {
-      "label": "Sovereign\u2019s Cleave",
+      "label": "Sovereign’s Cleave",
       "gene": "Prism",
       "delivery": "melee",
       "frames": 44,
@@ -393,7 +393,7 @@
       "trail_end": 26
     },
     "attack_prism": {
-      "label": "Sovereign\u2019s Cleave",
+      "label": "Sovereign’s Cleave",
       "gene": "Prism",
       "delivery": "melee",
       "frames": 44,
@@ -2037,194 +2037,6 @@
         "pile": true
       }
     },
-    "flex": {
-      "frames": 72,
-      "fps": 24,
-      "loop": false,
-      "interpolation": "linear",
-      "label": "The Sovereign\u2019s Challenge",
-      "personality": true,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 10,
-          "bones": {
-            "torso": {
-              "angle": 2,
-              "move": [
-                3,
-                -5
-              ]
-            },
-            "head": {
-              "angle": -3
-            },
-            "shoulder_l": {
-              "angle": 5
-            },
-            "forearm_l": {
-              "angle": 8
-            },
-            "tail_base": {
-              "angle": -3
-            },
-            "tail_tip": {
-              "angle": 5
-            }
-          }
-        },
-        {
-          "frame": 23,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                5,
-                -9
-              ]
-            },
-            "head": {
-              "angle": 5
-            },
-            "shoulder_l": {
-              "angle": 13
-            },
-            "upper_arm_l": {
-              "angle": 17
-            },
-            "forearm_l": {
-              "angle": 27
-            },
-            "hand_l": {
-              "angle": 5
-            },
-            "sword": {
-              "angle": -3
-            },
-            "forearm_r": {
-              "angle": -8
-            },
-            "tail_base": {
-              "angle": -7
-            },
-            "tail_tip": {
-              "angle": 11
-            }
-          }
-        },
-        {
-          "frame": 34,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                5,
-                -10
-              ]
-            },
-            "head": {
-              "angle": 8
-            },
-            "shoulder_l": {
-              "angle": 13
-            },
-            "upper_arm_l": {
-              "angle": 17
-            },
-            "forearm_l": {
-              "angle": 27
-            },
-            "hand_l": {
-              "angle": 5
-            },
-            "sword": {
-              "angle": -3
-            },
-            "forearm_r": {
-              "angle": -8
-            },
-            "tail_base": {
-              "angle": -5
-            },
-            "tail_tip": {
-              "angle": 8
-            }
-          }
-        },
-        {
-          "frame": 44,
-          "bones": {
-            "torso": {
-              "angle": -2,
-              "move": [
-                -3,
-                -8
-              ]
-            },
-            "head": {
-              "angle": -8
-            },
-            "shoulder_l": {
-              "angle": 10
-            },
-            "upper_arm_l": {
-              "angle": 14
-            },
-            "forearm_l": {
-              "angle": 22
-            },
-            "hand_l": {
-              "angle": 3
-            },
-            "forearm_r": {
-              "angle": -5
-            },
-            "tail_base": {
-              "angle": 5
-            },
-            "tail_tip": {
-              "angle": -8
-            }
-          }
-        },
-        {
-          "frame": 58,
-          "bones": {
-            "torso": {
-              "angle": -1,
-              "move": [
-                -1,
-                -4
-              ]
-            },
-            "head": {
-              "angle": -4
-            },
-            "forearm_l": {
-              "angle": 9
-            },
-            "tail_base": {
-              "angle": 3
-            },
-            "tail_tip": {
-              "angle": -5
-            }
-          }
-        },
-        {
-          "frame": 72,
-          "bones": {}
-        }
-      ],
-      "variants": [
-        "flex",
-        "taunt_crown",
-        "taunt_appraisal"
-      ]
-    },
     "taunt_crown": {
       "frames": 72,
       "fps": 24,
@@ -2571,7 +2383,8 @@
     "jaw": 10
   },
   "animation_files": {
-    "idle": "res://Assets/Mutants/CrystallineSovereign/Animations/idle.json"
+    "idle": "res://Assets/Mutants/CrystallineSovereign/Animations/idle.json",
+    "flex": "res://Assets/Mutants/CrystallineSovereign/Animations/flex.json"
   },
   "sovereign_idle_aura": true
 }
