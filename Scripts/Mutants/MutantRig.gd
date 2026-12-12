@@ -13,6 +13,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/Pyro/Animations/idle.json": preload("res://Assets/Mutants/Pyro/Animations/idle.json"),
 	"res://Assets/Mutants/Umbra/Animations/idle.json": preload("res://Assets/Mutants/Umbra/Animations/idle.json"),
 	"res://Assets/Mutants/Umbra/Animations/flex.json": preload("res://Assets/Mutants/Umbra/Animations/flex.json"),
 	"res://Assets/Mutants/Umbra/Animations/attack_umbra.json": preload("res://Assets/Mutants/Umbra/Animations/attack_umbra.json"),
@@ -143,6 +144,7 @@ var _joint_support: Dictionary = {}
 var _flame_materials: Array[ShaderMaterial] = []
 var _flame_clock: float = 0.0
 var _ember_nodes: Array[Node2D] = []
+var _pyro_idle_field: Node2D
 var _mouth: Node2D
 var _flex_fire_nodes: Array[Node2D] = []
 var _water_materials: Array[ShaderMaterial] = []
@@ -679,6 +681,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			if not is_foreground:
 				move_child(ambience, _art_layer.get_index())
 			_grave_ambient.append(ambience)
+	if bool(settings.get("pyro_idle_field", false)):
+		_pyro_idle_field = preload("res://Scripts/Mutants/PyroIdleField.gd").new()
+		_pyro_idle_field.name = "EmberWatchField"
+		add_child(_pyro_idle_field)
+		move_child(_pyro_idle_field, _art_layer.get_index())
+		_pyro_idle_field.call("setup", master_size)
 	if bool(settings.get("pyro_mouth", false)) and art.has("head") and bones.has("jaw"):
 		_mouth = preload("res://Scripts/Mutants/PyroMouth.gd").new()
 		_mouth.name = "MouthInterior"
@@ -910,6 +918,8 @@ func _update_flame() -> void:
 		material.set_shader_parameter("flare", flare)
 	for embers in _ember_nodes:
 		embers.call("sample", _flame_clock, strength * (1.0 + flare))
+	if _pyro_idle_field:
+		_pyro_idle_field.call("sample", state, elapsed)
 	for effect in _flex_fire_nodes:
 		effect.call("sample", _flame_clock, flare)
 	var celestial_surge: float = 0.0

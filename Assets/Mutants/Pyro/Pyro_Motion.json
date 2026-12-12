@@ -26,122 +26,6 @@
     "tail": 16
   },
   "animations": {
-    "idle": {
-      "frames": 48,
-      "fps": 12,
-      "loop": true,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 12,
-          "bones": {
-            "torso": {
-              "angle": -1,
-              "move": [
-                0,
-                -4
-              ],
-              "scale": [
-                1.01,
-                1.01
-              ]
-            },
-            "head": {
-              "angle": 2
-            },
-            "tail": {
-              "angle": -2
-            },
-            "arm_r": {
-              "angle": -2
-            },
-            "orb": {
-              "angle": 3,
-              "move": [
-                0,
-                -3
-              ]
-            },
-            "jaw": {
-              "angle": 1.5
-            }
-          }
-        },
-        {
-          "frame": 24,
-          "bones": {
-            "torso": {
-              "angle": 0.7,
-              "move": [
-                0,
-                -7
-              ],
-              "scale": [
-                1.015,
-                1.015
-              ]
-            },
-            "head": {
-              "angle": -1.5
-            },
-            "tail": {
-              "angle": 2
-            },
-            "arm_l": {
-              "angle": 2
-            },
-            "orb": {
-              "angle": -3,
-              "move": [
-                0,
-                -5
-              ]
-            },
-            "jaw": {
-              "angle": 3
-            }
-          }
-        },
-        {
-          "frame": 36,
-          "bones": {
-            "torso": {
-              "angle": 0.5,
-              "move": [
-                0,
-                -3
-              ]
-            },
-            "head": {
-              "angle": -1
-            },
-            "tail": {
-              "angle": 3
-            },
-            "arm_r": {
-              "angle": 2
-            },
-            "orb": {
-              "angle": 2,
-              "move": [
-                0,
-                -2
-              ]
-            },
-            "jaw": {
-              "angle": 1
-            }
-          }
-        },
-        {
-          "frame": 48,
-          "bones": {}
-        }
-      ]
-    },
     "attack": {
       "label": "Cinder Cast",
       "gene": "Pyro",
@@ -1036,5 +920,9 @@
       ]
     ]
   },
-  "pyro_flex_fire": true
+  "pyro_flex_fire": true,
+  "animation_files": {
+    "idle": "res://Assets/Mutants/Pyro/Animations/idle.json"
+  },
+  "pyro_idle_field": true
 }
