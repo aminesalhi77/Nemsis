@@ -1,0 +1,157 @@
+{
+  "frames": 120,
+  "fps": 24,
+  "loop": false,
+  "personality": true,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 15,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "fist_r": {
+          "angle": 1
+        },
+        "cape": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 30,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "arm_r": {
+          "angle": 3
+        },
+        "fist_r": {
+          "angle": 2
+        },
+        "cape": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 45,
+      "bones": {
+        "head": {
+          "angle": -4
+        },
+        "arm_r": {
+          "angle": 5
+        },
+        "fist_r": {
+          "angle": 3
+        },
+        "cape": {
+          "angle": 3
+        },
+        "tail": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "arm_r": {
+          "angle": 6
+        },
+        "fist_r": {
+          "angle": 3
+        },
+        "cape": {
+          "angle": 4
+        },
+        "tail": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 75,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": 3
+        },
+        "fist_r": {
+          "angle": 2
+        },
+        "cape": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 90,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "fist_r": {
+          "angle": -1
+        },
+        "cape": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 105,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -1
+        },
+        "fist_r": {
+          "angle": -1
+        },
+        "cape": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 120,
+      "bones": {}
+    }
+  ]
+}
