@@ -1,6 +1,8 @@
 extends Node
 class_name CombatVisualController
 
+signal attack_environment_light(color: Color, world_position: Vector2, strength: float, diameter: float)
+
 ## Presentation layer for a TurnManager. Owns choreography only: it never reads
 ## or writes combat rules, it replays what already happened.
 ##
@@ -265,6 +267,7 @@ func _play_gene_choreography(
 ) -> void:
 	var director := AttackDirector.new()
 	add_child(director)
+	director.environment_light_sampled.connect(_relay_environment_light)
 	var target_point: Vector2 = MoveChoreography.aim_point(source, target_anim, str(move["animation"]))
 	if not director.start(source, root_slot if root_slot else source, target_point, str(move["animation"])):
 		director.queue_free()
@@ -279,7 +282,11 @@ func _play_gene_choreography(
 	if impact_callback.is_valid():
 		await impact_callback.call()
 	await director.wait_for_completion()
+	attack_environment_light.emit(Color.WHITE, Vector2.ZERO, 0.0, 0.0)
 	director.queue_free()
+
+func _relay_environment_light(color: Color, world_position: Vector2, strength: float, diameter: float) -> void:
+	attack_environment_light.emit(color, world_position, strength, diameter)
 
 func _play_melee_choreography(
 	attacker: CharacterStats,
@@ -300,9 +307,12 @@ func _play_melee_choreography(
 	if atk_root and is_instance_valid(atk_root):
 		if def_anim and is_instance_valid(def_anim):
 			var delta_world: Vector2 = def_anim.global_position - atk_root.global_position
-			if delta_world.length() > 1.0:
-				var lunge_dist: float = minf(120.0, maxf(48.0, delta_world.length() - 56.0))
-				lunge_vec = delta_world.normalized() * lunge_dist
+			# Preserve the attacker's floor row while approaching the target; use
+			# visual height as an approximate stand-off, rather than a 120px cap.
+			var stand_off: float = maxf(24.0, def_anim.get_world_visual_height() * 0.32)
+			var world_step := Vector2(signf(delta_world.x) * maxf(0.0, absf(delta_world.x) - stand_off), 0.0)
+			var parent_2d := atk_root.get_parent() as Node2D
+			lunge_vec = parent_2d.global_transform.basis_xform_inv(world_step) if parent_2d else world_step
 		elif atk_anim.flip_h:
 			lunge_vec = Vector2(-120.0, 0.0)
 

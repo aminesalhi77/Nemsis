@@ -108,6 +108,18 @@ var _enemy_hitboxes: Dictionary = {} # CharacterStats -> Control
 var _portrait_cache: Dictionary = {} # CharacterStats -> AtlasTexture
 var hit_flash_overlay: ColorRect
 var ultimate_dimmer: ColorRect
+# Attack-only presentation, independent of combat rules and HUD.
+var _attack_camera_tween: Tween
+var _attack_camera_home_zoom := Vector2.ONE
+var _attack_light: PointLight2D
+var _attack_light_target: float = 0.0
+var _attack_light_amount: float = 0.0
+var _attack_light_color := Color.WHITE
+var _attack_light_diameter: float = 1.0
+var _attack_backdrop: CanvasItem
+var _attack_floor: CanvasItem
+var _attack_backdrop_base := Color.WHITE
+var _attack_floor_base := Color.WHITE
 var special_attack_banner: Label
 
 var _hp_pulse_time: float = 0.0
@@ -311,6 +323,8 @@ func _ready() -> void:
 		visual_controller.name = "VisualController"
 		add_child(visual_controller)
 
+	_setup_attack_environment_light()
+	visual_controller.attack_environment_light.connect(_on_attack_environment_light)
 	visual_controller.manual_attack_choreography = true
 	visual_controller.bind_teams(turn_manager, player_animators, enemy_animators)
 	# Honour the Battle Speed setting from the first frame, not just after the
@@ -408,7 +422,7 @@ func _apply_responsive_layout() -> void:
 	if _stage:
 		_stage.scale = Vector2(_stage_scale, _stage_scale)
 		_stage.position = (_viewport_size - DESIGN_SIZE * _stage_scale) * 0.5
-	if combat_camera and not _is_animating_turn:
+	if combat_camera and not _is_animating_turn and not _presentation_busy:
 		combat_camera.position = _viewport_size * 0.5
 	# Stage fitting is unchanged; the HUD itself stays at native viewport scale.
 	# Anchors, not a scaled canvas, keep mobile touch targets at least 44px.
@@ -541,6 +555,7 @@ func _process(delta: float) -> void:
 
 	# Stadium flipbook disabled — static ArenaHall replaces flipbook
 	_update_camera_shake(delta)
+	_update_attack_environment_light(delta)
 	_update_active_hp_bar_pulse(delta)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2290,21 +2305,89 @@ func _choose_gene_attack(attack_id: String) -> void:
 	if round_badge_label:
 		round_badge_label.text = "CHOOSE A TARGET"
 
-func _set_attack_presentation(active: bool) -> void:
+# The backdrop lives in a separate CanvasLayer: tint it and the floor, while
+# a world-space light follows the actual colored glow source. Neither touches HUD.
+func _setup_attack_environment_light() -> void:
+	if combat_camera:
+		_attack_camera_home_zoom = combat_camera.zoom
+	_attack_backdrop = get_node_or_null("BackgroundCanvas/AnimatedBackground") as CanvasItem
+	_attack_floor = _stage.get_node_or_null("ArenaFloor") as CanvasItem if _stage else null
+	if _attack_backdrop:
+		_attack_backdrop_base = _attack_backdrop.modulate
+	if _attack_floor:
+		_attack_floor_base = _attack_floor.modulate
+	_attack_light = PointLight2D.new()
+	_attack_light.name = "AttackEnvironmentLight"
+	_attack_light.texture = preload("res://Assets/VFX/Attacks/SoftGlow.png")
+	_attack_light.energy = 0.0
+	_attack_light.enabled = false
+	add_child(_attack_light)
+
+func _on_attack_environment_light(color: Color, world_position: Vector2, strength: float, diameter: float) -> void:
+	_attack_light_target = clampf(strength * 1.6, 0.0, 0.8) if _presentation_busy else 0.0
+	if _attack_light_target > 0.0 and is_instance_valid(_attack_light):
+		_attack_light_color = Color(color.r, color.g, color.b, 1.0)
+		_attack_light.global_position = world_position
+		_attack_light_diameter = maxf(diameter, 1.0)
+
+func _update_attack_environment_light(delta: float) -> void:
+	_attack_light_amount = move_toward(_attack_light_amount, _attack_light_target, maxf(delta, 0.0) * 4.5)
+	if _attack_light_amount < 0.001 and _attack_light_target == 0.0:
+		_attack_light_amount = 0.0
+	var amount: float = _attack_light_amount
+	# Multiplication darkens the arena; bounded color lift adds the VFX hue.
+	var shade := Color(
+		1.0 - .38 * amount + _attack_light_color.r * .16 * amount,
+		1.0 - .38 * amount + _attack_light_color.g * .16 * amount,
+		1.0 - .38 * amount + _attack_light_color.b * .16 * amount, 1.0)
+	if is_instance_valid(_attack_backdrop):
+		_attack_backdrop.modulate = _attack_backdrop_base * shade
+	if is_instance_valid(_attack_floor):
+		_attack_floor.modulate = _attack_floor_base * shade
+	if is_instance_valid(_attack_light):
+		_attack_light.enabled = amount > 0.001
+		_attack_light.color = _attack_light_color
+		_attack_light.energy = amount * 0.8
+		var tex_width: float = float(_attack_light.texture.get_width()) if _attack_light.texture else 1.0
+		_attack_light.texture_scale = clampf(_attack_light_diameter * 2.0 / maxf(tex_width, 1.0), 0.25, 8.0)
+
+func _set_attack_presentation(active: bool, attacker: CharacterStats = null, defender: CharacterStats = null) -> void:
 	if active:
 		if turn_indicator_arrow: turn_indicator_arrow.visible = false
 		if target_indicator_arrow: target_indicator_arrow.visible = false
+	else:
+		_attack_light_target = 0.0
 	if _ui_root:
 		_ui_root.visible = not active
 	for fighter in floating_bars:
 		var holder: Node2D = floating_bars[fighter].get("anchor") as Node2D
 		if holder:
 			holder.visible = not active
-	if combat_camera:
-		var tween := create_tween().set_parallel(true)
-		tween.tween_property(combat_camera, "zoom", Vector2.ONE * (1.08 if active else 1.0), 0.18 / _presentation_scale())
-		if not active:
-			tween.tween_property(combat_camera, "position", _viewport_size * 0.5, 0.18 / _presentation_scale())
+	if not combat_camera:
+		return
+	if _attack_camera_tween and _attack_camera_tween.is_valid():
+		_attack_camera_tween.kill()
+	var zoom_target: Vector2 = _attack_camera_home_zoom
+	var focus: Vector2 = _viewport_size * .5
+	if active:
+		var move: Dictionary = visual_controller.current_gene_move(attacker) if visual_controller and attacker else {}
+		var delivery: String = str(move.get("delivery", attacker.attack_type if attacker else "ranged")).to_lower()
+		var is_contact: bool = delivery in ["melee", "leap"]
+		var zoom_factor: float = 1.22 if is_contact else 1.08
+		zoom_target = _attack_camera_home_zoom * zoom_factor
+		var source: CombatSpriteAnimator = visual_controller.get_animator_for(attacker) if visual_controller and attacker else null
+		var target: CombatSpriteAnimator = visual_controller.get_animator_for(defender) if visual_controller and defender else null
+		if source and target:
+			var from: Vector2 = source.global_position + Vector2(0, -source.get_world_visual_height() * .35)
+			var to: Vector2 = target.global_position + Vector2(0, -target.get_world_visual_height() * .35)
+			focus = from.lerp(to, .68 if is_contact else .5)
+			# Keep the camera inside the viewport's neutral framing at this zoom.
+			var margin: Vector2 = _viewport_size * .5 * (1.0 - 1.0 / zoom_factor)
+			var center: Vector2 = _viewport_size * .5
+			focus = focus.clamp(center - margin, center + margin)
+	_attack_camera_tween = create_tween().set_parallel(true)
+	_attack_camera_tween.tween_property(combat_camera, "zoom", zoom_target, 0.18 / _presentation_scale()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_attack_camera_tween.tween_property(combat_camera, "position", focus, 0.18 / _presentation_scale()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _set_combat_buttons_enabled(enabled: bool) -> void:
 	if gene_attack_grid:
@@ -2509,7 +2592,7 @@ func _on_attack_performed(
 	)
 
 	_presentation_busy = true
-	_set_attack_presentation(true)
+	_set_attack_presentation(true, attacker, defender)
 
 	# Fires on the drawn contact frame of the attack sheet (see CombatVisualController).
 	var impact_fx := func() -> void:
