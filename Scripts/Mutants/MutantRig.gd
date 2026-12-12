@@ -13,6 +13,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/WolfskinWarden/Animations/idle.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/idle.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/idle.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/idle.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/flex.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/flex.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json"),
@@ -57,6 +58,7 @@ var _rng := RandomNumberGenerator.new()
 var _art_layer: Node2D
 var _glow: Node2D
 var _cheester_idle_aura: Node2D
+var _warden_idle_mist: Node2D
 var _sovereign_idle_aura: Node2D
 var _sovereign_flex_aura: Node2D
 var _sovereign_hurt_crystals: Node2D
@@ -465,6 +467,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			_sovereign_hurt_crystals.name = "SovereignHurtCrystals"
 			_sovereign_hurt_crystals.position = Vector2(411, 355) - (joints["torso"] as Vector2)
 			(art["torso"] as Sprite2D).add_child(_sovereign_hurt_crystals)
+	if bool(settings.get("warden_idle_mist", false)):
+		_warden_idle_mist = preload("res://Scripts/Mutants/WardenIdleMist.gd").new()
+		_warden_idle_mist.name = "WardenIdleMist"
+		add_child(_warden_idle_mist)
+		move_child(_warden_idle_mist, _art_layer.get_index())
+		_warden_idle_mist.call("setup", master_size)
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	add_child(player)
@@ -572,6 +580,8 @@ func seek_time(seconds: float) -> void:
 	queue_redraw()
 
 func _update_flame() -> void:
+	if _warden_idle_mist:
+		_warden_idle_mist.call("sample", state, elapsed)
 	if _sovereign_idle_aura:
 		_sovereign_idle_aura.call("sample", state, elapsed)
 	if _sovereign_flex_aura:

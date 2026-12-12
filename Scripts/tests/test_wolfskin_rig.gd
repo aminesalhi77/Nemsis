@@ -46,7 +46,7 @@ func _run() -> void:
 			"attack_terra", "attack_prism", "attack_umbra", "attack_aether"]:
 		_check(actor.has_state(state), "animation available: " + state)
 
-	_check(actor.frames_in_state("idle") == 64, "idle 64 frames")
+	_check(actor.frames_in_state("idle") == 96, "split idle 96 frames")
 	_check(actor.frames_in_state("hurt") == 14, "hurt 14 frames")
 	_check(actor.frames_in_state("flex") == 72, "flex 72 frames")
 	_check(is_equal_approx(actor.rig.duration("attack_terra"), 40.0 / 24.0), "terra duration matches frames")
