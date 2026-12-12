@@ -222,79 +222,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 22,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 4,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -10,
-                0
-              ]
-            },
-            "torso": {
-              "angle": -7,
-              "move": [
-                -6,
-                8
-              ]
-            },
-            "head": {
-              "angle": -8
-            },
-            "shoulder_l": {
-              "angle": 5
-            },
-            "shoulder_r": {
-              "angle": 5
-            },
-            "gravestone": {
-              "angle": -4
-            },
-            "arm_r": {
-              "angle": 6
-            },
-            "tail": {
-              "angle": 6
-            }
-          }
-        },
-        {
-          "frame": 11,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                2,
-                2
-              ]
-            },
-            "head": {
-              "angle": 4
-            },
-            "gravestone": {
-              "angle": 3
-            },
-            "tail": {
-              "angle": -3
-            }
-          }
-        },
-        {
-          "frame": 22,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 88,
       "fps": 24,
@@ -496,7 +423,8 @@
     "idle": "res://Assets/Mutants/Gravebound/Animations/idle.json",
     "flex": "res://Assets/Mutants/Gravebound/Animations/flex.json",
     "attack_umbra": "res://Assets/Mutants/Gravebound/Animations/attack_umbra.json",
-    "attack_terra": "res://Assets/Mutants/Gravebound/Animations/attack_terra.json"
+    "attack_terra": "res://Assets/Mutants/Gravebound/Animations/attack_terra.json",
+    "hurt": "res://Assets/Mutants/Gravebound/Animations/hurt.json"
   },
   "grave_idle_field": true
 }

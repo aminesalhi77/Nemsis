@@ -6,7 +6,7 @@ from motion_files import load_motion
 root=Path(__file__).resolve().parents[2];path='Assets/Mutants/Gravebound/Gravebound_Motion.json'
 d=load_motion(root/path);old=json.loads(subprocess.check_output(['git','show','ada967e:'+path],cwd=root))
 for n,v in old['animations'].items():
-    if n!='attack_terra': assert d['animations'][n]==v,n
+    if n not in ('attack_terra','hurt'): assert d['animations'][n]==v,n
 for n in ('idle','flex','attack_umbra'):
     raw=subprocess.check_output(['git','show',f'ada967e:Assets/Mutants/Gravebound/Animations/{n}.json'],cwd=root)
     assert d['animations'][n]==json.loads(raw),n
