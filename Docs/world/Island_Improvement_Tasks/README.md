@@ -1,6 +1,6 @@
 # Floating-island improvement task plan
 
-Status: **steps 01–04 implemented provisionally; PC visual review pending.** Step 05 is not started or visually approved.
+Status: **steps 01–05 implemented provisionally; PC visual, gameplay and performance review pending.** No step is visually approved.
 
 ## Mandatory workflow
 

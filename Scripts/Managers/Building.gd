@@ -3,6 +3,7 @@ class_name Building
 
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 const GroundShadowScript = preload("res://Scripts/Managers/BuildingGroundShadow.gd")
+const IslandLightMaterial: ShaderMaterial = preload("res://Assets/Materials/BuildingIslandLight.tres")
 # Visual-only enlargement. Grid footprints and serialized positions stay intact.
 const WORLD_SPRITE_SCALE: float = 1.4
 # Sized against each level's artwork. Levels 8–10 are the largest complexes.
@@ -71,6 +72,7 @@ func _ready() -> void:
 	if sprite:
 		sprite.scale *= WORLD_SPRITE_SCALE
 		_base_sprite_scale = sprite.scale
+		_setup_island_lighting()
 	if scene_file_path != "":
 		scene_path_override = scene_file_path
 	_initialize_economy_defaults()
@@ -105,12 +107,16 @@ func _on_faction_changed(_new_faction: String) -> void:
 func is_town_hall() -> bool:
 	return building_name.to_lower().replace(" ", "") == "townhall"
 
+func _setup_island_lighting() -> void:
+	# Never replace a scene's own material or change badges/shadows. This shared
+	# material has no per-building uniforms and only affects the island world.
+	if GameManager and GameManager.world_layout == "floating_islands_v1" and sprite.material == null and not sprite.use_parent_material:
+		sprite.material = IslandLightMaterial
+
 func refresh_faction_tint() -> void:
-	if is_ghost:
-		return
-	if is_town_hall() and GameManager:
-		modulate = GameManager.get_faction_color(GameManager.selected_faction)
-	else:
+	# Keep this API for faction-change callers, but don't recolor an entire
+	# building. Faction data remains unchanged; placement ghosts keep feedback.
+	if not is_ghost:
 		modulate = Color.WHITE
 
 func _exit_tree() -> void:
