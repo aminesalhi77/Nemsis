@@ -5,6 +5,7 @@ const Backdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
 const Guide = preload("res://Scripts/World/IslandGridGuide.gd")
 const Grids = preload("res://Scripts/World/SeparateIslandGrids.gd")
 const GridRuntime = preload("res://Scripts/World/IslandGridRuntime.gd")
+const WorldAdapter = preload("res://Scripts/World/IslandWorldAdapter.gd")
 const BuildingArt = preload("res://Scripts/World/IslandBuildingArtPreview.gd")
 const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Candidate.png")
 const PORTAL_TEXTURE: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
@@ -18,13 +19,14 @@ const TRIAL_BUILDINGS: Array[String] = [
 
 # Image-coordinate examples to inspect on PC; not approved placement bounds.
 var trial_islands: Array = [
-	{"id": "upper_left", "origin": Vector2(369, 125), "axis_x": Vector2(23, 11.5), "axis_y": Vector2(-23, 11.5), "size": Vector2i(6, 6)},
-	{"id": "front", "origin": Vector2(595, 378), "axis_x": Vector2(23, 11.5), "axis_y": Vector2(-23, 11.5), "size": Vector2i(6, 6)},
-	{"id": "right", "origin": Vector2(898, 285), "axis_x": Vector2(23, 11.5), "axis_y": Vector2(-23, 11.5), "size": Vector2i(5, 5)}
+	{"id": "upper_left", "global_origin": Vector2i(0, 0), "origin": Vector2(369, 125), "axis_x": Vector2(23, 11.5), "axis_y": Vector2(-23, 11.5), "size": Vector2i(6, 6)},
+	{"id": "front", "global_origin": Vector2i(20, 0), "origin": Vector2(595, 378), "axis_x": Vector2(23, 11.5), "axis_y": Vector2(-23, 11.5), "size": Vector2i(6, 6)},
+	{"id": "right", "global_origin": Vector2i(40, 0), "origin": Vector2(898, 285), "axis_x": Vector2(23, 11.5), "axis_y": Vector2(-23, 11.5), "size": Vector2i(5, 5)}
 ]
 var _camera: Camera2D
 var _guide: Variant = null
 var _grid_runtime = GridRuntime.new()
+var _world_adapter = WorldAdapter.new()
 var _next_marker_id: int = 0
 var _preview: Dictionary = {}
 var _footprint: int = 0 # Zero means placement is inactive.
@@ -37,7 +39,7 @@ var _art_container: Node2D
 var _status: Label
 
 func _ready() -> void:
-	if not _grid_runtime.configure(trial_islands):
+	if not _world_adapter.configure(trial_islands) or not _grid_runtime.configure(trial_islands):
 		push_error("Invalid prototype island layout")
 		return
 	var space := Backdrop.new()
@@ -209,7 +211,8 @@ func _point_from_screen(screen_point: Vector2) -> Vector2:
 func _update_preview(screen_point: Vector2) -> void:
 	if _footprint == 0:
 		return
-	_preview = Grids.locate_point(_point_from_screen(screen_point), trial_islands)
+	var global_hit: Dictionary = _world_adapter.art_to_global(_point_from_screen(screen_point))
+	_preview = {} if global_hit.is_empty() else _world_adapter.global_to_local(global_hit["cell"])
 	_update_guide()
 
 func _place_marker() -> void:

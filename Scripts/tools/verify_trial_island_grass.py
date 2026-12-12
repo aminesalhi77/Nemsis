@@ -6,7 +6,7 @@ import re
 
 root = Path(__file__).resolve().parents[2]
 script = (root / 'Scripts/World/FloatingIslandsPrototype.gd').read_text()
-pattern = re.compile(r'\{"id": "([^"]+)", "origin": Vector2\(([\d.]+), ([\d.]+)\), "axis_x": Vector2\(([\d.-]+), ([\d.-]+)\), "axis_y": Vector2\(([\d.-]+), ([\d.-]+)\), "size": Vector2i\((\d+), (\d+)\)\}')
+pattern = re.compile(r'\{"id": "([^"]+)", "global_origin": Vector2i\(-?\d+, -?\d+\), "origin": Vector2\(([\d.]+), ([\d.]+)\), "axis_x": Vector2\(([\d.-]+), ([\d.-]+)\), "axis_y": Vector2\(([\d.-]+), ([\d.-]+)\), "size": Vector2i\((\d+), (\d+)\)\}')
 grids = pattern.findall(script)
 assert len(grids) == 3, 'prototype grid definitions changed; update audit'
 source = Image.open(root / 'Assets/Environment/Source/FloatingIslands/Islands_Uncropped_Candidate.png').convert('RGB')
