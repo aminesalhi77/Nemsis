@@ -43,6 +43,7 @@ const DOCK_MAX_W := 1180.0
 const BUILDING_COSTS: Dictionary = {
 	"TownHall": 0,
 	"GoldMine": 150,
+	"LarvaMachine": 300, # Provisional economy tuning.
 	# Provisional habitat purchase price; economy tuning can revise it later.
 	"PyroHabitat": 300,
 	"TerraHabitat": 300,
@@ -853,6 +854,8 @@ func _make_building_card(entry: Dictionary) -> Control:
 
 func _explain_upgrade(building_name: String) -> void:
 	var benefit := "upgrades increase its capacity and footprint." if building_name.ends_with("Habitat") else "upgrades raise its output without a new purchase."
+	if building_name == "Larva Machine":
+		benefit = "upgrades add a chamber and increase its footprint at level two."
 	ConfirmDialogScript.prompt(self,
 		"Your %s is already built. Tap it in the sanctuary to upgrade it — "
 		% building_name + benefit,
@@ -979,7 +982,7 @@ func _buy_larva(entry: Dictionary) -> void:
 	var price: int = ShopDataScript.larva_price(str(entry["rarity"]))
 	var mutant_id: String = str(entry["id"])
 	ConfirmDialogScript.prompt(self,
-		"Buy %s larva for ✦ %d gems? It will be stored, but using it requires the future inventory and breeder interfaces." % [str(entry["name"]), price],
+		"Buy %s larva for ✦ %d gems? It will be stored until you add it to a Larva Machine." % [str(entry["name"]), price],
 		func() -> void:
 			var result: Dictionary = GameManager.purchase_mutant_larva(mutant_id, price)
 			if bool(result.get("ok", false)):
