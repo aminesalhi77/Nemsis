@@ -136,6 +136,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		elif _prism:
 			_prism_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 	_role = "travel"
+	if _crow_pyro and seconds >= release:
+		_crow_furnace_floor(context["feet"], seconds - release)
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
 		if _sovereign_cleave:
@@ -1792,6 +1794,23 @@ func _crow_shadow_impact(point: Vector2, direction: Vector2, age: float) -> void
 		var ray: Vector2 = Vector2.from_angle(float(i) * TAU / 24.0 + direction.angle())
 		var at: Vector2 = point + ray * age * (95.0 + _hash(i) * 155.0) * _unit
 		_diamond(at, Vector2(3.0, 12.0) * _unit * fade, ray.angle(), Color(Color("9f71bd") if i % 4 else Color("9ad95a"), fade * .8), false)
+
+# Release pressure expands around the attacker's actual feet, not the target aim.
+func _crow_furnace_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (25.0 + age * (100.0 + float(ring) * 35.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .23))
+		_line(points, Color(Color("f7ac43") if ring % 2 == 0 else Color("b4df59"), fade * .6), (3.0 - float(ring) * .5) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .23) * (25.0 + age * 140.0) * _unit
+		_diamond(point, Vector2(2.5, 7.0) * _unit * fade, angle, Color(Color("ffd071"), fade * .7), true)
 
 # Furnace Vent: broad heated gas, fire and radioactive edge, sampled at time.
 func _crow_furnace_charge(point: Vector2, amount: float) -> void:
