@@ -5,9 +5,16 @@ r = Path(__file__).resolve().parents[2]
 s = (r / 'Scripts/World/IslandFineGridTransaction.gd').read_text()
 w = (r / 'Scripts/Managers/WorldMap.gd').read_text()
 m = (r / 'Scripts/Managers/SaveManager.gd').read_text()
+t = (r / 'Scripts/tests/test_island_fine_grid_transaction.gd').read_text()
 assert 'IslandFineGridTransaction' not in w and 'IslandFineGridTransaction' not in m
+assert 'user://fine_grid_safety_test_' in t
+assert 'user://savegame.json' not in t and 'user://savegame_backup.json' not in t
+for token in ('Fixture name already exists; no files touched', 'unpaused save rejected', 'stale records rejected', 'temporary write failure rejected', 'backup fixture remains intact'):
+    assert token in t
 assert 'const PRIMARY_PATH := "user://savegame.json"' in s
 assert 'const SAVE_PATH: String = "user://savegame.json"' in m
+assert 'token.is_valid_identifier()' in s and 'user://fine_grid_safety_test_' in s
+assert 'backup_path, PRIMARY_PATH, "user://savegame_before_fine_grid_"' in s
 for token in ('_island_transition_in_progress', 'live_records != reviewed_records',
               'Review.create(reviewed_records, Layout.grids())', 'review["converted"] != converted',
               'primary["text"] != text', 'matches_serialized_records', 'FileAccess.file_exists(temp_path)',
