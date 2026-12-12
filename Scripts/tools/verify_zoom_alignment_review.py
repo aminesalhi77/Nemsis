@@ -18,6 +18,8 @@ assert 'Layout.grids()' in s and 'warnings.has([x, y])' in s and 'PORTAL_SHADER'
 assert all(x not in s for x in ('GameManager', 'SaveManager', 'save_game(', 'restore_saved_world'))
 assert 'MOUSE_BUTTON_WHEEL_UP' in s and 'KEY_LEFT' in s
 assert 'KEY_G:' in s and 'KEY_B:' in s and '_space.visible = _contrast_mode == 0' in s
+assert 'KEY_T:' in s and 'TileRenderer.new()' in s and '_single_art.visible = not _tiled_mode' in s
+assert '_tile_renderer._clear_tiles()' in s and 'full image still loaded; not a memory test' in s
 assert '_draw_footprint_guide()' in s and 'x + 4 <= size.x' in s
 assert 'ignores buildings, occupancy' in s
 print('PASS: preview data matches current art/layout and remains separate from playable world (static only)')

@@ -21,3 +21,9 @@ The comparison, review, isolation and world integration static/model checks pass
 ## Edge inspection controls
 
 The review scene now uses **B** to cycle between the selected animated space and white, gray and magenta backgrounds; **G** hides or shows the grid and footprint guide. These controls help detect dark or green halos against contrasting colors, but are not themselves a cleanup or a guarantee. The diagnostic pipeline now downsamples RGBA in premultiplied-alpha space; the former Pillow resize could create artificial bright green in near-zero-alpha pixels. The user must still inspect the full-resolution art and actual Godot filtering.
+
+## Compare full-image and tiled rendering
+
+The scene now has a **T** key to switch between the single 4096px draft sprite and the isolated on-demand tile renderer, keeping the same camera, portal approximation, warning grid, background and 4×4 guide. The status label reports tiled LOD and missing-tile count. Toggling back frees the preview's active tile sprites; the full image resource remains preloaded, so **this combined scene is not a valid memory benchmark**. Use the dedicated tiled preview for memory experiments, and measure actual memory in Godot on target hardware.
+
+This change is a review aid only. Static checks verified source/tile hashes and pixel cores, code wiring and the unchanged live-world reference; `gdparse` passed. Godot was not run, so rendering, tile seams, import, keyboard controls, memory and portal alignment remain unverified. The candidate is still not active in the playable world, 39 cells remain color warnings, and no save migration is performed.

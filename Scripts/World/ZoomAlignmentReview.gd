@@ -3,6 +3,7 @@ extends Node2D
 ## or confirmed invalid. This scene never performs placement or modifies saves.
 const Layout = preload("res://Scripts/World/FloatingIslandLayout.gd")
 const Backdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
+const TileRenderer = preload("res://Scripts/World/ZoomTilePreviewRenderer.gd")
 const ART: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Alpha_Draft.png")
 const SPACE: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Fantasy_Space_Selected.png")
 const PORTAL: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
@@ -14,6 +15,10 @@ var _warnings: Dictionary = {}
 var _data_ready: bool = false
 var _camera: Camera2D
 var _space: Node2D
+var _single_art: Sprite2D
+var _tile_renderer: Variant
+var _status: Label
+var _tiled_mode: bool = false
 var _contrast: ColorRect
 var _contrast_mode: int = 0
 var _show_grid: bool = true
@@ -48,6 +53,7 @@ func _ready() -> void:
 	space.z_index = -55
 	add_child(space)
 	var islands := Sprite2D.new()
+	_single_art = islands
 	islands.texture = ART
 	islands.centered = false
 	islands.scale = Vector2(0.5, 0.5)
@@ -68,17 +74,38 @@ func _ready() -> void:
 	camera.zoom = Vector2(0.5, 0.5)
 	add_child(camera)
 	camera.make_current()
+	_tile_renderer = TileRenderer.new()
+	_tile_renderer.z_index = -50
+	_tile_renderer.configure(_camera)
+	add_child(_tile_renderer)
+	_tile_renderer.visible = false
+	_tile_renderer.set_process(false)
 	var overlay := CanvasLayer.new()
 	var legend := Label.new()
-	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: inspect | Cursor: 4x4 guide | G: grid | B: background | Wheel: zoom | Arrows: pan"
+	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: inspect | Cursor: 4x4 guide | G: grid | B: background | T: tiles | Wheel: zoom | Arrows: pan"
 	legend.position = Vector2(16, 16)
 	legend.add_theme_color_override("font_color", Color.WHITE)
 	legend.add_theme_color_override("font_shadow_color", Color.BLACK)
 	legend.add_theme_constant_override("shadow_offset_x", 2)
 	legend.add_theme_constant_override("shadow_offset_y", 2)
 	overlay.add_child(legend)
+	_status = Label.new()
+	_status.position = Vector2(16, 40)
+	_status.add_theme_color_override("font_color", Color.WHITE)
+	_status.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_status.add_theme_constant_override("shadow_offset_x", 2)
+	_status.add_theme_constant_override("shadow_offset_y", 2)
+	overlay.add_child(_status)
 	add_child(overlay)
 	queue_redraw()
+
+func _process(_delta: float) -> void:
+	if not _status:
+		return
+	if _tiled_mode and _tile_renderer:
+		_status.text = "Tiled preview | LOD %d | missing tiles %d | full image still loaded; not a memory test" % [_tile_renderer.current_level, _tile_renderer.failed_tiles]
+	else:
+		_status.text = "Full-image preview | Press T to compare tiles; neither mode validates placement"
 
 func _draw() -> void:
 	if not _data_ready or not _show_grid:
@@ -136,6 +163,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_camera.zoom = Vector2.ONE * maxf(0.35, _camera.zoom.x / 1.15)
 	elif event is InputEventKey and event.pressed:
 		match event.keycode:
+			KEY_T:
+				_tiled_mode = not _tiled_mode
+				_single_art.visible = not _tiled_mode
+				_tile_renderer.visible = _tiled_mode
+				_tile_renderer.set_process(_tiled_mode)
+				if _tiled_mode:
+					_tile_renderer._refresh_view()
+				else:
+					_tile_renderer._clear_tiles()
 			KEY_G:
 				_show_grid = not _show_grid
 				queue_redraw()
