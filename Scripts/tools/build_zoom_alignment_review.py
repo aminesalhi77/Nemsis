@@ -6,6 +6,7 @@ import json
 import re
 import numpy as np
 from PIL import Image
+from prototype_zoom_tiles import reduce_alpha_correct
 
 ROOT = Path(__file__).resolve().parents[2]
 LAYOUT = ROOT / 'Scripts/World/FloatingIslandLayout.gd'
@@ -19,7 +20,7 @@ PATTERN = r'\{"id": "([^"]+)", "global_origin": Vector2i\((-?\d+), (-?\d+)\), "o
 def main() -> None:
     rows = re.findall(PATTERN, LAYOUT.read_text())
     assert len(rows) == 3
-    image = np.asarray(Image.open(ART).convert('RGBA').resize((2048, 2048), Image.Resampling.LANCZOS))
+    image = reduce_alpha_correct(np.asarray(Image.open(ART).convert('RGBA')))
     flagged = {}
     for ident, _, _, ox, oy, ax, ay, bx, by, nx, ny in rows:
         ox, oy, ax, ay, bx, by = map(float, (ox, oy, ax, ay, bx, by))

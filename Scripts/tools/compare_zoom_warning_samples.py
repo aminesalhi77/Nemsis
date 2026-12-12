@@ -4,10 +4,11 @@ import json
 import re
 import numpy as np
 from PIL import Image
+from prototype_zoom_tiles import reduce_alpha_correct
 from build_zoom_alignment_review import ART, LAYOUT, MATRIX, OUTPUT, PATTERN, ROOT
 
 old = np.asarray(Image.open(ROOT / 'Assets/Environment/FloatingIslands/Islands_Uncropped_Candidate.png').convert('RGBA'))
-new = np.asarray(Image.open(ART).convert('RGBA').resize((2048, 2048), Image.Resampling.LANCZOS))
+new = reduce_alpha_correct(np.asarray(Image.open(ART).convert('RGBA')))
 review = json.loads(OUTPUT.read_text())
 matrix = np.asarray(MATRIX)
 summary = {}
@@ -30,5 +31,5 @@ for row in re.findall(PATTERN, LAYOUT.read_text()):
                 old_fails += int(not (ao >= 250 and go > ro * 1.07 and go > bo * 1.2))
     summary[ident] = (fails, alpha_fails, old_fails)
 print('Warning samples (new color failures, new alpha failures, old proxy failures):', summary)
-assert summary == {'upper_left': (17, 0, 0), 'front': (11, 0, 0), 'right': (41, 0, 0)}
+assert summary == {'upper_left': (16, 0, 0), 'front': (10, 0, 0), 'right': (41, 0, 0)}
 print('PASS: all warning samples opaque; color-only diagnostics cannot establish tile usability')

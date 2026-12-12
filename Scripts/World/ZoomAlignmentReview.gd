@@ -13,6 +13,10 @@ var _transform: Transform2D
 var _warnings: Dictionary = {}
 var _data_ready: bool = false
 var _camera: Camera2D
+var _space: Node2D
+var _contrast: ColorRect
+var _contrast_mode: int = 0
+var _show_grid: bool = true
 var _mouse_art_position := Vector2(-10000, -10000)
 
 func _ready() -> void:
@@ -27,7 +31,17 @@ func _ready() -> void:
 	_transform = Transform2D(Vector2(float(rows[0][0]), float(rows[1][0])), Vector2(float(rows[0][1]), float(rows[1][1])), Vector2(float(rows[0][2]), float(rows[1][2])))
 	_warnings = data["flagged"]
 	_data_ready = true
+	var background_layer := CanvasLayer.new()
+	background_layer.layer = -100
+	_contrast = ColorRect.new()
+	_contrast.color = Color.WHITE
+	_contrast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_contrast.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background_layer.add_child(_contrast)
+	add_child(background_layer)
+	_contrast.hide()
 	var space := Backdrop.new()
+	_space = space
 	space.field_size = Vector2(2048, 2048)
 	space.atmosphere_texture = SPACE
 	space.extra_space_life = true
@@ -56,7 +70,7 @@ func _ready() -> void:
 	camera.make_current()
 	var overlay := CanvasLayer.new()
 	var legend := Label.new()
-	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: inspect | Cursor: 4x4 boundary guide (not placement) | Wheel: zoom | Arrows: pan"
+	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: inspect | Cursor: 4x4 guide | G: grid | B: background | Wheel: zoom | Arrows: pan"
 	legend.position = Vector2(16, 16)
 	legend.add_theme_color_override("font_color", Color.WHITE)
 	legend.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -67,7 +81,7 @@ func _ready() -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if not _data_ready:
+	if not _data_ready or not _show_grid:
 		return
 	for island: Dictionary in Layout.grids():
 		var id: String = island["id"]
@@ -122,6 +136,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			_camera.zoom = Vector2.ONE * maxf(0.35, _camera.zoom.x / 1.15)
 	elif event is InputEventKey and event.pressed:
 		match event.keycode:
+			KEY_G:
+				_show_grid = not _show_grid
+				queue_redraw()
+			KEY_B:
+				_contrast_mode = (_contrast_mode + 1) % 4
+				_space.visible = _contrast_mode == 0
+				_contrast.visible = _contrast_mode != 0
+				if _contrast_mode == 1:
+					_contrast.color = Color.WHITE
+				elif _contrast_mode == 2:
+					_contrast.color = Color(0.5, 0.5, 0.5)
+				elif _contrast_mode == 3:
+					_contrast.color = Color(0.7, 0.05, 0.5)
 			KEY_LEFT: _camera.position.x -= 100.0
 			KEY_RIGHT: _camera.position.x += 100.0
 			KEY_UP: _camera.position.y -= 100.0

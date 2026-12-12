@@ -5,6 +5,7 @@ import re
 import cv2
 import numpy as np
 from PIL import Image
+from prototype_zoom_tiles import reduce_alpha_correct
 
 ROOT = Path(__file__).resolve().parents[2]
 OLD = ROOT / 'Assets/Environment/FloatingIslands/Islands_Uncropped_Candidate.png'
@@ -20,7 +21,7 @@ def gray(rgba: np.ndarray) -> np.ndarray:
 
 def main() -> None:
     old = np.asarray(Image.open(OLD).convert('RGBA'))
-    new = np.asarray(Image.open(NEW).convert('RGBA').resize((2048, 2048), Image.Resampling.LANCZOS))
+    new = reduce_alpha_correct(np.asarray(Image.open(NEW).convert('RGBA')))
     sift = cv2.SIFT_create(nfeatures=10000)
     key_a, desc_a = sift.detectAndCompute(gray(old), None)
     key_b, desc_b = sift.detectAndCompute(gray(new), None)

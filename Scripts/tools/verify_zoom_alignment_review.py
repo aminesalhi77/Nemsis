@@ -9,7 +9,7 @@ art = root / 'Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Alpha_
 data = json.loads((root / 'Assets/Environment/Source/FloatingIslands/Zoom_Alignment_Review.json').read_text())
 assert data['layout_sha256'] == sha256(layout.read_bytes()).hexdigest()
 assert data['art_sha256'] == sha256(art.read_bytes()).hexdigest()
-assert [len(data['flagged'][key]) for key in ('upper_left', 'front', 'right')] == [12, 8, 20]
+assert [len(data['flagged'][key]) for key in ('upper_left', 'front', 'right')] == [12, 7, 20]
 assert data['matrix'] == [[1.9357, .0009, -180.5354], [.0009, 2.0436, 124.3059]]
 s = (root / 'Scripts/World/ZoomAlignmentReview.gd').read_text()
 world = (root / 'Scripts/Managers/WorldMap.gd').read_text()
@@ -17,6 +17,7 @@ assert 'ZoomAlignmentReview' not in world and 'Zoom_Composite_2x_Alpha_Draft.png
 assert 'Layout.grids()' in s and 'warnings.has([x, y])' in s and 'PORTAL_SHADER' in s
 assert all(x not in s for x in ('GameManager', 'SaveManager', 'save_game(', 'restore_saved_world'))
 assert 'MOUSE_BUTTON_WHEEL_UP' in s and 'KEY_LEFT' in s
+assert 'KEY_G:' in s and 'KEY_B:' in s and '_space.visible = _contrast_mode == 0' in s
 assert '_draw_footprint_guide()' in s and 'x + 4 <= size.x' in s
 assert 'ignores buildings, occupancy' in s
 print('PASS: preview data matches current art/layout and remains separate from playable world (static only)')
