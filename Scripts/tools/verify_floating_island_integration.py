@@ -11,7 +11,7 @@ p = (r / 'Scripts/World/IslandMigrationPreflight.gd').read_text()
 t = (r / 'Scripts/tests/test_floating_island_migration.gd').read_text()
 def fn(src, name):
     return src.split('func ' + name + '(', 1)[1].split('\nfunc ', 1)[0]
-assert 'var world_layout: String = "grounded"' in g
+assert 'var world_layout: String = "floating_islands_v1"' in g
 assert 'data.get("world_layout", "grounded")' in fn(g, 'apply_loaded_save_data')
 assert '"world_layout": GameManager.world_layout' in fn(s, 'save_game')
 assert fn(s, 'save_game').index('manager.is_moving') < fn(s, 'save_game').index('GameManager.sync_placed_buildings_snapshot()')
