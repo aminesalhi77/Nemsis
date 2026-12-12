@@ -17,15 +17,15 @@ func _run() -> void:
 	check(prototype._guide.placement_active, "grid visible when footprint selected")
 	prototype._preview = {"island_id": "upper_left", "cell": Vector2i.ZERO}
 	prototype._place_marker()
-	check(prototype._occupied["upper_left"].size() == 16, "4x4 trial marker occupies 16 cells")
+	check(prototype._grid_runtime.occupancy_snapshot()["upper_left"].size() == 16, "4x4 trial marker occupies 16 cells")
 	prototype._preview = {"island_id": "front", "cell": Vector2i.ZERO}
 	prototype._place_marker()
-	check(prototype._occupied["front"].size() == 16, "same local tiles are independent on another island")
+	check(prototype._grid_runtime.occupancy_snapshot()["front"].size() == 16, "same local tiles are independent on another island")
 	prototype._preview = {"island_id": "right", "cell": Vector2i(4, 4)}
 	prototype._place_marker()
-	check(not prototype._occupied.has("right"), "marker cannot extend beyond island")
+	check(not prototype._grid_runtime.occupancy_snapshot().has("right"), "marker cannot extend beyond island")
 	prototype._clear_markers()
-	check(prototype._occupied.is_empty(), "clear removes temporary markers")
+	check(prototype._grid_runtime.occupancy_snapshot().is_empty(), "clear removes temporary markers")
 	prototype._end_placement()
 	check(not prototype._guide.placement_active and prototype._preview.is_empty(), "done hides grid and preview")
 	prototype.queue_free()

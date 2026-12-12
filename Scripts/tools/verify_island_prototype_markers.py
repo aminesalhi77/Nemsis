@@ -6,7 +6,7 @@ p = (r / 'Scripts/World/FloatingIslandsPrototype.gd').read_text()
 g = (r / 'Scripts/World/IslandGridGuide.gd').read_text()
 t = (r / 'Scripts/tests/test_island_prototype_markers.gd').read_text()
 w = (r / 'Scripts/Managers/WorldMap.gd').read_text()
-for x in ('InputEventScreenTouch', 'InputEventMouseButton', 'Grids.locate_point', 'Grids.can_place', '_clear_markers', 'range(1, 5)', 'affine_inverse()'):
+for x in ('InputEventScreenTouch', 'InputEventMouseButton', 'Grids.locate_point', '_grid_runtime.set_footprint', '_clear_markers', 'range(1, 5)', 'affine_inverse()'):
     assert x in p, x
 for x in ('preview_valid', 'draw_colored_polygon', 'occupied_by_island'):
     assert x in g, x

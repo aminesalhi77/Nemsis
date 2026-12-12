@@ -4,6 +4,7 @@ extends Node2D
 const Backdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
 const Guide = preload("res://Scripts/World/IslandGridGuide.gd")
 const Grids = preload("res://Scripts/World/SeparateIslandGrids.gd")
+const GridRuntime = preload("res://Scripts/World/IslandGridRuntime.gd")
 const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Uncropped_Candidate.png")
 const PORTAL_TEXTURE: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
 const PORTAL_SHADER: Shader = preload("res://Scripts/Shaders/GroundedPortal.gdshader")
@@ -17,12 +18,16 @@ var trial_islands: Array = [
 ]
 var _camera: Camera2D
 var _guide: Variant = null
-var _occupied: Dictionary = {}
+var _grid_runtime = GridRuntime.new()
+var _next_marker_id: int = 0
 var _preview: Dictionary = {}
 var _footprint: int = 0 # No grid until a test footprint is selected.
 var _status: Label
 
 func _ready() -> void:
+	if not _grid_runtime.configure(trial_islands):
+		push_error("Invalid prototype island layout")
+		return
 	var space := Backdrop.new()
 	space.name = "SpaceBackdrop"
 	space.field_size = ART_SIZE
@@ -108,7 +113,7 @@ func _end_placement() -> void:
 	_update_guide()
 
 func _clear_markers() -> void:
-	_occupied.clear()
+	_grid_runtime.clear()
 	_update_guide()
 
 func _update_status() -> void:
@@ -118,13 +123,13 @@ func _update_status() -> void:
 func _update_guide() -> void:
 	if not _guide:
 		return
-	_guide.occupied_by_island = _occupied
+	_guide.occupied_by_island = _grid_runtime.occupancy_snapshot()
 	_guide.preview = _preview
 	_guide.placement_active = _footprint > 0
 	_guide.preview_size = Vector2i(_footprint, _footprint)
-	_guide.preview_valid = _footprint > 0 and not _preview.is_empty() and Grids.can_place(
-		_preview.get("island_id", ""), _preview.get("cell", Vector2i.ZERO),
-		Vector2i(_footprint, _footprint), trial_islands, _occupied)
+	_guide.preview_valid = _footprint > 0 and not _preview.is_empty() and _grid_runtime.can_set(
+		"new_marker", _preview.get("island_id", ""), _preview.get("cell", Vector2i.ZERO),
+		Vector2i(_footprint, _footprint))
 	_guide.queue_redraw()
 	_update_status()
 
@@ -143,13 +148,10 @@ func _place_marker() -> void:
 	var island_id: String = _preview["island_id"]
 	var cell: Vector2i = _preview["cell"]
 	var size := Vector2i(_footprint, _footprint)
-	if not Grids.can_place(island_id, cell, size, trial_islands, _occupied):
+	var marker_id := "marker_%d" % _next_marker_id
+	if not _grid_runtime.set_footprint(marker_id, island_id, cell, size):
 		return
-	if not _occupied.has(island_id):
-		_occupied[island_id] = {}
-	for x in range(cell.x, cell.x + size.x):
-		for y in range(cell.y, cell.y + size.y):
-			_occupied[island_id][Vector2i(x, y)] = true
+	_next_marker_id += 1
 	_update_guide()
 
 func _unhandled_input(event: InputEvent) -> void:
