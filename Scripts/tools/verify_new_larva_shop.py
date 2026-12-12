@@ -20,6 +20,7 @@ rows = [
 shop = (root/'Scripts/UI/ShopData.gd').read_text()
 ui = (root/'Scenes/shop_ui.gd').read_text()
 visuals = (root/'Scripts/Mutants/MutantVisuals.gd').read_text()
+rig_script = (root/'Scripts/Mutants/MutantRig.gd').read_text()
 manager = (root/'GameManager.gd').read_text()
 catalogs = []
 for path in ('Data/mutants.json', 'Data/game_data.json'):
@@ -34,7 +35,14 @@ for i, (key, name, rarity, genes) in zip([101,102,103,104,105,106,107,109,110,10
     assert (entry['name'], entry['rarity'], entry['genes'], entry['sheet_prefix']) == (name, rarity, genes, key)
     assert len(genes) == {'Common':1, 'Rare':2, 'Epic':3, 'Legendary':4}[rarity]
     assert [m['gene'] for m in entry['gene_attacks']] == genes
-    motion = json.loads((root/f'Assets/Mutants/{key}/{key}_Motion.json').read_text())['animations']
+    settings = json.loads((root/f'Assets/Mutants/{key}/{key}_Motion.json').read_text())
+    motion = dict(settings.get('animations', {}))
+    for clip, path in settings.get('animation_files', {}).items():
+        assert clip not in motion and path.startswith('res://')
+        assert f'"{path}": preload("{path}")' in rig_script
+        data = json.loads((root/path.removeprefix('res://')).read_text())
+        assert isinstance(data, dict) and 'poses' in data
+        motion[clip] = data
     assert 'idle' in motion and 'flex' in motion
     for move in entry['gene_attacks']:
         assert move['animation'] in motion and move['status'] == 'animated'

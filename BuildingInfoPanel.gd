@@ -25,6 +25,11 @@ var _habitat_controls: VBoxContainer = null
 var _habitat_mutant_choice: OptionButton = null
 var _habitat_assign_button: Button = null
 var _habitat_corner_buttons: Array[Button] = []
+var _larva_scroller: ScrollContainer
+var _larva_choice: OptionButton
+var _larva_add: Button
+var _larva_buttons: Array[Button] = []
+var _larva_refresh_elapsed := 0.0
 
 func _ready() -> void:
 	theme = UIManagerScript.create_mobile_theme()
@@ -53,6 +58,7 @@ func _ready() -> void:
 
 	if vb:
 		_build_habitat_controls(vb)
+		_build_larva_controls(vb)
 	if close_button:
 		UIManagerScript.style_close_button(close_button, Vector2(36, 36))
 		close_button.tooltip_text = "Close Building Info"
@@ -73,9 +79,16 @@ func _ready() -> void:
 		clear_obstacle_button.pressed.connect(_on_clear_obstacle_pressed)
 	hide()
 
-func _process(_delta: float) -> void:
-	if visible and current_building and is_instance_valid(current_building) and current_building.is_upgrading:
+func _process(delta: float) -> void:
+	if not visible or not current_building or not is_instance_valid(current_building):
+		return
+	if current_building.is_upgrading:
 		_refresh_ui()
+	elif current_building.has_method("try_add_larva"):
+		_larva_refresh_elapsed += delta
+		if _larva_refresh_elapsed >= 1.0:
+			_larva_refresh_elapsed = 0.0
+			_refresh_larva_controls(false)
 
 func _style_accent_button(btn: Button, bg: Color, hover_bg: Color, border: Color) -> void:
 	var sb := StyleBoxFlat.new()
@@ -158,11 +171,14 @@ func _refresh_ui() -> void:
 		]
 
 	_refresh_habitat_controls()
+	_refresh_larva_controls()
 	var income: int = current_building.get_income_per_tick()
 	var vault_bonus: int = current_building.get_vault_capacity_bonus()
 	income_label.visible = true
 	if current_building.has_method("try_assign_mutant"):
 		income_label.text = "%s habitat · capacity %d" % [str(current_building.get("habitat_gene")), mini(4, current_building.current_level + 1)]
+	elif current_building.building_name == "LarvaMachine":
+		income_label.text = "Incubation chambers: %d" % current_building.current_level
 	elif vault_bonus > 0 and income == 0:
 		income_label.text = "Vault Capacity: +%d Max Gold" % vault_bonus
 	elif current_building.is_decoration:
@@ -238,6 +254,8 @@ func _refresh_ui() -> void:
 func _refresh_obstacle_ui() -> void:
 	if _habitat_scroller:
 		_habitat_scroller.visible = false
+	if _larva_scroller:
+		_larva_scroller.visible = false
 	if not current_obstacle or not is_instance_valid(current_obstacle):
 		close_panel()
 		return
@@ -439,3 +457,92 @@ func _on_habitat_remove_pressed(corner: int) -> void:
 	elif not result.get("primary_written", false):
 		GameManager.purchase_failed.emit("Warning: primary save failed; only the backup may contain this change.")
 	_refresh_ui()
+
+
+func _build_larva_controls(container: VBoxContainer) -> void:
+	_larva_scroller = ScrollContainer.new()
+	_larva_scroller.custom_minimum_size = Vector2(0, 150)
+	_larva_scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_larva_scroller.visible = false
+	container.add_child(_larva_scroller)
+	var controls := VBoxContainer.new()
+	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_larva_scroller.add_child(controls)
+	_larva_choice = OptionButton.new()
+	controls.add_child(_larva_choice)
+	_larva_add = Button.new()
+	_larva_add.text = "Add larva"
+	_larva_add.pressed.connect(_on_larva_add_pressed)
+	controls.add_child(_larva_add)
+	for i in range(3):
+		var button := Button.new()
+		button.pressed.connect(_on_larva_collect_pressed.bind(i))
+		controls.add_child(button)
+		_larva_buttons.append(button)
+
+func _refresh_larva_controls(rebuild_choices: bool = true) -> void:
+	if not _larva_scroller:
+		return
+	var enabled: bool = current_building != null and current_building.has_method("try_add_larva")
+	_larva_scroller.visible = enabled
+	if not enabled:
+		return
+	if rebuild_choices:
+		var selected_id := ""
+		if _larva_choice.selected >= 0:
+			selected_id = str(_larva_choice.get_item_metadata(_larva_choice.selected))
+		_larva_choice.clear()
+		_larva_choice.add_item("Select larva from inventory")
+		_larva_choice.set_item_metadata(0, "")
+		for key in GameManager.inventory:
+			var item := str(key)
+			if not item.begins_with("larva:") or GameManager.get_inventory_count(item) <= 0:
+				continue
+			var identity := item.trim_prefix("larva:")
+			var tpl: Dictionary = GameManager.mutant_catalog.get(identity, {})
+			if tpl.is_empty():
+				continue
+			var index: int = _larva_choice.item_count
+			_larva_choice.add_item("%s ×%d" % [str(tpl.get("name", identity)), GameManager.get_inventory_count(item)])
+			_larva_choice.set_item_metadata(index, identity)
+			if identity == selected_id:
+				_larva_choice.select(index)
+	var slots: Variant = current_building.get("larva_slots")
+	var valid: bool = slots is Array and slots.size() == 3 and not bool(current_building.get("_larva_read_only"))
+	_larva_add.disabled = not valid
+	for i in range(3):
+		var button: Button = _larva_buttons[i]
+		button.visible = i < current_building.current_level
+		button.disabled = true
+		if not valid:
+			button.text = "Chamber %d: unavailable" % (i + 1)
+		elif slots[i].is_empty():
+			button.text = "Chamber %d: empty" % (i + 1)
+		else:
+			var slot: Dictionary = slots[i]
+			var tpl: Dictionary = GameManager.mutant_catalog.get(str(slot.get("id", "")), {})
+			var label := str(tpl.get("name", slot.get("id", "Larva")))
+			var remaining: int = maxi(0, int(slot.get("ready_at", 0)) - int(Time.get_unix_time_from_system()))
+			if remaining > 0:
+				button.text = "%s · %s" % [label, Building.format_seconds(remaining)]
+			else:
+				button.text = "Collect %s" % label
+				button.disabled = false
+
+func _larva_result(result: Dictionary) -> void:
+	if not result.get("ok", false):
+		GameManager.purchase_failed.emit("Larva machine: %s" % str(result.get("reason", "unknown error")))
+	elif not result.get("primary_written", false):
+		GameManager.purchase_failed.emit("Warning: primary save failed; only the backup may contain this change.")
+	_refresh_ui()
+
+func _on_larva_add_pressed() -> void:
+	if not current_building or not current_building.has_method("try_add_larva") or _larva_choice.selected < 0:
+		return
+	var identity := str(_larva_choice.get_item_metadata(_larva_choice.selected))
+	if not identity.is_empty():
+		_larva_result(current_building.call("try_add_larva", identity))
+
+func _on_larva_collect_pressed(index: int) -> void:
+	if current_building and current_building.has_method("try_collect_larva"):
+		_larva_result(current_building.call("try_collect_larva", index))
