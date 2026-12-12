@@ -259,6 +259,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_terra_faultline(home, target, release, contact)
 		if _grave and str(spec["gene"]) == "Terra":
 			_grave_faultline(home, target, release, contact)
+			if str(spec.get("vfx_style", "")) == "grave_tombstone_tremor":
+				_grave_tombstones(home, target, release, contact)
 		if _king and str(spec["gene"]) == "Terra":
 			_king_faultline(home, target, release, contact)
 			if str(spec.get("vfx_style", "")) == "king_crownfall_rupture":
@@ -1487,6 +1489,23 @@ func _grave_umbra_impact(point: Vector2, direction: Vector2, age: float) -> void
 	for i in range(20):
 		var ray: Vector2 = Vector2.from_angle(i * TAU / 20.0 + direction.angle())
 		_diamond(point + ray * age * (90.0 + _hash(i) * 100.0) * _unit, Vector2(3, 9) * _unit * fade, i + age * 4.0, Color(Color("9253ab"), fade), true)
+
+# Tombstone Tremor: markers rise in sequence as the ground wave reaches them.
+func _grave_tombstones(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	for i in range(1, 13):
+		var u: float = float(i) / 12.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age > .8:
+			continue
+		var fade: float = _fade(age, .8)
+		var point: Vector2 = start.lerp(target, u)
+		var height: float = (20.0 + minf(age, .18) * 110.0) * _unit * fade
+		var width: float = 15.0 * _unit
+		var marker := PackedVector2Array([point + Vector2(-width, 0), point + Vector2(-width, -height * .7), point + Vector2(-width * .65, -height), point + Vector2(width * .65, -height), point + Vector2(width, -height * .7), point + Vector2(width, 0)])
+		_line(marker, Color(Color("b4a1a0"), fade * .75), 3.0 * _unit, "add")
+		for spark in range(3):
+			var at: Vector2 = point + Vector2((float(spark) - 1.0) * width * .5, -height - age * (20.0 + float(spark) * 9.0) * _unit)
+			_diamond(at, Vector2(2.0, 7.0) * _unit * fade, float(spark), Color(Color("c29bd4"), fade * .65), true)
 
 func _grave_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	for i in range(1, 17):

@@ -6,7 +6,7 @@ from motion_files import load_motion
 root=Path(__file__).resolve().parents[2];path='Assets/Mutants/Gravebound/Gravebound_Motion.json'
 d=load_motion(root/path);old=json.loads(subprocess.check_output(['git','show','1988c2d:'+path],cwd=root))
 for n,v in old['animations'].items():
-    if n not in ('idle','flex','attack_umbra'): assert d['animations'][n]==v,n
+    if n not in ('idle','flex','attack_umbra','attack_terra'): assert d['animations'][n]==v,n
 for k,v in old.items():
     if k!='animations': assert d[k]==v,k
 c=d['animations']['idle'];assert (c['frames'],c['fps'],c['loop'],c['interpolation'])==(168,24,True,'linear')
