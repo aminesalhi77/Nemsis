@@ -1,6 +1,6 @@
 # 01 — Existing map: resolution and green fringe
 
-**Status:** not started. **Depends on:** none. **Review gate:** user reviews the result before step 02.
+**Status:** provisional implementation; awaiting PC visual review. **Depends on:** none. **Review gate:** user reviews the result before step 02.
 
 ## Reasoning and objective
 
@@ -17,3 +17,11 @@ The current live map uses `Assets/Environment/FloatingIslands/Islands_Upscaled_C
 ## Acceptance and review
 
 The same map is used; portal, islands, grid anchors, saves and gameplay are unchanged. User checks edges over the animated dark background, portal alignment, grass and detail at 1920×1080 and representative mobile aspect/zoom sizes. Offline tests cannot guarantee no halo or equal perceived sharpness on all devices. Record PC observations and any unresolved issues before proceeding.
+
+## Work in progress — awaiting user visual review
+
+The same original 1244×864 map and its existing 2488×1728 FSRCNN upscale were retained. The live map now references a separate, reproducibly defringed 2488×1728 copy; logical dimensions, scale, grid and portal coordinates are unchanged. `clean_island_fringe.py` limits green-channel correction to partially transparent pixels (alpha 1–239) within three pixels of transparency, with green excess above 20 and green over 80. It does not delete pixels or change alpha, and it leaves opaque pixels unchanged. This conservative choice protects grass, but cannot remove any contamination in opaque edge pixels. It changed 28,985 pixel colors; numerical checks confirm exact alpha and opaque-pixel preservation. The map sprite explicitly requests linear filtering.
+
+The project uses a 1920×1080 reference viewport, `canvas_items` stretch with `expand`, and the mobile renderer. The map texture costs approximately 16.4 MiB uncompressed RGBA before mipmaps or engine overhead; mobile VRAM use depends on import/device settings. No larger texture was substituted: 4× the source width and height would roughly quadruple that cost without guaranteeing new true detail. Current camera can zoom beyond 1:1 texture display, so identical HD sharpness at all zooms and screens cannot be guaranteed.
+
+`verify_island_defringe.py`, existing upscale, transparency, sampled grass and island-integration guards passed; WorldMap passed `gdparse`. These are offline/static checks, not Godot import, rendering, visual edge inspection, mobile performance or gameplay tests. User review is still required before the next task. No claim that every green fringe is gone.
