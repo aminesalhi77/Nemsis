@@ -1,0 +1,251 @@
+{
+  "label": "Reactor Breaker",
+  "gene": "Mecha",
+  "delivery": "melee",
+  "frames": 48,
+  "fps": 24,
+  "impact": 22,
+  "release": 22,
+  "travel_start": 11,
+  "recover": 29,
+  "trail_start": 15,
+  "trail_end": 26,
+  "socket": "fist_r",
+  "tip": [
+    25,
+    25
+  ],
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 5,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "fist_r": {
+          "angle": -1
+        },
+        "gear_head": {
+          "angle": 3
+        },
+        "gear_shoulder": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -4
+        },
+        "fist_r": {
+          "angle": -2
+        },
+        "gear_head": {
+          "angle": 6
+        },
+        "gear_shoulder": {
+          "angle": -5
+        }
+      }
+    },
+    {
+      "frame": 13,
+      "bones": {
+        "head": {
+          "angle": 3
+        },
+        "arm_r": {
+          "angle": -6
+        },
+        "fist_r": {
+          "angle": -3
+        },
+        "gear_head": {
+          "angle": 9
+        },
+        "gear_shoulder": {
+          "angle": -8
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {
+        "head": {
+          "angle": 3
+        },
+        "arm_r": {
+          "angle": -6
+        },
+        "fist_r": {
+          "angle": -3
+        },
+        "gear_head": {
+          "angle": 12
+        },
+        "gear_shoulder": {
+          "angle": -10
+        }
+      }
+    },
+    {
+      "frame": 21,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -4
+        },
+        "fist_r": {
+          "angle": -2
+        },
+        "gear_head": {
+          "angle": 14
+        },
+        "gear_shoulder": {
+          "angle": -12
+        }
+      }
+    },
+    {
+      "frame": 22,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "arm_r": {
+          "angle": 6
+        },
+        "fist_r": {
+          "angle": 4
+        },
+        "gear_head": {
+          "angle": 16
+        },
+        "gear_shoulder": {
+          "angle": -14
+        }
+      }
+    },
+    {
+      "frame": 25,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "arm_r": {
+          "angle": 5
+        },
+        "fist_r": {
+          "angle": 3
+        },
+        "gear_head": {
+          "angle": 18
+        },
+        "gear_shoulder": {
+          "angle": -16
+        }
+      }
+    },
+    {
+      "frame": 29,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 3
+        },
+        "fist_r": {
+          "angle": 2
+        },
+        "gear_head": {
+          "angle": 16
+        },
+        "gear_shoulder": {
+          "angle": -14
+        }
+      }
+    },
+    {
+      "frame": 34,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "fist_r": {
+          "angle": -1
+        },
+        "gear_head": {
+          "angle": 11
+        },
+        "gear_shoulder": {
+          "angle": -9
+        }
+      }
+    },
+    {
+      "frame": 40,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "fist_r": {
+          "angle": -1
+        },
+        "gear_head": {
+          "angle": 6
+        },
+        "gear_shoulder": {
+          "angle": -5
+        }
+      }
+    },
+    {
+      "frame": 44,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "fist_r": {
+          "angle": 1
+        },
+        "gear_head": {
+          "angle": 3
+        },
+        "gear_shoulder": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {}
+    }
+  ],
+  "vfx_style": "mecha_reactor_breaker"
+}

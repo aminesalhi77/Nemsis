@@ -176,6 +176,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_cheester_knuckle_trail(spec, frame, muzzle, direction)
 		if _mecha or _diver or _king:
 			_mecha_drive(spec, frame, tip, direction)
+	if _mecha and str(spec.get("vfx_style", "")) == "mecha_reactor_breaker" and frame >= float(spec["travel_start"]):
+		_mecha_breaker_launch(home, seconds - float(spec["travel_start"]) / fps)
 	if _diver and str(spec.get("vfx_style", "")) == "diver_piston_breaker":
 		if frame >= float(spec["travel_start"]):
 			_diver_piston_launch(home, seconds - float(spec["travel_start"]) / fps)
@@ -353,6 +355,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 						_cheester_knuckle_impact(target, direction, age)
 					if _mecha or _diver or _king:
 						_mecha_impact(target, direction, age)
+					if _mecha and str(spec.get("vfx_style", "")) == "mecha_reactor_breaker":
+						_mecha_breaker_impact(target, age)
 					if _diver:
 						_diver_impact(target, age, "Mecha")
 					if _king:
@@ -560,6 +564,35 @@ func _mecha_charge(point: Vector2, amount: float) -> void:
 		var angle: float = i * TAU / 8.0 + _time * 2.0
 		var at: Vector2 = point + Vector2.from_angle(angle) * (35.0 + amount * 20.0) * _unit
 		_electric(at, point, amount * .6, i)
+
+# Reactor Breaker: launch ring at home and geometric target-contact burst.
+func _mecha_breaker_launch(home: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .7)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (20.0 + age * (100.0 + float(ring) * 30.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(33):
+			var angle: float = float(i) * TAU / 32.0
+			points.append(home + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("66eaff"), fade * (.6 - float(ring) * .1)), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _mecha_breaker_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (20.0 + age * (140.0 + float(ring) * 30.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(7):
+			var angle: float = float(i) * TAU / 6.0 + age * .5
+			points.append(point + Vector2.from_angle(angle) * radius)
+		_line(points, Color(Color("a9f9ff"), fade * (.7 - float(ring) * .12)), (3.5 - float(ring) * .5) * _unit, "add")
+	for i in range(16):
+		var angle: float = float(i) * TAU / 16.0
+		var at: Vector2 = point + Vector2.from_angle(angle) * (20.0 + age * (100.0 + float(i % 4) * 30.0)) * _unit
+		_diamond(at, Vector2(3.0, 9.0) * _unit * fade, angle, Color(Color("68eaff"), fade * .75), true)
 
 func _mecha_drive(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) -> void:
 	var start: float = float(spec["trail_start"])

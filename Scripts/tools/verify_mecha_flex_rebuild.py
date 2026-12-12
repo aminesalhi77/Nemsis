@@ -8,7 +8,7 @@ path = 'Assets/Mutants/Mecha/Mecha_Motion.json'
 d = load_motion(root / path)
 old = json.loads(subprocess.check_output(['git', 'show', 'cffd19d:' + path], cwd=root))
 for name, clip in old['animations'].items():
-    if name != 'flex': assert d['animations'][name] == clip, name
+    if name not in ('flex', 'attack_mecha'): assert d['animations'][name] == clip, name
 raw = subprocess.check_output(['git', 'show', 'cffd19d:Assets/Mutants/Mecha/Animations/idle.json'], cwd=root)
 assert d['animations']['idle'] == json.loads(raw)
 for key, value in old.items():
