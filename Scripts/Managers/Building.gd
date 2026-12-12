@@ -4,8 +4,10 @@ class_name Building
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 const GroundShadowScript = preload("res://Scripts/Managers/BuildingGroundShadow.gd")
 const IslandLightMaterial: ShaderMaterial = preload("res://Assets/Materials/BuildingIslandLight.tres")
-# Visual-only enlargement. Grid footprints and serialized positions stay intact.
+# Visual-only scales; grid footprints and serialized positions stay intact.
 const WORLD_SPRITE_SCALE: float = 1.4
+const ISLAND_SPRITE_SCALE: float = 1.05
+const ISLAND_SHADOW_SCALE: float = ISLAND_SPRITE_SCALE / WORLD_SPRITE_SCALE
 # Sized against each level's artwork. Levels 8–10 are the largest complexes.
 const GROWING_FOOTPRINTS: Dictionary = {
 	"townhall": [2, 2, 2, 3, 3, 3, 3, 4, 4, 4],
@@ -70,7 +72,8 @@ const DEFAULT_STATS: Dictionary = {
 
 func _ready() -> void:
 	if sprite:
-		sprite.scale *= WORLD_SPRITE_SCALE
+		var art_scale: float = ISLAND_SPRITE_SCALE if _on_floating_islands() else WORLD_SPRITE_SCALE
+		sprite.scale *= art_scale
 		_base_sprite_scale = sprite.scale
 		_setup_island_lighting()
 	if scene_file_path != "":
@@ -98,7 +101,8 @@ func _update_ground_shadow() -> void:
 	var manager: Variant = _building_manager()
 	if manager and manager.world_map:
 		tile_size = Vector2(manager.world_map.tile_width, manager.world_map.tile_height)
-	_ground_shadow.configure(grid_size, tile_size)
+	var shadow_scale: float = ISLAND_SHADOW_SCALE if _on_floating_islands() else 1.0
+	_ground_shadow.configure(grid_size, tile_size, shadow_scale)
 	_ground_shadow.visible = not is_ghost
 
 func _on_faction_changed(_new_faction: String) -> void:
@@ -106,6 +110,9 @@ func _on_faction_changed(_new_faction: String) -> void:
 
 func is_town_hall() -> bool:
 	return building_name.to_lower().replace(" ", "") == "townhall"
+
+func _on_floating_islands() -> bool:
+	return GameManager != null and GameManager.world_layout == "floating_islands_v1"
 
 func _setup_island_lighting() -> void:
 	# Never replace a scene's own material or change badges/shadows. This shared

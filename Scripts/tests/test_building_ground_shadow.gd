@@ -15,6 +15,9 @@ func _run() -> void:
 	shadow.configure(Vector2i(2, 2), tile)
 	var small: Vector2 = shadow.half_extents
 	check(shadow.position == Vector2(0, -44), "2x2 shadow centers on footprint")
+	shadow.configure(Vector2i(2, 2), tile, 0.75)
+	check(shadow.half_extents.is_equal_approx(small * 0.75), "island shadow follows visual scale")
+	check(shadow.position == Vector2(0, -44), "visual scaling preserves shadow anchor")
 	shadow.configure(Vector2i(4, 4), tile)
 	check(shadow.half_extents.x > small.x and shadow.half_extents.y > small.y, "larger footprint has larger shadow")
 	shadow.configure(Vector2i(3, 1), tile)
