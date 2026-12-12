@@ -2,10 +2,11 @@
 """Static checks only; does not verify rendered joints or animation quality."""
 import json
 import subprocess
+from motion_files import load_motion
 from pathlib import Path
 root = Path(__file__).resolve().parents[2]
 rel = 'Assets/Mutants/Cheester/Cheester_Motion.json'
-current = json.loads((root / rel).read_text())
+current = load_motion(root / rel)
 baseline = json.loads(subprocess.check_output(['git', 'show', 'origin/main:' + rel], cwd=root))
 rig = json.loads((root / 'Assets/Mutants/Cheester/Cheester_Rig.json').read_text())
 idle = current['animations']['idle']
@@ -18,7 +19,7 @@ assert all(not ({'root', 'hip', 'thigh_l', 'thigh_r', 'shin_l', 'shin_r', 'boot_
 assert max(abs(p['bones'].get('cape', {}).get('angle', 0)) for p in poses) >= 4
 assert current['cheester_idle_aura'] is True
 for name, clip in baseline['animations'].items():
-    if name not in ('idle', 'flex', 'attack_mecha'):
+    if name not in ('idle', 'flex', 'attack_mecha', 'attack_terra', 'attack_terra'):
         assert current['animations'][name] == clip, name
 for key in baseline:
     if key not in ('animations', 'cheester_flex_reactor'):

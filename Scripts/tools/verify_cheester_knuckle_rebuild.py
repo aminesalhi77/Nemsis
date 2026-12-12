@@ -2,10 +2,11 @@
 """Source/data checks for the selected move; does not execute Godot or render."""
 import json
 import subprocess
+from motion_files import load_motion
 from pathlib import Path
 root = Path(__file__).resolve().parents[2]
 path = 'Assets/Mutants/Cheester/Cheester_Motion.json'
-now = json.loads((root / path).read_text())
+now = load_motion(root / path)
 base = json.loads(subprocess.check_output(['git', 'show', 'origin/main:' + path], cwd=root))
 rig = json.loads((root / 'Assets/Mutants/Cheester/Cheester_Rig.json').read_text())
 move = now['animations']['attack_mecha']
@@ -18,7 +19,7 @@ assert all(set(p['bones']) <= set(rig['parts']) for p in poses)
 assert all(not ({'hip','thigh_l','thigh_r','shin_l','shin_r','boot_l','boot_r'} & set(p['bones'])) for p in poses)
 assert all('move' not in p['bones'].get('fist_r', {}) for p in poses)
 for name in base['animations']:
-    if name not in ('idle', 'flex', 'attack_mecha'):
+    if name not in ('idle', 'flex', 'attack_mecha', 'attack_terra', 'attack_terra'):
         assert now['animations'][name] == base['animations'][name], name
 for key in base:
     if key not in ('animations', 'cheester_flex_reactor'):

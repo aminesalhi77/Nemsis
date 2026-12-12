@@ -9,6 +9,14 @@ signal motion_finished(state_name: String)
 const DEFAULT_RIG: String = "res://Assets/Mutants/Cheester/Cheester_Rig.json"
 const DEFAULT_MOTION: String = "res://Assets/Mutants/Cheester/Cheester_Motion.json"
 const MASTER: String = "res://Assets/Mutants/Cheester/Cheester_Keyed.png"
+# Explicit preloads ensure split JSON clips are included in exported games.
+# Future converted mutants can add their clip resources here, or use inline clips.
+const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/Cheester/Animations/idle.json": preload("res://Assets/Mutants/Cheester/Animations/idle.json"),
+	"res://Assets/Mutants/Cheester/Animations/flex.json": preload("res://Assets/Mutants/Cheester/Animations/flex.json"),
+	"res://Assets/Mutants/Cheester/Animations/attack_mecha.json": preload("res://Assets/Mutants/Cheester/Animations/attack_mecha.json"),
+	"res://Assets/Mutants/Cheester/Animations/attack_terra.json": preload("res://Assets/Mutants/Cheester/Animations/attack_terra.json"),
+}
 const PYRO_FLAME_SHADER: Shader = preload("res://Scripts/Shaders/PyroFlame.gdshader")
 const AQUA_WATER_SHADER: Shader = preload("res://Scripts/Shaders/AquaWater.gdshader")
 const AETHER_GLOW_SHADER: Shader = preload("res://Scripts/Shaders/AetherGlow.gdshader")
@@ -91,7 +99,21 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 	native_faces_left = bool(settings.get("native_faces_left", false))
 	_joint_support = settings.get("joint_support", {})
 	master_size = _vec(rig_data.get("master_size", [2624, 1536]))
-	motions = settings.get("animations", {})
+	motions = (settings.get("animations", {}) as Dictionary).duplicate(true)
+	var separate: Variant = settings.get("animation_files", {})
+	if not separate is Dictionary:
+		push_error("MutantRig: animation_files must be a dictionary")
+		return false
+	for key in separate:
+		var path: String = str(separate[key])
+		if motions.has(key) or not SPLIT_CLIPS.has(path):
+			push_error("MutantRig: duplicate or unregistered animation file: " + path)
+			return false
+		var resource: JSON = SPLIT_CLIPS[path] as JSON
+		if not resource or not resource.data is Dictionary or not resource.data.has("poses"):
+			push_error("MutantRig: invalid animation file: " + path)
+			return false
+		motions[str(key)] = (resource.data as Dictionary).duplicate(true)
 	_defeat_settings = (motions.get("defeat", {}) as Dictionary).get("breakup", {})
 	if parts.is_empty() or motions.is_empty():
 		return false

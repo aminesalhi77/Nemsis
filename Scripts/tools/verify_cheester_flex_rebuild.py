@@ -2,10 +2,11 @@
 """Static checks for one authored personality animation, not visual proof."""
 import json
 import subprocess
+from motion_files import load_motion
 from pathlib import Path
 root = Path(__file__).resolve().parents[2]
 rel = 'Assets/Mutants/Cheester/Cheester_Motion.json'
-now = json.loads((root / rel).read_text())
+now = load_motion(root / rel)
 base = json.loads(subprocess.check_output(['git', 'show', 'origin/main:' + rel], cwd=root))
 rig = json.loads((root / 'Assets/Mutants/Cheester/Cheester_Rig.json').read_text())
 clip = now['animations']['flex']
@@ -18,7 +19,7 @@ assert all(not ({'hip','thigh_l','thigh_r','shin_l','shin_r','boot_l','boot_r'} 
 assert min(p['bones'].get('forearm_r', {}).get('angle', 0) for p in poses) < -30
 assert now['cheester_flex_reactor'] is True
 for name in base['animations']:
-    if name not in ('flex', 'attack_mecha'):
+    if name not in ('flex', 'attack_mecha', 'attack_terra'):
         assert now['animations'][name] == base['animations'][name], name
 for key in base:
     if key != 'animations':

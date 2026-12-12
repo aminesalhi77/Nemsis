@@ -26,6 +26,9 @@ func _run() -> void:
 	actor.animation_finished.connect(func(state: String) -> void: _finishes.append(state))
 	_check(actor.rig.bones.size() == 19, "18 bones plus root constructed from non-parent-first JSON")
 	_check(actor.rig.art.size() == 18, "all 18 part textures attached")
+	for clip in ["idle", "flex", "attack_mecha", "attack_terra"]:
+		_check(actor.rig.motions.has(clip) and actor.rig.player.has_animation(clip), "split animation loads: " + clip)
+	_check(actor.rig.motions.has("hurt") and actor.rig.motions.has("defeat"), "inline legacy clips still load")
 	var all_loaded: bool = true
 	for sprite in actor.rig.art.values():
 		all_loaded = all_loaded and (sprite as Sprite2D).texture != null

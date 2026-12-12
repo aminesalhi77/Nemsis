@@ -5,6 +5,7 @@ import json
 import hashlib
 import re
 import subprocess
+from motion_files import load_motion
 
 import numpy as np
 from PIL import Image
@@ -28,7 +29,7 @@ def functions(source):
 
 def main():
     manifest = json.loads((BASE / "Cheester_Rig.json").read_text())
-    motion = json.loads((BASE / "Cheester_Motion.json").read_text())
+    motion = load_motion(BASE / "Cheester_Motion.json")
     approved = json.loads(subprocess.check_output(['git', 'show', 'da72a9b:Assets/Mutants/Cheester/Cheester_Motion.json'], cwd=ROOT, text=True))
     for name in ['hurt']:
         assert motion['animations'][name] == approved['animations'][name], f'Unrequested motion change: {name}'

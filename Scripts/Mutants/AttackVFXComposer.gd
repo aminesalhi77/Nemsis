@@ -10,6 +10,7 @@ var _tint: Color
 var _role: String = "travel"
 var _cheese: bool
 var _cheester_knuckle: bool
+var _cheester_rindquake: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
@@ -34,6 +35,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_socket = socket_query
 	_cheese = str(context["identity"]) == "Cheester"
 	_cheester_knuckle = _cheese and str(spec.get("vfx_style", "")) == "cheester_reactor_knuckle"
+	_cheester_rindquake = _cheese and str(spec.get("vfx_style", "")) == "cheester_rindquake"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
@@ -164,6 +166,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_serpent_fault_wave(home, target, release, contact)
 		else:
 			_ground_wave(home, target, release, contact)
+		if _cheester_rindquake:
+			_cheester_rindquake_wave(home, target, release, contact)
 		if _terra:
 			_terra_faultline(home, target, release, contact)
 		if _grave and str(spec["gene"]) == "Terra":
@@ -243,6 +247,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_serpent_fault_impact(target, age)
 				else:
 					_earth_impact(target, age)
+				if _cheester_rindquake:
+					_cheester_rindquake_impact(target, age)
 				if _terra:
 					_terra_impact(target, age)
 				if _grave:
@@ -885,6 +891,31 @@ func _reactor_impact(point: Vector2, direction: Vector2, age: float) -> void:
 		var velocity: Vector2 = Vector2.from_angle(angle) * (65 + _hash(i + 10) * 100) * _unit
 		var at: Vector2 = point + velocity * age + Vector2(0, age * age * 80) * _unit
 		_streak(at - velocity.normalized() * (3 + fade * 6) * _unit, at, _tint.lerp(Color("e6fcff"), _hash(i + 2)), fade * 0.9, (0.8 + _hash(i)) * _unit)
+
+# Cheester's Rindquake: ochre fault rings and debris use the shared attack time.
+func _cheester_rindquake_wave(home: Vector2, target: Vector2, release: float, contact: float) -> void:
+	var progress: float = clampf((_time - release) / maxf(0.01, contact - release), 0.0, 1.0)
+	var head: Vector2 = home.lerp(target, progress)
+	var alpha: float = sin(progress * PI)
+	_light(head, 75.0 * _unit, Color("ffbd53"), alpha * 0.28)
+	for i in range(3):
+		var back: float = clampf(progress - i * 0.1, 0.0, 1.0)
+		var point: Vector2 = home.lerp(target, back)
+		_broken_ring(point, (20.0 + i * 9.0) * _unit, 0.28, Color("d9903f"), alpha * 0.62, 2.0 * _unit)
+	for i in range(5):
+		_rock(head, progress * 0.2, i + 120, 0.7, true)
+
+func _cheester_rindquake_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.65)
+	if fade <= 0.0:
+		return
+	_light(point, (75.0 + age * 80.0) * _unit, Color("ffc766"), fade * 0.3)
+	for i in range(3):
+		_broken_ring(point, (20.0 + age * (130.0 - i * 20.0)) * _unit, 0.32, Color("f4b65d"), fade * (0.75 - i * 0.18), 2.0 * _unit)
+	for i in range(8):
+		_rock(point, age, i + 140, 1.15, true)
+	for i in range(4):
+		_dust(point, age, 0.65, i + 160, 1.1)
 
 func _earth_impact(point: Vector2, age: float) -> void:
 	var fade: float = _fade(age, 0.65)

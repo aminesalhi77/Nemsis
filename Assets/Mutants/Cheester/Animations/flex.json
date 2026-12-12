@@ -1,0 +1,221 @@
+{
+  "label": "Reactor inspection",
+  "frames": 72,
+  "fps": 24,
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 8,
+      "bones": {
+        "torso": {
+          "angle": -1,
+          "move": [
+            -8,
+            8
+          ]
+        },
+        "head": {
+          "angle": 2
+        },
+        "shoulder_r": {
+          "angle": 2
+        },
+        "upper_arm_r": {
+          "angle": 3
+        },
+        "forearm_r": {
+          "angle": -3
+        },
+        "cape": {
+          "angle": 3
+        }
+      }
+    },
+    {
+      "frame": 20,
+      "bones": {
+        "torso": {
+          "angle": 2,
+          "move": [
+            8,
+            -12
+          ]
+        },
+        "head": {
+          "angle": -3
+        },
+        "shoulder_r": {
+          "angle": -5
+        },
+        "upper_arm_r": {
+          "angle": -10
+        },
+        "forearm_r": {
+          "angle": -28
+        },
+        "fist_r": {
+          "angle": 7
+        },
+        "shoulder_l": {
+          "angle": 1.5
+        },
+        "cape": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 29,
+      "bones": {
+        "torso": {
+          "angle": 2.4,
+          "move": [
+            10,
+            -15
+          ]
+        },
+        "head": {
+          "angle": -5
+        },
+        "shoulder_r": {
+          "angle": -6
+        },
+        "upper_arm_r": {
+          "angle": -12
+        },
+        "forearm_r": {
+          "angle": -36
+        },
+        "fist_r": {
+          "angle": 10
+        },
+        "shoulder_l": {
+          "angle": 2
+        },
+        "forearm_l": {
+          "angle": -2
+        },
+        "cape": {
+          "angle": -4
+        }
+      }
+    },
+    {
+      "frame": 38,
+      "bones": {
+        "torso": {
+          "angle": 1.4,
+          "move": [
+            6,
+            -11
+          ]
+        },
+        "head": {
+          "angle": 2.5
+        },
+        "shoulder_r": {
+          "angle": -5
+        },
+        "upper_arm_r": {
+          "angle": -10
+        },
+        "forearm_r": {
+          "angle": -33
+        },
+        "fist_r": {
+          "angle": 8
+        },
+        "shoulder_l": {
+          "angle": 1
+        },
+        "cape": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 46,
+      "bones": {
+        "torso": {
+          "angle": 0.6,
+          "move": [
+            3,
+            -7
+          ]
+        },
+        "head": {
+          "angle": 1.2
+        },
+        "shoulder_r": {
+          "angle": -3
+        },
+        "upper_arm_r": {
+          "angle": -7
+        },
+        "forearm_r": {
+          "angle": -24
+        },
+        "fist_r": {
+          "angle": 5
+        },
+        "cape": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 58,
+      "bones": {
+        "torso": {
+          "angle": -0.5,
+          "move": [
+            -3,
+            4
+          ]
+        },
+        "head": {
+          "angle": -1
+        },
+        "shoulder_r": {
+          "angle": 1
+        },
+        "upper_arm_r": {
+          "angle": 1
+        },
+        "forearm_r": {
+          "angle": -5
+        },
+        "cape": {
+          "angle": 3
+        }
+      }
+    },
+    {
+      "frame": 65,
+      "bones": {
+        "torso": {
+          "angle": 0.2,
+          "move": [
+            1,
+            -2
+          ]
+        },
+        "head": {
+          "angle": 0.5
+        },
+        "cape": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "bones": {}
+    }
+  ]
+}
