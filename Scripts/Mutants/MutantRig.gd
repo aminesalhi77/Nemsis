@@ -9,6 +9,7 @@ signal motion_finished(state_name: String)
 const DEFAULT_RIG: String = "res://Assets/Mutants/Cheester/Cheester_Rig.json"
 const DEFAULT_MOTION: String = "res://Assets/Mutants/Cheester/Cheester_Motion.json"
 const MASTER: String = "res://Assets/Mutants/Cheester/Cheester_Keyed.png"
+const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.json")
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
@@ -52,8 +53,9 @@ var _cheester_idle_aura: Node2D
 var _cheester_hurt_reactor: Node2D
 var _cheester_flex_effects: Array[Node2D] = []
 var _blink: Node2D
-var defeat_debris: RigDefeatDebris
-var _defeat_settings: Dictionary = {}
+var defeat_debris: RigDefeatDebris # Legacy API: shared ash does not use fragments.
+var _ash_defeat: RigAshDefeat
+var _defeat_canvas_modulates: Dictionary = {}
 var _socket_tracks: Dictionary = {}
 var _joint_support: Dictionary = {}
 var _flame_materials: Array[ShaderMaterial] = []
@@ -116,7 +118,9 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			push_error("MutantRig: invalid animation file: " + path)
 			return false
 		motions[str(key)] = (resource.data as Dictionary).duplicate(true)
-	_defeat_settings = (motions.get("defeat", {}) as Dictionary).get("breakup", {})
+	# All combatants inherit the same original defeat timeline; legacy JSON clips
+	# remain on disk for history but are not selected by the live rig.
+	motions["defeat"] = (SHARED_ASH_DEFEAT.data as Dictionary).duplicate(true)
 	if parts.is_empty() or motions.is_empty():
 		return false
 	_rng.randomize()
@@ -703,41 +707,59 @@ func _sync_art() -> void:
 			_crow_flex.call("sample_surface", personality_motion if state == "flex" else state, elapsed, master_size, surface_angles, root_pose)
 		if is_instance_valid(_crow_defeat):
 			var reactor_point: Vector2 = root_pose * CROW_SURFACE_MAPPER.map_point(Vector2(340, 220), master_size, surface_angles)
-			_crow_defeat.call("sample", state, elapsed, reactor_point)
+			_crow_defeat.call("sample", "idle" if state == "defeat" else state, elapsed, reactor_point)
 	elif is_instance_valid(_crow_flex):
 		_crow_flex.call("sample", state, elapsed, art)
 	if _mouth:
 		_mouth.queue_redraw()
 
 func _update_defeat_visuals() -> void:
-	if state != "defeat" or _defeat_settings.is_empty():
+	if state != "defeat":
 		return
-	var spec: Dictionary = motions["defeat"]
-	var breakup_time: float = float(_defeat_settings["frame"]) / float(spec["fps"])
-	if elapsed < breakup_time:
-		_clear_defeat_visuals()
-		return
-	if defeat_debris == null:
-		# Always capture the exact release pose, even after a skipped frame or a
-		# direct scrub to the end. This is independent of the caller's frame rate.
-		player.play("defeat", 0.0)
-		player.seek(breakup_time, true)
-		_sync_art()
-		defeat_debris = preload("res://Scripts/Mutants/RigDefeatDebris.gd").new()
-		defeat_debris.name = "DefeatDebris"
-		add_child(defeat_debris)
-		defeat_debris.capture(art, _defeat_settings, master_size)
-		player.seek(minf(elapsed, duration("defeat")), true)
-		_sync_art()
-	_art_layer.hide()
-	defeat_debris.sample(minf(elapsed, duration("defeat")) - breakup_time)
+	if _ash_defeat == null:
+		# Keep each direct visual child's exact original tint for revival. This
+		# also covers continuous-surface mutants and their ambient child effects.
+		_defeat_canvas_modulates.clear()
+		for child in get_children():
+			if child is CanvasItem:
+				var canvas: CanvasItem = child as CanvasItem
+				_defeat_canvas_modulates[child] = {"modulate": canvas.modulate, "visible": canvas.visible}
+				# Suppress identity-specific ambient/defeat extras during the shared
+				# effect, while keeping the body and its control skeleton intact.
+				if child != _art_layer and child != _crow_surface and child != skeleton:
+					canvas.hide()
+		_ash_defeat = preload("res://Scripts/Mutants/RigAshDefeat.gd").new()
+		_ash_defeat.name = "SharedAshDefeat"
+		add_child(_ash_defeat)
+		_ash_defeat.setup(master_size)
+	var age: float = clampf(elapsed, 0.0, duration("defeat"))
+	var fade: float = 1.0 - smoothstep(0.22, 0.72, age)
+	var darken: float = smoothstep(0.12, 0.60, age)
+	for child in _defeat_canvas_modulates:
+		if is_instance_valid(child):
+			var original: Color = (_defeat_canvas_modulates[child] as Dictionary)["modulate"]
+			var tint: Color = original.lerp(original * Color(0.38, 0.38, 0.38, 1.0), darken)
+			tint.a = original.a * fade
+			(child as CanvasItem).modulate = tint
+	_ash_defeat.sample(age)
+	queue_redraw()
 
 func _clear_defeat_visuals() -> void:
+	for child in _defeat_canvas_modulates:
+		if is_instance_valid(child):
+			var saved: Dictionary = _defeat_canvas_modulates[child]
+			(child as CanvasItem).modulate = saved["modulate"]
+			(child as CanvasItem).visible = bool(saved["visible"])
+	_defeat_canvas_modulates.clear()
+	if is_instance_valid(_ash_defeat):
+		_ash_defeat.free()
+	_ash_defeat = null
 	if defeat_debris != null:
 		defeat_debris.free()
 		defeat_debris = null
 	if _art_layer:
 		_art_layer.show()
+	queue_redraw()
 
 func refresh_defeat_presentation() -> void:
 	# Studio source/runtime cut comparison must recapture the chosen art.
@@ -754,7 +776,7 @@ func _reset_idle_delay() -> void:
 func _draw() -> void:
 	# Dark articulated under-armor bridges are BEHIND the cutout paint. They
 	# cover rotating sockets, not the face, weapon edge or silhouette as a whole.
-	if defeat_debris == null and not is_instance_valid(_crow_surface):
+	if state != "defeat" and defeat_debris == null and not is_instance_valid(_crow_surface):
 		for bone_name in _joint_support:
 			if bones.has(bone_name):
 				var point: Vector2 = to_local((bones[bone_name] as Bone2D).global_position)
