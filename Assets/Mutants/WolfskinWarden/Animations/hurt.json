@@ -1,0 +1,190 @@
+{
+  "frames": 18,
+  "fps": 24,
+  "loop": false,
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 2,
+      "bones": {
+        "head": {
+          "angle": -0.5
+        },
+        "pelt": {
+          "angle": 0.2
+        },
+        "hair": {
+          "angle": 0.2
+        },
+        "upper_arm_l": {
+          "angle": -0.5
+        },
+        "torso": {
+          "angle": 2,
+          "move": [
+            5,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "frame": 3,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "pelt": {
+          "angle": 0.5
+        },
+        "hair": {
+          "angle": 0.4
+        },
+        "upper_arm_l": {
+          "angle": -1
+        },
+        "forearm_l": {
+          "angle": -0.5
+        },
+        "torso": {
+          "angle": 3,
+          "move": [
+            8,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 5,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "pelt": {
+          "angle": 1.2
+        },
+        "hair": {
+          "angle": 1
+        },
+        "upper_arm_l": {
+          "angle": -2
+        },
+        "forearm_l": {
+          "angle": -1.5
+        },
+        "torso": {
+          "angle": 2,
+          "move": [
+            6,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "frame": 7,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "pelt": {
+          "angle": 1.8
+        },
+        "hair": {
+          "angle": 1.5
+        },
+        "upper_arm_l": {
+          "angle": -2
+        },
+        "forearm_l": {
+          "angle": -2
+        },
+        "torso": {
+          "angle": 1,
+          "move": [
+            3,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "pelt": {
+          "angle": 0.8
+        },
+        "hair": {
+          "angle": 1
+        },
+        "upper_arm_l": {
+          "angle": 0.5
+        },
+        "forearm_l": {
+          "angle": -1
+        },
+        "torso": {
+          "angle": -1.5,
+          "move": [
+            -2,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 13,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "pelt": {
+          "angle": -1
+        },
+        "hair": {
+          "angle": -0.8
+        },
+        "upper_arm_l": {
+          "angle": 0.5
+        },
+        "forearm_l": {
+          "angle": 0.5
+        },
+        "torso": {
+          "angle": -0.5,
+          "move": [
+            -1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 16,
+      "bones": {
+        "pelt": {
+          "angle": -0.5
+        },
+        "hair": {
+          "angle": -0.5
+        },
+        "forearm_l": {
+          "angle": 0.5
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {}
+    }
+  ],
+  "interpolation": "linear",
+  "label": "Warden impact recoil"
+}

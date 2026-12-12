@@ -18,6 +18,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/WolfskinWarden/Animations/attack_terra.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/attack_terra.json"),
 	"res://Assets/Mutants/WolfskinWarden/Animations/attack_umbra.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/attack_umbra.json"),
 	"res://Assets/Mutants/WolfskinWarden/Animations/attack_aether.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/attack_aether.json"),
+	"res://Assets/Mutants/WolfskinWarden/Animations/hurt.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/hurt.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/idle.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/idle.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/flex.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/flex.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json"),
@@ -64,6 +65,7 @@ var _glow: Node2D
 var _cheester_idle_aura: Node2D
 var _warden_idle_mist: Node2D
 var _warden_flex_spirit: Node2D
+var _warden_hurt_flecks: Node2D
 var _sovereign_idle_aura: Node2D
 var _sovereign_flex_aura: Node2D
 var _sovereign_hurt_crystals: Node2D
@@ -483,6 +485,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_warden_flex_spirit)
 		move_child(_warden_flex_spirit, _art_layer.get_index())
 		_warden_flex_spirit.call("setup", master_size)
+		if art.has("torso"):
+			_warden_hurt_flecks = preload("res://Scripts/Mutants/WardenHurtFlecks.gd").new()
+			_warden_hurt_flecks.name = "WardenHurtFlecks"
+			_warden_hurt_flecks.position = Vector2(840, 700) - (joints["torso"] as Vector2)
+			(art["torso"] as Sprite2D).add_child(_warden_hurt_flecks)
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	add_child(player)
@@ -594,6 +601,8 @@ func _update_flame() -> void:
 		_warden_idle_mist.call("sample", state, elapsed)
 	if _warden_flex_spirit:
 		_warden_flex_spirit.call("sample", state, elapsed)
+	if _warden_hurt_flecks:
+		_warden_hurt_flecks.call("sample", state, elapsed)
 	if _sovereign_idle_aura:
 		_sovereign_idle_aura.call("sample", state, elapsed)
 	if _sovereign_flex_aura:

@@ -8,7 +8,7 @@ path='Assets/Mutants/WolfskinWarden/WolfskinWarden_Motion.json'
 cur=load_motion(root/path)
 base=json.loads(subprocess.check_output(['git','show','fe6708c:'+path],cwd=root))
 for n,spec in base['animations'].items():
-    if n not in ('flex', 'attack_terra', 'attack_umbra', 'attack_aether'): assert cur['animations'][n]==spec,n
+    if n not in ('flex', 'attack_terra', 'attack_umbra', 'attack_aether', 'hurt'): assert cur['animations'][n]==spec,n
 prior_idle=json.loads(subprocess.check_output(['git','show','fe6708c:Assets/Mutants/WolfskinWarden/Animations/idle.json'],cwd=root))
 assert cur['animations']['idle']==prior_idle
 clip=cur['animations']['flex']

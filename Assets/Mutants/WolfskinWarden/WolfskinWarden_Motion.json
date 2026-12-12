@@ -951,135 +951,6 @@
       "equipment": "sword",
       "label": "Prism Fang"
     },
-    "hurt": {
-      "frames": 14,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 2,
-          "bones": {
-            "hip": {
-              "angle": 1.6,
-              "move": [
-                2,
-                1
-              ]
-            },
-            "torso": {
-              "angle": 3.4,
-              "move": [
-                5,
-                3
-              ],
-              "scale": [
-                0.99,
-                1.01
-              ]
-            },
-            "head": {
-              "angle": 5.0,
-              "move": [
-                2,
-                2
-              ]
-            },
-            "upper_arm_l": {
-              "angle": 4.0
-            },
-            "forearm_l": {
-              "angle": 2.52
-            },
-            "upper_arm_r": {
-              "angle": -3.0
-            },
-            "forearm_r": {
-              "angle": -1.68
-            },
-            "pelt": {
-              "angle": 3.4
-            },
-            "hair": {
-              "angle": 4.0
-            }
-          }
-        },
-        {
-          "frame": 5,
-          "bones": {
-            "hip": {
-              "angle": 1.0,
-              "move": [
-                1,
-                2
-              ]
-            },
-            "torso": {
-              "angle": 2.0,
-              "move": [
-                3,
-                4
-              ]
-            },
-            "head": {
-              "angle": 3.0,
-              "move": [
-                1,
-                1
-              ]
-            },
-            "upper_arm_l": {
-              "angle": 2.4
-            },
-            "forearm_l": {
-              "angle": 1.428
-            },
-            "pelt": {
-              "angle": 5.0
-            },
-            "hair": {
-              "angle": 2.4
-            }
-          }
-        },
-        {
-          "frame": 9,
-          "bones": {
-            "hip": {
-              "angle": -0.6
-            },
-            "torso": {
-              "angle": -1.0,
-              "move": [
-                -1,
-                -1
-              ]
-            },
-            "head": {
-              "angle": -1.4,
-              "move": [
-                -1,
-                0
-              ]
-            },
-            "pelt": {
-              "angle": -1.6
-            },
-            "hair": {
-              "angle": -1.0
-            }
-          }
-        },
-        {
-          "frame": 14,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 56,
       "fps": 24,
@@ -1460,7 +1331,8 @@
     "flex": "res://Assets/Mutants/WolfskinWarden/Animations/flex.json",
     "attack_terra": "res://Assets/Mutants/WolfskinWarden/Animations/attack_terra.json",
     "attack_umbra": "res://Assets/Mutants/WolfskinWarden/Animations/attack_umbra.json",
-    "attack_aether": "res://Assets/Mutants/WolfskinWarden/Animations/attack_aether.json"
+    "attack_aether": "res://Assets/Mutants/WolfskinWarden/Animations/attack_aether.json",
+    "hurt": "res://Assets/Mutants/WolfskinWarden/Animations/hurt.json"
   },
   "warden_idle_mist": true
 }
