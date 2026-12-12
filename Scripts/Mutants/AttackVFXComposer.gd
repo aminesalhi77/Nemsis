@@ -2068,6 +2068,11 @@ func _serpent_fault_wave(start: Vector2, target: Vector2, release: float, contac
 		var at: Vector2 = start.lerp(target, u)
 		_stamp("smoke", at, Vector2(65.0 + local_age * 55.0, 35.0 + local_age * 45.0) * _unit, float(i), Color(Color("543826"), fade * .36))
 		_broken_ring(at, (18.0 + local_age * 65.0) * _unit, .3, Color("d36c2b"), fade * .7, 3.0 * _unit)
+		# Terra-only sparks vent with each independently timed floor eruption.
+		for spark in range(5):
+			var drift: float = (float(spark) - 2.0) * (10.0 + local_age * 20.0)
+			var ember: Vector2 = at + Vector2(drift, -local_age * (35.0 + float(spark) * 9.0)) * _unit
+			_diamond(ember, Vector2(2.0, 7.0) * _unit * fade, float(spark) * .5, Color(Color("f4a24b"), fade * .8), true)
 		for shard in range(4):
 			var side: float = (float(shard) - 1.5) * 12.0
 			var up: float = sin(clampf(local_age / .7, 0.0, 1.0) * PI) * (28.0 + shard * 9.0)
