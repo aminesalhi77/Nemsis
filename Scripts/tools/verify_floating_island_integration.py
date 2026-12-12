@@ -30,7 +30,7 @@ for token in ('MigrationDraft.prepare_copy', 'create_island_migration_backup()',
     assert token in confirm, token
 assert confirm.index('MigrationDraft.prepare_copy') < confirm.index('create_island_migration_backup()') < confirm.index('child.free()') < confirm.index('GameManager.world_layout = "floating_islands_v1"')
 backup = fn(s, 'create_island_migration_backup')
-assert '_last_primary_write_ok' in backup and 'savegame_before_islands_' in backup and 'copy != text' in backup
+assert '_last_primary_write_ok' in backup and 'savegame_before_islands' in backup and 'copy != text' in backup
 assert 'overlapping_footprints' in p and 'missing_scene' in p
 for token in ('converted save passes island preflight', 'overlapping save rejected', 'missing scene rejects migration'):
     assert token in t, token

@@ -83,9 +83,14 @@ func save_game() -> bool:
 
 ## Capture a separate, verified pre-migration snapshot. The normal rotating
 ## backup is overwritten by autosave, so it is not sufficient for migration.
-## Returns an empty string on failure; no world state is changed here.
-func create_island_migration_backup() -> String:
+## The normal save can be written even if this backup later fails.
+## Returns an empty string on failure; no world layout is changed here.
+func create_island_migration_backup(expected_layout: String = "grounded") -> String:
 	island_backup_failure_stage = ""
+	if expected_layout not in ["grounded", "floating_islands_v1"]:
+		return _island_backup_failed("unsupported_backup_layout")
+	if not GameManager or GameManager.world_layout != expected_layout:
+		return _island_backup_failed("unexpected_layout")
 	if not save_game() or not _last_primary_write_ok:
 		return _island_backup_failed("primary_save")
 	var source := FileAccess.open(SAVE_PATH, FileAccess.READ)
@@ -99,11 +104,12 @@ func create_island_migration_backup() -> String:
 	if parsed.parse(text) != OK or not parsed.data is Dictionary:
 		return _island_backup_failed("primary_invalid_json")
 	var saved: Dictionary = parsed.data
-	if str(saved.get("world_layout", "grounded")) != "grounded":
+	if str(saved.get("world_layout", "grounded")) != expected_layout:
 		return _island_backup_failed("unexpected_layout")
 	if not IslandBackupRecords.matches_serialized_records(saved.get("buildings_placed"), GameManager.saved_buildings_snapshot):
 		return _island_backup_failed("building_snapshot_mismatch")
-	var backup_path := "user://savegame_before_islands_%d_%d.json" % [int(Time.get_unix_time_from_system()), Time.get_ticks_msec()]
+	var prefix: String = "savegame_before_islands" if expected_layout == "grounded" else "savegame_before_fine_grid"
+	var backup_path := "user://%s_%d_%d.json" % [prefix, int(Time.get_unix_time_from_system()), Time.get_ticks_msec()]
 	if FileAccess.file_exists(backup_path):
 		return _island_backup_failed("backup_name_exists")
 	if not _write_json_string(backup_path, text):
