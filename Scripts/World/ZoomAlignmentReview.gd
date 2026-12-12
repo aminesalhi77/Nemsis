@@ -5,6 +5,7 @@ const Layout = preload("res://Scripts/World/FloatingIslandLayout.gd")
 const Backdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
 const TileRenderer = preload("res://Scripts/World/ZoomTilePreviewRenderer.gd")
 const ART: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Alpha_Draft.png")
+const CLEANED_ART: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Defringed_Draft.png")
 const SPACE: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Fantasy_Space_Selected.png")
 const PORTAL: Texture2D = preload("res://Assets/Environment/Portal_Vortex.png")
 const PORTAL_SHADER: Shader = preload("res://Scripts/Shaders/GroundedPortal.gdshader")
@@ -19,6 +20,7 @@ var _single_art: Sprite2D
 var _tile_renderer: Variant
 var _status: Label
 var _tiled_mode: bool = false
+var _cleaned_mode: bool = false
 var _contrast: ColorRect
 var _contrast_mode: int = 0
 var _show_grid: bool = true
@@ -82,7 +84,7 @@ func _ready() -> void:
 	_tile_renderer.set_process(false)
 	var overlay := CanvasLayer.new()
 	var legend := Label.new()
-	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: inspect | Cursor: 4x4 guide | G: grid | B: background | T: tiles | Wheel: zoom | Arrows: pan"
+	legend.text = "ART REVIEW ONLY  |  Green: sampled grass  |  Amber: inspect | Cursor: 4x4 guide | G: grid | B: background | E: edge draft | T: original tiles | Wheel: zoom | Arrows: pan"
 	legend.position = Vector2(16, 16)
 	legend.add_theme_color_override("font_color", Color.WHITE)
 	legend.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -103,9 +105,9 @@ func _process(_delta: float) -> void:
 	if not _status:
 		return
 	if _tiled_mode and _tile_renderer:
-		_status.text = "Tiled preview | LOD %d | load failures %d | reduced detail %s | full image loaded; not a memory test" % [_tile_renderer.current_level, _tile_renderer.failed_tiles, str(_tile_renderer.quality_degraded)]
+		_status.text = "Original tiled preview | LOD %d | load failures %d | reduced detail %s | full image loaded; not a memory test" % [_tile_renderer.current_level, _tile_renderer.failed_tiles, str(_tile_renderer.quality_degraded)]
 	else:
-		_status.text = "Full-image preview | Press T to compare tiles; neither mode validates placement"
+		_status.text = "Full-image preview: %s | E: compare edges | T: original tiles | Not placement validation" % ("CLEANUP CANDIDATE" if _cleaned_mode else "ORIGINAL ALPHA DRAFT")
 
 func _draw() -> void:
 	if not _data_ready or not _show_grid:
@@ -171,6 +173,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _tiled_mode:
 					_tile_renderer._refresh_view()
 				else:
+					_tile_renderer._clear_tiles()
+			KEY_E:
+				_cleaned_mode = not _cleaned_mode
+				_single_art.texture = CLEANED_ART if _cleaned_mode else ART
+				if _tiled_mode:
+					_tiled_mode = false
+					_single_art.visible = true
+					_tile_renderer.visible = false
+					_tile_renderer.set_process(false)
 					_tile_renderer._clear_tiles()
 			KEY_G:
 				_show_grid = not _show_grid
