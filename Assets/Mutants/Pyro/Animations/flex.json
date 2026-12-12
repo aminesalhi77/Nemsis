@@ -1,0 +1,309 @@
+{
+  "frames": 108,
+  "fps": 24,
+  "loop": false,
+  "personality": true,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {
+        "head": {
+          "angle": 0
+        },
+        "jaw": {
+          "angle": 0
+        },
+        "arm_l": {
+          "angle": 0
+        },
+        "arm_r": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 0
+        },
+        "orb": {
+          "move": [
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "jaw": {
+          "angle": 0
+        },
+        "arm_l": {
+          "angle": 0
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": -2
+        },
+        "orb": {
+          "move": [
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "head": {
+          "angle": 3
+        },
+        "jaw": {
+          "angle": 7
+        },
+        "arm_l": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -4
+        },
+        "tail": {
+          "angle": 2
+        },
+        "orb": {
+          "move": [
+            -40,
+            -12
+          ],
+          "scale": [
+            0.9,
+            0.9
+          ]
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "jaw": {
+          "angle": 12
+        },
+        "arm_l": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -5
+        },
+        "tail": {
+          "angle": 3
+        },
+        "orb": {
+          "move": [
+            -85,
+            -28
+          ],
+          "scale": [
+            0.6,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "frame": 44,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "jaw": {
+          "angle": 5
+        },
+        "arm_l": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -5
+        },
+        "tail": {
+          "angle": -1
+        },
+        "orb": {
+          "move": [
+            -105,
+            -48
+          ],
+          "scale": [
+            0.03,
+            0.03
+          ]
+        }
+      }
+    },
+    {
+      "frame": 52,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "jaw": {
+          "angle": 2
+        },
+        "arm_l": {
+          "angle": 3
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": -3
+        },
+        "orb": {
+          "move": [
+            -105,
+            -48
+          ],
+          "scale": [
+            0.03,
+            0.03
+          ]
+        }
+      }
+    },
+    {
+      "frame": 65,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "jaw": {
+          "angle": 3
+        },
+        "arm_l": {
+          "angle": -2
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": 3
+        },
+        "orb": {
+          "move": [
+            -70,
+            -30
+          ],
+          "scale": [
+            0.03,
+            0.03
+          ]
+        }
+      }
+    },
+    {
+      "frame": 78,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "jaw": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -2
+        },
+        "orb": {
+          "move": [
+            -30,
+            -12
+          ],
+          "scale": [
+            0.3,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 96,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "jaw": {
+          "angle": 0
+        },
+        "arm_l": {
+          "angle": 0
+        },
+        "arm_r": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 1
+        },
+        "orb": {
+          "move": [
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 108,
+      "bones": {
+        "head": {
+          "angle": 0
+        },
+        "jaw": {
+          "angle": 0
+        },
+        "arm_l": {
+          "angle": 0
+        },
+        "arm_r": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 0
+        },
+        "orb": {
+          "move": [
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1
+          ]
+        }
+      }
+    }
+  ]
+}

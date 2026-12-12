@@ -1,0 +1,182 @@
+{
+  "label": "Abyssal Pressure Jet",
+  "gene": "Aqua",
+  "delivery": "ranged",
+  "frames": 60,
+  "fps": 24,
+  "impact": 30,
+  "release": 18,
+  "sustain_end": 34,
+  "socket": "claw_r",
+  "tip": [
+    50,
+    15
+  ],
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 6,
+      "bones": {
+        "arm_r": {
+          "angle": -2
+        },
+        "head": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "arm_r": {
+          "angle": -5
+        },
+        "head": {
+          "angle": 2
+        },
+        "arm_l": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 17,
+      "bones": {
+        "arm_r": {
+          "angle": -7
+        },
+        "head": {
+          "angle": 3
+        },
+        "arm_l": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {
+        "arm_r": {
+          "angle": 3
+        },
+        "head": {
+          "angle": -1
+        },
+        "arm_l": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 22,
+      "bones": {
+        "arm_r": {
+          "angle": 7
+        },
+        "head": {
+          "angle": -3
+        },
+        "arm_l": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 27,
+      "bones": {
+        "arm_r": {
+          "angle": 6
+        },
+        "head": {
+          "angle": -2
+        },
+        "arm_l": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 30,
+      "bones": {
+        "arm_r": {
+          "angle": 5
+        },
+        "head": {
+          "angle": -2
+        },
+        "arm_l": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 34,
+      "bones": {
+        "arm_r": {
+          "angle": 4
+        },
+        "head": {
+          "angle": -1
+        },
+        "arm_l": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 40,
+      "bones": {
+        "arm_r": {
+          "angle": -2
+        },
+        "head": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "arm_r": {
+          "angle": -3
+        },
+        "head": {
+          "angle": 2
+        },
+        "arm_l": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 54,
+      "bones": {
+        "arm_r": {
+          "angle": 1
+        },
+        "head": {
+          "angle": -1
+        },
+        "arm_l": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {}
+    }
+  ],
+  "vfx_style": "diver_pressure_jet"
+}

@@ -1,0 +1,307 @@
+{
+  "frames": 144,
+  "fps": 24,
+  "loop": true,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {
+        "head": {
+          "angle": 0.0
+        },
+        "gill_l": {
+          "angle": -1.482
+        },
+        "gill_r": {
+          "angle": 1.872
+        },
+        "arm_l": {
+          "angle": -1.084
+        },
+        "arm_r": {
+          "angle": -0.355
+        },
+        "tail": {
+          "angle": -2.182
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "head": {
+          "angle": 0.9
+        },
+        "gill_l": {
+          "angle": -0.404
+        },
+        "gill_r": {
+          "angle": 1.145
+        },
+        "arm_l": {
+          "angle": -0.845
+        },
+        "arm_r": {
+          "angle": 0.266
+        },
+        "tail": {
+          "angle": -2.031
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "head": {
+          "angle": 1.559
+        },
+        "gill_l": {
+          "angle": 0.783
+        },
+        "gill_r": {
+          "angle": 0.111
+        },
+        "arm_l": {
+          "angle": -0.38
+        },
+        "arm_r": {
+          "angle": 0.816
+        },
+        "tail": {
+          "angle": -1.336
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {
+        "head": {
+          "angle": 1.8
+        },
+        "gill_l": {
+          "angle": 1.759
+        },
+        "gill_r": {
+          "angle": -0.953
+        },
+        "arm_l": {
+          "angle": 0.187
+        },
+        "arm_r": {
+          "angle": 1.146
+        },
+        "tail": {
+          "angle": -0.283
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "head": {
+          "angle": 1.559
+        },
+        "gill_l": {
+          "angle": 2.264
+        },
+        "gill_r": {
+          "angle": -1.761
+        },
+        "arm_l": {
+          "angle": 0.704
+        },
+        "arm_r": {
+          "angle": 1.17
+        },
+        "tail": {
+          "angle": 0.845
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "head": {
+          "angle": 0.9
+        },
+        "gill_l": {
+          "angle": 2.163
+        },
+        "gill_r": {
+          "angle": -2.097
+        },
+        "arm_l": {
+          "angle": 1.032
+        },
+        "arm_r": {
+          "angle": 0.88
+        },
+        "tail": {
+          "angle": 1.748
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "bones": {
+        "head": {
+          "angle": 0.0
+        },
+        "gill_l": {
+          "angle": 1.482
+        },
+        "gill_r": {
+          "angle": -1.872
+        },
+        "arm_l": {
+          "angle": 1.084
+        },
+        "arm_r": {
+          "angle": 0.355
+        },
+        "tail": {
+          "angle": 2.182
+        }
+      }
+    },
+    {
+      "frame": 84,
+      "bones": {
+        "head": {
+          "angle": -0.9
+        },
+        "gill_l": {
+          "angle": 0.404
+        },
+        "gill_r": {
+          "angle": -1.145
+        },
+        "arm_l": {
+          "angle": 0.845
+        },
+        "arm_r": {
+          "angle": -0.266
+        },
+        "tail": {
+          "angle": 2.031
+        }
+      }
+    },
+    {
+      "frame": 96,
+      "bones": {
+        "head": {
+          "angle": -1.559
+        },
+        "gill_l": {
+          "angle": -0.783
+        },
+        "gill_r": {
+          "angle": -0.111
+        },
+        "arm_l": {
+          "angle": 0.38
+        },
+        "arm_r": {
+          "angle": -0.816
+        },
+        "tail": {
+          "angle": 1.336
+        }
+      }
+    },
+    {
+      "frame": 108,
+      "bones": {
+        "head": {
+          "angle": -1.8
+        },
+        "gill_l": {
+          "angle": -1.759
+        },
+        "gill_r": {
+          "angle": 0.953
+        },
+        "arm_l": {
+          "angle": -0.187
+        },
+        "arm_r": {
+          "angle": -1.146
+        },
+        "tail": {
+          "angle": 0.283
+        }
+      }
+    },
+    {
+      "frame": 120,
+      "bones": {
+        "head": {
+          "angle": -1.559
+        },
+        "gill_l": {
+          "angle": -2.264
+        },
+        "gill_r": {
+          "angle": 1.761
+        },
+        "arm_l": {
+          "angle": -0.704
+        },
+        "arm_r": {
+          "angle": -1.17
+        },
+        "tail": {
+          "angle": -0.845
+        }
+      }
+    },
+    {
+      "frame": 132,
+      "bones": {
+        "head": {
+          "angle": -0.9
+        },
+        "gill_l": {
+          "angle": -2.163
+        },
+        "gill_r": {
+          "angle": 2.097
+        },
+        "arm_l": {
+          "angle": -1.032
+        },
+        "arm_r": {
+          "angle": -0.88
+        },
+        "tail": {
+          "angle": -1.748
+        }
+      }
+    },
+    {
+      "frame": 144,
+      "bones": {
+        "head": {
+          "angle": 0.0
+        },
+        "gill_l": {
+          "angle": -1.482
+        },
+        "gill_r": {
+          "angle": 1.872
+        },
+        "arm_l": {
+          "angle": -1.084
+        },
+        "arm_r": {
+          "angle": -0.355
+        },
+        "tail": {
+          "angle": -2.182
+        }
+      }
+    }
+  ]
+}

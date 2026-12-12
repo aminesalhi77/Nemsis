@@ -1,0 +1,116 @@
+{
+  "frames": 120,
+  "fps": 24,
+  "loop": false,
+  "personality": true,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "arm_r": {
+          "angle": 3
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {
+        "head": {
+          "angle": -4
+        },
+        "arm_r": {
+          "angle": 5
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "arm_r": {
+          "angle": 5
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "arm_r": {
+          "angle": 4
+        }
+      }
+    },
+    {
+      "frame": 75,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": 3
+        }
+      }
+    },
+    {
+      "frame": 88,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 100,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 110,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 120,
+      "bones": {}
+    }
+  ]
+}

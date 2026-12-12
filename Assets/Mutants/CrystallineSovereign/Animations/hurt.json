@@ -1,0 +1,199 @@
+{
+  "frames": 18,
+  "fps": 24,
+  "loop": false,
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 2,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "shoulder_l": {
+          "angle": -1
+        },
+        "torso": {
+          "angle": 3,
+          "move": [
+            7,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 3,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "shoulder_l": {
+          "angle": -2
+        },
+        "upper_arm_l": {
+          "angle": -1
+        },
+        "forearm_l": {
+          "angle": -1
+        },
+        "tail_base": {
+          "angle": -1
+        },
+        "torso": {
+          "angle": 4,
+          "move": [
+            10,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "frame": 5,
+      "bones": {
+        "head": {
+          "angle": -5
+        },
+        "shoulder_l": {
+          "angle": -3
+        },
+        "upper_arm_l": {
+          "angle": -3
+        },
+        "forearm_l": {
+          "angle": -4
+        },
+        "hand_l": {
+          "angle": -1
+        },
+        "tail_base": {
+          "angle": -2
+        },
+        "tail_tip": {
+          "angle": 1
+        },
+        "torso": {
+          "angle": 3,
+          "move": [
+            7,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 7,
+      "bones": {
+        "head": {
+          "angle": -4
+        },
+        "shoulder_l": {
+          "angle": -2
+        },
+        "upper_arm_l": {
+          "angle": -3
+        },
+        "forearm_l": {
+          "angle": -5
+        },
+        "hand_l": {
+          "angle": -1
+        },
+        "tail_base": {
+          "angle": -2
+        },
+        "tail_tip": {
+          "angle": 3
+        },
+        "torso": {
+          "angle": 1,
+          "move": [
+            3,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "shoulder_l": {
+          "angle": 2
+        },
+        "upper_arm_l": {
+          "angle": 1
+        },
+        "forearm_l": {
+          "angle": -2
+        },
+        "tail_base": {
+          "angle": 1
+        },
+        "tail_tip": {
+          "angle": 3
+        },
+        "torso": {
+          "angle": -2,
+          "move": [
+            -3,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 13,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "shoulder_l": {
+          "angle": 1
+        },
+        "upper_arm_l": {
+          "angle": 1
+        },
+        "forearm_l": {
+          "angle": 1
+        },
+        "tail_base": {
+          "angle": 1
+        },
+        "tail_tip": {
+          "angle": -2
+        },
+        "torso": {
+          "angle": -1,
+          "move": [
+            -1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 16,
+      "bones": {
+        "forearm_l": {
+          "angle": 1
+        },
+        "tail_tip": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {}
+    }
+  ],
+  "interpolation": "linear",
+  "label": "Armored recoil"
+}

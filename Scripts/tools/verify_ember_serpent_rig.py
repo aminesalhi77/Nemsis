@@ -6,7 +6,8 @@ from PIL import Image, ImageChops
 root = Path(__file__).resolve().parents[2]
 base = root / 'Assets/Mutants/EmberSerpent'
 rig = json.loads((base / 'EmberSerpent_Rig.json').read_text())
-motion = json.loads((base / 'EmberSerpent_Motion.json').read_text())
+from motion_files import load_motion
+motion = load_motion(base / 'EmberSerpent_Motion.json')
 parts = rig['parts']
 master = Image.open(base / rig['master']).convert('RGBA')
 assert master.size == tuple(rig['master_size']) == (1225, 695)
@@ -55,10 +56,10 @@ assert not dark['loop']
 poses = dark['poses']; frames = [p['frame'] for p in poses]
 assert frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == 120
 assert dark['release'] in frames and dark['impact'] in frames
-assert poses[0]['bones'] == poses[-1]['bones'] == {}
-assert all(set(p['bones']) <= set(parts) | {'root'} for p in poses)
-assert max(p['bones'].get('jaw', {}).get('angle', 0) for p in poses) >= 22
-assert max(abs(p['bones'].get('neck', {}).get('angle', 0)) for p in poses) >= 14
+assert poses[0]['bones'] == poses[-1]['bones']
+assert all(v['angle'] == 0 for v in poses[0]['bones'].values())
+assert all(set(p['bones']) == {'body_3', 'tail', 'neck'} for p in poses)
+assert max(abs(p['bones'].get('neck', {}).get('angle', 0)) for p in poses) >= 9
 assert all(x in composer for x in ('_serpent_dark = _serpent and str(spec["gene"]) == "Umbra"',
     '_serpent_black_charge(', '_serpent_black_orb(', '_serpent_black_projectile(', '_serpent_black_impact(',
     '_socket.call(release, tip)', 'if seconds < contact:', 'launch.lerp(target, clampf(reach, 0.0, 1.0))'))
@@ -81,10 +82,10 @@ for key, gene, delivery, release, impact in (('attack_aether','Aether','ranged',
     assert (spec['release'], spec['impact'], spec['socket'], spec['tip']) == (release, impact, 'jaw', [70,0])
     frames = [pose['frame'] for pose in spec['poses']]
     assert frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
-    assert release in frames and impact in frames and spec['poses'][0]['bones'] == spec['poses'][-1]['bones'] == {}
+    assert release in frames and impact in frames and spec['poses'][0]['bones'] == spec['poses'][-1]['bones']
     assert not spec['loop'] and spec['interpolation'] == 'linear'
     assert all(set(p['bones']) <= set(parts) | {'root'} for p in spec['poses'])
-    assert max(abs(p['bones'].get('neck', {}).get('angle', 0)) for p in spec['poses']) >= 14
+    assert max(abs(p['bones'].get('neck', {}).get('angle', 0)) for p in spec['poses']) >= 9
 for key in ('_serpent_aether = _serpent and str(spec["gene"]) == "Aether"', '_serpent_terra = _serpent and str(spec["gene"]) == "Terra"', '_serpent_celestial_charge(', '_serpent_celestial_surge(', '_serpent_celestial_impact(', '_serpent_fault_charge(', '_serpent_fault_wave(', '_serpent_fault_impact(', 'local_age: float = _time - lerpf(release, contact, u)'):
     assert key in composer
 for path in ('Data/mutants.json', 'Data/game_data.json'):

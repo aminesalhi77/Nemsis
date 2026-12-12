@@ -1,0 +1,229 @@
+{
+  "label": "Ember Serpent Breath",
+  "gene": "Pyro",
+  "delivery": "ranged",
+  "frames": 72,
+  "fps": 24,
+  "impact": 36,
+  "release": 23,
+  "sustain_end": 48,
+  "socket": "jaw",
+  "tip": [
+    70,
+    0
+  ],
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {
+        "body_3": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 0
+        },
+        "neck": {
+          "angle": 0
+        }
+      }
+    },
+    {
+      "frame": 6,
+      "bones": {
+        "body_3": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 2
+        },
+        "neck": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "body_3": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 4
+        },
+        "neck": {
+          "angle": -6
+        }
+      }
+    },
+    {
+      "frame": 19,
+      "bones": {
+        "body_3": {
+          "angle": -3
+        },
+        "tail": {
+          "angle": 5
+        },
+        "neck": {
+          "angle": -8
+        }
+      }
+    },
+    {
+      "frame": 22,
+      "bones": {
+        "body_3": {
+          "angle": -3
+        },
+        "tail": {
+          "angle": 5
+        },
+        "neck": {
+          "angle": -9
+        }
+      }
+    },
+    {
+      "frame": 23,
+      "bones": {
+        "body_3": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -3
+        },
+        "neck": {
+          "angle": 4
+        }
+      }
+    },
+    {
+      "frame": 28,
+      "bones": {
+        "body_3": {
+          "angle": 4
+        },
+        "tail": {
+          "angle": -5
+        },
+        "neck": {
+          "angle": 8
+        }
+      }
+    },
+    {
+      "frame": 32,
+      "bones": {
+        "body_3": {
+          "angle": 3
+        },
+        "tail": {
+          "angle": -4
+        },
+        "neck": {
+          "angle": 7
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {
+        "body_3": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -3
+        },
+        "neck": {
+          "angle": 6
+        }
+      }
+    },
+    {
+      "frame": 42,
+      "bones": {
+        "body_3": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -2
+        },
+        "neck": {
+          "angle": 5
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "body_3": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 1
+        },
+        "neck": {
+          "angle": 3
+        }
+      }
+    },
+    {
+      "frame": 54,
+      "bones": {
+        "body_3": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 3
+        },
+        "neck": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "body_3": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 3
+        },
+        "neck": {
+          "angle": -4
+        }
+      }
+    },
+    {
+      "frame": 66,
+      "bones": {
+        "body_3": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        },
+        "neck": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "bones": {
+        "body_3": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 0
+        },
+        "neck": {
+          "angle": 0
+        }
+      }
+    }
+  ]
+}

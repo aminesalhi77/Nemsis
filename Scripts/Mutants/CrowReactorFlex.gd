@@ -84,6 +84,16 @@ func _draw() -> void:
 					var ray := Vector2.from_angle(i * TAU / 8.0 + event)
 					var at: Vector2 = point + ray * (12.0 + age * 50.0)
 					draw_line(at, at + ray * 7.0, Color(.8, 1.0, .35, (1.0 - age / .38) * visible), 2.0, true)
+	# Pressure release and retrieval accents apply only to the capsule variant;
+	# the spark personality exits earlier through its own draw routine.
+	var launch_age: float = elapsed - 0.55
+	if launch_age >= 0.0 and launch_age < 0.65:
+		var fade: float = 1.0 - launch_age / 0.65
+		draw_arc(pack, 18.0 + launch_age * 80.0, 0.0, TAU, 32, Color(.68, 1.0, .31, fade * .55), 2.5, true)
+		for i in range(10):
+			var ray := Vector2.from_angle(float(i) * TAU / 10.0)
+			var at: Vector2 = pack + ray * (18.0 + launch_age * (65.0 + float(i % 3) * 10.0))
+			draw_line(at, at + ray * 10.0, Color(.86, 1.0, .48, fade * .7), 2.0, true)
 	var return_age: float = elapsed - 6.45
 	if return_age >= 0.0 and return_age < .8:
 		var fade: float = 1.0 - return_age / .8
@@ -123,6 +133,10 @@ func _draw_spark() -> void:
 				draw_circle(trail + Vector2(sin(elapsed * 8.0 + i) * 8.0, cos(elapsed * 6.0 + i) * 6.0), 2.0, Color(1.0, .55, .12, alpha * .65))
 		for i in range(4, 0, -1):
 			draw_circle(point, 8.0 + i * 8.0, Color(.55, 1.0, .15, visible * .045))
+		# Spark-only rotating electrical halo, reconstructed from the same clock.
+		for arc_index in range(3):
+			var angle: float = elapsed * (2.0 if arc_index % 2 == 0 else -2.0) + float(arc_index) * TAU / 3.0
+			draw_arc(point, 15.0 + float(arc_index) * 6.0, angle, angle + 1.4, 16, Color(.72, 1.0, .32, visible * .55), 2.0, true)
 		draw_circle(point, 5.0, Color(.88, 1.0, .56, visible))
 		draw_line(point + Vector2(-10, 0), point + Vector2(10, 0), Color(.8, 1.0, .4, visible * .8), 2.0, true)
 		draw_line(point + Vector2(0, -10), point + Vector2(0, 10), Color(.8, 1.0, .4, visible * .8), 2.0, true)

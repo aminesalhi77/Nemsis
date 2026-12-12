@@ -1,0 +1,131 @@
+{
+  "frames": 22,
+  "fps": 24,
+  "loop": false,
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 2,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "cape": {
+          "angle": 1
+        },
+        "cape_r": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 4,
+      "bones": {
+        "head": {
+          "angle": -5
+        },
+        "arm_r": {
+          "angle": -4
+        },
+        "cape": {
+          "angle": 2
+        },
+        "cape_r": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 7,
+      "bones": {
+        "head": {
+          "angle": -4
+        },
+        "arm_r": {
+          "angle": -3
+        },
+        "cape": {
+          "angle": 4
+        },
+        "cape_r": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "arm_r": {
+          "angle": -1
+        },
+        "cape": {
+          "angle": 3
+        },
+        "cape_r": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 14,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": 2
+        },
+        "cape": {
+          "angle": -2
+        },
+        "cape_r": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "cape": {
+          "angle": -1
+        },
+        "cape_r": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 20,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "cape": {
+          "angle": 1
+        },
+        "cape_r": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 22,
+      "bones": {}
+    }
+  ]
+}

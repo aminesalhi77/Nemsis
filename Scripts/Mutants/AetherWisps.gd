@@ -15,11 +15,13 @@ func sample(time: float, motion: String, at: float, duration: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if state == "defeat":
+		return
 	if foreground:
 		_draw_personality_wisp()
 		return
-	var fading: float = smoothstep(.4, defeat_duration * .9, elapsed) if state == "defeat" else 0.0
-	# Quiet, sparse glints while alive; expand and rise during defeat.
+	var fading: float = 0.0
+	# Quiet, sparse glints while alive.
 	for i in range(14):
 		var phase: float = fposmod(clock * (.18 + .015 * (i % 4)) + i * .17, 1.0)
 		var spread: float = 65.0 + 90.0 * fading
@@ -33,13 +35,6 @@ func _draw() -> void:
 		draw_circle(pos, r, Color(.78, .95, 1.0, alpha))
 		if i % 4 == 0:
 			draw_line(pos + Vector2(-r * 2.0, 0), pos + Vector2(r * 2.0, 0), Color(.8, .95, 1.0, alpha * .5), 1.2, true)
-	if state == "defeat" and fading > .01:
-		var center := Vector2(340, 714)
-		draw_set_transform(center, 0.0, Vector2(1.0, .2))
-		for i in range(2):
-			var phase: float = fposmod(elapsed * .42 + i * .5, 1.0)
-			draw_arc(Vector2.ZERO, 45.0 + phase * 105.0, 0.0, TAU, 40, Color(.56, .86, 1.0, fading * (1.0 - phase) * .55), 2.3, true)
-		draw_set_transform(Vector2.ZERO)
 
 func _draw_personality_wisp() -> void:
 	if state != "flex":

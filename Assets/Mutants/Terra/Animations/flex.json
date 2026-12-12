@@ -1,0 +1,136 @@
+{
+  "frames": 96,
+  "fps": 24,
+  "loop": false,
+  "personality": true,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -1
+        },
+        "fist_r": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "head": {
+          "angle": 3
+        },
+        "arm_r": {
+          "angle": -3
+        },
+        "fist_r": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {
+        "head": {
+          "angle": 4
+        },
+        "arm_r": {
+          "angle": -5
+        },
+        "fist_r": {
+          "angle": -3
+        },
+        "tail": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "head": {
+          "angle": 3
+        },
+        "arm_r": {
+          "angle": -4
+        },
+        "fist_r": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "fist_r": {
+          "angle": 3
+        },
+        "tail": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "arm_r": {
+          "angle": 2
+        },
+        "fist_r": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 84,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "fist_r": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 96,
+      "bones": {}
+    }
+  ]
+}

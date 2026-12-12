@@ -1,0 +1,164 @@
+{
+  "frames": 120,
+  "fps": 24,
+  "loop": false,
+  "personality": true,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {
+        "body_3": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 0
+        },
+        "neck": {
+          "angle": 0
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "body_3": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -2
+        },
+        "neck": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "body_3": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -3
+        },
+        "neck": {
+          "angle": -5
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {
+        "body_3": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        },
+        "neck": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "body_3": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 2
+        },
+        "neck": {
+          "angle": 4
+        }
+      }
+    },
+    {
+      "frame": 54,
+      "bones": {
+        "body_3": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 3
+        },
+        "neck": {
+          "angle": 6
+        }
+      }
+    },
+    {
+      "frame": 66,
+      "bones": {
+        "body_3": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 4
+        },
+        "neck": {
+          "angle": 5
+        }
+      }
+    },
+    {
+      "frame": 78,
+      "bones": {
+        "body_3": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 2
+        },
+        "neck": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 90,
+      "bones": {
+        "body_3": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -2
+        },
+        "neck": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 102,
+      "bones": {
+        "body_3": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        },
+        "neck": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 120,
+      "bones": {
+        "body_3": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 0
+        },
+        "neck": {
+          "angle": 0
+        }
+      }
+    }
+  ],
+  "label": "Cinder Curiosity"
+}

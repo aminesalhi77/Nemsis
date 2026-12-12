@@ -1,0 +1,450 @@
+{
+  "label": "Rindquake",
+  "gene": "Terra",
+  "delivery": "ground_wave",
+  "frames": 52,
+  "fps": 24,
+  "impact": 30,
+  "release": 24,
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {
+        "boot_l": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        },
+        "boot_r": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 7,
+      "bones": {
+        "torso": {
+          "angle": -2,
+          "move": [
+            0,
+            12
+          ]
+        },
+        "head": {
+          "angle": 5
+        },
+        "shoulder_l": {
+          "angle": 6
+        },
+        "shoulder_r": {
+          "angle": -4
+        },
+        "upper_arm_l": {
+          "angle": 15
+        },
+        "upper_arm_r": {
+          "angle": -15
+        },
+        "forearm_l": {
+          "angle": 25
+        },
+        "forearm_r": {
+          "angle": -25
+        },
+        "cape": {
+          "angle": 9
+        },
+        "boot_l": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        },
+        "boot_r": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 17,
+      "bones": {
+        "torso": {
+          "angle": -5,
+          "move": [
+            -14,
+            -20
+          ],
+          "scale": [
+            1.025,
+            1.02
+          ]
+        },
+        "head": {
+          "angle": 8
+        },
+        "shoulder_l": {
+          "angle": 10
+        },
+        "shoulder_r": {
+          "angle": -12
+        },
+        "upper_arm_l": {
+          "angle": 22
+        },
+        "upper_arm_r": {
+          "angle": -26
+        },
+        "forearm_l": {
+          "angle": 38
+        },
+        "forearm_r": {
+          "angle": -42
+        },
+        "fist_l": {
+          "angle": -12
+        },
+        "fist_r": {
+          "angle": 12
+        },
+        "cape": {
+          "angle": -10
+        },
+        "boot_l": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        },
+        "boot_r": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 20,
+      "bones": {
+        "torso": {
+          "angle": -4,
+          "move": [
+            -8,
+            -16
+          ]
+        },
+        "head": {
+          "angle": 6
+        },
+        "shoulder_l": {
+          "angle": 9
+        },
+        "shoulder_r": {
+          "angle": -11
+        },
+        "upper_arm_l": {
+          "angle": 20
+        },
+        "upper_arm_r": {
+          "angle": -24
+        },
+        "forearm_l": {
+          "angle": 36
+        },
+        "forearm_r": {
+          "angle": -40
+        },
+        "cape": {
+          "angle": -8
+        },
+        "boot_l": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        },
+        "boot_r": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "torso": {
+          "angle": 0,
+          "move": [
+            0,
+            83.42398991702845
+          ],
+          "scale": [
+            1.04,
+            0.94
+          ]
+        },
+        "head": {
+          "angle": -7
+        },
+        "shoulder_l": {
+          "angle": -6
+        },
+        "shoulder_r": {
+          "angle": 7
+        },
+        "upper_arm_l": {
+          "angle": -6
+        },
+        "upper_arm_r": {
+          "angle": 7
+        },
+        "forearm_l": {
+          "angle": -11
+        },
+        "forearm_r": {
+          "angle": 12
+        },
+        "fist_l": {
+          "angle": 8
+        },
+        "fist_r": {
+          "angle": -8
+        },
+        "hip": {
+          "angle": 0,
+          "move": [
+            0,
+            40
+          ]
+        },
+        "cape": {
+          "angle": 14
+        },
+        "thigh_l": {
+          "angle": -7
+        },
+        "shin_l": {
+          "angle": 14
+        },
+        "boot_l": {
+          "angle": -7.0,
+          "move": [
+            -6.1789704,
+            -40.1432196
+          ]
+        },
+        "thigh_r": {
+          "angle": 7
+        },
+        "shin_r": {
+          "angle": -14
+        },
+        "boot_r": {
+          "angle": 7.0,
+          "move": [
+            6.1789704,
+            -40.1432196
+          ]
+        }
+      }
+    },
+    {
+      "frame": 30,
+      "bones": {
+        "torso": {
+          "angle": 0,
+          "move": [
+            0,
+            89.91160213763766
+          ]
+        },
+        "head": {
+          "angle": -6
+        },
+        "shoulder_l": {
+          "angle": -7
+        },
+        "shoulder_r": {
+          "angle": 7
+        },
+        "forearm_l": {
+          "angle": -12
+        },
+        "forearm_r": {
+          "angle": 12
+        },
+        "hip": {
+          "angle": 0,
+          "move": [
+            0,
+            32
+          ]
+        },
+        "cape": {
+          "angle": 11
+        },
+        "thigh_l": {
+          "angle": -6.4
+        },
+        "shin_l": {
+          "angle": 12.8
+        },
+        "boot_l": {
+          "angle": -6.4,
+          "move": [
+            -4.7478668,
+            -32.4209346
+          ]
+        },
+        "thigh_r": {
+          "angle": 6.4
+        },
+        "shin_r": {
+          "angle": -12.8
+        },
+        "boot_r": {
+          "angle": 6.4,
+          "move": [
+            4.7478668,
+            -32.4209346
+          ]
+        }
+      }
+    },
+    {
+      "frame": 37,
+      "bones": {
+        "torso": {
+          "angle": 2,
+          "move": [
+            5,
+            42
+          ]
+        },
+        "head": {
+          "angle": -2
+        },
+        "forearm_l": {
+          "angle": -5
+        },
+        "forearm_r": {
+          "angle": 5
+        },
+        "hip": {
+          "angle": 0,
+          "move": [
+            0,
+            15
+          ]
+        },
+        "cape": {
+          "angle": -9
+        },
+        "thigh_l": {
+          "angle": -3.0
+        },
+        "shin_l": {
+          "angle": 6.0
+        },
+        "boot_l": {
+          "angle": -3.0,
+          "move": [
+            -1.2685259,
+            -15.8432475
+          ]
+        },
+        "thigh_r": {
+          "angle": 3.0
+        },
+        "shin_r": {
+          "angle": -6.0
+        },
+        "boot_r": {
+          "angle": 3.0,
+          "move": [
+            1.2685259,
+            -15.8432475
+          ]
+        }
+      }
+    },
+    {
+      "frame": 44,
+      "bones": {
+        "torso": {
+          "angle": -1,
+          "move": [
+            0,
+            12
+          ]
+        },
+        "head": {
+          "angle": 2
+        },
+        "cape": {
+          "angle": 6
+        },
+        "boot_l": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        },
+        "boot_r": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 52,
+      "bones": {
+        "boot_l": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        },
+        "boot_r": {
+          "angle": -0.0,
+          "move": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "socket": "fist_r",
+  "tip": [
+    80,
+    100
+  ],
+  "travel_start": 0,
+  "recover": 36,
+  "vfx_style": "cheester_rindquake"
+}

@@ -46,14 +46,14 @@ func _run() -> void:
 			"attack_terra", "attack_prism", "attack_umbra", "attack_aether"]:
 		_check(actor.has_state(state), "animation available: " + state)
 
-	_check(actor.frames_in_state("idle") == 64, "idle 64 frames")
-	_check(actor.frames_in_state("hurt") == 14, "hurt 14 frames")
+	_check(actor.frames_in_state("idle") == 96, "split idle 96 frames")
+	_check(actor.frames_in_state("hurt") == 18, "split hurt 18 frames")
 	_check(actor.frames_in_state("flex") == 72, "flex 72 frames")
-	_check(is_equal_approx(actor.rig.duration("attack_terra"), 40.0 / 24.0), "terra duration matches frames")
+	_check(is_equal_approx(actor.rig.duration("attack_terra"), 56.0 / 24.0), "terra duration matches split clip")
 
 	# Every attack must publish a contact time inside its own duration, and the
 	# contact must sit on an authored keyframe so the strike reads on the beat.
-	var motion: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MOTION))
+	var motion: Dictionary = {"animations": actor.rig.motions}
 	for name in ["attack_terra", "attack_prism", "attack_umbra", "attack_aether"]:
 		var spec: Dictionary = motion["animations"][name]
 		var frames: Array = []

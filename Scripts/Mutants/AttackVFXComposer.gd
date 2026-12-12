@@ -9,6 +9,15 @@ var _socket: Callable
 var _tint: Color
 var _role: String = "travel"
 var _cheese: bool
+var _cheester_knuckle: bool
+var _cheester_rindquake: bool
+var _sovereign_cleave: bool
+var _sovereign_voidflame: bool
+var _sovereign_aetherfall: bool
+var _sovereign_faultbreaker: bool
+var _warden_faultline: bool
+var _warden_howl: bool
+var _warden_skyfall: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
@@ -32,6 +41,15 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_unit = float(context["unit"])
 	_socket = socket_query
 	_cheese = str(context["identity"]) == "Cheester"
+	_cheester_knuckle = _cheese and str(spec.get("vfx_style", "")) == "cheester_reactor_knuckle"
+	_cheester_rindquake = _cheese and str(spec.get("vfx_style", "")) == "cheester_rindquake"
+	_sovereign_cleave = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_prism_cleave"
+	_sovereign_voidflame = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_voidflame"
+	_sovereign_aetherfall = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_aetherfall"
+	_sovereign_faultbreaker = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_faultbreaker"
+	_warden_faultline = str(context["identity"]) == "WolfskinWarden" and str(spec.get("vfx_style", "")) == "warden_faultline_executioner"
+	_warden_howl = str(context["identity"]) == "WolfskinWarden" and str(spec.get("vfx_style", "")) == "warden_wolfsbane_howl"
+	_warden_skyfall = str(context["identity"]) == "WolfskinWarden" and str(spec.get("vfx_style", "")) == "warden_skyfall"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
@@ -65,6 +83,22 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	if frame > 3 and seconds < release:
 		if not _crow and not _crow_umbra and not _crow_pyro and not _serpent_dark and not _serpent_aether and not _serpent_terra:
 			_charge(muzzle, smoothstep(3, float(spec["release"]), frame), str(spec["gene"]))
+		if _cheester_knuckle:
+			_cheester_knuckle_charge(muzzle, smoothstep(3.0, float(spec["release"]), frame))
+		if _sovereign_cleave:
+			_sovereign_cleave_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
+		if _sovereign_voidflame:
+			_sovereign_void_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
+		if _sovereign_aetherfall:
+			_sovereign_aether_charge(muzzle, home, smoothstep(3.0, float(spec["travel_start"]), frame), frame, float(spec["travel_start"]))
+		if _sovereign_faultbreaker:
+			_sovereign_fault_charge(muzzle, home, smoothstep(3.0, float(spec["release"]), frame))
+		if _warden_faultline:
+			_warden_fault_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
+		if _warden_howl:
+			_warden_howl_charge(muzzle, smoothstep(3.0, float(spec["release"]), frame))
+		if _warden_skyfall:
+			_warden_skyfall_charge(muzzle, home, frame, float(spec["travel_start"]))
 		if _serpent_aether:
 			_serpent_celestial_charge(muzzle.lerp(home, .35), smoothstep(3.0, float(spec["release"]), frame))
 		elif _serpent_terra:
@@ -102,20 +136,79 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		elif _prism:
 			_prism_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 	_role = "travel"
+	if _crow_pyro and seconds >= release:
+		_crow_furnace_floor(context["feet"], seconds - release)
+	if _serpent and str(spec["gene"]) == "Pyro" and seconds >= release:
+		_serpent_breath_floor(context["feet"], seconds - release)
+	if _serpent_dark and seconds >= release:
+		_serpent_black_floor(context["feet"], seconds - release)
+	if _serpent_aether and seconds >= release:
+		_serpent_celestial_floor(context["feet"], seconds - release)
+	if str(context["identity"]) == "Aqua" and str(spec.get("vfx_style", "")) == "aqua_tidal_surge" and seconds >= release:
+		_aqua_tidal_floor(context["feet"], seconds - release)
+	if str(context["identity"]) == "Pyro" and str(spec.get("vfx_style", "")) == "pyro_cinder_cast" and seconds >= release:
+		_pyro_cinder_floor(context["feet"], seconds - release)
+	if _aether and str(spec.get("vfx_style", "")) == "aether_celestial_gale" and seconds >= release:
+		_aether_gale_floor(context["feet"], seconds - release)
+	if _umbra and str(spec.get("vfx_style", "")) == "umbra_abyssal_maw" and seconds >= release:
+		_umbra_maw_floor(context["feet"], seconds - release)
+	if _prism and str(spec.get("vfx_style", "")) == "prism_spectrum_fracture" and seconds >= release:
+		_prism_fracture_floor(context["feet"], seconds - release)
+	if _grave and str(spec.get("vfx_style", "")) == "gravebound_grasp" and seconds >= release:
+		_grave_grasp_floor(context["feet"], seconds - release)
+	if _diver and str(spec.get("vfx_style", "")) == "diver_hadal_grasp" and seconds >= release:
+		_diver_hadal_floor(context["feet"], seconds - release)
+	if _diver and str(spec.get("vfx_style", "")) == "diver_pressure_jet" and seconds >= release:
+		_diver_pressure_floor(context["feet"], seconds - release)
+	if _king and str(spec.get("vfx_style", "")) == "king_royal_eclipse" and seconds >= release:
+		_king_royal_seal(context["feet"], seconds - release)
+	if _cavalier and str(spec["gene"]) == "Umbra" and seconds >= release:
+		_cavalier_eclipse_floor(context["feet"], seconds - release)
+	if _cavalier and str(spec["gene"]) == "Pyro" and seconds >= release:
+		_cavalier_hellfire_floor(context["feet"], seconds - release)
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
+		if _sovereign_cleave:
+			_sovereign_cleave_trail(spec, frame, muzzle, direction)
+		if _sovereign_aetherfall:
+			_sovereign_aether_blade(spec, frame, muzzle, direction)
+		if _warden_faultline:
+			_warden_fault_trail(spec, frame, muzzle, direction)
+		if _warden_skyfall:
+			_warden_skyfall_blade(spec, frame, muzzle, direction)
 	elif str(spec["gene"]) == "Mecha" and not _crow:
 		_punch(spec, frame, tip, direction)
+		if _cheester_knuckle:
+			_cheester_knuckle_trail(spec, frame, muzzle, direction)
 		if _mecha or _diver or _king:
 			_mecha_drive(spec, frame, tip, direction)
+	if _mecha and str(spec.get("vfx_style", "")) == "mecha_reactor_breaker" and frame >= float(spec["travel_start"]):
+		_mecha_breaker_launch(home, seconds - float(spec["travel_start"]) / fps)
+	if _diver and str(spec.get("vfx_style", "")) == "diver_piston_breaker":
+		if frame >= float(spec["travel_start"]):
+			_diver_piston_launch(home, seconds - float(spec["travel_start"]) / fps)
+		if frame >= float(spec["trail_start"]) and frame <= float(spec["trail_end"]):
+			_diver_piston_arcs(muzzle, direction, frame)
+	if _king and str(spec.get("vfx_style", "")) == "king_sovereign_drive":
+		if frame >= float(spec["travel_start"]):
+			_king_drive_launch(home, seconds - float(spec["travel_start"]) / fps)
+		if frame >= float(spec["trail_start"]) and frame <= float(spec["trail_end"]):
+			_king_drive_arcs(muzzle, direction, frame)
 	if _cavalier and str(spec["gene"]) == "Aether" and frame >= 10 and frame <= 40:
-		_cavalier_gallop(home.lerp(target, clampf((frame - 10.0) / 20.0, 0.0, 1.0)), direction, frame)
+		_cavalier_gallop(context["feet"], direction, frame)
+		if frame >= float(spec.get("trail_start", 15)) and frame <= float(spec.get("trail_end", 34)):
+			_cavalier_phantom_blade(muzzle, direction, frame)
 	if delivery == "ranged" and seconds >= release:
 		var until: float = float(spec.get("sustain_end", spec["impact"])) / fps
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
 		var reach: float = clampf((seconds - release) / maxf(0.01, contact - release), 0, 1)
 		if fade > 0:
-			if _serpent_aether:
+			if _warden_howl:
+				_warden_howl_wave(muzzle, target, reach, fade)
+			elif _sovereign_voidflame:
+				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
+				_sovereign_void_stream(muzzle, muzzle.lerp(target, reach), fade)
+			elif _serpent_aether:
 				_serpent_celestial_surge(muzzle, muzzle.lerp(target, reach), fade)
 			elif _serpent_dark:
 				if seconds < contact:
@@ -131,26 +224,48 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_serpent_breath(muzzle, muzzle.lerp(target, reach), fade)
 			elif _cavalier and str(spec["gene"]) in ["Pyro", "Umbra"]:
 				_cavalier_crescent(muzzle, muzzle.lerp(target, reach), fade, str(spec["gene"]))
+				if str(spec["gene"]) == "Umbra":
+					_cavalier_eclipse_arc(muzzle.lerp(target, reach), direction, fade)
+				else:
+					_cavalier_hellfire_sparks(muzzle.lerp(target, reach), direction, fade)
 			elif str(spec["gene"]) == "Pyro":
 				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
+				if str(context["identity"]) == "Pyro" and str(spec.get("vfx_style", "")) == "pyro_cinder_cast":
+					_pyro_cinder_front(muzzle.lerp(target, reach), direction, fade)
 			elif str(spec["gene"]) == "Aqua":
 				_aqua_surge(muzzle, muzzle.lerp(target, reach), fade)
+				if str(context["identity"]) == "Aqua" and str(spec.get("vfx_style", "")) == "aqua_tidal_surge":
+					_aqua_tidal_crest(muzzle.lerp(target, reach), direction, fade)
 				if _diver:
 					_diver_jet(muzzle, muzzle.lerp(target, reach), fade)
+					if str(spec.get("vfx_style", "")) == "diver_pressure_jet":
+						_diver_pressure_bubbles(muzzle.lerp(target, reach), direction, fade)
 			elif _king and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 				_king_eclipse(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "king_royal_eclipse":
+					_king_royal_fragments(muzzle.lerp(target, reach), direction, fade)
 			elif _diver and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 				_diver_shadow(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "diver_hadal_grasp":
+					_diver_hadal_tendrils(muzzle.lerp(target, reach), direction, fade, reach)
 			elif _grave and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "gravebound_grasp":
+					_grave_grasp_motes(muzzle.lerp(target, reach), direction, fade)
 			elif _aether:
 				_aether_gale(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "aether_celestial_gale":
+					_aether_gale_stars(muzzle.lerp(target, reach), direction, fade)
 			elif _umbra:
 				_umbra_surge(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "umbra_abyssal_maw":
+					_umbra_maw_front(muzzle.lerp(target, reach), direction, fade)
 			elif _prism:
 				_prism_beam(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "prism_spectrum_fracture":
+					_prism_fracture_shards(muzzle.lerp(target, reach), direction, fade)
 			else:
 				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 	if delivery == "ground_wave" and seconds >= release:
@@ -158,23 +273,39 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_serpent_fault_wave(home, target, release, contact)
 		else:
 			_ground_wave(home, target, release, contact)
+		if _cheester_rindquake:
+			_cheester_rindquake_wave(home, target, release, contact)
+		if _sovereign_faultbreaker:
+			_sovereign_fault_wave(home, target, release, contact)
 		if _terra:
 			_terra_faultline(home, target, release, contact)
+			if str(spec.get("vfx_style", "")) == "terra_faultline_slam":
+				_terra_slam_teeth(home, target, release, contact)
 		if _grave and str(spec["gene"]) == "Terra":
 			_grave_faultline(home, target, release, contact)
+			if str(spec.get("vfx_style", "")) == "grave_tombstone_tremor":
+				_grave_tombstones(home, target, release, contact)
 		if _king and str(spec["gene"]) == "Terra":
 			_king_faultline(home, target, release, contact)
+			if str(spec.get("vfx_style", "")) == "king_crownfall_rupture":
+				_king_crownfall(home, target, release, contact)
 		if _cavalier and str(spec["gene"]) == "Terra":
 			_king_faultline(home, target, release, contact)
 			_cavalier_stampede(home, target, release, contact)
 	if delivery == "leap":
 		_aerial(context["feet"], home, direction, seconds, float(spec["travel_start"]) / fps, contact)
+		if _sovereign_aetherfall and frame >= float(spec["travel_start"]) and frame < float(spec["impact"]):
+			_sovereign_aether_ascent(context["feet"], direction, frame, float(spec["travel_start"]), float(spec["impact"]))
+		if _warden_skyfall and frame >= float(spec["travel_start"]) and frame < float(spec["impact"]):
+			_warden_skyfall_ascent(context["feet"], frame, float(spec["travel_start"]), float(spec["impact"]))
 	_role = "impact"
 	if seconds >= contact:
 		var age: float = seconds - contact
 		match str(spec["gene"]):
 			"Prism":
-				if _prism:
+				if _sovereign_cleave:
+					_sovereign_cleave_impact(target, direction, age)
+				elif _prism:
 					_prism_impact(target, direction, age)
 				else:
 					_crystal_impact(target, direction, age)
@@ -192,7 +323,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				if _diver:
 					_diver_impact(target, age, "Aqua")
 			"Umbra":
-				if _serpent_dark:
+				if _warden_howl:
+					_warden_howl_impact(target, direction, age)
+				elif _sovereign_voidflame:
+					_sovereign_void_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
+				elif _serpent_dark:
 					_serpent_black_impact(target, direction, age)
 				elif _crow_umbra:
 					_crow_shadow_impact(target, direction, age)
@@ -211,7 +346,11 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				else:
 					_fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
 			"Aether":
-				if _serpent_aether:
+				if _warden_skyfall:
+					_warden_skyfall_impact(target, age)
+				elif _sovereign_aetherfall:
+					_sovereign_aether_impact(target, age)
+				elif _serpent_aether:
 					_serpent_celestial_impact(target, direction, age)
 				elif _cavalier:
 					_cavalier_impact(target, age, "Aether")
@@ -224,8 +363,12 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_crow_impact(target, direction, age)
 				else:
 					_reactor_impact(target, direction, age)
+					if _cheester_knuckle:
+						_cheester_knuckle_impact(target, direction, age)
 					if _mecha or _diver or _king:
 						_mecha_impact(target, direction, age)
+					if _mecha and str(spec.get("vfx_style", "")) == "mecha_reactor_breaker":
+						_mecha_breaker_impact(target, age)
 					if _diver:
 						_diver_impact(target, age, "Mecha")
 					if _king:
@@ -235,6 +378,12 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_serpent_fault_impact(target, age)
 				else:
 					_earth_impact(target, age)
+				if _cheester_rindquake:
+					_cheester_rindquake_impact(target, age)
+				if _sovereign_faultbreaker:
+					_sovereign_fault_impact(target, age)
+				if _warden_faultline:
+					_warden_fault_impact(target, direction, age)
 				if _terra:
 					_terra_impact(target, age)
 				if _grave:
@@ -345,6 +494,29 @@ func _prism_charge(point: Vector2, amount: float) -> void:
 		var at: Vector2 = point + Vector2.from_angle(angle) * (50.0 - 30.0 * phase) * _unit
 		_diamond(at, Vector2(2.0, 5.0) * _unit, angle, Color(Color.from_hsv(float(i) / 12.0, .6, 1.0), amount * sin(phase * PI) * .7), true)
 
+# Spectrum Fracture: clip-scoped release ring and sampled beam-front shards.
+func _prism_fracture_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (25.0 + age * (115.0 + float(ring) * 25.0)) * _unit
+		for segment in range(8):
+			var points := PackedVector2Array()
+			for i in range(7):
+				var angle: float = float(segment) * TAU / 8.0 + float(i) * .09 + age * .3
+				points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+			var color := Color.from_hsv(float(segment) / 8.0, .65, 1.0, fade * .6)
+			_line(points, color, (3.2 - float(ring) * .5) * _unit, "add")
+
+func _prism_fracture_shards(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.1 + float(i) * .19, 1.0)
+		var at: Vector2 = point - direction * phase * 90.0 * _unit + normal * sin(float(i) * 2.1 + _time * 4.0) * (10.0 + phase * 30.0) * _unit
+		var color := Color.from_hsv(float(i) / 14.0, .65, 1.0, opacity * (1.0 - phase) * .8)
+		_diamond(at, Vector2(3.5, 11.0) * _unit * (1.0 - phase * .5), direction.angle() + _time, color, true)
+
 func _prism_beam(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
 	if delta.length() < _unit:
@@ -405,6 +577,35 @@ func _mecha_charge(point: Vector2, amount: float) -> void:
 		var at: Vector2 = point + Vector2.from_angle(angle) * (35.0 + amount * 20.0) * _unit
 		_electric(at, point, amount * .6, i)
 
+# Reactor Breaker: launch ring at home and geometric target-contact burst.
+func _mecha_breaker_launch(home: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .7)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (20.0 + age * (100.0 + float(ring) * 30.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(33):
+			var angle: float = float(i) * TAU / 32.0
+			points.append(home + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("66eaff"), fade * (.6 - float(ring) * .1)), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _mecha_breaker_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (20.0 + age * (140.0 + float(ring) * 30.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(7):
+			var angle: float = float(i) * TAU / 6.0 + age * .5
+			points.append(point + Vector2.from_angle(angle) * radius)
+		_line(points, Color(Color("a9f9ff"), fade * (.7 - float(ring) * .12)), (3.5 - float(ring) * .5) * _unit, "add")
+	for i in range(16):
+		var angle: float = float(i) * TAU / 16.0
+		var at: Vector2 = point + Vector2.from_angle(angle) * (20.0 + age * (100.0 + float(i % 4) * 30.0)) * _unit
+		_diamond(at, Vector2(3.0, 9.0) * _unit * fade, angle, Color(Color("68eaff"), fade * .75), true)
+
 func _mecha_drive(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) -> void:
 	var start: float = float(spec["trail_start"])
 	var end: float = float(spec["trail_end"])
@@ -453,6 +654,33 @@ func _umbra_charge(point: Vector2, charge: float) -> void:
 		var angle: float = i * TAU / 12.0 - _time * 1.7
 		var at: Vector2 = point + Vector2.from_angle(angle) * (50.0 - 32.0 * phase) * _unit
 		_streak(at, at.lerp(point, .25), Color("e3adff"), charge * sin(phase * PI) * .75, 1.6 * _unit)
+
+# Abyssal Maw: release halo and sampled jaw-like surge-front arcs.
+func _umbra_maw_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (22.0 + age * (110.0 + float(ring) * 30.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(33):
+			var angle: float = float(i) * TAU / 32.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("ad65d9"), fade * (.6 - float(ring) * .1)), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _umbra_maw_front(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for jaw in range(2):
+		var sign_value: float = -1.0 if jaw == 0 else 1.0
+		var points := PackedVector2Array()
+		for i in range(13):
+			var u: float = float(i) / 12.0
+			points.append(point + normal * sign_value * sin(u * PI) * 48.0 * _unit - direction * (1.0 - u) * 80.0 * _unit)
+		_line(points, Color(Color("d5a0ef"), opacity * .75), 3.5 * _unit, "add")
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.1 + float(i) * .17, 1.0)
+		var at: Vector2 = point - direction * phase * 85.0 * _unit + normal * sin(float(i) * 2.1 + _time * 3.0) * (12.0 + phase * 36.0) * _unit
+		_diamond(at, Vector2(3.0, 8.0) * _unit * (1.0 - phase * .5), _time + float(i), Color(Color("c995e8"), opacity * (1.0 - phase) * .8), true)
 
 func _umbra_surge(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
@@ -508,6 +736,32 @@ func _aether_charge(point: Vector2, charge: float) -> void:
 		var angle: float = i * TAU / 12.0 - _time * 1.5
 		var at: Vector2 = point + Vector2.from_angle(angle) * (46.0 - 28.0 * phase) * _unit
 		_stamp("flare", at, Vector2.ONE * (5.0 + charge * 7.0) * _unit, angle, Color(Color("e7faff"), charge * sin(phase * PI) * .65), "add")
+
+# Celestial Gale: release halo and sampled wave-front stars.
+func _aether_gale_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (22.0 + age * (110.0 + float(ring) * 30.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(33):
+			var angle: float = float(i) * TAU / 32.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("bcecff"), fade * (.6 - float(ring) * .1)), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _aether_gale_stars(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for arc in range(3):
+		var points := PackedVector2Array()
+		for i in range(13):
+			var u: float = float(i) / 12.0 * 2.0 - 1.0
+			points.append(point + normal * u * (36.0 + float(arc) * 13.0) * _unit - direction * (float(arc) * 15.0 + u * u * 18.0) * _unit)
+		_line(points, Color(Color("e4faff"), opacity * (.7 - float(arc) * .12)), (3.0 - float(arc) * .5) * _unit, "add")
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.1 + float(i) * .17, 1.0)
+		var at: Vector2 = point - direction * phase * 80.0 * _unit + normal * sin(float(i) * 2.1 + _time * 3.0) * (12.0 + phase * 36.0) * _unit
+		_diamond(at, Vector2(3.0, 8.0) * _unit * (1.0 - phase * .5), _time + float(i), Color(Color("d7f4ff"), opacity * (1.0 - phase) * .8), true)
 
 func _aether_gale(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
@@ -567,6 +821,33 @@ func _aqua_charge(point: Vector2, charge: float) -> void:
 		var at: Vector2 = point + Vector2.from_angle(angle) * (30.0 - phase * 18.0) * _unit
 		_stamp("glow", at, Vector2.ONE * (5.0 + charge * 5.0) * _unit, 0.0, Color(Color("aef9ff"), charge * sin(phase * PI) * .7), "add")
 
+# Tidal Surge: actor-floor ripples and foam at the sampled wave front.
+func _aqua_tidal_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .75)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (20.0 + age * (105.0 + float(ring) * 35.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(33):
+			var angle: float = float(i) * TAU / 32.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("81edff"), fade * (.65 - float(ring) * .12)), (3.5 - float(ring) * .6) * _unit, "add")
+
+func _aqua_tidal_crest(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for crest in range(3):
+		var points := PackedVector2Array()
+		for i in range(13):
+			var u: float = float(i) / 12.0 * 2.0 - 1.0
+			var at: Vector2 = point + normal * u * (36.0 + float(crest) * 13.0) * _unit - direction * (float(crest) * 14.0 + u * u * 18.0) * _unit
+			points.append(at)
+		_line(points, Color(Color("d9ffff"), opacity * (.75 - float(crest) * .14)), (3.5 - float(crest) * .6) * _unit, "add")
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.3 + float(i) * .17, 1.0)
+		var at: Vector2 = point - direction * phase * 75.0 * _unit + normal * sin(float(i) * 2.3 + _time * 3.0) * (12.0 + phase * 37.0) * _unit
+		_diamond(at, Vector2(2.5, 6.0) * _unit * (1.0 - phase * .5), direction.angle(), Color(Color("b9fbff"), opacity * (1.0 - phase) * .8), true)
+
 func _aqua_surge(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
 	if delta.length() < _unit:
@@ -614,6 +895,29 @@ func _aqua_impact(point: Vector2, age: float) -> void:
 		_streak(position, position + Vector2(0, 8.0 + 8.0 * age) * _unit, Color("b7fbff"), fade * .85, (1.5 + _hash(i) * 2.0) * _unit)
 		if i % 4 == 0:
 			_stamp("glow", position, Vector2.ONE * 11.0 * _unit, 0.0, Color(Color("e4ffff"), fade * .35), "add")
+
+# Cinder Cast: attacker-foot release rings and moving plume-front cinders.
+func _pyro_cinder_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (25.0 + age * (105.0 + float(ring) * 35.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(33):
+			var angle: float = float(i) * TAU / 32.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("ff8431"), fade * (.62 - float(ring) * .1)), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _pyro_cinder_front(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for arc in range(3):
+		var angle: float = direction.angle() + _time * (1.1 if arc % 2 == 0 else -1.1) + float(arc)
+		_arc(point, (22.0 + float(arc) * 17.0) * _unit, angle, angle + PI * 1.3, Color("ffc25b") if arc == 1 else Color("ff5e14"), opacity * .65, (3.5 - float(arc) * .5) * _unit, 1.0)
+	for i in range(16):
+		var phase: float = fposmod(_time * 1.25 + float(i) / 16.0, 1.0)
+		var at: Vector2 = point - direction * phase * 85.0 * _unit + normal * sin(float(i) * 2.2 + _time * 4.0) * (12.0 + phase * 32.0) * _unit
+		_streak(at, at - direction * (10.0 + phase * 20.0) * _unit, Color("ffdc78"), opacity * (1.0 - phase) * .85, 2.0 * _unit)
 
 func _pyro_charge(point: Vector2, charge: float) -> void:
 	var pulse: float = 0.88 + 0.12 * sin(_time * 17.0)
@@ -734,6 +1038,24 @@ func _ground_wave(start: Vector2, target: Vector2, release: float, contact: floa
 
 # Extra rock slabs and dust only for Terra's own ground-wave presentation.
 # They share the existing absolute-time clock and do not affect combat damage.
+# Faultline Slam: stone teeth emerge when the ground wave reaches each point.
+func _terra_slam_teeth(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	for i in range(1, 15):
+		var u: float = float(i) / 14.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age > .75:
+			continue
+		var fade: float = _fade(age, .75)
+		var point: Vector2 = start.lerp(target, u)
+		var height: float = (20.0 + minf(age, .15) * 150.0) * _unit * fade
+		var width: float = 15.0 * _unit
+		var outline := PackedVector2Array([point + Vector2(-width, 0), point + Vector2(-width * .6, -height * .55), point + Vector2(0, -height), point + Vector2(width * .55, -height * .5), point + Vector2(width, 0)])
+		_line(outline, Color(Color("bda47a"), fade * .85), 3.0 * _unit, "add")
+		_diamond(point + Vector2(0, -height), Vector2(4.0, 10.0) * _unit * fade, 0.0, Color(Color("9de085"), fade * .8), true)
+		for chip in range(3):
+			var at: Vector2 = point + Vector2((float(chip) - 1.0) * width * .6, -height - age * (18.0 + float(chip) * 10.0) * _unit)
+			_diamond(at, Vector2(2.5, 5.0) * _unit * fade, float(chip), Color(Color("d6c69d"), fade * .6), true)
+
 func _terra_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	var direction: Vector2 = (target - start).normalized()
 	if direction.length_squared() < .001:
@@ -825,6 +1147,337 @@ func _landing(point: Vector2, age: float) -> void:
 		var at: Vector2 = point + Vector2((_hash(i) - 0.5) * age * 160, -age * (45 + _hash(i + 1) * 70) + age * age * 140) * _unit
 		_diamond(at, Vector2(2, 5) * _unit * fade, age * 3 + i, Color(_tint, fade * 0.7), true)
 
+# Warden Skyfall: pale wind, spectral blade and landing shards.
+func _warden_skyfall_charge(blade: Vector2, home: Vector2, frame: float, takeoff: float) -> void:
+	if frame >= takeoff:
+		return
+	var amount: float = smoothstep(3.0, takeoff, frame)
+	_light(blade, (30.0 + amount * 48.0) * _unit, Color("c4e9ef"), amount * 0.25)
+	for ring in range(3):
+		_broken_ring(home, (28.0 + float(ring) * 19.0) * _unit, 0.24, Color("b7d7d3"), amount * 0.6, 1.8 * _unit)
+
+func _warden_skyfall_ascent(feet: Vector2, frame: float, takeoff: float, impact: float) -> void:
+	var progress: float = clampf((frame - takeoff) / maxf(1.0, impact - takeoff), 0.0, 1.0)
+	var fade: float = sin(PI * progress)
+	for i in range(9):
+		var point: Vector2 = feet + Vector2((float(i) - 4.0) * 5.0, 8.0 + float(i % 3) * 5.0) * _unit
+		_streak(point, point + Vector2(0, 24.0 + float(i % 4) * 8.0) * _unit, Color("bde6e9"), fade * 0.55, 1.5 * _unit)
+	_light(feet, 60.0 * _unit, Color("c1e4dd"), fade * 0.2)
+
+func _warden_skyfall_blade(spec: Dictionary, frame: float, blade: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame <= start or frame >= end:
+		return
+	var fade: float = sin(PI * (frame - start) / (end - start))
+	for i in range(7):
+		var offset: Vector2 = direction.orthogonal() * (float(i) - 3.0) * 5.0 * _unit
+		_streak(blade + offset - direction * 35.0 * _unit, blade + offset, Color("e2f7ee"), fade * 0.68, 1.8 * _unit)
+	_light(blade, 65.0 * _unit, Color("c0e7df"), fade * 0.25)
+
+func _warden_skyfall_impact(point: Vector2, age: float) -> void:
+	_landing(point, age)
+	var fade: float = _fade(age, 0.66)
+	if fade <= 0.0:
+		return
+	_light(point, (80.0 + age * 70.0) * _unit, Color("c2e9de"), fade * 0.32)
+	for ring in range(3):
+		_broken_ring(point, (15.0 + age * (150.0 - float(ring) * 22.0)) * _unit, 0.3, Color("d9f0dc"), fade * 0.65, 2.0 * _unit)
+	for i in range(14):
+		var angle: float = TAU * float(i) / 14.0
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + Vector2(ray.x, ray.y * 0.4) * (14.0 + age * (95.0 + float(i % 4) * 8.0)) * _unit + Vector2(0, -age * 24.0) * _unit
+		_diamond(at, Vector2(2.4, 8.0) * _unit * fade, angle, Color(Color("e0f7e9"), fade * 0.75), true)
+
+# Warden howl: shadow pressure rings, not flame; all sampled on attack clock.
+func _warden_howl_charge(mouth: Vector2, amount: float) -> void:
+	_light(mouth, (28.0 + 50.0 * amount) * _unit, Color("a989cc"), amount * 0.3)
+	for ring in range(3):
+		var radius: float = (12.0 + float(ring) * 8.0 + amount * 8.0) * _unit
+		_arc(mouth, radius, _time + float(ring), _time + float(ring) + 4.4, Color("ccafe8"), amount * 0.55, 1.8 * _unit, 0.75)
+
+func _warden_howl_wave(start: Vector2, target: Vector2, reach: float, opacity: float) -> void:
+	var delta: Vector2 = target - start
+	if delta.length() < _unit or reach <= 0.0:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(9):
+		var u: float = reach * (float(i + 1) / 10.0)
+		var at: Vector2 = start.lerp(target, u)
+		var radius: float = (9.0 + 26.0 * u) * _unit
+		_arc(at, radius, direction.angle() - 1.2, direction.angle() + 1.2, Color("c1a1df"), opacity * (0.35 + 0.35 * u), 2.0 * _unit, 0.85)
+		var wobble: float = sin(_time * 8.0 + float(i) * 2.0) * 8.0 * u * _unit
+		_stamp("smoke", at + normal * wobble, Vector2(28.0, 23.0) * _unit * (0.5 + u), _time + float(i), Color(Color("30233e"), opacity * 0.35), "mix")
+	for i in range(12):
+		var u: float = reach * fposmod(_time * 1.3 + float(i) / 12.0, 1.0)
+		var at: Vector2 = start.lerp(target, u) + normal * sin(float(i) * 4.0 + _time * 5.0) * u * 12.0 * _unit
+		_streak(at - direction * 7.0 * _unit, at, Color("dfc5f2"), opacity * sin(PI * u) * 0.65, 1.5 * _unit)
+
+func _warden_howl_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.58)
+	if fade <= 0.0:
+		return
+	_light(point, (70.0 + age * 70.0) * _unit, Color("ac88d0"), fade * 0.3)
+	for ring in range(3):
+		_broken_ring(point, (16.0 + age * (140.0 - 20.0 * float(ring))) * _unit, 0.8, Color("c6a8e1"), fade * 0.65, 2.0 * _unit)
+	for i in range(12):
+		var angle: float = direction.angle() + float(i) * TAU / 12.0
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + ray * (12.0 + age * (80.0 + float(i % 4) * 8.0)) * _unit
+		_diamond(at, Vector2(2.5, 7.0) * _unit * fade, angle, Color(Color("d9bdf2"), fade * 0.75), true)
+		if i < 4:
+			_stamp("smoke", at, Vector2(26.0, 22.0) * _unit, angle + age, Color(Color("34243f"), fade * 0.35), "mix")
+
+# Wolfskin Warden only: heavy mineral blade and grounded impact layers.
+func _warden_fault_charge(blade: Vector2, feet: Vector2, amount: float) -> void:
+	_light(blade, (35.0 + 55.0 * amount) * _unit, Color("cda275"), amount * 0.28)
+	for i in range(7):
+		var angle: float = TAU * float(i) / 7.0 - _time
+		var at: Vector2 = blade + Vector2.from_angle(angle) * (34.0 - 16.0 * amount) * _unit
+		_diamond(at, Vector2(2.5, 6.5) * _unit * amount, angle, Color(Color("d7bd95"), amount * 0.68), true)
+	_broken_ring(feet, 45.0 * _unit, 0.25, Color("a88d6a"), amount * 0.45, 1.8 * _unit)
+
+func _warden_fault_trail(spec: Dictionary, frame: float, blade: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame <= start or frame >= end:
+		return
+	var fade: float = sin(PI * (frame - start) / (end - start))
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(7):
+		var at: Vector2 = blade + normal * (float(i) - 3.0) * 5.0 * _unit
+		_streak(at - direction * (28.0 + float(i % 3) * 7.0) * _unit, at, Color("e5cba1"), fade * 0.7, 2.0 * _unit)
+	_light(blade, 62.0 * _unit, Color("d6af7b"), fade * 0.22)
+
+func _warden_fault_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.68)
+	if fade <= 0.0:
+		return
+	_light(point, (75.0 + age * 95.0) * _unit, Color("d6aa74"), fade * 0.3)
+	for ring in range(3):
+		_broken_ring(point, (14.0 + age * (140.0 - 22.0 * float(ring))) * _unit, 0.35, Color("d4b68c"), fade * 0.68, 2.0 * _unit)
+	for i in range(10):
+		_rock(point, age, i + 430, 1.1, true)
+		if i < 6:
+			_dust(point, age, 0.68, i + 450, 1.05)
+		var angle: float = direction.angle() + (float(i) - 4.5) * 0.35
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + ray * (12.0 + age * (75.0 + float(i) * 7.0)) * _unit
+		_streak(at - ray * 8.0 * _unit, at, Color("e7c99e"), fade * 0.65, 1.5 * _unit)
+
+# Sovereign Faultbreaker: amber mineral slabs on the director's sampled clock.
+func _sovereign_fault_charge(blade: Vector2, home: Vector2, amount: float) -> void:
+	_light(blade, (32.0 + amount * 64.0) * _unit, Color("edb46b"), amount * 0.32)
+	for ring in range(2):
+		_broken_ring(home, (32.0 + float(ring) * 20.0) * _unit, 0.25, Color("b98a54"), amount * 0.55, 2.0 * _unit)
+	for i in range(8):
+		var angle: float = float(i) * TAU / 8.0 + _time * 0.8
+		var at: Vector2 = blade + Vector2.from_angle(angle) * (35.0 - amount * 15.0) * _unit
+		_diamond(at, Vector2(3.0, 7.0) * _unit * amount, angle, Color(Color("f2c88a"), amount * 0.75), true)
+
+func _sovereign_fault_wave(home: Vector2, target: Vector2, release: float, contact: float) -> void:
+	var direction: Vector2 = (target - home).normalized()
+	if direction.length_squared() < 0.001:
+		direction = Vector2.RIGHT
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(1, 13):
+		var u: float = float(i) / 12.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age >= 0.65:
+			continue
+		var fade: float = _fade(age, 0.65)
+		var at: Vector2 = home.lerp(target, u) + normal * sin(float(i) * 3.0) * 4.0 * _unit
+		_rock(at, age, i + 310, 1.05, true)
+		if i % 2 == 0:
+			_dust(at, age, 0.65, i + 330, 1.0)
+		var height: float = sin(PI * clampf(age / 0.65, 0.0, 1.0)) * (18.0 + 6.0 * float(i % 3)) * _unit
+		if height > 0.5:
+			var shard := PackedVector2Array([at + Vector2(-7.0, 0) * _unit, at + Vector2(0, -height), at + Vector2(7.0, 0) * _unit])
+			_poly(shard, Color(Color("9e744f"), fade * 0.8))
+			_line(PackedVector2Array([shard[0], shard[1], shard[2]]), Color(Color("f1c789"), fade * 0.6), 1.3 * _unit, "add")
+	var launch_age: float = _time - release
+	if launch_age >= 0.0 and launch_age < 0.38:
+		_light(home, (65.0 + launch_age * 70.0) * _unit, Color("edbb74"), _fade(launch_age, 0.38) * 0.35)
+		for i in range(4):
+			_dust(home, launch_age, 0.38, i + 350, 1.0)
+
+func _sovereign_fault_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.8)
+	if fade <= 0.0:
+		return
+	_light(point, (85.0 + age * 80.0) * _unit, Color("e4ae67"), fade * 0.35)
+	for ring in range(3):
+		_broken_ring(point, (15.0 + age * (155.0 - float(ring) * 25.0)) * _unit, 0.28, Color("e8be81"), fade * 0.7, 2.0 * _unit)
+	for i in range(12):
+		_rock(point, age, i + 370, 1.25, true)
+		var angle: float = TAU * float(i) / 12.0
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + Vector2(ray.x, ray.y * 0.35) * (12.0 + age * 100.0) * _unit + Vector2(0, -age * 38.0) * _unit
+		_diamond(at, Vector2(3.0, 8.0) * _unit * fade, angle, Color(Color("f0c58c"), fade * 0.75), true)
+
+# Sovereign Aetherfall: sampled-clock takeoff, aerial blade and landing effects.
+func _sovereign_aether_charge(blade: Vector2, home: Vector2, amount: float, frame: float, takeoff: float) -> void:
+	if frame >= takeoff:
+		return
+	_light(blade, (28.0 + amount * 55.0) * _unit, Color("caeaff"), amount * 0.32)
+	for ring in range(3):
+		_broken_ring(home, (28.0 + ring * 18.0) * _unit, 0.26, Color("e5d7aa"), amount * 0.65, 2.0 * _unit)
+	for i in range(8):
+		var angle: float = float(i) * TAU / 8.0 + _time
+		var at: Vector2 = home + Vector2(cos(angle) * 55.0, sin(angle) * 15.0) * _unit
+		_diamond(at, Vector2(2.0, 6.0) * _unit * amount, angle, Color(Color("e5f4ff"), amount * 0.75), true)
+
+func _sovereign_aether_ascent(feet: Vector2, direction: Vector2, frame: float, start: float, impact: float) -> void:
+	var progress: float = clampf((frame - start) / maxf(1.0, impact - start), 0.0, 1.0)
+	var fade: float = sin(PI * progress)
+	for i in range(9):
+		var side: float = (float(i) - 4.0) * 5.0 * _unit
+		var point: Vector2 = feet + Vector2(side, (10.0 + float(i % 3) * 6.0) * _unit)
+		_streak(point, point + Vector2(0, (24.0 + float(i % 4) * 9.0) * _unit), Color("b8e5ff"), fade * 0.55, 1.5 * _unit)
+	_light(feet, 62.0 * _unit, Color("b7ddff"), fade * 0.2)
+
+func _sovereign_aether_blade(spec: Dictionary, frame: float, blade: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame <= start or frame >= end:
+		return
+	var strength: float = sin(PI * (frame - start) / (end - start))
+	for i in range(7):
+		var offset: Vector2 = direction.orthogonal() * (float(i) - 3.0) * 5.0 * _unit
+		_streak(blade + offset - direction * 34.0 * _unit, blade + offset, Color("f4eacb"), strength * 0.65, 1.8 * _unit)
+	_light(blade, 75.0 * _unit, Color("d4eeff"), strength * 0.3)
+
+func _sovereign_aether_impact(point: Vector2, age: float) -> void:
+	_landing(point, age)
+	var fade: float = _fade(age, 0.7)
+	if fade <= 0.0:
+		return
+	_light(point, (90.0 + age * 70.0) * _unit, Color("d5eaff"), fade * 0.35)
+	for ring in range(3):
+		_broken_ring(point, (18.0 + age * (180.0 - ring * 28.0)) * _unit, 0.32, Color("f2dfaa"), fade * 0.7, 2.0 * _unit)
+	for i in range(16):
+		var angle: float = TAU * float(i) / 16.0
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + Vector2(ray.x, ray.y * 0.45) * (14.0 + age * (110.0 + 8.0 * float(i % 4))) * _unit + Vector2(0, -age * 25.0) * _unit
+		_diamond(at, Vector2(3.0, 9.0) * _unit * fade, angle, Color(Color("e5f4ff"), fade * 0.85), true)
+
+# Original Sovereign breath accents: sampled-clock shadow crystals and flame.
+func _sovereign_void_charge(mouth: Vector2, feet: Vector2, amount: float) -> void:
+	_light(mouth, (30.0 + amount * 70.0) * _unit, Color("a65ce0"), amount * 0.32)
+	for i in range(10):
+		var angle: float = float(i) * TAU / 10.0 - _time * 2.2
+		var at: Vector2 = mouth + Vector2.from_angle(angle) * (45.0 - amount * 26.0) * _unit
+		_diamond(at, Vector2(2.8, 7.5) * _unit * amount, angle, Color(Color("c896f4"), amount * 0.72), true)
+	for ring in range(2):
+		_broken_ring(feet, (36.0 + ring * 18.0) * _unit, 0.27, Color("a965e8"), amount * 0.5, 1.6 * _unit)
+
+func _sovereign_void_stream(start: Vector2, end: Vector2, opacity: float) -> void:
+	var delta: Vector2 = end - start
+	if delta.length() < _unit:
+		return
+	var direction: Vector2 = delta.normalized()
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(14):
+		var u: float = fposmod(_time * 1.2 + float(i) / 14.0, 1.0)
+		var at: Vector2 = start.lerp(end, u) + normal * sin(_time * 7.0 + i * 2.3) * (4.0 + u * 18.0) * _unit
+		var strength: float = opacity * sin(PI * u)
+		_stamp("smoke", at, Vector2(35.0, 24.0) * _unit * (0.6 + u), _time + i, Color(Color("281436"), strength * 0.6))
+		_diamond(at, Vector2(2.5, 8.0) * _unit * (0.7 + u), direction.angle() + 0.4, Color(Color("d9a8ff"), strength * 0.7), true)
+
+func _sovereign_void_impact(point: Vector2, direction: Vector2, age: float, sustain: float) -> void:
+	_fire_impact(point, direction, age, sustain)
+	var fade: float = _fade(maxf(0.0, age - sustain), 0.42)
+	if fade <= 0.0:
+		return
+	_light(point, 86.0 * _unit, Color("b876ea"), fade * 0.34)
+	for ring in range(2):
+		var radius: float = (18.0 + minf(age, 0.42) * (140.0 - ring * 30.0)) * _unit
+		_broken_ring(point, radius, 0.75, Color("cb9afa"), fade * 0.6, 2.0 * _unit)
+	for i in range(12):
+		var phase: float = fposmod(age * 1.3 + float(i) / 12.0, 1.0)
+		var angle: float = float(i) * TAU / 12.0 + direction.angle()
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + ray * (14.0 + phase * 65.0) * _unit + Vector2(0, -phase * 10.0) * _unit
+		_diamond(at, Vector2(3.0, 9.0) * _unit * (1.0 - phase * 0.5), angle, Color(Color("dcadff"), fade * sin(phase * PI) * 0.8), true)
+
+# Original Sovereign-only crystal blade layers; every packet uses sampled time.
+func _sovereign_cleave_charge(point: Vector2, feet: Vector2, amount: float) -> void:
+	_light(point, (42.0 + 58.0 * amount) * _unit, Color("d8a7ff"), amount * 0.30)
+	for i in range(8):
+		var angle: float = float(i) * TAU / 8.0 + _time * 1.4
+		var radius: float = (36.0 - 18.0 * amount) * _unit
+		var at: Vector2 = point + Vector2.from_angle(angle) * radius
+		_diamond(at, Vector2(2.5, 8.0) * _unit * amount, angle, Color(Color("e7ceff"), amount * 0.75), true)
+	for ring in range(2):
+		_arc(feet, (28.0 + ring * 17.0) * _unit, _time + ring, _time + ring + 4.7, Color("b77dff"), amount * 0.55, 2.0 * _unit, 0.3)
+
+func _sovereign_cleave_trail(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame < start or frame > end:
+		return
+	var strength: float = sin(PI * clampf((frame - start) / (end - start), 0.0, 1.0))
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(9):
+		var offset: Vector2 = normal * (float(i) - 4.0) * 4.0 * _unit
+		var length: float = (24.0 + float(i % 3) * 9.0) * _unit
+		_streak(tip + offset - direction * length, tip + offset, Color("e6cbff"), strength * 0.7, 1.8 * _unit)
+	_light(tip, 65.0 * _unit, Color("c38bff"), strength * 0.3)
+
+func _sovereign_cleave_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.60)
+	if fade <= 0.0:
+		return
+	_light(point, (80.0 + age * 100.0) * _unit, Color("ce9bff"), fade * 0.4)
+	for ring in range(3):
+		for seg in range(6):
+			var angle: float = float(seg) * TAU / 6.0 + float(ring) * 0.3
+			_arc(point, (16.0 + age * (160.0 - 20.0 * ring)) * _unit, angle, angle + 0.65, Color("ead6ff"), fade * 0.65, 2.0 * _unit, 0.8)
+	for i in range(16):
+		var angle: float = direction.angle() + float(i) * TAU / 16.0
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + ray * (12.0 + age * (95.0 + 9.0 * float(i % 4))) * _unit
+		_diamond(at, Vector2(3.0, 9.0) * _unit * fade, angle, Color(Color("e9d5ff"), fade * 0.85), true)
+
+# Original Cheester-only reactor layers, sampled on the director's attack clock.
+func _cheester_knuckle_charge(point: Vector2, amount: float) -> void:
+	_light(point, (55.0 + amount * 70.0) * _unit, Color("35e2f6"), amount * 0.32)
+	for i in range(3):
+		var angle: float = _time * (2.4 if i % 2 == 0 else -1.8) + float(i) * TAU / 3.0
+		_arc(point, (18.0 + i * 8.0 + amount * 7.0) * _unit, angle, angle + 1.5, Color("8bf7ff"), amount * 0.65, 2.0 * _unit, 0.8)
+	for i in range(8):
+		var phase: float = fposmod(_time * 1.5 + float(i) / 8.0, 1.0)
+		var direction := Vector2.from_angle(float(i) * TAU / 8.0 - _time * 1.4)
+		var start: Vector2 = point + direction * (18.0 + (1.0 - phase) * 30.0) * _unit
+		_streak(start, start - direction * 7.0 * _unit, Color("b3fbff"), sin(phase * PI) * amount * 0.7, 1.5 * _unit)
+
+func _cheester_knuckle_trail(spec: Dictionary, frame: float, fist: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame < start or frame > end:
+		return
+	var fade: float = sin(clampf((frame - start) / maxf(1.0, end - start), 0.0, 1.0) * PI)
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(5):
+		var offset: Vector2 = normal * (float(i) - 2.0) * 6.0 * _unit
+		_streak(fist + offset - direction * (38.0 + i * 5.0) * _unit, fist + offset, Color("5deeff"), fade * 0.5, (2.0 if i == 2 else 1.0) * _unit)
+	_light(fist, 65.0 * _unit, Color("7ceeff"), fade * 0.24)
+
+func _cheester_knuckle_impact(point: Vector2, direction: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.48)
+	if fade <= 0.0:
+		return
+	_light(point, (75.0 + age * 100.0) * _unit, Color("56dfff"), fade * 0.32)
+	for ring in range(3):
+		var radius: float = (18.0 + age * (150.0 - ring * 25.0)) * _unit
+		_arc(point, radius, direction.angle() - 1.3, direction.angle() + 1.3, Color("b9faff"), fade * (0.65 - ring * 0.15), 2.0 * _unit, 0.7)
+	for i in range(12):
+		var angle: float = direction.angle() + (float(i) - 5.5) * 0.26
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + ray * (18.0 + age * (100.0 + i * 6.0)) * _unit
+		_streak(at - ray * 12.0 * _unit, at, Color("c1fcff"), fade * 0.75, 1.5 * _unit)
+
 func _reactor_impact(point: Vector2, direction: Vector2, age: float) -> void:
 	var fade: float = _fade(age, 0.42)
 	if fade <= 0: return
@@ -839,6 +1492,31 @@ func _reactor_impact(point: Vector2, direction: Vector2, age: float) -> void:
 		var velocity: Vector2 = Vector2.from_angle(angle) * (65 + _hash(i + 10) * 100) * _unit
 		var at: Vector2 = point + velocity * age + Vector2(0, age * age * 80) * _unit
 		_streak(at - velocity.normalized() * (3 + fade * 6) * _unit, at, _tint.lerp(Color("e6fcff"), _hash(i + 2)), fade * 0.9, (0.8 + _hash(i)) * _unit)
+
+# Cheester's Rindquake: ochre fault rings and debris use the shared attack time.
+func _cheester_rindquake_wave(home: Vector2, target: Vector2, release: float, contact: float) -> void:
+	var progress: float = clampf((_time - release) / maxf(0.01, contact - release), 0.0, 1.0)
+	var head: Vector2 = home.lerp(target, progress)
+	var alpha: float = sin(progress * PI)
+	_light(head, 75.0 * _unit, Color("ffbd53"), alpha * 0.28)
+	for i in range(3):
+		var back: float = clampf(progress - i * 0.1, 0.0, 1.0)
+		var point: Vector2 = home.lerp(target, back)
+		_broken_ring(point, (20.0 + i * 9.0) * _unit, 0.28, Color("d9903f"), alpha * 0.62, 2.0 * _unit)
+	for i in range(5):
+		_rock(head, progress * 0.2, i + 120, 0.7, true)
+
+func _cheester_rindquake_impact(point: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.65)
+	if fade <= 0.0:
+		return
+	_light(point, (75.0 + age * 80.0) * _unit, Color("ffc766"), fade * 0.3)
+	for i in range(3):
+		_broken_ring(point, (20.0 + age * (130.0 - i * 20.0)) * _unit, 0.32, Color("f4b65d"), fade * (0.75 - i * 0.18), 2.0 * _unit)
+	for i in range(8):
+		_rock(point, age, i + 140, 1.15, true)
+	for i in range(4):
+		_dust(point, age, 0.65, i + 160, 1.1)
 
 func _earth_impact(point: Vector2, age: float) -> void:
 	var fade: float = _fade(age, 0.65)
@@ -957,6 +1635,27 @@ func _grave_charge(point: Vector2, amount: float, gene: String) -> void:
 		var at: Vector2 = point + Vector2.from_angle(i * TAU / 12.0 + _time) * (75.0 - phase * 55.0) * _unit
 		_stamp("smoke", at, Vector2.ONE * (18.0 + phase * 10.0) * _unit, i, Color(color.darkened(.35), amount * sin(phase * PI) * .45))
 
+# Gravebound Grasp: clip-scoped release ring and spirit motes.
+func _grave_grasp_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (25.0 + age * (115.0 + float(ring) * 25.0)) * _unit
+		for segment in range(8):
+			var points := PackedVector2Array()
+			for i in range(7):
+				var angle: float = float(segment) * TAU / 8.0 + float(i) * .09 + age * .3
+				points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+			_line(points, Color(Color("a76ac1"), fade * .6), (3.2 - float(ring) * .5) * _unit, "add")
+
+func _grave_grasp_motes(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.1 + float(i) * .19, 1.0)
+		var at: Vector2 = point - direction * phase * 90.0 * _unit + normal * sin(float(i) * 2.1 + _time * 4.0) * (10.0 + phase * 30.0) * _unit
+		_diamond(at, Vector2(2.5, 9.0) * _unit * (1.0 - phase * .5), direction.angle(), Color(Color("d6a5ed"), opacity * (1.0 - phase) * .8), true)
+
 func _grave_surge(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
 	if delta.length_squared() < .01:
@@ -989,6 +1688,23 @@ func _grave_umbra_impact(point: Vector2, direction: Vector2, age: float) -> void
 	for i in range(20):
 		var ray: Vector2 = Vector2.from_angle(i * TAU / 20.0 + direction.angle())
 		_diamond(point + ray * age * (90.0 + _hash(i) * 100.0) * _unit, Vector2(3, 9) * _unit * fade, i + age * 4.0, Color(Color("9253ab"), fade), true)
+
+# Tombstone Tremor: markers rise in sequence as the ground wave reaches them.
+func _grave_tombstones(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	for i in range(1, 13):
+		var u: float = float(i) / 12.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age > .8:
+			continue
+		var fade: float = _fade(age, .8)
+		var point: Vector2 = start.lerp(target, u)
+		var height: float = (20.0 + minf(age, .18) * 110.0) * _unit * fade
+		var width: float = 15.0 * _unit
+		var marker := PackedVector2Array([point + Vector2(-width, 0), point + Vector2(-width, -height * .7), point + Vector2(-width * .65, -height), point + Vector2(width * .65, -height), point + Vector2(width, -height * .7), point + Vector2(width, 0)])
+		_line(marker, Color(Color("b4a1a0"), fade * .75), 3.0 * _unit, "add")
+		for spark in range(3):
+			var at: Vector2 = point + Vector2((float(spark) - 1.0) * width * .5, -height - age * (20.0 + float(spark) * 9.0) * _unit)
+			_diamond(at, Vector2(2.0, 7.0) * _unit * fade, float(spark), Color(Color("c29bd4"), fade * .65), true)
 
 func _grave_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	for i in range(1, 17):
@@ -1023,6 +1739,50 @@ func _diver_charge(point: Vector2, amount: float, gene: String) -> void:
 		var at: Vector2 = point + Vector2.from_angle(i * TAU / 12.0 + _time) * (65.0 - phase * 48.0) * _unit
 		_diamond(at, Vector2(2, 6) * _unit, i, Color(color, amount * sin(phase * PI) * .7), true)
 
+# Catalog Pressure Jet: sampled launch rings and bubbles at the jet front.
+func _diver_pressure_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (24.0 + age * (120.0 + float(ring) * 26.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("82eef1"), fade * .6), (3.2 - float(ring) * .5) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0
+		var point: Vector2 = feet + Vector2(cos(angle) * (25.0 + age * 120.0), sin(angle) * (5.0 + age * 24.0) - age * (20.0 + float(i % 3) * 10.0)) * _unit
+		_arc(point, (3.0 + float(i % 3) * 2.0) * _unit, 0.0, TAU, Color("c6ffff"), fade * .7, 1.7 * _unit, .7)
+
+func _diver_pressure_bubbles(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(12):
+		var phase: float = fposmod(_time * 1.2 + float(i) * .19, 1.0)
+		var at: Vector2 = point - direction * phase * 80.0 * _unit + normal * sin(float(i) * 2.0 + _time * 4.0) * (10.0 + phase * 24.0) * _unit
+		_arc(at, (3.0 + float(i % 3) * 2.5) * _unit, 0.0, TAU, Color("c5ffff"), opacity * (1.0 - phase) * .8, 1.8 * _unit, .7)
+
+# Piston Breaker: cosmetic hydraulic launch and sampled claw accents.
+func _diver_piston_launch(home: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .65)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (22.0 + age * (105.0 + float(ring) * 26.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(home + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("7edee8"), fade * .58), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _diver_piston_arcs(point: Vector2, direction: Vector2, frame: float) -> void:
+	var fade: float = smoothstep(15.0, 19.0, frame) * (1.0 - smoothstep(30.0, 34.0, frame))
+	for i in range(4):
+		var turn: float = direction.angle() + _time * (1.5 if i % 2 == 0 else -1.2) + float(i) * .3
+		var color := Color("b7fcff") if i % 2 == 0 else Color("96b5dd")
+		_arc(point, (22.0 + float(i) * 14.0) * _unit, turn, turn + 1.35, color, fade * .65, (3.5 - float(i) * .5) * _unit, .8)
+
 func _diver_jet(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
 	if delta.length_squared() < .01:
@@ -1038,6 +1798,32 @@ func _diver_jet(start: Vector2, end: Vector2, opacity: float) -> void:
 		var phase: float = fposmod(_time * 1.5 + i * .17, 1.0)
 		var at: Vector2 = start.lerp(end, phase) + normal * sin(i * 3.2) * 30.0 * phase * _unit
 		_arc(at, (3.0 + phase * 6.0) * _unit, 0.0, TAU, Color("b5ffff"), opacity * .6, 1.5 * _unit, 1.0)
+
+# Hadal Grasp: clock-sampled release seal and tendrils at the advancing front.
+func _diver_hadal_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (25.0 + age * (115.0 + float(ring) * 25.0)) * _unit
+		for segment in range(8):
+			var points := PackedVector2Array()
+			for i in range(7):
+				var angle: float = float(segment) * TAU / 8.0 + float(i) * .09 + age * .3
+				points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+			_line(points, Color(Color("a968c9"), fade * .6), (3.2 - float(ring) * .5) * _unit, "add")
+
+func _diver_hadal_tendrils(point: Vector2, direction: Vector2, opacity: float, reach: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	var spread: float = lerpf(52.0, 20.0, reach)
+	for i in range(6):
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var points := PackedVector2Array()
+		for j in range(13):
+			var u: float = float(j) / 12.0
+			var lateral: float = side * (spread * (1.0 - u) + sin(u * PI + _time * 4.0 + float(i)) * 8.0)
+			points.append(point - direction * (1.0 - u) * (40.0 + float(i / 2) * 12.0) * _unit + normal * lateral * _unit)
+		_line(points, Color(Color("d29ae8"), opacity * .65), (3.2 - float(i % 3) * .5) * _unit, "add")
 
 func _diver_shadow(start: Vector2, end: Vector2, opacity: float) -> void:
 	for i in range(9):
@@ -1068,6 +1854,29 @@ func _king_charge(point: Vector2, amount: float, gene: String) -> void:
 		var at: Vector2 = point + Vector2.from_angle(angle) * (55.0 + 20.0 * amount) * _unit
 		_diamond(at, Vector2(2.0, 8.0) * _unit, angle, Color(color, amount * .7), true)
 
+# Royal Eclipse accents are scoped to the catalog clip, not the legacy attack.
+func _king_royal_seal(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .85)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (30.0 + age * (120.0 + float(ring) * 24.0)) * _unit
+		for segment in range(8):
+			var points := PackedVector2Array()
+			for i in range(7):
+				var angle: float = float(segment) * TAU / 8.0 + float(i) * .09 + age * .3
+				points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+			_line(points, Color(Color("ad70df"), fade * .6), (3.5 - float(ring) * .6) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0 + age * .5
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .2) * (28.0 + age * 140.0) * _unit
+		_diamond(point, Vector2(3.0, 9.0) * _unit * fade, angle, Color(Color("e0b5ff"), fade * .75), true)
+
+func _king_royal_fragments(point: Vector2, direction: Vector2, opacity: float) -> void:
+	for i in range(5):
+		var turn: float = direction.angle() + _time * (1.2 if i % 2 == 0 else -1.0) + float(i) * .35
+		_arc(point, (30.0 + float(i) * 13.0) * _unit, turn, turn + 1.1, Color("dfb2ff"), opacity * .6, (3.8 - float(i) * .5) * _unit, .8)
+
 func _king_eclipse(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
 	if delta.length_squared() < .01:
@@ -1083,6 +1892,43 @@ func _king_eclipse(start: Vector2, end: Vector2, opacity: float) -> void:
 			var u: float = float(j) / 15.0
 			points.append(start.lerp(end, u) + normal * sin(u * 18.0 - _time * 6.0 + strand * 1.2) * (10.0 + u * 28.0) * _unit)
 		_line(points, Color(Color("b56bdf"), opacity * .5), 3.0 * _unit, "add")
+
+# Catalog Crownfall: each crown fragment appears as the wave reaches it.
+# Sovereign Drive: presentation-only launch ring and sampled staff-tip arcs.
+func _king_drive_launch(home: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .65)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (22.0 + age * (100.0 + float(ring) * 25.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(home + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("c8a070"), fade * .55), (3.0 - float(ring) * .5) * _unit, "add")
+
+func _king_drive_arcs(point: Vector2, direction: Vector2, frame: float) -> void:
+	var fade: float = smoothstep(15.0, 19.0, frame) * (1.0 - smoothstep(30.0, 34.0, frame))
+	for i in range(4):
+		var turn: float = direction.angle() + _time * (1.5 if i % 2 == 0 else -1.2) + float(i) * .3
+		var color := Color("f2c98c") if i % 2 == 0 else Color("c194e6")
+		_arc(point, (22.0 + float(i) * 14.0) * _unit, turn, turn + 1.35, color, fade * .65, (3.5 - float(i) * .5) * _unit, .8)
+
+func _king_crownfall(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	for i in range(1, 13):
+		var u: float = float(i) / 12.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age > .8:
+			continue
+		var fade: float = _fade(age, .8)
+		var point: Vector2 = start.lerp(target, u)
+		var height: float = (18.0 + minf(age, .18) * 100.0) * _unit * fade
+		var width: float = 17.0 * _unit
+		var crown := PackedVector2Array([point + Vector2(-width, 0), point + Vector2(-width * .8, -height * .7), point + Vector2(-width * .4, -height * .35), point + Vector2(0, -height), point + Vector2(width * .4, -height * .35), point + Vector2(width * .8, -height * .7), point + Vector2(width, 0)])
+		_line(crown, Color(Color("d6b48a"), fade * .75), 3.0 * _unit, "add")
+		for spark in range(3):
+			var at: Vector2 = point + Vector2((float(spark) - 1.0) * width * .5, -height - age * (20.0 + float(spark) * 9.0) * _unit)
+			_diamond(at, Vector2(2.0, 7.0) * _unit * fade, float(spark), Color(Color("d9a9dc"), fade * .65), true)
 
 func _king_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	for i in range(1, 17):
@@ -1112,6 +1958,52 @@ func _king_impact(point: Vector2, age: float, gene: String) -> void:
 			var ray := Vector2.from_angle(i * TAU / 20.0 + _hash(i) * .2)
 			var at: Vector2 = point + ray * age * (75.0 + _hash(i + 32) * 140.0) * _unit
 			_diamond(at, Vector2(3.0, 9.0) * _unit * fade, i + age * 4.0, Color(color, fade * .8), true)
+
+# Hellfire Reaping: cosmetic embers around the release and traveling wave.
+func _cavalier_hellfire_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (24.0 + age * (125.0 + float(ring) * 25.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("ff853d"), fade * .6), (3.5 - float(ring) * .6) * _unit, "add")
+	for i in range(16):
+		var angle: float = float(i) * TAU / 16.0
+		var point: Vector2 = feet + Vector2(cos(angle) * (25.0 + age * 120.0), sin(angle) * (5.0 + age * 24.0) - age * (20.0 + float(i % 4) * 12.0)) * _unit
+		_diamond(point, Vector2(2.5, 8.0) * _unit * fade, angle, Color(Color("ffc06b"), fade * .8), true)
+
+func _cavalier_hellfire_sparks(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.4 + float(i) * .17, 1.0)
+		var at: Vector2 = point - direction * phase * 90.0 * _unit + normal * sin(float(i) * 2.1 + _time * 4.0) * (8.0 + phase * 30.0) * _unit
+		_diamond(at, Vector2(2.5, 9.0) * _unit * (1.0 - phase * .5), direction.angle(), Color(Color("ffab52"), opacity * (1.0 - phase) * .85), true)
+
+# Reaper's Eclipse: distinctive clock-sampled arcs and attacker-ground sigil.
+func _cavalier_eclipse_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .75)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (28.0 + age * (110.0 + float(ring) * 30.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("a35de0"), fade * .55), (3.0 - float(ring) * .5) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0 + age * .5
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .2) * (25.0 + age * 130.0) * _unit
+		_diamond(point, Vector2(2.5, 8.0) * _unit * fade, angle, Color(Color("d5adff"), fade * .7), true)
+
+func _cavalier_eclipse_arc(point: Vector2, direction: Vector2, opacity: float) -> void:
+	for i in range(4):
+		var turn: float = direction.angle() + _time * (1.4 if i % 2 == 0 else -1.2) + float(i) * .4
+		_arc(point, (28.0 + float(i) * 13.0) * _unit, turn, turn + 1.3, Color("d8a9ff"), opacity * .55, (3.0 - float(i) * .4) * _unit, .8)
 
 func _cavalier_charge(point: Vector2, amount: float, gene: String) -> void:
 	var color := Color("c5ab91") if gene == "Terra" else (Color("d6d4ff") if gene == "Aether" else Color("c884fa"))
@@ -1144,6 +2036,13 @@ func _cavalier_crescent(start: Vector2, end: Vector2, opacity: float, gene: Stri
 	for ring in range(3):
 		_arc(end, (35.0 + ring * 12.0) * _unit, direction.angle() - 1.6, direction.angle() + 1.6, tint, opacity * .8, (5.0 - ring) * _unit, 1.0)
 
+# Aether-only blade accents follow the sampled scythe socket, not a fixed HUD point.
+func _cavalier_phantom_blade(point: Vector2, direction: Vector2, frame: float) -> void:
+	var fade: float = smoothstep(15.0, 19.0, frame) * (1.0 - smoothstep(30.0, 34.0, frame))
+	for i in range(3):
+		var angle: float = direction.angle() - 1.1 + float(i) * .22 + sin(_time * 6.0) * .15
+		_arc(point, (30.0 + float(i) * 16.0) * _unit, angle, angle + 1.6, Color("d9d5ff"), fade * .7, (4.0 - float(i) * .6) * _unit, .8)
+
 func _cavalier_gallop(point: Vector2, direction: Vector2, frame: float) -> void:
 	var fade: float = smoothstep(10.0, 16.0, frame) * (1.0 - smoothstep(30.0, 40.0, frame))
 	for i in range(9):
@@ -1152,6 +2051,8 @@ func _cavalier_gallop(point: Vector2, direction: Vector2, frame: float) -> void:
 		_line(points, Color(Color("c9c4ff"), fade * .5), (2.0 + i % 3) * _unit, "add")
 		if i % 2 == 0:
 			_stamp("smoke", behind, Vector2(50, 24) * _unit, 0.0, Color(Color("9e8dc5"), fade * .18))
+			var spark: Vector2 = behind + Vector2(sin(_time * 5.0 + i) * 8.0, -8.0 - float(i) * 2.0) * _unit
+			_diamond(spark, Vector2(2.0, 6.0) * _unit, direction.angle(), Color(Color("e2dcff"), fade * .65), true)
 
 func _cavalier_stampede(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	for i in range(1, 13):
@@ -1162,6 +2063,16 @@ func _cavalier_stampede(start: Vector2, target: Vector2, release: float, contact
 		var point: Vector2 = start.lerp(target, u)
 		_broken_ring(point, (15.0 + age * 75.0) * _unit, .23, Color("b9ab9d"), _fade(age, .8) * .7, 3.0 * _unit)
 		_dust(point, age, .8, 610 + i, 1.8)
+		# Each spectral hoof mark appears only when its wave segment arrives.
+		var fade: float = _fade(age, .8)
+		var hoof := PackedVector2Array()
+		for arc_step in range(17):
+			var angle: float = PI * .18 + float(arc_step) * PI * 1.64 / 16.0
+			hoof.append(point + Vector2(cos(angle) * 16.0, sin(angle) * 6.0) * _unit)
+		_line(hoof, Color(Color("b993e4"), fade * .65), 2.5 * _unit, "add")
+		for spark in range(3):
+			var at: Vector2 = point + Vector2((float(spark) - 1.0) * 9.0, -age * (28.0 + float(spark) * 8.0)) * _unit
+			_diamond(at, Vector2(2.0, 6.0) * _unit * fade, float(spark), Color(Color("d5b8ef"), fade * .7), true)
 
 func _cavalier_impact(point: Vector2, age: float, gene: String) -> void:
 	var fade: float = _fade(age, 1.1)
@@ -1180,6 +2091,23 @@ func _cavalier_impact(point: Vector2, age: float, gene: String) -> void:
 			var ray := Vector2.from_angle(i * TAU / 24.0 + _hash(i) * .2)
 			var at: Vector2 = point + ray * age * (90.0 + _hash(i + 60) * 150.0) * _unit
 			_diamond(at, Vector2(3.0, 9.0) * _unit * fade, i + age * 5.0, Color(color, fade * .85), true)
+
+# Pyro-only low pressure rings around the attacker's feet presentation anchor.
+func _serpent_breath_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (35.0 + age * (95.0 + float(ring) * 32.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("b54316") if ring % 2 else Color("e98132"), fade * .58), (3.0 - float(ring) * .5) * _unit, "add")
+	for i in range(14):
+		var angle: float = float(i) * TAU / 14.0
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .2) * (28.0 + age * 140.0) * _unit
+		_diamond(point, Vector2(2.5, 8.0) * _unit * fade, angle, Color(Color("e9762a"), fade * .7), true)
 
 func _serpent_charge(point: Vector2, amount: float) -> void:
 	_light(point, (85.0 + amount * 150.0) * _unit, Color("b94712"), amount * .4)
@@ -1283,6 +2211,11 @@ func _crow_impact(point: Vector2, direction: Vector2, age: float) -> void:
 	_light(point, (160.0 + age * 150.0) * _unit, Color("a7fc58"), fade * .42)
 	if age < .25:
 		_stamp("flare", point, Vector2.ONE * (95.0 + age * 120.0) * _unit, direction.angle(), Color(Color("ddffb1"), _fade(age, .25) * .7), "add")
+	# Expanding ion arcs around the impact point. The ranged target is a
+	# torso-height aim point, not the defender's feet: do not claim floor contact.
+	for i in range(3):
+		var phase: float = age * (3.0 if i % 2 == 0 else -3.0) + i * TAU / 3.0
+		_arc(point, (28.0 + age * (95.0 + i * 22.0)) * _unit, phase, phase + 2.2, Color("d8ff9a"), fade * .75, (4.0 - i * .6) * _unit, .8)
 	for i in range(6):
 		_broken_ring(point, (24.0 + age * (130.0 + i * 25.0)) * _unit, .68, Color("a9ec5d"), fade * .7, (3.5 - i * .35) * _unit)
 	for i in range(26):
@@ -1344,12 +2277,35 @@ func _crow_shadow_impact(point: Vector2, direction: Vector2, age: float) -> void
 		return
 	_stamp("smoke", point, Vector2.ONE * (150.0 + age * 190.0) * _unit, age, Color(Color("1b1028"), fade * .7))
 	_light(point, (150.0 + age * 130.0) * _unit, Color("8843bc"), fade * .3)
+	# Shadow-feather fragments spiral outward from the torso-height impact.
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0 + direction.angle() + age * 2.0
+		var ray := Vector2.from_angle(angle)
+		var feather: Vector2 = point + ray * (18.0 + age * (110.0 + float(i % 3) * 25.0)) * _unit
+		_diamond(feather, Vector2(4.0, 17.0) * _unit * fade, angle + .6, Color(Color("58366e"), fade * .8), false)
 	for i in range(5):
 		_broken_ring(point, (35.0 + age * (170.0 + i * 28.0)) * _unit, .85, Color("b579dc"), fade * .75, (4.0 - i * .45) * _unit)
 	for i in range(24):
 		var ray: Vector2 = Vector2.from_angle(float(i) * TAU / 24.0 + direction.angle())
 		var at: Vector2 = point + ray * age * (95.0 + _hash(i) * 155.0) * _unit
 		_diamond(at, Vector2(3.0, 12.0) * _unit * fade, ray.angle(), Color(Color("9f71bd") if i % 4 else Color("9ad95a"), fade * .8), false)
+
+# Release pressure expands around the attacker's actual feet, not the target aim.
+func _crow_furnace_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (25.0 + age * (100.0 + float(ring) * 35.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .23))
+		_line(points, Color(Color("f7ac43") if ring % 2 == 0 else Color("b4df59"), fade * .6), (3.0 - float(ring) * .5) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .23) * (25.0 + age * 140.0) * _unit
+		_diamond(point, Vector2(2.5, 7.0) * _unit * fade, angle, Color(Color("ffd071"), fade * .7), true)
 
 # Furnace Vent: broad heated gas, fire and radioactive edge, sampled at time.
 func _crow_furnace_charge(point: Vector2, amount: float) -> void:
@@ -1409,6 +2365,23 @@ func _crow_furnace_impact(point: Vector2, direction: Vector2, age: float) -> voi
 
 # Black Sun is a detached moving projectile, not a beam. Its core, curling
 # flames, ring phases and impact all come from the absolute sampled clock.
+# Umbra-only launch sigil around the attacker's feet presentation anchor.
+func _serpent_black_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 1.0)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (30.0 + age * (90.0 + float(ring) * 40.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("9c537c") if ring % 2 else Color("cc632c"), fade * .55), (3.0 - float(ring) * .5) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0 + age * .5
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .2) * (30.0 + age * 135.0) * _unit
+		_diamond(point, Vector2(3.0, 9.0) * _unit * fade, angle, Color(Color("a76598"), fade * .7), true)
+
 func _serpent_black_orb(center: Vector2, radius: float, opacity: float) -> void:
 	if radius <= .1 or opacity <= .001:
 		return
@@ -1483,6 +2456,23 @@ func _serpent_black_impact(point: Vector2, direction: Vector2, age: float) -> vo
 			_stamp("smoke", at, Vector2.ONE * (30.0 + age * 55.0) * _unit, age + i, Color(Color("382126"), fade * .28))
 
 # Ember Serpent's Aether coil: celestial wind ribbons, not a second fireball.
+# Aether-only launch sigil, centered on the attacker feet presentation anchor.
+func _serpent_celestial_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .85)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (32.0 + age * (100.0 + float(ring) * 34.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("f7dfa0") if ring % 2 else Color("b7e0ff"), fade * .6), (3.0 - float(ring) * .5) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0 - age * .5
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .2) * (28.0 + age * 145.0) * _unit
+		_diamond(point, Vector2(2.5, 9.0) * _unit * fade, angle, Color(Color("fff0b3"), fade * .75), true)
+
 func _serpent_celestial_charge(point: Vector2, amount: float) -> void:
 	_light(point, (70.0 + 150.0 * amount) * _unit, Color("dcecff"), amount * .32)
 	for i in range(7):
@@ -1550,6 +2540,11 @@ func _serpent_fault_wave(start: Vector2, target: Vector2, release: float, contac
 		var at: Vector2 = start.lerp(target, u)
 		_stamp("smoke", at, Vector2(65.0 + local_age * 55.0, 35.0 + local_age * 45.0) * _unit, float(i), Color(Color("543826"), fade * .36))
 		_broken_ring(at, (18.0 + local_age * 65.0) * _unit, .3, Color("d36c2b"), fade * .7, 3.0 * _unit)
+		# Terra-only sparks vent with each independently timed floor eruption.
+		for spark in range(5):
+			var drift: float = (float(spark) - 2.0) * (10.0 + local_age * 20.0)
+			var ember: Vector2 = at + Vector2(drift, -local_age * (35.0 + float(spark) * 9.0)) * _unit
+			_diamond(ember, Vector2(2.0, 7.0) * _unit * fade, float(spark) * .5, Color(Color("f4a24b"), fade * .8), true)
 		for shard in range(4):
 			var side: float = (float(shard) - 1.5) * 12.0
 			var up: float = sin(clampf(local_age / .7, 0.0, 1.0) * PI) * (28.0 + shard * 9.0)

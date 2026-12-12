@@ -3,10 +3,11 @@
 import json
 from pathlib import Path
 from PIL import Image, ImageChops
+from motion_files import load_motion
 root = Path(__file__).resolve().parents[2]
 base = root / 'Assets/Mutants/CrowReactor'
 rig = json.loads((base / 'CrowReactor_Rig.json').read_text())
-motion = json.loads((base / 'CrowReactor_Motion.json').read_text())
+motion = load_motion(base / 'CrowReactor_Motion.json')
 parts = rig['parts']
 master = Image.open(base / rig['master']).convert('RGBA')
 assert master.size == tuple(rig['master_size']) == (825, 1035)
@@ -131,7 +132,7 @@ print('PASS: flex attachment points track the one-surface deformation (static ma
 
 # Attack timing and pose contracts, including interpolated deformation.
 attack = motion['animations']['attack_mecha']
-assert motion['animations']['attack'] == attack
+assert motion['animations']['attack'] != attack  # legacy fallback remains independent
 assert (attack['fps'], attack['frames'], attack['release'], attack['impact'], attack['sustain_end']) == (24, 96, 28, 44, 58)
 assert attack['gene'] == 'Mecha' and attack['delivery'] == 'ranged' and attack['socket'] == 'claws_r'
 assert attack['interpolation'] == 'linear' and not attack['loop']
@@ -143,7 +144,7 @@ def pose_angles(pose):
     def angle(name): return math.radians(bones.get(name, {}).get('angle', 0))
     return (angle('torso'), angle('head'), angle('pack'), angle('arm_l') + angle('forearm_l'),
             angle('arm_r') + angle('forearm_r'), angle('claws_l'), angle('claws_r'))
-for a, b in [pair for name in ('attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro', 'flex_spark') for pair in zip(motion['animations'][name]['poses'], motion['animations'][name]['poses'][1:])]:
+for a, b in [pair for name in ('idle', 'flex', 'attack_mecha', 'hurt', 'defeat', 'attack_umbra', 'attack_pyro', 'flex_spark') for pair in zip(motion['animations'][name]['poses'], motion['animations'][name]['poses'][1:])]:
     aa, bb = pose_angles(a), pose_angles(b)
     for step in range(5):
         t = step / 4
@@ -171,10 +172,10 @@ print('PASS: Crow attack timing, interpolated warp, mapped socket and VFX routin
 hurt = motion['animations']['hurt']
 assert hurt['frames'] == 36 and hurt['fps'] == 24 and not hurt['loop']
 assert hurt['interpolation'] == 'linear'
-assert [p['frame'] for p in hurt['poses']] == [0, 3, 7, 13, 20, 27, 36]
+assert [p['frame'] for p in hurt['poses']] == [0, 2, 3, 7, 11, 15, 20, 25, 30, 36]
 assert hurt['poses'][0]['bones'] == hurt['poses'][-1]['bones'] == {}
 assert all(set(p['bones']) <= set(parts) | {'root'} for p in hurt['poses'])
-assert hurt['poses'][1]['bones']['head']['angle'] != hurt['poses'][2]['bones']['head']['angle']
+assert hurt['poses'][2]['bones']['head']['angle'] != hurt['poses'][3]['bones']['head']['angle']
 ambient = (root / 'Scripts/Mutants/CrowReactorIdle.gd').read_text()
 assert 'state == "hurt"' in ambient and 'draw_line(point, point - direction' in ambient
 assert 'elif state == "hurt":' in rig_code and 'power_charge = 1.0 - smoothstep' in rig_code
@@ -190,9 +191,10 @@ assert all(set(p['bones']) <= set(parts) | {'root'} for p in dposes)
 assert all(all(v > 0 for v in p['bones'].get('root', {}).get('scale', [1, 1])) for p in dposes)
 fx = (root / 'Scripts/Mutants/CrowReactorDefeat.gd').read_text()
 assert all(part in fx for part in ('motion == "defeat"', 'reactor = point', 'draw_arc(reactor', 'draw_set_transform(Vector2.ZERO', 'elapsed - 1.7'))
-assert '_crow_defeat.call("sample", state, elapsed, reactor_point)' in rig_code
+assert '_crow_defeat.call("sample", "idle" if state == "defeat" else state, elapsed, reactor_point)' in rig_code
+assert 'motions["defeat"] = (SHARED_ASH_DEFEAT.data as Dictionary).duplicate(true)' in rig_code
 assert 'set_shader_parameter("shutdown"' in rig_code and 'uniform float shutdown' in surface
-print('PASS: Crow defeat timing, settled pose, interpolated surface and clocked meltdown (static only)')
+print('PASS: legacy defeat data retained; live Crow defeat uses shared ash (static only)')
 
 flock = motion['animations']['attack_umbra']
 assert (flock['gene'], flock['delivery'], flock['fps'], flock['frames']) == ('Umbra', 'ranged', 24, 96)

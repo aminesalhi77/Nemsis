@@ -14,6 +14,8 @@ func sample(time: float, motion: String, at: float, level: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if state == "defeat":
+		return
 	if gear_mode:
 		_draw_gear()
 		return
@@ -26,8 +28,6 @@ func _draw() -> void:
 		spark_amount = 1.0 - smoothstep(.08, .8, elapsed)
 	elif state.begins_with("attack"):
 		spark_amount = smoothstep(.1, .75, elapsed) * (1.0 - smoothstep(1.0, 1.8, elapsed))
-	elif state == "defeat":
-		spark_amount = (1.0 - smoothstep(.5, 2.3, elapsed)) * .7
 	for i in range(6):
 		var phase: float = fposmod(clock * (1.0 + i * .08) + i * .21, 1.0)
 		var angle: float = i * TAU / 6.0 + sin(clock * 3.0 + i) * .4

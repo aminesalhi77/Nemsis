@@ -1,0 +1,203 @@
+{
+  "frames": 96,
+  "fps": 16,
+  "loop": true,
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "head": {
+          "angle": 0.5
+        },
+        "pelt": {
+          "angle": 0.3
+        },
+        "hair": {
+          "angle": 0.3
+        },
+        "upper_arm_l": {
+          "angle": 0.3
+        },
+        "forearm_l": {
+          "angle": -0.2
+        },
+        "torso": {
+          "angle": -0.5,
+          "move": [
+            -1,
+            -2
+          ]
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "pelt": {
+          "angle": 0.5
+        },
+        "hair": {
+          "angle": 0.5
+        },
+        "upper_arm_l": {
+          "angle": 0.6
+        },
+        "forearm_l": {
+          "angle": -0.4
+        },
+        "torso": {
+          "angle": -1,
+          "move": [
+            -2,
+            -5
+          ]
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {
+        "head": {
+          "angle": 0.3
+        },
+        "pelt": {
+          "angle": 0.7
+        },
+        "hair": {
+          "angle": 0.6
+        },
+        "upper_arm_l": {
+          "angle": 0.3
+        },
+        "forearm_l": {
+          "angle": -0.4
+        },
+        "torso": {
+          "angle": -0.5,
+          "move": [
+            -1,
+            -3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "head": {
+          "angle": -0.8
+        },
+        "pelt": {
+          "angle": 0.3
+        },
+        "hair": {
+          "angle": 0.1
+        },
+        "upper_arm_l": {
+          "angle": -0.4
+        },
+        "forearm_l": {
+          "angle": 0.2
+        },
+        "torso": {
+          "angle": 0.6,
+          "move": [
+            1,
+            -3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "pelt": {
+          "angle": -0.4
+        },
+        "hair": {
+          "angle": -0.5
+        },
+        "upper_arm_l": {
+          "angle": -0.5
+        },
+        "forearm_l": {
+          "angle": 0.4
+        },
+        "torso": {
+          "angle": 0.9,
+          "move": [
+            2,
+            -4
+          ]
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "bones": {
+        "head": {
+          "angle": -0.4
+        },
+        "pelt": {
+          "angle": -0.7
+        },
+        "hair": {
+          "angle": -0.6
+        },
+        "upper_arm_l": {
+          "angle": -0.3
+        },
+        "forearm_l": {
+          "angle": 0.4
+        },
+        "torso": {
+          "angle": 0.5,
+          "move": [
+            1,
+            -2
+          ]
+        }
+      }
+    },
+    {
+      "frame": 84,
+      "bones": {
+        "head": {
+          "angle": 0.2
+        },
+        "pelt": {
+          "angle": -0.3
+        },
+        "hair": {
+          "angle": -0.3
+        },
+        "forearm_l": {
+          "angle": 0.2
+        },
+        "torso": {
+          "angle": 0.1,
+          "move": [
+            0,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 96,
+      "bones": {}
+    }
+  ],
+  "interpolation": "linear",
+  "label": "Warden’s watch"
+}

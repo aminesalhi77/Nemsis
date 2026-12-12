@@ -1,0 +1,135 @@
+{
+  "frames": 24,
+  "fps": 24,
+  "loop": false,
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {
+        "body_3": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 0
+        },
+        "neck": {
+          "angle": 0
+        }
+      }
+    },
+    {
+      "frame": 2,
+      "bones": {
+        "body_3": {
+          "angle": -3
+        },
+        "tail": {
+          "angle": 1
+        },
+        "neck": {
+          "angle": -5
+        }
+      }
+    },
+    {
+      "frame": 4,
+      "bones": {
+        "body_3": {
+          "angle": -4
+        },
+        "tail": {
+          "angle": 2
+        },
+        "neck": {
+          "angle": -8
+        }
+      }
+    },
+    {
+      "frame": 7,
+      "bones": {
+        "body_3": {
+          "angle": -3
+        },
+        "tail": {
+          "angle": 5
+        },
+        "neck": {
+          "angle": -6
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "bones": {
+        "body_3": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": 4
+        },
+        "neck": {
+          "angle": 4
+        }
+      }
+    },
+    {
+      "frame": 14,
+      "bones": {
+        "body_3": {
+          "angle": 3
+        },
+        "tail": {
+          "angle": -3
+        },
+        "neck": {
+          "angle": 5
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {
+        "body_3": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": -2
+        },
+        "neck": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 21,
+      "bones": {
+        "body_3": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": 1
+        },
+        "neck": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "body_3": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 0
+        },
+        "neck": {
+          "angle": 0
+        }
+      }
+    }
+  ],
+  "label": "Ember Recoil",
+  "interpolation": "linear"
+}

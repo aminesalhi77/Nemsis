@@ -1,0 +1,344 @@
+{
+  "label": "Phantom Gallop",
+  "gene": "Aether",
+  "delivery": "melee",
+  "frames": 60,
+  "fps": 24,
+  "impact": 30,
+  "release": 18,
+  "socket": "scythe",
+  "tip": [
+    -230,
+    -180
+  ],
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 8,
+      "bones": {
+        "rider_arm_l": {
+          "angle": -3
+        },
+        "leg_front_r": {
+          "angle": -2
+        },
+        "leg_back_l": {
+          "angle": 1
+        },
+        "horse_neck": {
+          "angle": -1
+        },
+        "horse_head": {
+          "angle": -2
+        },
+        "rider_head": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 1
+        },
+        "cloak": {
+          "angle": 1
+        },
+        "mane": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "bones": {
+        "rider_arm_l": {
+          "angle": -4
+        },
+        "leg_front_r": {
+          "angle": -3
+        },
+        "leg_back_l": {
+          "angle": 2
+        },
+        "horse_neck": {
+          "angle": -2
+        },
+        "horse_head": {
+          "angle": -3
+        },
+        "rider_head": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 2
+        },
+        "cloak": {
+          "angle": 2
+        },
+        "mane": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 15,
+      "bones": {
+        "rider_arm_l": {
+          "angle": -6
+        },
+        "leg_front_r": {
+          "angle": -5
+        },
+        "leg_back_l": {
+          "angle": 3
+        },
+        "horse_neck": {
+          "angle": -2
+        },
+        "horse_head": {
+          "angle": -3
+        },
+        "rider_head": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 3
+        },
+        "cloak": {
+          "angle": 3
+        },
+        "mane": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {
+        "rider_arm_l": {
+          "angle": -4
+        },
+        "leg_front_r": {
+          "angle": 5
+        },
+        "leg_back_l": {
+          "angle": -3
+        },
+        "horse_neck": {
+          "angle": 1
+        },
+        "horse_head": {
+          "angle": 2
+        },
+        "rider_head": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -2
+        },
+        "cloak": {
+          "angle": -2
+        },
+        "mane": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "rider_arm_l": {
+          "angle": 4
+        },
+        "leg_front_r": {
+          "angle": -5
+        },
+        "leg_back_l": {
+          "angle": 4
+        },
+        "horse_neck": {
+          "angle": 2
+        },
+        "horse_head": {
+          "angle": 3
+        },
+        "rider_head": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -3
+        },
+        "cloak": {
+          "angle": -3
+        },
+        "mane": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 30,
+      "bones": {
+        "rider_arm_l": {
+          "angle": 7
+        },
+        "leg_front_r": {
+          "angle": 4
+        },
+        "leg_back_l": {
+          "angle": -3
+        },
+        "horse_neck": {
+          "angle": 3
+        },
+        "horse_head": {
+          "angle": 3
+        },
+        "rider_head": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -3
+        },
+        "cloak": {
+          "angle": -3
+        },
+        "mane": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 35,
+      "bones": {
+        "rider_arm_l": {
+          "angle": 5
+        },
+        "leg_front_r": {
+          "angle": -2
+        },
+        "leg_back_l": {
+          "angle": 2
+        },
+        "horse_neck": {
+          "angle": 2
+        },
+        "horse_head": {
+          "angle": 2
+        },
+        "rider_head": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -2
+        },
+        "cloak": {
+          "angle": -2
+        },
+        "mane": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 42,
+      "bones": {
+        "rider_arm_l": {
+          "angle": 2
+        },
+        "leg_front_r": {
+          "angle": 2
+        },
+        "leg_back_l": {
+          "angle": -1
+        },
+        "horse_neck": {
+          "angle": 1
+        },
+        "horse_head": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        },
+        "cloak": {
+          "angle": -1
+        },
+        "mane": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "rider_arm_l": {
+          "angle": -2
+        },
+        "leg_front_r": {
+          "angle": -2
+        },
+        "leg_back_l": {
+          "angle": 1
+        },
+        "horse_neck": {
+          "angle": -1
+        },
+        "horse_head": {
+          "angle": -1
+        },
+        "rider_head": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 2
+        },
+        "cloak": {
+          "angle": 1
+        },
+        "mane": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 54,
+      "bones": {
+        "rider_arm_l": {
+          "angle": -1
+        },
+        "leg_front_r": {
+          "angle": 1
+        },
+        "horse_neck": {
+          "angle": 1
+        },
+        "horse_head": {
+          "angle": 1
+        },
+        "rider_head": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        },
+        "cloak": {
+          "angle": -1
+        },
+        "mane": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {}
+    }
+  ],
+  "travel_start": 10,
+  "recover": 42,
+  "trail_start": 15,
+  "trail_end": 34
+}

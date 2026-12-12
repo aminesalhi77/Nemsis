@@ -3,11 +3,12 @@
 import json
 from pathlib import Path
 from PIL import Image, ImageChops
+from motion_files import load_motion
 
 root = Path(__file__).resolve().parents[2]
 base = root / 'Assets/Mutants/Umbra'
 rig = json.loads((base / 'Umbra_Rig.json').read_text())
-motion = json.loads((base / 'Umbra_Motion.json').read_text())
+motion = load_motion(base / 'Umbra_Motion.json')
 parts = rig['parts']
 master = Image.open(base / rig['master']).convert('RGBA')
 assert master.size == tuple(rig['master_size']) == (1280, 740)

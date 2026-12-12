@@ -1,0 +1,178 @@
+{
+  "frames": 120,
+  "fps": 24,
+  "loop": false,
+  "personality": true,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 15,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "hair": {
+          "angle": 1
+        },
+        "scarf": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 30,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "hair": {
+          "angle": 2
+        },
+        "scarf": {
+          "angle": 2
+        },
+        "arm_l": {
+          "angle": -3
+        },
+        "arm_r": {
+          "angle": 3
+        },
+        "tail": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 45,
+      "bones": {
+        "head": {
+          "angle": -4
+        },
+        "hair": {
+          "angle": 3
+        },
+        "scarf": {
+          "angle": 3
+        },
+        "arm_l": {
+          "angle": -5
+        },
+        "arm_r": {
+          "angle": 5
+        },
+        "tail": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "hair": {
+          "angle": 4
+        },
+        "scarf": {
+          "angle": 3
+        },
+        "arm_l": {
+          "angle": -6
+        },
+        "arm_r": {
+          "angle": 6
+        },
+        "tail": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 75,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "hair": {
+          "angle": 2
+        },
+        "scarf": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": -3
+        },
+        "arm_r": {
+          "angle": 3
+        },
+        "tail": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 90,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "hair": {
+          "angle": -2
+        },
+        "scarf": {
+          "angle": -2
+        },
+        "arm_l": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 105,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "hair": {
+          "angle": -1
+        },
+        "scarf": {
+          "angle": -1
+        },
+        "arm_l": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 120,
+      "bones": {}
+    }
+  ]
+}

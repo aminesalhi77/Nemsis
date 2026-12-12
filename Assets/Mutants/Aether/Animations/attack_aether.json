@@ -1,0 +1,281 @@
+{
+  "label": "Celestial Gale",
+  "gene": "Aether",
+  "delivery": "ranged",
+  "frames": 56,
+  "fps": 24,
+  "impact": 28,
+  "release": 17,
+  "sustain_end": 32,
+  "socket": "torso",
+  "tip": [
+    50,
+    -35
+  ],
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 6,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "hair": {
+          "angle": 1
+        },
+        "scarf": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "hair": {
+          "angle": 2
+        },
+        "scarf": {
+          "angle": 2
+        },
+        "arm_l": {
+          "angle": 4
+        },
+        "arm_r": {
+          "angle": -4
+        },
+        "tail": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 16,
+      "bones": {
+        "head": {
+          "angle": 3
+        },
+        "hair": {
+          "angle": 3
+        },
+        "scarf": {
+          "angle": 3
+        },
+        "arm_l": {
+          "angle": 6
+        },
+        "arm_r": {
+          "angle": -6
+        },
+        "tail": {
+          "angle": 3
+        }
+      }
+    },
+    {
+      "frame": 17,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "hair": {
+          "angle": -1
+        },
+        "scarf": {
+          "angle": -1
+        },
+        "arm_l": {
+          "angle": -2
+        },
+        "arm_r": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 21,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "hair": {
+          "angle": -4
+        },
+        "scarf": {
+          "angle": -4
+        },
+        "arm_l": {
+          "angle": -6
+        },
+        "arm_r": {
+          "angle": 6
+        },
+        "tail": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 25,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "hair": {
+          "angle": -3
+        },
+        "scarf": {
+          "angle": -3
+        },
+        "arm_l": {
+          "angle": -5
+        },
+        "arm_r": {
+          "angle": 5
+        },
+        "tail": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 28,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "hair": {
+          "angle": -3
+        },
+        "scarf": {
+          "angle": -3
+        },
+        "arm_l": {
+          "angle": -4
+        },
+        "arm_r": {
+          "angle": 4
+        },
+        "tail": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 32,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "hair": {
+          "angle": -2
+        },
+        "scarf": {
+          "angle": -2
+        },
+        "arm_l": {
+          "angle": -3
+        },
+        "arm_r": {
+          "angle": 3
+        },
+        "tail": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 40,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "hair": {
+          "angle": 2
+        },
+        "scarf": {
+          "angle": 2
+        },
+        "arm_l": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "hair": {
+          "angle": 2
+        },
+        "scarf": {
+          "angle": 2
+        },
+        "arm_l": {
+          "angle": 2
+        },
+        "arm_r": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 52,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "hair": {
+          "angle": -1
+        },
+        "scarf": {
+          "angle": -1
+        },
+        "arm_l": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 56,
+      "bones": {}
+    }
+  ],
+  "vfx_style": "aether_celestial_gale"
+}

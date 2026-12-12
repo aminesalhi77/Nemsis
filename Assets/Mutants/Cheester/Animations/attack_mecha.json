@@ -1,0 +1,244 @@
+{
+  "label": "Reactor Knuckle",
+  "gene": "Mecha",
+  "delivery": "melee",
+  "frames": 36,
+  "fps": 24,
+  "impact": 17,
+  "release": 17,
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 5,
+      "bones": {
+        "torso": {
+          "angle": -2,
+          "move": [
+            -14,
+            8
+          ]
+        },
+        "head": {
+          "angle": 2
+        },
+        "shoulder_r": {
+          "angle": 4
+        },
+        "upper_arm_r": {
+          "angle": 6
+        },
+        "forearm_r": {
+          "angle": 10
+        },
+        "fist_r": {
+          "angle": -5
+        },
+        "forearm_l": {
+          "angle": -5
+        },
+        "cape": {
+          "angle": 5
+        }
+      }
+    },
+    {
+      "frame": 11,
+      "bones": {
+        "torso": {
+          "angle": -4.5,
+          "move": [
+            -30,
+            15
+          ]
+        },
+        "head": {
+          "angle": 4
+        },
+        "shoulder_r": {
+          "angle": 8
+        },
+        "upper_arm_r": {
+          "angle": 10
+        },
+        "forearm_r": {
+          "angle": 16
+        },
+        "fist_r": {
+          "angle": -8
+        },
+        "forearm_l": {
+          "angle": -9
+        },
+        "cape": {
+          "angle": 9
+        }
+      }
+    },
+    {
+      "frame": 14,
+      "bones": {
+        "torso": {
+          "angle": -3.5,
+          "move": [
+            -22,
+            10
+          ]
+        },
+        "head": {
+          "angle": 3
+        },
+        "shoulder_r": {
+          "angle": 7
+        },
+        "upper_arm_r": {
+          "angle": 8
+        },
+        "forearm_r": {
+          "angle": 14
+        },
+        "fist_r": {
+          "angle": -7
+        },
+        "forearm_l": {
+          "angle": -8
+        },
+        "cape": {
+          "angle": 7
+        }
+      }
+    },
+    {
+      "frame": 17,
+      "bones": {
+        "torso": {
+          "angle": 5,
+          "move": [
+            28,
+            -8
+          ]
+        },
+        "head": {
+          "angle": -4
+        },
+        "shoulder_r": {
+          "angle": -8
+        },
+        "upper_arm_r": {
+          "angle": -14
+        },
+        "forearm_r": {
+          "angle": -18
+        },
+        "fist_r": {
+          "angle": 9
+        },
+        "forearm_l": {
+          "angle": -12
+        },
+        "cape": {
+          "angle": -10
+        }
+      }
+    },
+    {
+      "frame": 20,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            34,
+            -4
+          ]
+        },
+        "head": {
+          "angle": -5
+        },
+        "shoulder_r": {
+          "angle": -9
+        },
+        "upper_arm_r": {
+          "angle": -15
+        },
+        "forearm_r": {
+          "angle": -16
+        },
+        "fist_r": {
+          "angle": 8
+        },
+        "forearm_l": {
+          "angle": -9
+        },
+        "cape": {
+          "angle": -13
+        }
+      }
+    },
+    {
+      "frame": 26,
+      "bones": {
+        "torso": {
+          "angle": 2,
+          "move": [
+            10,
+            5
+          ]
+        },
+        "head": {
+          "angle": -2
+        },
+        "shoulder_r": {
+          "angle": -3
+        },
+        "upper_arm_r": {
+          "angle": -5
+        },
+        "forearm_r": {
+          "angle": -7
+        },
+        "fist_r": {
+          "angle": 3
+        },
+        "cape": {
+          "angle": 6
+        }
+      }
+    },
+    {
+      "frame": 31,
+      "bones": {
+        "torso": {
+          "angle": -1,
+          "move": [
+            -5,
+            2
+          ]
+        },
+        "head": {
+          "angle": 1
+        },
+        "cape": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {}
+    }
+  ],
+  "socket": "fist_r",
+  "tip": [
+    300,
+    140
+  ],
+  "travel_start": 11,
+  "recover": 23,
+  "trail_start": 14,
+  "trail_end": 22,
+  "vfx_style": "cheester_reactor_knuckle"
+}

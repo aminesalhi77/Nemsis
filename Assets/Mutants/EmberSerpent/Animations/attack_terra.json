@@ -1,0 +1,228 @@
+{
+  "label": "Furnace Fault",
+  "gene": "Terra",
+  "delivery": "ground_wave",
+  "frames": 96,
+  "fps": 24,
+  "impact": 47,
+  "release": 30,
+  "socket": "jaw",
+  "tip": [
+    70,
+    0
+  ],
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {
+        "body_3": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 0
+        },
+        "neck": {
+          "angle": 0
+        }
+      }
+    },
+    {
+      "frame": 8,
+      "bones": {
+        "body_3": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 2
+        },
+        "neck": {
+          "angle": -3
+        }
+      }
+    },
+    {
+      "frame": 16,
+      "bones": {
+        "body_3": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 4
+        },
+        "neck": {
+          "angle": -6
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "body_3": {
+          "angle": -3
+        },
+        "tail": {
+          "angle": 6
+        },
+        "neck": {
+          "angle": -9
+        }
+      }
+    },
+    {
+      "frame": 29,
+      "bones": {
+        "body_3": {
+          "angle": -4
+        },
+        "tail": {
+          "angle": 7
+        },
+        "neck": {
+          "angle": -10
+        }
+      }
+    },
+    {
+      "frame": 30,
+      "bones": {
+        "body_3": {
+          "angle": 3
+        },
+        "tail": {
+          "angle": 4
+        },
+        "neck": {
+          "angle": 4
+        }
+      }
+    },
+    {
+      "frame": 35,
+      "bones": {
+        "body_3": {
+          "angle": 5
+        },
+        "tail": {
+          "angle": -5
+        },
+        "neck": {
+          "angle": 9
+        }
+      }
+    },
+    {
+      "frame": 41,
+      "bones": {
+        "body_3": {
+          "angle": 4
+        },
+        "tail": {
+          "angle": -6
+        },
+        "neck": {
+          "angle": 7
+        }
+      }
+    },
+    {
+      "frame": 47,
+      "bones": {
+        "body_3": {
+          "angle": -2
+        },
+        "tail": {
+          "angle": 4
+        },
+        "neck": {
+          "angle": -5
+        }
+      }
+    },
+    {
+      "frame": 54,
+      "bones": {
+        "body_3": {
+          "angle": -3
+        },
+        "tail": {
+          "angle": 5
+        },
+        "neck": {
+          "angle": -6
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "body_3": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -3
+        },
+        "neck": {
+          "angle": 4
+        }
+      }
+    },
+    {
+      "frame": 70,
+      "bones": {
+        "body_3": {
+          "angle": 2
+        },
+        "tail": {
+          "angle": -3
+        },
+        "neck": {
+          "angle": 3
+        }
+      }
+    },
+    {
+      "frame": 80,
+      "bones": {
+        "body_3": {
+          "angle": -1
+        },
+        "tail": {
+          "angle": 2
+        },
+        "neck": {
+          "angle": -2
+        }
+      }
+    },
+    {
+      "frame": 88,
+      "bones": {
+        "body_3": {
+          "angle": 1
+        },
+        "tail": {
+          "angle": -1
+        },
+        "neck": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 96,
+      "bones": {
+        "body_3": {
+          "angle": 0
+        },
+        "tail": {
+          "angle": 0
+        },
+        "neck": {
+          "angle": 0
+        }
+      }
+    }
+  ]
+}

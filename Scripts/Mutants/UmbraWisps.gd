@@ -15,11 +15,13 @@ func sample(time: float, motion: String, at: float, duration: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if state == "defeat":
+		return
 	if foreground:
 		_draw_playful_wisp()
 		return
-	var fading: float = smoothstep(.35, defeat_duration * .9, elapsed) if state == "defeat" else 0.0
-	var ending: float = 1.0 - smoothstep(defeat_duration * .75, defeat_duration, elapsed) if state == "defeat" else 1.0
+	var fading: float = 0.0
+	var ending: float = 1.0
 	for i in range(16):
 		var phase: float = fposmod(clock * (.15 + .02 * (i % 4)) + i * .17, 1.0)
 		var spread: float = 180.0 + 120.0 * fading
@@ -33,12 +35,6 @@ func _draw() -> void:
 		draw_circle(pos, radius, Color(.25, .09, .43, alpha * .65))
 		if i % 3 == 0:
 			draw_circle(pos + Vector2(0, -radius * .25), radius * .22, Color(.72, .3, 1.0, alpha))
-	if state == "defeat" and fading > .01 and ending > .01:
-		draw_set_transform(Vector2(640, 715), 0.0, Vector2(1.0, .18))
-		var radius: float = lerpf(150.0, 4.0, smoothstep(.4, defeat_duration, elapsed))
-		draw_circle(Vector2.ZERO, radius, Color(.12, .03, .2, fading * ending * .3))
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, Color(.55, .16, .8, fading * ending * .6), 3.0, true)
-		draw_set_transform(Vector2.ZERO)
 
 func _draw_playful_wisp() -> void:
 	if state != "flex":

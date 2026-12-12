@@ -37,6 +37,9 @@ func _draw() -> void:
 	vent = maxf(vent, leak)
 	# A deterministic, clock-sampled pressure burst and metal sparks.
 	if leak > 0.0:
+		# Hurt-only pressure pulse follows this surface-mapped vent.
+		var pulse: float = 1.0 - smoothstep(.05, .65, elapsed)
+		draw_arc(Vector2.ZERO, 12.0 + elapsed * 65.0, 0.0, TAU, 32, Color(.72, 1.0, .32, pulse * .65), 2.5, true)
 		for i in range(14):
 			var direction := Vector2.from_angle(-PI * .9 + float(i) * PI * .8 / 13.0)
 			var distance: float = elapsed * (80.0 + float(i % 4) * 35.0)

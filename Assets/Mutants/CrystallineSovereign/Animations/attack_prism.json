@@ -1,0 +1,263 @@
+{
+  "label": "Sovereign’s Cleave",
+  "gene": "Prism",
+  "delivery": "melee",
+  "frames": 56,
+  "fps": 24,
+  "impact": 24,
+  "release": 24,
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 7,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "shoulder_l": {
+          "angle": 5
+        },
+        "upper_arm_l": {
+          "angle": 7
+        },
+        "forearm_l": {
+          "angle": 9
+        },
+        "hand_l": {
+          "angle": 2
+        },
+        "tail_base": {
+          "angle": -1
+        },
+        "tail_tip": {
+          "angle": 1
+        },
+        "torso": {
+          "angle": 3,
+          "move": [
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "frame": 14,
+      "bones": {
+        "head": {
+          "angle": -5
+        },
+        "shoulder_l": {
+          "angle": 10
+        },
+        "upper_arm_l": {
+          "angle": 13
+        },
+        "forearm_l": {
+          "angle": 20
+        },
+        "hand_l": {
+          "angle": 3
+        },
+        "tail_base": {
+          "angle": -2
+        },
+        "tail_tip": {
+          "angle": 2
+        },
+        "torso": {
+          "angle": 5,
+          "move": [
+            7,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 19,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "shoulder_l": {
+          "angle": 12
+        },
+        "upper_arm_l": {
+          "angle": 16
+        },
+        "forearm_l": {
+          "angle": 23
+        },
+        "hand_l": {
+          "angle": 3
+        },
+        "tail_base": {
+          "angle": -3
+        },
+        "tail_tip": {
+          "angle": 3
+        },
+        "torso": {
+          "angle": 3,
+          "move": [
+            4,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "head": {
+          "angle": 7
+        },
+        "shoulder_l": {
+          "angle": -7
+        },
+        "upper_arm_l": {
+          "angle": -9
+        },
+        "forearm_l": {
+          "angle": -13
+        },
+        "hand_l": {
+          "angle": -2
+        },
+        "tail_base": {
+          "angle": 2
+        },
+        "tail_tip": {
+          "angle": 4
+        },
+        "torso": {
+          "angle": -7,
+          "move": [
+            -9,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "frame": 28,
+      "bones": {
+        "head": {
+          "angle": 5
+        },
+        "shoulder_l": {
+          "angle": -9
+        },
+        "upper_arm_l": {
+          "angle": -12
+        },
+        "forearm_l": {
+          "angle": -17
+        },
+        "hand_l": {
+          "angle": -3
+        },
+        "tail_base": {
+          "angle": 3
+        },
+        "tail_tip": {
+          "angle": 1
+        },
+        "torso": {
+          "angle": -5,
+          "move": [
+            -7,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "frame": 34,
+      "bones": {
+        "head": {
+          "angle": 3
+        },
+        "shoulder_l": {
+          "angle": -5
+        },
+        "upper_arm_l": {
+          "angle": -7
+        },
+        "forearm_l": {
+          "angle": -10
+        },
+        "hand_l": {
+          "angle": -1
+        },
+        "tail_base": {
+          "angle": 2
+        },
+        "tail_tip": {
+          "angle": -3
+        },
+        "torso": {
+          "angle": -2,
+          "move": [
+            -3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "frame": 44,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "shoulder_l": {
+          "angle": 2
+        },
+        "upper_arm_l": {
+          "angle": 3
+        },
+        "forearm_l": {
+          "angle": 5
+        },
+        "hand_l": {
+          "angle": 1
+        },
+        "tail_base": {
+          "angle": -1
+        },
+        "tail_tip": {
+          "angle": -3
+        },
+        "torso": {
+          "angle": 2,
+          "move": [
+            2,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 56,
+      "bones": {}
+    }
+  ],
+  "socket": "sword",
+  "tip": [
+    -330,
+    300
+  ],
+  "equipment": "sword",
+  "travel_start": 14,
+  "recover": 34,
+  "trail_start": 19,
+  "trail_end": 30,
+  "vfx_style": "sovereign_prism_cleave"
+}

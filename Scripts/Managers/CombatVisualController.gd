@@ -527,7 +527,6 @@ func present_defeat(combatant: CharacterStats) -> void:
 	if anim:
 		if anim.current_state != CombatSpriteAnimator.STATE_DIE:
 			anim.play_animation(CombatSpriteAnimator.STATE_DIE)
-		anim.self_modulate = Color(0.55, 0.55, 0.60, 0.85)
 	var aura: CombatAuraNode = _aura_map.get(combatant, null) as CombatAuraNode
 	if aura:
 		aura.is_defeated = true

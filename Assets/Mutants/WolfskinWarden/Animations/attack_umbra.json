@@ -1,0 +1,233 @@
+{
+  "frames": 64,
+  "fps": 24,
+  "loop": false,
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 8,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "pelt": {
+          "angle": 0.5
+        },
+        "hair": {
+          "angle": 0.3
+        },
+        "upper_arm_l": {
+          "angle": -1
+        },
+        "forearm_l": {
+          "angle": -0.5
+        },
+        "torso": {
+          "angle": 2,
+          "move": [
+            2,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "frame": 16,
+      "bones": {
+        "head": {
+          "angle": -4
+        },
+        "pelt": {
+          "angle": 1
+        },
+        "hair": {
+          "angle": 0.8
+        },
+        "upper_arm_l": {
+          "angle": -2
+        },
+        "forearm_l": {
+          "angle": -1
+        },
+        "torso": {
+          "angle": 4,
+          "move": [
+            5,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "frame": 20,
+      "bones": {
+        "head": {
+          "angle": -6
+        },
+        "pelt": {
+          "angle": 1.5
+        },
+        "hair": {
+          "angle": 1.2
+        },
+        "upper_arm_l": {
+          "angle": -3
+        },
+        "forearm_l": {
+          "angle": -1.5
+        },
+        "torso": {
+          "angle": 5,
+          "move": [
+            6,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "pelt": {
+          "angle": 0.5
+        },
+        "hair": {
+          "angle": 1
+        },
+        "upper_arm_l": {
+          "angle": -1
+        },
+        "forearm_l": {
+          "angle": -1
+        },
+        "torso": {
+          "angle": -3,
+          "move": [
+            -3,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 34,
+      "bones": {
+        "head": {
+          "angle": -4
+        },
+        "pelt": {
+          "angle": -1
+        },
+        "upper_arm_l": {
+          "angle": -1
+        },
+        "torso": {
+          "angle": -4,
+          "move": [
+            -4,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 42,
+      "bones": {
+        "head": {
+          "angle": -3
+        },
+        "pelt": {
+          "angle": -2
+        },
+        "hair": {
+          "angle": -1
+        },
+        "torso": {
+          "angle": -3,
+          "move": [
+            -3,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "pelt": {
+          "angle": -1
+        },
+        "hair": {
+          "angle": -1
+        },
+        "upper_arm_l": {
+          "angle": 0.5
+        },
+        "forearm_l": {
+          "angle": 0.5
+        },
+        "torso": {
+          "angle": 1,
+          "move": [
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "frame": 56,
+      "bones": {
+        "head": {
+          "angle": 0.5
+        },
+        "pelt": {
+          "angle": 0.5
+        },
+        "hair": {
+          "angle": 0.5
+        },
+        "upper_arm_l": {
+          "angle": 0.3
+        },
+        "forearm_l": {
+          "angle": 0.3
+        },
+        "torso": {
+          "angle": 0.5,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 64,
+      "bones": {}
+    }
+  ],
+  "impact": 34,
+  "release": 24,
+  "recover": 48,
+  "sustain_end": 42,
+  "interpolation": "linear",
+  "socket": "head",
+  "tip": [
+    -100,
+    -150
+  ],
+  "gene": "Umbra",
+  "delivery": "ranged",
+  "label": "Wolfsbane Howl",
+  "vfx_style": "warden_wolfsbane_howl"
+}

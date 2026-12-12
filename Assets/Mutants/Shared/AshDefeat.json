@@ -1,0 +1,14 @@
+{
+  "label": "Shared ash defeat",
+  "frames": 48,
+  "fps": 24,
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {"frame": 0, "bones": {}},
+    {"frame": 5, "bones": {"root": {"move": [0, -18]}}},
+    {"frame": 9, "bones": {"root": {"move": [0, 5]}}},
+    {"frame": 14, "bones": {}},
+    {"frame": 48, "bones": {}}
+  ]
+}

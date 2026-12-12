@@ -1,0 +1,245 @@
+{
+  "label": "Armored recoil",
+  "frames": 18,
+  "fps": 24,
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 1,
+      "bones": {
+        "torso": {
+          "angle": -1.4,
+          "move": [
+            -7,
+            4
+          ]
+        },
+        "head": {
+          "angle": 0.7
+        },
+        "shoulder_l": {
+          "angle": 0.6
+        },
+        "shoulder_r": {
+          "angle": 1.1
+        },
+        "cape": {
+          "angle": 0.4
+        }
+      }
+    },
+    {
+      "frame": 2,
+      "bones": {
+        "torso": {
+          "angle": -3.4,
+          "move": [
+            -16,
+            8
+          ]
+        },
+        "head": {
+          "angle": 1.4
+        },
+        "shoulder_l": {
+          "angle": 1.7
+        },
+        "shoulder_r": {
+          "angle": 2.6
+        },
+        "upper_arm_l": {
+          "angle": -0.8
+        },
+        "upper_arm_r": {
+          "angle": -1
+        },
+        "forearm_l": {
+          "angle": 1.4
+        },
+        "forearm_r": {
+          "angle": 2
+        },
+        "cape": {
+          "angle": 1.4
+        }
+      }
+    },
+    {
+      "frame": 4,
+      "bones": {
+        "torso": {
+          "angle": -4.6,
+          "move": [
+            -22,
+            12
+          ]
+        },
+        "head": {
+          "angle": -2.0
+        },
+        "shoulder_l": {
+          "angle": 2.8
+        },
+        "shoulder_r": {
+          "angle": 3.7
+        },
+        "upper_arm_l": {
+          "angle": -1.5
+        },
+        "upper_arm_r": {
+          "angle": -2.0
+        },
+        "forearm_l": {
+          "angle": 4.2
+        },
+        "forearm_r": {
+          "angle": 5.6
+        },
+        "fist_l": {
+          "angle": -1.3
+        },
+        "fist_r": {
+          "angle": -1.7
+        },
+        "cape": {
+          "angle": 5.5
+        }
+      }
+    },
+    {
+      "frame": 6,
+      "bones": {
+        "torso": {
+          "angle": -3.6,
+          "move": [
+            -17,
+            9
+          ]
+        },
+        "head": {
+          "angle": -4.0
+        },
+        "shoulder_l": {
+          "angle": 2.0
+        },
+        "shoulder_r": {
+          "angle": 3.0
+        },
+        "upper_arm_l": {
+          "angle": -1.0
+        },
+        "upper_arm_r": {
+          "angle": -1.5
+        },
+        "forearm_l": {
+          "angle": 5.2
+        },
+        "forearm_r": {
+          "angle": 6.5
+        },
+        "fist_l": {
+          "angle": -2
+        },
+        "fist_r": {
+          "angle": -2.5
+        },
+        "cape": {
+          "angle": 8
+        }
+      }
+    },
+    {
+      "frame": 9,
+      "bones": {
+        "torso": {
+          "angle": -1.3,
+          "move": [
+            -6,
+            3
+          ]
+        },
+        "head": {
+          "angle": -2.8
+        },
+        "shoulder_l": {
+          "angle": 0.9
+        },
+        "shoulder_r": {
+          "angle": 1.3
+        },
+        "forearm_l": {
+          "angle": 3
+        },
+        "forearm_r": {
+          "angle": 3.8
+        },
+        "cape": {
+          "angle": 2
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "torso": {
+          "angle": 0.9,
+          "move": [
+            4,
+            -3
+          ]
+        },
+        "head": {
+          "angle": 0.7
+        },
+        "shoulder_l": {
+          "angle": -0.4
+        },
+        "shoulder_r": {
+          "angle": -0.6
+        },
+        "forearm_l": {
+          "angle": -0.5
+        },
+        "forearm_r": {
+          "angle": -0.7
+        },
+        "cape": {
+          "angle": -4
+        }
+      }
+    },
+    {
+      "frame": 15,
+      "bones": {
+        "torso": {
+          "angle": 0.3,
+          "move": [
+            1,
+            -1
+          ]
+        },
+        "head": {
+          "angle": 1.0
+        },
+        "forearm_l": {
+          "angle": -0.8
+        },
+        "forearm_r": {
+          "angle": -1
+        },
+        "cape": {
+          "angle": -1.5
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {}
+    }
+  ]
+}
