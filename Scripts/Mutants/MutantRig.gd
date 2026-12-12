@@ -14,6 +14,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/Aether/Animations/idle.json": preload("res://Assets/Mutants/Aether/Animations/idle.json"),
+	"res://Assets/Mutants/Aether/Animations/flex.json": preload("res://Assets/Mutants/Aether/Animations/flex.json"),
 	"res://Assets/Mutants/Mecha/Animations/idle.json": preload("res://Assets/Mutants/Mecha/Animations/idle.json"),
 	"res://Assets/Mutants/Mecha/Animations/flex.json": preload("res://Assets/Mutants/Mecha/Animations/flex.json"),
 	"res://Assets/Mutants/Mecha/Animations/attack_mecha.json": preload("res://Assets/Mutants/Mecha/Animations/attack_mecha.json"),
@@ -151,6 +152,7 @@ var _terra_pebble: Node2D
 var _aether_materials: Array[ShaderMaterial] = []
 var _aether_wisps: Array[Node2D] = []
 var _aether_idle_field: Node2D
+var _aether_flex_field: Node2D
 var _umbra_materials: Array[ShaderMaterial] = []
 var _umbra_wisps: Array[Node2D] = []
 var _mecha_materials: Array[ShaderMaterial] = []
@@ -540,6 +542,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_aether_idle_field)
 		move_child(_aether_idle_field, _art_layer.get_index())
 		_aether_idle_field.call("setup", master_size)
+		_aether_flex_field = preload("res://Scripts/Mutants/AetherFlexField.gd").new()
+		_aether_flex_field.name = "WispGreetingField"
+		add_child(_aether_flex_field)
+		move_child(_aether_flex_field, _art_layer.get_index())
+		_aether_flex_field.call("setup", master_size)
 	if bool(settings.get("aether_ambient", false)):
 		for is_foreground in [false, true]:
 			var wisps: Node2D = preload("res://Scripts/Mutants/AetherWisps.gd").new()
@@ -887,6 +894,8 @@ func _update_flame() -> void:
 		wisps.call("sample", _flame_clock, state, elapsed, duration("defeat"))
 	if _aether_idle_field:
 		_aether_idle_field.call("sample", state, elapsed)
+	if _aether_flex_field:
+		_aether_flex_field.call("sample", state, elapsed)
 	if not _aether_wisps.is_empty() and _blink:
 		_blink.modulate = Color(1.0, 1.0, 1.0, 1.0 - cooling)
 	var shadow_charge: float = 0.0
