@@ -17,6 +17,7 @@ var _sovereign_aetherfall: bool
 var _sovereign_faultbreaker: bool
 var _warden_faultline: bool
 var _warden_howl: bool
+var _warden_skyfall: bool
 var _terra: bool
 var _aether: bool
 var _umbra: bool
@@ -48,6 +49,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_sovereign_faultbreaker = str(context["identity"]) == "CrystallineSovereign" and str(spec.get("vfx_style", "")) == "sovereign_faultbreaker"
 	_warden_faultline = str(context["identity"]) == "WolfskinWarden" and str(spec.get("vfx_style", "")) == "warden_faultline_executioner"
 	_warden_howl = str(context["identity"]) == "WolfskinWarden" and str(spec.get("vfx_style", "")) == "warden_wolfsbane_howl"
+	_warden_skyfall = str(context["identity"]) == "WolfskinWarden" and str(spec.get("vfx_style", "")) == "warden_skyfall"
 	_terra = str(context["identity"]) == "Terra"
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
@@ -95,6 +97,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_warden_fault_charge(muzzle, context["feet"], smoothstep(3.0, float(spec["release"]), frame))
 		if _warden_howl:
 			_warden_howl_charge(muzzle, smoothstep(3.0, float(spec["release"]), frame))
+		if _warden_skyfall:
+			_warden_skyfall_charge(muzzle, home, frame, float(spec["travel_start"]))
 		if _serpent_aether:
 			_serpent_celestial_charge(muzzle.lerp(home, .35), smoothstep(3.0, float(spec["release"]), frame))
 		elif _serpent_terra:
@@ -140,6 +144,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_sovereign_aether_blade(spec, frame, muzzle, direction)
 		if _warden_faultline:
 			_warden_fault_trail(spec, frame, muzzle, direction)
+		if _warden_skyfall:
+			_warden_skyfall_blade(spec, frame, muzzle, direction)
 	elif str(spec["gene"]) == "Mecha" and not _crow:
 		_punch(spec, frame, tip, direction)
 		if _cheester_knuckle:
@@ -218,6 +224,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_aerial(context["feet"], home, direction, seconds, float(spec["travel_start"]) / fps, contact)
 		if _sovereign_aetherfall and frame >= float(spec["travel_start"]) and frame < float(spec["impact"]):
 			_sovereign_aether_ascent(context["feet"], direction, frame, float(spec["travel_start"]), float(spec["impact"]))
+		if _warden_skyfall and frame >= float(spec["travel_start"]) and frame < float(spec["impact"]):
+			_warden_skyfall_ascent(context["feet"], frame, float(spec["travel_start"]), float(spec["impact"]))
 	_role = "impact"
 	if seconds >= contact:
 		var age: float = seconds - contact
@@ -266,7 +274,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				else:
 					_fire_impact(target, direction, age, float(spec.get("sustain_end", spec["impact"])) / fps - contact)
 			"Aether":
-				if _sovereign_aetherfall:
+				if _warden_skyfall:
+					_warden_skyfall_impact(target, age)
+				elif _sovereign_aetherfall:
 					_sovereign_aether_impact(target, age)
 				elif _serpent_aether:
 					_serpent_celestial_impact(target, direction, age)
@@ -889,6 +899,48 @@ func _landing(point: Vector2, age: float) -> void:
 	for i in range(6):
 		var at: Vector2 = point + Vector2((_hash(i) - 0.5) * age * 160, -age * (45 + _hash(i + 1) * 70) + age * age * 140) * _unit
 		_diamond(at, Vector2(2, 5) * _unit * fade, age * 3 + i, Color(_tint, fade * 0.7), true)
+
+# Warden Skyfall: pale wind, spectral blade and landing shards.
+func _warden_skyfall_charge(blade: Vector2, home: Vector2, frame: float, takeoff: float) -> void:
+	if frame >= takeoff:
+		return
+	var amount: float = smoothstep(3.0, takeoff, frame)
+	_light(blade, (30.0 + amount * 48.0) * _unit, Color("c4e9ef"), amount * 0.25)
+	for ring in range(3):
+		_broken_ring(home, (28.0 + float(ring) * 19.0) * _unit, 0.24, Color("b7d7d3"), amount * 0.6, 1.8 * _unit)
+
+func _warden_skyfall_ascent(feet: Vector2, frame: float, takeoff: float, impact: float) -> void:
+	var progress: float = clampf((frame - takeoff) / maxf(1.0, impact - takeoff), 0.0, 1.0)
+	var fade: float = sin(PI * progress)
+	for i in range(9):
+		var point: Vector2 = feet + Vector2((float(i) - 4.0) * 5.0, 8.0 + float(i % 3) * 5.0) * _unit
+		_streak(point, point + Vector2(0, 24.0 + float(i % 4) * 8.0) * _unit, Color("bde6e9"), fade * 0.55, 1.5 * _unit)
+	_light(feet, 60.0 * _unit, Color("c1e4dd"), fade * 0.2)
+
+func _warden_skyfall_blade(spec: Dictionary, frame: float, blade: Vector2, direction: Vector2) -> void:
+	var start: float = float(spec["trail_start"])
+	var end: float = float(spec["trail_end"])
+	if frame <= start or frame >= end:
+		return
+	var fade: float = sin(PI * (frame - start) / (end - start))
+	for i in range(7):
+		var offset: Vector2 = direction.orthogonal() * (float(i) - 3.0) * 5.0 * _unit
+		_streak(blade + offset - direction * 35.0 * _unit, blade + offset, Color("e2f7ee"), fade * 0.68, 1.8 * _unit)
+	_light(blade, 65.0 * _unit, Color("c0e7df"), fade * 0.25)
+
+func _warden_skyfall_impact(point: Vector2, age: float) -> void:
+	_landing(point, age)
+	var fade: float = _fade(age, 0.66)
+	if fade <= 0.0:
+		return
+	_light(point, (80.0 + age * 70.0) * _unit, Color("c2e9de"), fade * 0.32)
+	for ring in range(3):
+		_broken_ring(point, (15.0 + age * (150.0 - float(ring) * 22.0)) * _unit, 0.3, Color("d9f0dc"), fade * 0.65, 2.0 * _unit)
+	for i in range(14):
+		var angle: float = TAU * float(i) / 14.0
+		var ray := Vector2.from_angle(angle)
+		var at: Vector2 = point + Vector2(ray.x, ray.y * 0.4) * (14.0 + age * (95.0 + float(i % 4) * 8.0)) * _unit + Vector2(0, -age * 24.0) * _unit
+		_diamond(at, Vector2(2.4, 8.0) * _unit * fade, angle, Color(Color("e0f7e9"), fade * 0.75), true)
 
 # Warden howl: shadow pressure rings, not flame; all sampled on attack clock.
 func _warden_howl_charge(mouth: Vector2, amount: float) -> void:
