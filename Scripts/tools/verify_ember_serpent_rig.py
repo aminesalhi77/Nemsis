@@ -6,7 +6,8 @@ from PIL import Image, ImageChops
 root = Path(__file__).resolve().parents[2]
 base = root / 'Assets/Mutants/EmberSerpent'
 rig = json.loads((base / 'EmberSerpent_Rig.json').read_text())
-motion = json.loads((base / 'EmberSerpent_Motion.json').read_text())
+from motion_files import load_motion
+motion = load_motion(base / 'EmberSerpent_Motion.json')
 parts = rig['parts']
 master = Image.open(base / rig['master']).convert('RGBA')
 assert master.size == tuple(rig['master_size']) == (1225, 695)
