@@ -141,8 +141,9 @@ func _setup_floating_islands() -> void:
 	var art_origin: Vector2 = -ISLAND_ART_SIZE * 0.5 * ISLAND_SCALE
 	var backdrop := IslandBackdrop.new()
 	backdrop.name = "IslandSpaceBackdrop"
-	backdrop.field_size = ISLAND_ART_SIZE
-	backdrop.position = art_origin
+	var space_margin := Vector2(420.0, 300.0)
+	backdrop.field_size = ISLAND_ART_SIZE + space_margin * 2.0
+	backdrop.position = art_origin - space_margin * ISLAND_SCALE
 	backdrop.scale = Vector2.ONE * ISLAND_SCALE
 	backdrop.z_index = -55
 	backdrop.z_as_relative = false
