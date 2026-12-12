@@ -23,8 +23,6 @@ func _draw() -> void:
 	var intensity: float = .18
 	if state.begins_with("attack"):
 		intensity = (1.0 - smoothstep(.62, 1.45, elapsed)) * smoothstep(.48, .64, elapsed)
-	elif state == "defeat":
-		intensity = (1.0 - smoothstep(1.2, 2.7, elapsed)) * smoothstep(.9, 1.2, elapsed)
 	elif state != "idle":
 		intensity = 0.0
 	if intensity <= .001:
