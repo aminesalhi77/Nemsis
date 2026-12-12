@@ -239,6 +239,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_grave_faultline(home, target, release, contact)
 		if _king and str(spec["gene"]) == "Terra":
 			_king_faultline(home, target, release, contact)
+			if str(spec.get("vfx_style", "")) == "king_crownfall_rupture":
+				_king_crownfall(home, target, release, contact)
 		if _cavalier and str(spec["gene"]) == "Terra":
 			_king_faultline(home, target, release, contact)
 			_cavalier_stampede(home, target, release, contact)
@@ -1559,6 +1561,23 @@ func _king_eclipse(start: Vector2, end: Vector2, opacity: float) -> void:
 			var u: float = float(j) / 15.0
 			points.append(start.lerp(end, u) + normal * sin(u * 18.0 - _time * 6.0 + strand * 1.2) * (10.0 + u * 28.0) * _unit)
 		_line(points, Color(Color("b56bdf"), opacity * .5), 3.0 * _unit, "add")
+
+# Catalog Crownfall: each crown fragment appears as the wave reaches it.
+func _king_crownfall(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	for i in range(1, 13):
+		var u: float = float(i) / 12.0
+		var age: float = _time - lerpf(release, contact, u)
+		if age < 0.0 or age > .8:
+			continue
+		var fade: float = _fade(age, .8)
+		var point: Vector2 = start.lerp(target, u)
+		var height: float = (18.0 + minf(age, .18) * 100.0) * _unit * fade
+		var width: float = 17.0 * _unit
+		var crown := PackedVector2Array([point + Vector2(-width, 0), point + Vector2(-width * .8, -height * .7), point + Vector2(-width * .4, -height * .35), point + Vector2(0, -height), point + Vector2(width * .4, -height * .35), point + Vector2(width * .8, -height * .7), point + Vector2(width, 0)])
+		_line(crown, Color(Color("d6b48a"), fade * .75), 3.0 * _unit, "add")
+		for spark in range(3):
+			var at: Vector2 = point + Vector2((float(spark) - 1.0) * width * .5, -height - age * (20.0 + float(spark) * 9.0) * _unit)
+			_diamond(at, Vector2(2.0, 7.0) * _unit * fade, float(spark), Color(Color("d9a9dc"), fade * .65), true)
 
 func _king_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	for i in range(1, 17):
