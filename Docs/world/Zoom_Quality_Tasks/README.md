@@ -13,7 +13,7 @@ The user selected `Assets/Environment/Source/FloatingIslands/Zoom_Concept_Refere
 ## Sequence
 
 1. **Assess source and zoom budget** — complete as an offline audit; see `01-resolution-audit.md`.
-2. **Make edge-ready high-detail master** — develop from the same selected concept and preserve exact original, with a clean mask, transparency and fringe safeguards. Work on a non-live candidate and preserve foreground details. Review the result before integrating.
+2. **Make edge-ready high-detail master** — [transparent candidate drafted](02-edge-candidate.md), not production-ready or a high-detail master. Review/refine mask and preserve foreground details before integration.
 3. **Zoom detail prototype** — measure a high-detail master against actual camera range; prototype tiled levels or mipmaps where appropriate, including texture gutters, seams and bounded mobile memory. Tile streaming saves memory, not magic detail. If source resolution cannot satisfy target, stop and propose specific options.
 4. **Safe alignment and placement** — calibrate concept to existing grid, portal and buildings; audit new cell boundaries and every old saved coordinate. Use opt-in migration only if identity-preserving alignment is impossible; no unreviewed save mutation. All visual placement needs user approval.
 5. **Better animated space artwork** — improve background design while keeping the animated layers, blinking stars and smaller ships; keep movement and visual separation behind the island. Confirm style with user if not established.
