@@ -144,6 +144,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_black_floor(context["feet"], seconds - release)
 	if _serpent_aether and seconds >= release:
 		_serpent_celestial_floor(context["feet"], seconds - release)
+	if _prism and str(spec.get("vfx_style", "")) == "prism_spectrum_fracture" and seconds >= release:
+		_prism_fracture_floor(context["feet"], seconds - release)
 	if _grave and str(spec.get("vfx_style", "")) == "gravebound_grasp" and seconds >= release:
 		_grave_grasp_floor(context["feet"], seconds - release)
 	if _diver and str(spec.get("vfx_style", "")) == "diver_hadal_grasp" and seconds >= release:
@@ -244,6 +246,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_umbra_surge(muzzle, muzzle.lerp(target, reach), fade)
 			elif _prism:
 				_prism_beam(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "prism_spectrum_fracture":
+					_prism_fracture_shards(muzzle.lerp(target, reach), direction, fade)
 			else:
 				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 	if delivery == "ground_wave" and seconds >= release:
@@ -467,6 +471,29 @@ func _prism_charge(point: Vector2, amount: float) -> void:
 		var angle: float = i * TAU / 12.0 + _time * 1.4
 		var at: Vector2 = point + Vector2.from_angle(angle) * (50.0 - 30.0 * phase) * _unit
 		_diamond(at, Vector2(2.0, 5.0) * _unit, angle, Color(Color.from_hsv(float(i) / 12.0, .6, 1.0), amount * sin(phase * PI) * .7), true)
+
+# Spectrum Fracture: clip-scoped release ring and sampled beam-front shards.
+func _prism_fracture_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (25.0 + age * (115.0 + float(ring) * 25.0)) * _unit
+		for segment in range(8):
+			var points := PackedVector2Array()
+			for i in range(7):
+				var angle: float = float(segment) * TAU / 8.0 + float(i) * .09 + age * .3
+				points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+			var color := Color.from_hsv(float(segment) / 8.0, .65, 1.0, fade * .6)
+			_line(points, color, (3.2 - float(ring) * .5) * _unit, "add")
+
+func _prism_fracture_shards(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.1 + float(i) * .19, 1.0)
+		var at: Vector2 = point - direction * phase * 90.0 * _unit + normal * sin(float(i) * 2.1 + _time * 4.0) * (10.0 + phase * 30.0) * _unit
+		var color := Color.from_hsv(float(i) / 14.0, .65, 1.0, opacity * (1.0 - phase) * .8)
+		_diamond(at, Vector2(3.5, 11.0) * _unit * (1.0 - phase * .5), direction.angle() + _time, color, true)
 
 func _prism_beam(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start
