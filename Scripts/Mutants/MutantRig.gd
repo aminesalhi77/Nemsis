@@ -16,6 +16,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/Umbra/Animations/idle.json": preload("res://Assets/Mutants/Umbra/Animations/idle.json"),
 	"res://Assets/Mutants/Umbra/Animations/flex.json": preload("res://Assets/Mutants/Umbra/Animations/flex.json"),
 	"res://Assets/Mutants/Umbra/Animations/attack_umbra.json": preload("res://Assets/Mutants/Umbra/Animations/attack_umbra.json"),
+	"res://Assets/Mutants/Umbra/Animations/hurt.json": preload("res://Assets/Mutants/Umbra/Animations/hurt.json"),
 	"res://Assets/Mutants/Aether/Animations/idle.json": preload("res://Assets/Mutants/Aether/Animations/idle.json"),
 	"res://Assets/Mutants/Aether/Animations/flex.json": preload("res://Assets/Mutants/Aether/Animations/flex.json"),
 	"res://Assets/Mutants/Aether/Animations/attack_aether.json": preload("res://Assets/Mutants/Aether/Animations/attack_aether.json"),
@@ -163,6 +164,7 @@ var _umbra_materials: Array[ShaderMaterial] = []
 var _umbra_wisps: Array[Node2D] = []
 var _umbra_idle_field: Node2D
 var _umbra_flex_field: Node2D
+var _umbra_hurt_field: Node2D
 var _mecha_materials: Array[ShaderMaterial] = []
 var _mecha_systems: Array[Node2D] = []
 var _mecha_idle_field: Node2D
@@ -581,6 +583,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_umbra_flex_field)
 		move_child(_umbra_flex_field, _art_layer.get_index())
 		_umbra_flex_field.call("setup", master_size)
+		_umbra_hurt_field = preload("res://Scripts/Mutants/UmbraHurtField.gd").new()
+		_umbra_hurt_field.name = "ShadowRecoilField"
+		add_child(_umbra_hurt_field)
+		move_child(_umbra_hurt_field, _art_layer.get_index())
+		_umbra_hurt_field.call("setup", master_size)
 	if bool(settings.get("umbra_ambient", false)):
 		for is_foreground in [false, true]:
 			var wisps: Node2D = preload("res://Scripts/Mutants/UmbraWisps.gd").new()
@@ -939,6 +946,8 @@ func _update_flame() -> void:
 		_umbra_idle_field.call("sample", state, elapsed)
 	if _umbra_flex_field:
 		_umbra_flex_field.call("sample", state, elapsed)
+	if _umbra_hurt_field:
+		_umbra_hurt_field.call("sample", state, elapsed)
 	if not _umbra_wisps.is_empty() and _blink:
 		_blink.modulate = Color(1.0, 1.0, 1.0, 1.0 - cooling)
 	var reactor_charge: float = 0.0

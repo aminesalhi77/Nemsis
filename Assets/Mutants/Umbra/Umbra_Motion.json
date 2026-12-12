@@ -241,80 +241,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 22,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 4,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -10,
-                0
-              ]
-            },
-            "torso": {
-              "angle": -7,
-              "move": [
-                -6,
-                6
-              ],
-              "scale": [
-                0.97,
-                1.02
-              ]
-            },
-            "head": {
-              "angle": -7
-            },
-            "shoulder_l": {
-              "angle": 5
-            },
-            "shoulder_r": {
-              "angle": 5
-            },
-            "cape": {
-              "angle": 9
-            },
-            "tail": {
-              "angle": 7
-            }
-          }
-        },
-        {
-          "frame": 11,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                2,
-                2
-              ]
-            },
-            "head": {
-              "angle": 3
-            },
-            "cape": {
-              "angle": -5
-            },
-            "tail": {
-              "angle": -3
-            }
-          }
-        },
-        {
-          "frame": 22,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 84,
       "fps": 24,
@@ -460,7 +386,8 @@
   "animation_files": {
     "idle": "res://Assets/Mutants/Umbra/Animations/idle.json",
     "flex": "res://Assets/Mutants/Umbra/Animations/flex.json",
-    "attack_umbra": "res://Assets/Mutants/Umbra/Animations/attack_umbra.json"
+    "attack_umbra": "res://Assets/Mutants/Umbra/Animations/attack_umbra.json",
+    "hurt": "res://Assets/Mutants/Umbra/Animations/hurt.json"
   },
   "umbra_idle_field": true
 }

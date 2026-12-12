@@ -8,7 +8,7 @@ path = 'Assets/Mutants/Umbra/Umbra_Motion.json'
 d = load_motion(root / path)
 old = json.loads(subprocess.check_output(['git', 'show', 'b5ece8e:' + path], cwd=root))
 for name, clip in old['animations'].items():
-    if name != 'attack_umbra': assert d['animations'][name] == clip, name
+    if name not in ('attack_umbra', 'hurt'): assert d['animations'][name] == clip, name
 for name in ('idle', 'flex'):
     raw = subprocess.check_output(['git', 'show', f'b5ece8e:Assets/Mutants/Umbra/Animations/{name}.json'], cwd=root)
     assert d['animations'][name] == json.loads(raw), name
