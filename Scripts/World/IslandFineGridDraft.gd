@@ -44,6 +44,8 @@ static func prepare(records: Array, old_islands: Array) -> Dictionary:
 		for key: String in ["grid_x", "grid_y", "size_x", "size_y"]:
 			if not item.has(key) or not Proposal._whole_number(item[key]):
 				return {"ok": false, "reason": "invalid_footprint", "records": []}
+		if item.has("fine_footprint_factor"):
+			return {"ok": false, "reason": "already_converted", "records": []}
 		var old_origin := Vector2i(int(item["grid_x"]), int(item["grid_y"]))
 		var old_size := Vector2i(int(item["size_x"]), int(item["size_y"]))
 		var hit: Dictionary = old_adapter.global_to_local(old_origin)
@@ -69,5 +71,6 @@ static func prepare(records: Array, old_islands: Array) -> Dictionary:
 		copy["grid_y"] = new_origin.y
 		copy["size_x"] = new_size.x
 		copy["size_y"] = new_size.y
+		copy["fine_footprint_factor"] = FACTOR
 		result.append(copy)
 	return {"ok": true, "reason": "", "records": result, "islands": refined}

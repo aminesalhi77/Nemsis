@@ -251,7 +251,7 @@ func _connect_style_score_signals() -> void:
 func _initialize_sanctuary_entities() -> void:
 	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
 	if GameManager.world_layout in ["floating_islands_v1", "floating_islands_v2"]:
-		var verification: Dictionary = MigrationPreflight.inspect_island_save(GameManager.saved_buildings_snapshot, _island_grids)
+		var verification: Dictionary = MigrationPreflight.inspect_island_save(GameManager.saved_buildings_snapshot, _island_grids, GameManager.world_layout)
 		if not verification.get("ok", false):
 			# Prevent autosave or later purchases from overwriting the preserved
 			# snapshot when even one building cannot be safely restored.

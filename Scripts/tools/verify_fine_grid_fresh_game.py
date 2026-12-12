@@ -17,7 +17,7 @@ assert '"world_layout": GameManager.world_layout' in s
 assert 'FineGridExpansion.extend(FineGridDraft.refine_layout(_island_grids))' in setup
 assert 'tile_width = 32.0 if GameManager.world_layout == "floating_islands_v2" else 64.0' in setup
 assert 'tile_height = 16.0 if GameManager.world_layout == "floating_islands_v2" else 32.0' in setup
-assert 'inspect_island_save(GameManager.saved_buildings_snapshot, _island_grids)' in restore
+assert 'inspect_island_save(GameManager.saved_buildings_snapshot, _island_grids, GameManager.world_layout)' in restore
 assert 'GameManager.world_layout = "floating_islands_v1"' in confirm
 assert 'FineGridDraft.prepare(' not in w and 'FineGridDraft.prepare(' not in s
 assert 'FINE_ISLAND_SPRITE_SCALE: float = ISLAND_SPRITE_SCALE * 0.5' in b

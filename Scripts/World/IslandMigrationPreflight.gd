@@ -49,7 +49,7 @@ static func inspect(records: Array, islands: Array) -> Dictionary:
 
 ## Validate a saved island layout before instantiating anything. Fails closed
 ## rather than letting restore skip a missing building or overwrite a cell.
-static func inspect_island_save(records: Array, islands: Array) -> Dictionary:
+static func inspect_island_save(records: Array, islands: Array, layout_id: String = "floating_islands_v1") -> Dictionary:
 	var adapter = preload("res://Scripts/World/IslandWorldAdapter.gd").new()
 	if not adapter.configure(islands):
 		return {"ok": false, "reason": "invalid_layout"}
@@ -62,6 +62,10 @@ static func inspect_island_save(records: Array, islands: Array) -> Dictionary:
 				return {"ok": false, "reason": "invalid_footprint"}
 		var origin := Vector2i(int(entry["grid_x"]), int(entry["grid_y"]))
 		var size := Vector2i(int(entry["size_x"]), int(entry["size_y"]))
+		if entry.has("fine_footprint_factor"):
+			var factor: Variant = entry["fine_footprint_factor"]
+			if layout_id != "floating_islands_v2" or not Proposal._whole_number(factor) or int(factor) != 2 or size.x % 2 != 0 or size.y % 2 != 0:
+				return {"ok": false, "reason": "invalid_fine_footprint_factor"}
 		if not adapter.footprint_fits(origin, size):
 			return {"ok": false, "reason": "outside_island"}
 		var path: String = str(entry.get("scene_path", ""))

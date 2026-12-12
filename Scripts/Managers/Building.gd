@@ -49,6 +49,8 @@ var scene_path_override: String = ""
 
 var _storage_badge: Label = null
 var _timer_badge: Label = null
+# 2 only for an explicitly converted v1 footprint; fresh v2 and all v1 use 1.
+var _fine_footprint_factor: int = 1
 var _base_sprite_scale: Vector2 = Vector2.ONE
 var _waiting_for_space: bool = false
 var _ground_shadow: Variant = null
@@ -323,7 +325,7 @@ func footprint_for_level(level: int) -> Vector2i:
 		return grid_size
 	var key := building_name.to_lower().replace(" ", "")
 	var sizes: Array = GROWING_FOOTPRINTS[key]
-	var side: int = int(sizes[clampi(level - 1, 0, sizes.size() - 1)])
+	var side: int = int(sizes[clampi(level - 1, 0, sizes.size() - 1)]) * _fine_footprint_factor
 	return Vector2i(maxi(grid_size.x, side), maxi(grid_size.y, side))
 
 func _building_manager() -> Variant:
@@ -343,7 +345,7 @@ func _apply_footprint_scale() -> void:
 		return
 	# The existing Town Hall art was sized for 4x4; mine art for 2x2.
 	var reference: float = 4.0 if is_town_hall() else 2.0
-	sprite.scale = _base_sprite_scale * (float(maxi(grid_size.x, grid_size.y)) / reference)
+	sprite.scale = _base_sprite_scale * (float(maxi(grid_size.x, grid_size.y)) / (reference * float(_fine_footprint_factor)))
 
 # --- TIMED UPGRADES & GEM RUSH ---
 
@@ -476,7 +478,7 @@ func _recalculate_sprite_offset() -> void:
 # --- SAVE / RESTORE SERIALIZATION ---
 
 func serialize_building() -> Dictionary:
-	return {
+	var data: Dictionary = {
 		"scene_path": scene_path_override if scene_path_override != "" else ("res://Scenes/Buildings/%s.tscn" % building_name),
 		"building_name": building_name,
 		"grid_x": grid_position.x,
@@ -492,8 +494,12 @@ func serialize_building() -> Dictionary:
 		"is_upgrading": is_upgrading,
 		"upgrade_time_remaining": upgrade_time_remaining
 	}
+	if _fine_footprint_factor > 1:
+		data["fine_footprint_factor"] = _fine_footprint_factor
+	return data
 
 func apply_saved_state(state: Dictionary) -> void:
+	_fine_footprint_factor = 2 if GameManager and GameManager.world_layout == "floating_islands_v2" and int(state.get("fine_footprint_factor", 1)) == 2 else 1
 	rotation_steps = int(state.get("rotation_steps", 0))
 	grid_size = Vector2i(int(state.get("size_x", grid_size.x)), int(state.get("size_y", grid_size.y)))
 	current_level = clampi(int(state.get("current_level", 1)), 1, max_level)
