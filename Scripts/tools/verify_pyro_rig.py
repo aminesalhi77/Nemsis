@@ -35,10 +35,10 @@ assert motion['blink_eyes'] and set(motion['embers']) <= set(parts)
 assert motion['pyro_flex_fire'] and set(motion['flame_parts']) == set(parts)
 assert all('seam_' + name in parts for name in ('neck', 'shoulder_l', 'shoulder_r', 'hip_l', 'hip_r', 'tailbase'))
 flex = motion['animations']['flex']
-assert flex['frames'] == 96 and flex['fps'] == 24
+assert flex['frames'] == 108 and flex['fps'] == 24
 poses = {p['frame']: p['bones'] for p in flex['poses']}
 assert poses[36]['jaw']['angle'] >= 12 and poses[36]['orb']['move'][0] < -60
-assert poses[44]['orb']['scale'][0] < .1 and poses[88]['orb']['scale'] == [1, 1]
+assert poses[44]['orb']['scale'][0] < .1 and poses[96]['orb']['scale'] == [1, 1]
 assert any(p['bones'].get('jaw', {}).get('angle', 0) > 5 for p in motion['animations']['attack_pyro']['poses'])
 assert motion['animations']['defeat']['poses'][-1]['bones']['torso']['angle'] <= -35
 assert motion['animations']['defeat']['frames'] > motion['animations']['hurt']['frames']
@@ -57,7 +57,8 @@ assert motion['animations']['flex']['personality']
 code = (root / 'Scripts/Mutants/MutantRig.gd').read_text()
 assert 'flame_parts' in code and 'flame_clock' in code and '_update_flame()' in code
 assert 'PyroMouth.gd' in code and 'PyroEmbers.gd' in code and 'PyroFlexFire.gd' in code
-assert 'set_shader_parameter("cooling", cooling)' in code
+assert 'set_shader_parameter("cooling", 0.0)' in code
+assert '0.0 if state == "defeat" else 1.0 + flare' in code
 assert 'effect.call("sample", _flame_clock, flare)' in code
 assert 'jaw.rotation' in (root / 'Scripts/Mutants/PyroMouth.gd').read_text()
 assert 'clock = time' in (root / 'Scripts/Mutants/PyroEmbers.gd').read_text()

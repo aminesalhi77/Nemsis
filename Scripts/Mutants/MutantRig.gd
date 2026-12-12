@@ -14,6 +14,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/Pyro/Animations/idle.json": preload("res://Assets/Mutants/Pyro/Animations/idle.json"),
+	"res://Assets/Mutants/Pyro/Animations/flex.json": preload("res://Assets/Mutants/Pyro/Animations/flex.json"),
 	"res://Assets/Mutants/Umbra/Animations/idle.json": preload("res://Assets/Mutants/Umbra/Animations/idle.json"),
 	"res://Assets/Mutants/Umbra/Animations/flex.json": preload("res://Assets/Mutants/Umbra/Animations/flex.json"),
 	"res://Assets/Mutants/Umbra/Animations/attack_umbra.json": preload("res://Assets/Mutants/Umbra/Animations/attack_umbra.json"),
@@ -145,6 +146,7 @@ var _flame_materials: Array[ShaderMaterial] = []
 var _flame_clock: float = 0.0
 var _ember_nodes: Array[Node2D] = []
 var _pyro_idle_field: Node2D
+var _pyro_flex_field: Node2D
 var _mouth: Node2D
 var _flex_fire_nodes: Array[Node2D] = []
 var _water_materials: Array[ShaderMaterial] = []
@@ -687,6 +689,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_pyro_idle_field)
 		move_child(_pyro_idle_field, _art_layer.get_index())
 		_pyro_idle_field.call("setup", master_size)
+	if bool(settings.get("pyro_flex_field", false)):
+		_pyro_flex_field = preload("res://Scripts/Mutants/PyroFlexField.gd").new()
+		_pyro_flex_field.name = "FireSnackField"
+		add_child(_pyro_flex_field)
+		move_child(_pyro_flex_field, _art_layer.get_index())
+		_pyro_flex_field.call("setup", master_size)
 	if bool(settings.get("pyro_mouth", false)) and art.has("head") and bones.has("jaw"):
 		_mouth = preload("res://Scripts/Mutants/PyroMouth.gd").new()
 		_mouth.name = "MouthInterior"
@@ -906,20 +914,21 @@ func _update_flame() -> void:
 	for effect in _cheester_flex_effects:
 		effect.call("sample", state, elapsed)
 	var cooling: float = smoothstep(0.35, maxf(0.36, duration("defeat") * 0.9), elapsed) if state == "defeat" else 0.0
-	var strength: float = 1.0 - 0.95 * cooling
 	# The fire appears after the swallow and fades before the normal pose returns.
 	var flare: float = 0.0
 	if state == "flex":
 		flare = smoothstep(1.75, 2.2, elapsed) * (1.0 - smoothstep(3.05, 3.85, elapsed))
 	for material in _flame_materials:
 		material.set_shader_parameter("flame_clock", _flame_clock)
-		material.set_shader_parameter("flame_strength", strength)
-		material.set_shader_parameter("cooling", cooling)
+		material.set_shader_parameter("flame_strength", 1.0)
+		material.set_shader_parameter("cooling", 0.0)
 		material.set_shader_parameter("flare", flare)
 	for embers in _ember_nodes:
-		embers.call("sample", _flame_clock, strength * (1.0 + flare))
+		embers.call("sample", _flame_clock, 0.0 if state == "defeat" else 1.0 + flare)
 	if _pyro_idle_field:
 		_pyro_idle_field.call("sample", state, elapsed)
+	if _pyro_flex_field:
+		_pyro_flex_field.call("sample", state, elapsed)
 	for effect in _flex_fire_nodes:
 		effect.call("sample", _flame_clock, flare)
 	var celestial_surge: float = 0.0
