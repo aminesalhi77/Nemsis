@@ -29,101 +29,6 @@
     "leg_r": 25
   },
   "animations": {
-    "idle": {
-      "frames": 72,
-      "fps": 16,
-      "loop": true,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 18,
-          "bones": {
-            "torso": {
-              "angle": -0.8,
-              "move": [
-                0,
-                -3
-              ],
-              "scale": [
-                1.006,
-                1.008
-              ]
-            },
-            "head": {
-              "angle": 1
-            },
-            "shoulder_l": {
-              "angle": -0.8
-            },
-            "shoulder_r": {
-              "angle": 0.8
-            },
-            "tail": {
-              "angle": 1
-            }
-          }
-        },
-        {
-          "frame": 36,
-          "bones": {
-            "torso": {
-              "angle": 0.7,
-              "move": [
-                0,
-                -6
-              ],
-              "scale": [
-                1.01,
-                1.012
-              ]
-            },
-            "head": {
-              "angle": -1
-            },
-            "arm_l": {
-              "angle": 0.8
-            },
-            "arm_r": {
-              "angle": -0.8
-            },
-            "tail": {
-              "angle": -2
-            }
-          }
-        },
-        {
-          "frame": 54,
-          "bones": {
-            "torso": {
-              "angle": 0.3,
-              "move": [
-                0,
-                -2
-              ]
-            },
-            "head": {
-              "angle": -0.5
-            },
-            "shoulder_l": {
-              "angle": 0.5
-            },
-            "shoulder_r": {
-              "angle": -0.5
-            },
-            "tail": {
-              "angle": 1
-            }
-          }
-        },
-        {
-          "frame": 72,
-          "bones": {}
-        }
-      ]
-    },
     "attack": {
       "label": "Faultline Slam",
       "gene": "Terra",
@@ -830,5 +735,9 @@
         }
       ]
     }
-  }
+  },
+  "animation_files": {
+    "idle": "res://Assets/Mutants/Terra/Animations/idle.json"
+  },
+  "terra_idle_field": true
 }
