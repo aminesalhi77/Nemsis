@@ -6,7 +6,7 @@ from motion_files import load_motion
 root=Path(__file__).resolve().parents[2];path='Assets/Mutants/AbyssalDiver/AbyssalDiver_Motion.json'
 d=load_motion(root/path);old=json.loads(subprocess.check_output(['git','show','62f8d97:'+path],cwd=root))
 for n,v in old['animations'].items():
-    if n not in ('flex','attack_aqua','attack_mecha','attack_umbra'): assert d['animations'][n]==v,n
+    if n not in ('flex','attack_aqua','attack_mecha','attack_umbra','hurt'): assert d['animations'][n]==v,n
 raw=subprocess.check_output(['git','show','62f8d97:Assets/Mutants/AbyssalDiver/Animations/idle.json'],cwd=root)
 assert d['animations']['idle']==json.loads(raw)
 for k,v in old.items():

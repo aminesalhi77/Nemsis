@@ -188,67 +188,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 22,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 4,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -10,
-                0
-              ]
-            },
-            "torso": {
-              "angle": -7,
-              "move": [
-                -6,
-                8
-              ]
-            },
-            "head": {
-              "angle": -8
-            },
-            "shoulder_l": {
-              "angle": 5
-            },
-            "shoulder_r": {
-              "angle": 5
-            },
-            "arm_r": {
-              "angle": 6
-            }
-          }
-        },
-        {
-          "frame": 11,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                2,
-                2
-              ]
-            },
-            "head": {
-              "angle": 4
-            }
-          }
-        },
-        {
-          "frame": 22,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 88,
       "fps": 24,
@@ -421,7 +360,8 @@
     "flex": "res://Assets/Mutants/AbyssalDiver/Animations/flex.json",
     "attack_aqua": "res://Assets/Mutants/AbyssalDiver/Animations/attack_aqua.json",
     "attack_mecha": "res://Assets/Mutants/AbyssalDiver/Animations/attack_mecha.json",
-    "attack_umbra": "res://Assets/Mutants/AbyssalDiver/Animations/attack_umbra.json"
+    "attack_umbra": "res://Assets/Mutants/AbyssalDiver/Animations/attack_umbra.json",
+    "hurt": "res://Assets/Mutants/AbyssalDiver/Animations/hurt.json"
   },
   "diver_idle_field": true
 }
