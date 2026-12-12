@@ -40,6 +40,7 @@ var _rng := RandomNumberGenerator.new()
 var _art_layer: Node2D
 var _glow: Node2D
 var _cheester_idle_aura: Node2D
+var _cheester_flex_effects: Array[Node2D] = []
 var _blink: Node2D
 var defeat_debris: RigDefeatDebris
 var _defeat_settings: Dictionary = {}
@@ -394,6 +395,17 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 				_cheester_idle_aura.name = "CheesterIdleAura"
 				_cheester_idle_aura.position = _glow.position
 				(art[core_bone] as Sprite2D).add_child(_cheester_idle_aura)
+	if bool(settings.get("cheester_flex_reactor", false)):
+		for item in [["torso", Vector2(1340, 650), false], ["fist_r", Vector2(2300, 1070), true]]:
+			var effect_bone: String = str(item[0])
+			if not art.has(effect_bone):
+				continue
+			var flex_effect: Node2D = preload("res://Scripts/Mutants/CheesterFlexReactor.gd").new()
+			flex_effect.name = "CheesterFlexReactor"
+			flex_effect.set("is_gauntlet", bool(item[2]))
+			flex_effect.position = (item[1] as Vector2) - (joints[effect_bone] as Vector2)
+			(art[effect_bone] as Sprite2D).add_child(flex_effect)
+			_cheester_flex_effects.append(flex_effect)
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	add_child(player)
@@ -501,6 +513,8 @@ func seek_time(seconds: float) -> void:
 	queue_redraw()
 
 func _update_flame() -> void:
+	for effect in _cheester_flex_effects:
+		effect.call("sample", state, elapsed)
 	var cooling: float = smoothstep(0.35, maxf(0.36, duration("defeat") * 0.9), elapsed) if state == "defeat" else 0.0
 	var strength: float = 1.0 - 0.95 * cooling
 	# The fire appears after the swallow and fades before the normal pose returns.

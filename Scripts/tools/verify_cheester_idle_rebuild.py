@@ -18,14 +18,14 @@ assert all(not ({'root', 'hip', 'thigh_l', 'thigh_r', 'shin_l', 'shin_r', 'boot_
 assert max(abs(p['bones'].get('cape', {}).get('angle', 0)) for p in poses) >= 4
 assert current['cheester_idle_aura'] is True
 for name, clip in baseline['animations'].items():
-    if name != 'idle':
+    if name not in ('idle', 'flex'):
         assert current['animations'][name] == clip, name
 for key in baseline:
-    if key != 'animations':
+    if key not in ('animations', 'cheester_flex_reactor'):
         assert current[key] == baseline[key], key
 assert (root / 'Scripts/Mutants/CheesterIdleAura.gd').is_file()
 script = (root / 'Scripts/Mutants/MutantRig.gd').read_text()
 assert 'settings.get("cheester_idle_aura", false)' in script
 assert '_cheester_idle_aura.call("deactivate")' in script
 assert '_cheester_idle_aura.call("tick", delta, state == "idle")' in script
-print('PASS: authored idle cycle, planted leg tracks, scoped aura and unchanged other clips (static only)')
+print('PASS: authored idle cycle, planted leg tracks, scoped aura and unchanged non-personality clips (static only)')
