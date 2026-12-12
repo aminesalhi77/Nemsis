@@ -13,6 +13,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/Mecha/Animations/idle.json": preload("res://Assets/Mutants/Mecha/Animations/idle.json"),
 	"res://Assets/Mutants/Terra/Animations/idle.json": preload("res://Assets/Mutants/Terra/Animations/idle.json"),
 	"res://Assets/Mutants/Terra/Animations/flex.json": preload("res://Assets/Mutants/Terra/Animations/flex.json"),
 	"res://Assets/Mutants/Terra/Animations/attack_terra.json": preload("res://Assets/Mutants/Terra/Animations/attack_terra.json"),
@@ -149,6 +150,7 @@ var _umbra_materials: Array[ShaderMaterial] = []
 var _umbra_wisps: Array[Node2D] = []
 var _mecha_materials: Array[ShaderMaterial] = []
 var _mecha_systems: Array[Node2D] = []
+var _mecha_idle_field: Node2D
 var _prism_materials: Array[ShaderMaterial] = []
 var _prism_systems: Array[Node2D] = []
 var _prism_idle_field: Node2D
@@ -545,6 +547,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			if not is_foreground:
 				move_child(wisps, _art_layer.get_index())
 			_umbra_wisps.append(wisps)
+	if bool(settings.get("mecha_idle_field", false)):
+		_mecha_idle_field = preload("res://Scripts/Mutants/MechaIdleField.gd").new()
+		_mecha_idle_field.name = "ReactorPatrolField"
+		add_child(_mecha_idle_field)
+		move_child(_mecha_idle_field, _art_layer.get_index())
+		_mecha_idle_field.call("setup", master_size)
 	if bool(settings.get("mecha_ambient", false)) and art.has("torso"):
 		var core: Node2D = preload("res://Scripts/Mutants/MechaSystems.gd").new()
 		core.name = "ReactorSystems"
@@ -881,6 +889,8 @@ func _update_flame() -> void:
 		material.set_shader_parameter("hurt", reactor_hurt)
 	for system in _mecha_systems:
 		system.call("sample", _flame_clock, state, elapsed, reactor_power)
+	if _mecha_idle_field:
+		_mecha_idle_field.call("sample", state, elapsed)
 	var prism_charge: float = 0.0
 	if state.begins_with("attack"):
 		prism_charge = smoothstep(.15, .7, elapsed) * (1.0 - smoothstep(1.15, 1.9, elapsed))

@@ -36,93 +36,6 @@
     "leg_r": 20
   },
   "animations": {
-    "idle": {
-      "frames": 72,
-      "fps": 18,
-      "loop": true,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 18,
-          "bones": {
-            "torso": {
-              "angle": -0.6,
-              "move": [
-                0,
-                -2
-              ]
-            },
-            "head": {
-              "angle": 2
-            },
-            "shoulder_l": {
-              "angle": -1
-            },
-            "arm_r": {
-              "angle": 1
-            },
-            "gear_head": {
-              "angle": 18
-            },
-            "gear_shoulder": {
-              "angle": -16
-            }
-          }
-        },
-        {
-          "frame": 36,
-          "bones": {
-            "torso": {
-              "angle": 0.6,
-              "move": [
-                0,
-                -4
-              ]
-            },
-            "head": {
-              "angle": -2
-            },
-            "gear_head": {
-              "angle": 36
-            },
-            "gear_shoulder": {
-              "angle": -32
-            },
-            "arm_l": {
-              "angle": 1
-            }
-          }
-        },
-        {
-          "frame": 54,
-          "bones": {
-            "torso": {
-              "angle": 0.3,
-              "move": [
-                0,
-                -2
-              ]
-            },
-            "head": {
-              "angle": -0.5
-            },
-            "gear_head": {
-              "angle": 18
-            },
-            "gear_shoulder": {
-              "angle": -16
-            }
-          }
-        },
-        {
-          "frame": 72,
-          "bones": {}
-        }
-      ]
-    },
     "attack": {
       "label": "Reactor Breaker",
       "gene": "Mecha",
@@ -947,5 +860,9 @@
         }
       ]
     }
-  }
+  },
+  "animation_files": {
+    "idle": "res://Assets/Mutants/Mecha/Animations/idle.json"
+  },
+  "mecha_idle_field": true
 }
