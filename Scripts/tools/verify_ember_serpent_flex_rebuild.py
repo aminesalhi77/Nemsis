@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parents[2]
 path='Assets/Mutants/EmberSerpent/EmberSerpent_Motion.json'
 d=load_motion(root/path);old=json.loads(subprocess.check_output(['git','show','dc09789:'+path],cwd=root))
 for key,val in old['animations'].items():
-    if key not in ('flex','attack_pyro'): assert d['animations'][key]==val,key
+    if key not in ('flex','attack_pyro','attack_umbra'): assert d['animations'][key]==val,key
 raw=subprocess.check_output(['git','show','dc09789:Assets/Mutants/EmberSerpent/Animations/idle.json'],cwd=root)
 assert d['animations']['idle']==json.loads(raw)
 for key,val in old.items():
@@ -19,7 +19,7 @@ assert all(v['angle']==0 for v in c['poses'][0]['bones'].values()) and c['poses'
 assert all(set(p['bones'])=={'body_3','tail','neck'} for p in c['poses'])
 rig=(root/'Scripts/Mutants/MutantRig.gd').read_text()
 assert 'preload("'+d['animation_files']['flex']+'")' in rig
-assert 'var idle_visible: bool = state in ["idle", "flex", "attack_pyro"]' in rig
+assert 'var idle_visible: bool = state in ["idle", "flex", "attack_pyro", "attack_umbra"]' in rig
 assert '_serpent_flex_cinder.call("sample", state, elapsed)' in rig
 assert 'Vector2(1145.0, 310.0) / master_size' in rig and 'for step in range(6)' in rig
 assert 'motions["defeat"] = (SHARED_ASH_DEFEAT.data as Dictionary).duplicate(true)' in rig

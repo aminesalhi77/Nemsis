@@ -16,6 +16,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/EmberSerpent/Animations/idle.json": preload("res://Assets/Mutants/EmberSerpent/Animations/idle.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/flex.json": preload("res://Assets/Mutants/EmberSerpent/Animations/flex.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json": preload("res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json"),
+	"res://Assets/Mutants/EmberSerpent/Animations/attack_umbra.json": preload("res://Assets/Mutants/EmberSerpent/Animations/attack_umbra.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/idle.json": preload("res://Assets/Mutants/CrowReactor/Animations/idle.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/flex.json": preload("res://Assets/Mutants/CrowReactor/Animations/flex.json"),
 	"res://Assets/Mutants/CrowReactor/Animations/flex_spark.json": preload("res://Assets/Mutants/CrowReactor/Animations/flex_spark.json"),
@@ -786,7 +787,7 @@ func _sync_art() -> void:
 	for bone_name in art:
 		(art[bone_name] as Sprite2D).transform = inverse * (bones[bone_name] as Bone2D).global_transform
 	if is_instance_valid(_serpent_idle_surface) and _serpent_idle_material:
-		var idle_visible: bool = state in ["idle", "flex", "attack_pyro"]
+		var idle_visible: bool = state in ["idle", "flex", "attack_pyro", "attack_umbra"]
 		_art_layer.visible = not idle_visible
 		_serpent_idle_surface.visible = idle_visible
 		if idle_visible:
@@ -910,7 +911,7 @@ func _reset_idle_delay() -> void:
 func _draw() -> void:
 	# Dark articulated under-armor bridges are BEHIND the cutout paint. They
 	# cover rotating sockets, not the face, weapon edge or silhouette as a whole.
-	if state != "defeat" and defeat_debris == null and not is_instance_valid(_crow_surface) and not (is_instance_valid(_serpent_idle_surface) and state in ["idle", "flex", "attack_pyro"]):
+	if state != "defeat" and defeat_debris == null and not is_instance_valid(_crow_surface) and not (is_instance_valid(_serpent_idle_surface) and state in ["idle", "flex", "attack_pyro", "attack_umbra"]):
 		for bone_name in _joint_support:
 			if bones.has(bone_name):
 				var point: Vector2 = to_local((bones[bone_name] as Bone2D).global_position)
@@ -939,7 +940,7 @@ func socket_at(motion_name: String, seconds: float, bone_name: String, point: Ve
 			var path: String = str(get_path_to(bones[name]))
 			tracks[name] = [animation.find_track(NodePath(path + ":position"), Animation.TYPE_VALUE), animation.find_track(NodePath(path + ":rotation"), Animation.TYPE_VALUE), animation.find_track(NodePath(path + ":scale"), Animation.TYPE_VALUE)]
 		_socket_tracks[motion_name] = tracks
-	if is_instance_valid(_serpent_idle_surface) and motion_name == "attack_pyro" and bone_name == "jaw":
+	if is_instance_valid(_serpent_idle_surface) and motion_name in ["attack_pyro", "attack_umbra"] and bone_name == "jaw":
 		# The hidden jaw cutout is not the rendered mouth; invert the shader at
 		# arbitrary requested time, using the original jaw joint and tip.
 		var at: float = clampf(seconds, 0.0, animation.length)

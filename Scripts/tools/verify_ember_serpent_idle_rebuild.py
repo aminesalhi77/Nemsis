@@ -8,7 +8,7 @@ path='Assets/Mutants/EmberSerpent/EmberSerpent_Motion.json'
 d=load_motion(root/path)
 old=json.loads(subprocess.check_output(['git','show','fe6de3e:'+path],cwd=root))
 for key,val in old['animations'].items():
-    if key not in ('idle','flex','attack_pyro'): assert d['animations'][key]==val,key
+    if key not in ('idle','flex','attack_pyro','attack_umbra'): assert d['animations'][key]==val,key
 for key,val in old.items():
     if key!='animations': assert d[key]==val,key
 c=d['animations']['idle']
@@ -20,7 +20,7 @@ assert len({p['bones']['body_3']['angle'] for p in c['poses']})>10
 rig=(root/'Scripts/Mutants/MutantRig.gd').read_text()
 assert 'preload("'+d['animation_files']['idle']+'")' in rig
 assert '_art_layer.visible = not idle_visible' in rig and '_serpent_idle_surface.visible = idle_visible' in rig
-assert 'var idle_visible: bool = state in ["idle", "flex", "attack_pyro"]' in rig
+assert 'var idle_visible: bool = state in ["idle", "flex", "attack_pyro", "attack_umbra"]' in rig
 assert '_serpent_idle_field.call("sample", state, elapsed)' in rig
 assert 'motions["defeat"] = (SHARED_ASH_DEFEAT.data as Dictionary).duplicate(true)' in rig
 field=(root/'Scripts/Mutants/EmberSerpentIdleField.gd').read_text()

@@ -56,10 +56,10 @@ assert not dark['loop']
 poses = dark['poses']; frames = [p['frame'] for p in poses]
 assert frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == 120
 assert dark['release'] in frames and dark['impact'] in frames
-assert poses[0]['bones'] == poses[-1]['bones'] == {}
-assert all(set(p['bones']) <= set(parts) | {'root'} for p in poses)
-assert max(p['bones'].get('jaw', {}).get('angle', 0) for p in poses) >= 22
-assert max(abs(p['bones'].get('neck', {}).get('angle', 0)) for p in poses) >= 14
+assert poses[0]['bones'] == poses[-1]['bones']
+assert all(v['angle'] == 0 for v in poses[0]['bones'].values())
+assert all(set(p['bones']) == {'body_3', 'tail', 'neck'} for p in poses)
+assert max(abs(p['bones'].get('neck', {}).get('angle', 0)) for p in poses) >= 9
 assert all(x in composer for x in ('_serpent_dark = _serpent and str(spec["gene"]) == "Umbra"',
     '_serpent_black_charge(', '_serpent_black_orb(', '_serpent_black_projectile(', '_serpent_black_impact(',
     '_socket.call(release, tip)', 'if seconds < contact:', 'launch.lerp(target, clampf(reach, 0.0, 1.0))'))

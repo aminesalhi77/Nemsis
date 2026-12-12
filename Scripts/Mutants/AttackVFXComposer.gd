@@ -140,6 +140,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_crow_furnace_floor(context["feet"], seconds - release)
 	if _serpent and str(spec["gene"]) == "Pyro" and seconds >= release:
 		_serpent_breath_floor(context["feet"], seconds - release)
+	if _serpent_dark and seconds >= release:
+		_serpent_black_floor(context["feet"], seconds - release)
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
 		if _sovereign_cleave:
@@ -1889,6 +1891,23 @@ func _crow_furnace_impact(point: Vector2, direction: Vector2, age: float) -> voi
 
 # Black Sun is a detached moving projectile, not a beam. Its core, curling
 # flames, ring phases and impact all come from the absolute sampled clock.
+# Umbra-only launch sigil around the attacker's feet presentation anchor.
+func _serpent_black_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 1.0)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (30.0 + age * (90.0 + float(ring) * 40.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("9c537c") if ring % 2 else Color("cc632c"), fade * .55), (3.0 - float(ring) * .5) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0 + age * .5
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .2) * (30.0 + age * 135.0) * _unit
+		_diamond(point, Vector2(3.0, 9.0) * _unit * fade, angle, Color(Color("a76598"), fade * .7), true)
+
 func _serpent_black_orb(center: Vector2, radius: float, opacity: float) -> void:
 	if radius <= .1 or opacity <= .001:
 		return
