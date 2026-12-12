@@ -30,3 +30,7 @@ Seventeen offline checks passed: candidate provenance and composite/alpha, clean
 6. Test placement, upgrades, reloads, portal and rollback before final approval. Do not equate upscaling with lossless or infinite zoom.
 
 That offline review itself activated no candidate art, placement changes or migration; candidate art was wired subsequently as described above. The existing selected background is already wired to the floating world but still awaits visual approval. A successful offline check is not approval of the final visual result.
+
+## Post-wiring offline check
+
+Eighteen integration, art, grid, placement, background, backup and review scripts passed on the wired version. These checks cover their individual static/numerical assertions, not playable Godot behavior. `audit_island_camera_coverage.py` maps all candidate pixels with alpha greater than 32 back to old art coordinates: 12 of 6,444,645 lie outside the old 1244×864 art bounds. The image also has 12 nonzero-alpha pixels on its bottom texture edge (none on the other three edges). These may be minor fragments or clipped content; neither the numeric count nor the camera bounds prove the rendered result is clean. Low-alpha pixels are excluded from the first count. Review the bottom edge and camera reach in Godot before approval. No camera limits, layout or save records were changed by this audit.
