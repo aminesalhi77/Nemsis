@@ -29,92 +29,6 @@
     "tail": 18
   },
   "animations": {
-    "idle": {
-      "frames": 72,
-      "fps": 18,
-      "loop": true,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 18,
-          "bones": {
-            "torso": {
-              "angle": -1,
-              "move": [
-                0,
-                -3
-              ],
-              "scale": [
-                1.008,
-                1.008
-              ]
-            },
-            "head": {
-              "angle": 1.5
-            },
-            "tail": {
-              "angle": -3
-            },
-            "arm_l": {
-              "angle": 1
-            },
-            "arm_r": {
-              "angle": -1
-            }
-          }
-        },
-        {
-          "frame": 36,
-          "bones": {
-            "torso": {
-              "angle": 1,
-              "move": [
-                0,
-                -6
-              ],
-              "scale": [
-                1.012,
-                1.012
-              ]
-            },
-            "head": {
-              "angle": -1.5
-            },
-            "tail": {
-              "angle": 4
-            },
-            "shoulder_l": {
-              "angle": 1
-            }
-          }
-        },
-        {
-          "frame": 54,
-          "bones": {
-            "torso": {
-              "angle": 0.4,
-              "move": [
-                0,
-                -3
-              ]
-            },
-            "head": {
-              "angle": -0.5
-            },
-            "tail": {
-              "angle": 2
-            }
-          }
-        },
-        {
-          "frame": 72,
-          "bones": {}
-        }
-      ]
-    },
     "attack": {
       "label": "Spectrum Fracture",
       "gene": "Prism",
@@ -750,5 +664,9 @@
         }
       ]
     }
-  }
+  },
+  "animation_files": {
+    "idle": "res://Assets/Mutants/Prism/Animations/idle.json"
+  },
+  "prism_idle_field": true
 }

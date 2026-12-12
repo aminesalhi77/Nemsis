@@ -13,6 +13,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/Prism/Animations/idle.json": preload("res://Assets/Mutants/Prism/Animations/idle.json"),
 	"res://Assets/Mutants/Gravebound/Animations/idle.json": preload("res://Assets/Mutants/Gravebound/Animations/idle.json"),
 	"res://Assets/Mutants/Gravebound/Animations/flex.json": preload("res://Assets/Mutants/Gravebound/Animations/flex.json"),
 	"res://Assets/Mutants/Gravebound/Animations/attack_umbra.json": preload("res://Assets/Mutants/Gravebound/Animations/attack_umbra.json"),
@@ -133,6 +134,7 @@ var _mecha_materials: Array[ShaderMaterial] = []
 var _mecha_systems: Array[Node2D] = []
 var _prism_materials: Array[ShaderMaterial] = []
 var _prism_systems: Array[Node2D] = []
+var _prism_idle_field: Node2D
 var _grave_materials: Array[ShaderMaterial] = []
 var _grave_ambient: Array[Node2D] = []
 var _grave_idle_field: Node2D
@@ -504,6 +506,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		gear.set("gear_mode", true)
 		(art["fist_r"] as Sprite2D).add_child(gear)
 		_mecha_systems.append(gear)
+	if bool(settings.get("prism_idle_field", false)):
+		_prism_idle_field = preload("res://Scripts/Mutants/PrismIdleField.gd").new()
+		_prism_idle_field.name = "PrismaticWatchField"
+		add_child(_prism_idle_field)
+		move_child(_prism_idle_field, _art_layer.get_index())
+		_prism_idle_field.call("setup", master_size)
 	if bool(settings.get("prism_ambient", false)) and art.has("torso"):
 		var glints: Node2D = preload("res://Scripts/Mutants/PrismSystems.gd").new()
 		glints.name = "CrystalGlints"
@@ -825,6 +833,8 @@ func _update_flame() -> void:
 		material.set_shader_parameter("hurt", prism_hurt)
 	for system in _prism_systems:
 		system.call("sample", _flame_clock, state, elapsed, prism_light)
+	if _prism_idle_field:
+		_prism_idle_field.call("sample", state, elapsed)
 	var grave_charge: float = 0.0
 	if state.begins_with("attack"):
 		grave_charge = smoothstep(.15, .72, elapsed) * (1.0 - smoothstep(1.25, 2.0, elapsed))
