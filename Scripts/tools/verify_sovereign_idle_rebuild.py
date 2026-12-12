@@ -20,7 +20,7 @@ assert all(not ({'root','hip','thigh_l','thigh_r','shin_l','shin_r','boot_l','bo
 assert rig['parts']['sword']['parent'] == 'hand_l'
 assert all(abs(ch.get('angle',0)) <= 4 for p in clip['poses'] for ch in p['bones'].values())
 for name, spec in previous['animations'].items():
-    if name not in {'idle', 'flex', 'attack_prism', 'attack_umbra', 'attack_aether', 'attack_terra'}: assert current['animations'][name] == spec, name
+    if name not in {'idle', 'flex', 'attack_prism', 'attack_umbra', 'attack_aether', 'attack_terra', 'hurt'}: assert current['animations'][name] == spec, name
 for key in previous:
     if key != 'animations': assert current[key] == previous[key], key
 uri = current['animation_files']['idle']
@@ -42,6 +42,6 @@ for name in ('head','shoulder_l','upper_arm_l','forearm_l','hand_l','sword','tai
     p=parts[name]; parent=p['parent'];x,y=p['joint_in_master']
     overlap=sum(alpha(name,px,py)>96 and alpha(parent,px,py)>96 for py in range(y-30,y+31) for px in range(x-30,x+31))
     if overlap == 0: warnings.append(name)
-print('PASS: separate idle, stable leg tracks, sword hierarchy, scoped aura and unchanged other attack/taunt/hurt clips (static only)')
+print('PASS: separate idle, stable leg tracks, sword hierarchy, scoped aura and unchanged legacy attack/taunt clips (static only)')
 print('WARN: no alpha overlap near pivot for:', ', '.join(warnings) or 'none')
 print('NOTE: this is not evidence of in-motion joint continuity or visual quality.')

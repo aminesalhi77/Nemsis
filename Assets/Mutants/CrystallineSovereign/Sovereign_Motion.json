@@ -392,57 +392,6 @@
       "trail_start": 17,
       "trail_end": 26
     },
-    "hurt": {
-      "frames": 12,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 3,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                9,
-                5
-              ]
-            },
-            "head": {
-              "angle": -4
-            },
-            "forearm_l": {
-              "angle": -5
-            },
-            "tail_tip": {
-              "angle": 4
-            }
-          }
-        },
-        {
-          "frame": 7,
-          "bones": {
-            "torso": {
-              "angle": -1,
-              "move": [
-                -2,
-                2
-              ]
-            },
-            "head": {
-              "angle": 2
-            }
-          }
-        },
-        {
-          "frame": 12,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 52,
       "fps": 24,
@@ -904,7 +853,8 @@
     "attack_prism": "res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json",
     "attack_umbra": "res://Assets/Mutants/CrystallineSovereign/Animations/attack_umbra.json",
     "attack_aether": "res://Assets/Mutants/CrystallineSovereign/Animations/attack_aether.json",
-    "attack_terra": "res://Assets/Mutants/CrystallineSovereign/Animations/attack_terra.json"
+    "attack_terra": "res://Assets/Mutants/CrystallineSovereign/Animations/attack_terra.json",
+    "hurt": "res://Assets/Mutants/CrystallineSovereign/Animations/hurt.json"
   },
   "sovereign_idle_aura": true
 }

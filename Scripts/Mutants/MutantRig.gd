@@ -19,6 +19,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/CrystallineSovereign/Animations/attack_umbra.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/attack_umbra.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/attack_aether.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/attack_aether.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/attack_terra.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/attack_terra.json"),
+	"res://Assets/Mutants/CrystallineSovereign/Animations/hurt.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/hurt.json"),
 	"res://Assets/Mutants/Cheester/Animations/idle.json": preload("res://Assets/Mutants/Cheester/Animations/idle.json"),
 	"res://Assets/Mutants/Cheester/Animations/flex.json": preload("res://Assets/Mutants/Cheester/Animations/flex.json"),
 	"res://Assets/Mutants/Cheester/Animations/hurt.json": preload("res://Assets/Mutants/Cheester/Animations/hurt.json"),
@@ -58,6 +59,7 @@ var _glow: Node2D
 var _cheester_idle_aura: Node2D
 var _sovereign_idle_aura: Node2D
 var _sovereign_flex_aura: Node2D
+var _sovereign_hurt_crystals: Node2D
 var _cheester_hurt_reactor: Node2D
 var _cheester_flex_effects: Array[Node2D] = []
 var _blink: Node2D
@@ -458,6 +460,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_sovereign_flex_aura)
 		move_child(_sovereign_flex_aura, _art_layer.get_index())
 		_sovereign_flex_aura.call("setup", master_size)
+		if art.has("torso"):
+			_sovereign_hurt_crystals = preload("res://Scripts/Mutants/SovereignHurtCrystals.gd").new()
+			_sovereign_hurt_crystals.name = "SovereignHurtCrystals"
+			_sovereign_hurt_crystals.position = Vector2(411, 355) - (joints["torso"] as Vector2)
+			(art["torso"] as Sprite2D).add_child(_sovereign_hurt_crystals)
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	add_child(player)
@@ -569,6 +576,8 @@ func _update_flame() -> void:
 		_sovereign_idle_aura.call("sample", state, elapsed)
 	if _sovereign_flex_aura:
 		_sovereign_flex_aura.call("sample", state, personality_motion, elapsed)
+	if _sovereign_hurt_crystals:
+		_sovereign_hurt_crystals.call("sample", state, elapsed)
 	if _cheester_hurt_reactor:
 		_cheester_hurt_reactor.call("sample", state, elapsed)
 	for effect in _cheester_flex_effects:
