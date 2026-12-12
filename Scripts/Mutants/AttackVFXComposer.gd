@@ -146,6 +146,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_celestial_floor(context["feet"], seconds - release)
 	if _cavalier and str(spec["gene"]) == "Umbra" and seconds >= release:
 		_cavalier_eclipse_floor(context["feet"], seconds - release)
+	if _cavalier and str(spec["gene"]) == "Pyro" and seconds >= release:
+		_cavalier_hellfire_floor(context["feet"], seconds - release)
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
 		if _sovereign_cleave:
@@ -194,6 +196,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_cavalier_crescent(muzzle, muzzle.lerp(target, reach), fade, str(spec["gene"]))
 				if str(spec["gene"]) == "Umbra":
 					_cavalier_eclipse_arc(muzzle.lerp(target, reach), direction, fade)
+				else:
+					_cavalier_hellfire_sparks(muzzle.lerp(target, reach), direction, fade)
 			elif str(spec["gene"]) == "Pyro":
 				_pyro_flame(muzzle, muzzle.lerp(target, reach), fade)
 			elif str(spec["gene"]) == "Aqua":
@@ -1557,6 +1561,30 @@ func _king_impact(point: Vector2, age: float, gene: String) -> void:
 			var ray := Vector2.from_angle(i * TAU / 20.0 + _hash(i) * .2)
 			var at: Vector2 = point + ray * age * (75.0 + _hash(i + 32) * 140.0) * _unit
 			_diamond(at, Vector2(3.0, 9.0) * _unit * fade, i + age * 4.0, Color(color, fade * .8), true)
+
+# Hellfire Reaping: cosmetic embers around the release and traveling wave.
+func _cavalier_hellfire_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .8)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (24.0 + age * (125.0 + float(ring) * 25.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("ff853d"), fade * .6), (3.5 - float(ring) * .6) * _unit, "add")
+	for i in range(16):
+		var angle: float = float(i) * TAU / 16.0
+		var point: Vector2 = feet + Vector2(cos(angle) * (25.0 + age * 120.0), sin(angle) * (5.0 + age * 24.0) - age * (20.0 + float(i % 4) * 12.0)) * _unit
+		_diamond(point, Vector2(2.5, 8.0) * _unit * fade, angle, Color(Color("ffc06b"), fade * .8), true)
+
+func _cavalier_hellfire_sparks(point: Vector2, direction: Vector2, opacity: float) -> void:
+	var normal: Vector2 = direction.orthogonal()
+	for i in range(14):
+		var phase: float = fposmod(_time * 1.4 + float(i) * .17, 1.0)
+		var at: Vector2 = point - direction * phase * 90.0 * _unit + normal * sin(float(i) * 2.1 + _time * 4.0) * (8.0 + phase * 30.0) * _unit
+		_diamond(at, Vector2(2.5, 9.0) * _unit * (1.0 - phase * .5), direction.angle(), Color(Color("ffab52"), opacity * (1.0 - phase) * .85), true)
 
 # Reaper's Eclipse: distinctive clock-sampled arcs and attacker-ground sigil.
 func _cavalier_eclipse_floor(feet: Vector2, age: float) -> void:

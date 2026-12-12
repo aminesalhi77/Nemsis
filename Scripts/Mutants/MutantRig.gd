@@ -18,6 +18,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/DreadCavalier/Animations/attack_umbra.json": preload("res://Assets/Mutants/DreadCavalier/Animations/attack_umbra.json"),
 	"res://Assets/Mutants/DreadCavalier/Animations/attack_terra.json": preload("res://Assets/Mutants/DreadCavalier/Animations/attack_terra.json"),
 	"res://Assets/Mutants/DreadCavalier/Animations/attack_aether.json": preload("res://Assets/Mutants/DreadCavalier/Animations/attack_aether.json"),
+	"res://Assets/Mutants/DreadCavalier/Animations/attack_pyro.json": preload("res://Assets/Mutants/DreadCavalier/Animations/attack_pyro.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/idle.json": preload("res://Assets/Mutants/EmberSerpent/Animations/idle.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/flex.json": preload("res://Assets/Mutants/EmberSerpent/Animations/flex.json"),
 	"res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json": preload("res://Assets/Mutants/EmberSerpent/Animations/attack_pyro.json"),
