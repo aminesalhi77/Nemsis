@@ -103,7 +103,7 @@ func _process(_delta: float) -> void:
 	if not _status:
 		return
 	if _tiled_mode and _tile_renderer:
-		_status.text = "Tiled preview | LOD %d | missing tiles %d | full image still loaded; not a memory test" % [_tile_renderer.current_level, _tile_renderer.failed_tiles]
+		_status.text = "Tiled preview | LOD %d | load failures %d | reduced detail %s | full image loaded; not a memory test" % [_tile_renderer.current_level, _tile_renderer.failed_tiles, str(_tile_renderer.quality_degraded)]
 	else:
 		_status.text = "Full-image preview | Press T to compare tiles; neither mode validates placement"
 

@@ -35,7 +35,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if _status and _renderer:
-		_status.text = "TILE PREVIEW | Wheel: zoom | Arrows: pan | LOD %d | missing tiles %d" % [_renderer.current_level, _renderer.failed_tiles]
+		_status.text = "TILE PREVIEW | Wheel: zoom | Arrows: pan | LOD %d | load failures %d | reduced detail %s" % [_renderer.current_level, _renderer.failed_tiles, str(_renderer.quality_degraded)]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _camera:

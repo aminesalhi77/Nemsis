@@ -13,6 +13,9 @@ const LEVEL_COUNT := 4
 var _camera: Camera2D
 var _tiles: Dictionary = {}
 var _elapsed: float = 0.0
+var _clock: float = 0.0
+var _missing_until: Dictionary = {}
+var quality_degraded: bool = false
 var current_level: int = -1
 var failed_tiles: int = 0
 
@@ -23,6 +26,7 @@ func _process(delta: float) -> void:
 	if not _camera:
 		return
 	_elapsed += delta
+	_clock += delta
 	if _elapsed < update_interval:
 		return
 	_elapsed = fmod(_elapsed, update_interval)
@@ -38,30 +42,61 @@ func _refresh_view() -> void:
 	var maximum := Vector2(minf(LOGICAL_SIZE, center.x + half.x), minf(LOGICAL_SIZE, center.y + half.y))
 	if minimum.x >= maximum.x or minimum.y >= maximum.y:
 		_clear_tiles()
+		failed_tiles = 0
+		quality_degraded = false
 		return
-	# Keep at least one texel per screen pixel where possible, then cap memory.
-	var level: int = clampi(int(floor(log(2.0 / z) / log(2.0))), 0, LEVEL_COUNT - 1)
-	var needed: Dictionary = _visible_cells(level, minimum, maximum)
-	while needed.size() > maxi(1, max_visible_tiles) and level < LEVEL_COUNT - 1:
-		level += 1
-		needed = _visible_cells(level, minimum, maximum)
-	current_level = level
-	# Free old resources before loading new ones, keeping the node count bounded.
+	# Keep at least one texel per screen pixel where possible; a complete
+	# coarser level is preferable to a high-detail view with missing tiles.
+	var preferred: int = clampi(int(floor(log(2.0 / z) / log(2.0))), 0, LEVEL_COUNT - 1)
+	failed_tiles = 0
+	for level in range(preferred, LEVEL_COUNT):
+		var needed: Dictionary = _visible_cells(level, minimum, maximum)
+		if needed.size() > maxi(1, max_visible_tiles):
+			continue
+		var cached_failures: int = _recent_missing(level, needed)
+		if cached_failures > 0:
+			failed_tiles += cached_failures
+			continue
+		var failures: int = _sync_tiles(level, needed)
+		failed_tiles += failures
+		if failures == 0:
+			current_level = level
+			quality_degraded = level > preferred
+			return
+	# Even the coarsest level couldn't be loaded: do not show a partial map.
+	_clear_tiles()
+	quality_degraded = true
+
+func _recent_missing(level: int, needed: Dictionary) -> int:
+	var count := 0
+	for cell: Vector2i in needed.values():
+		var path: String = "%s/%d/%d_%d.png" % [TILE_ROOT, level, cell.x, cell.y]
+		if float(_missing_until.get(path, 0.0)) > _clock:
+			count += 1
+	return count
+
+func _sync_tiles(level: int, needed: Dictionary) -> int:
+	# Free old resources before loading the current attempt to bound node count.
 	for key: Variant in _tiles.keys():
 		if not needed.has(key):
 			var old: Sprite2D = _tiles[key]
 			_tiles.erase(key)
 			old.free()
-	failed_tiles = 0
+	var failures := 0
 	for key: Variant in needed:
 		if _tiles.has(key):
 			continue
 		var cell: Vector2i = needed[key]
 		var path: String = "%s/%d/%d_%d.png" % [TILE_ROOT, level, cell.x, cell.y]
+		if float(_missing_until.get(path, 0.0)) > _clock:
+			failures += 1
+			continue
 		var texture: Texture2D = ResourceLoader.load(path, "Texture2D", ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
 		if not texture:
-			failed_tiles += 1
+			_missing_until[path] = _clock + 3.0
+			failures += 1
 			continue
+		_missing_until.erase(path)
 		var unit: float = pow(2.0, float(level)) * 0.5
 		var tile := Sprite2D.new()
 		tile.texture = texture
@@ -74,6 +109,7 @@ func _refresh_view() -> void:
 		tile.scale = Vector2.ONE * unit
 		add_child(tile)
 		_tiles[key] = tile
+	return failures
 
 func _visible_cells(level: int, minimum: Vector2, maximum: Vector2) -> Dictionary:
 	var resolution: float = float(BASE_RESOLUTION) / pow(2.0, float(level))

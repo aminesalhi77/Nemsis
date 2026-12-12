@@ -29,7 +29,11 @@ assert 'ResourceLoader.CACHE_MODE_IGNORE' in rend and 'old.free()' in rend
 assert 'region_rect = Rect2(GUTTER, GUTTER, CORE, CORE)' in rend
 assert 'Vector2(cell * CORE) * unit' in rend and 'tile.scale = Vector2.ONE * unit' in rend
 assert 'ZoomTilePreview' not in world and 'Zoom_Tiles_Preview' not in world
-assert 'Renderer.new()' in preview and 'missing tiles %d' in preview
+assert 'Renderer.new()' in preview and 'load failures %d' in preview
+assert 'quality_degraded: bool = false' in rend and '_sync_tiles(level, needed)' in rend
+assert 'for level in range(preferred, LEVEL_COUNT)' in rend
+assert '_missing_until[path] = _clock + 3.0' in rend and '_recent_missing(level, needed)' in rend
+assert '# Even the coarsest level' in rend and '_clear_tiles()' in rend
 for z in (.5, .75, 1, 1.25, 1.5, 1.99, 2, 2.5, 3):
     for cx in range(0, 2049, 256):
         for cy in range(0, 2049, 256):
