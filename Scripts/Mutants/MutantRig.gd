@@ -39,6 +39,7 @@ var _idle_remaining: float = 6.0
 var _rng := RandomNumberGenerator.new()
 var _art_layer: Node2D
 var _glow: Node2D
+var _cheester_idle_aura: Node2D
 var _blink: Node2D
 var defeat_debris: RigDefeatDebris
 var _defeat_settings: Dictionary = {}
@@ -388,6 +389,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			_glow.set("radius", float(core["radius"]))
 			_glow.position = _vec(core["point_in_master"]) - (joints[core_bone] as Vector2)
 			(art[core_bone] as Sprite2D).add_child(_glow)
+			if bool(settings.get("cheester_idle_aura", false)):
+				_cheester_idle_aura = preload("res://Scripts/Mutants/CheesterIdleAura.gd").new()
+				_cheester_idle_aura.name = "CheesterIdleAura"
+				_cheester_idle_aura.position = _glow.position
+				(art[core_bone] as Sprite2D).add_child(_cheester_idle_aura)
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	add_child(player)
@@ -427,6 +433,8 @@ func play(motion_name: String, restart: bool = false, blend_time: float = 0.08) 
 		return
 	_clear_defeat_visuals()
 	state = motion_name
+	if _cheester_idle_aura and state != "idle":
+		_cheester_idle_aura.call("deactivate")
 	elapsed = 0.0
 	finished = false
 	_impact_sent = false
@@ -476,6 +484,8 @@ func advance(delta: float) -> void:
 		_blink.call("tick", delta, state == "defeat")
 	if _glow:
 		_glow.call("tick", delta, state == "defeat")
+	if _cheester_idle_aura:
+		_cheester_idle_aura.call("tick", delta, state == "idle")
 	if debug_bones:
 		queue_redraw()
 
