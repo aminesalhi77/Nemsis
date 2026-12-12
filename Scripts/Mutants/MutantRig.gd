@@ -14,6 +14,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/WolfskinWarden/Animations/idle.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/idle.json"),
+	"res://Assets/Mutants/WolfskinWarden/Animations/flex.json": preload("res://Assets/Mutants/WolfskinWarden/Animations/flex.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/idle.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/idle.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/flex.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/flex.json"),
 	"res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json": preload("res://Assets/Mutants/CrystallineSovereign/Animations/attack_prism.json"),
@@ -59,6 +60,7 @@ var _art_layer: Node2D
 var _glow: Node2D
 var _cheester_idle_aura: Node2D
 var _warden_idle_mist: Node2D
+var _warden_flex_spirit: Node2D
 var _sovereign_idle_aura: Node2D
 var _sovereign_flex_aura: Node2D
 var _sovereign_hurt_crystals: Node2D
@@ -473,6 +475,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_warden_idle_mist)
 		move_child(_warden_idle_mist, _art_layer.get_index())
 		_warden_idle_mist.call("setup", master_size)
+		_warden_flex_spirit = preload("res://Scripts/Mutants/WardenFlexSpirit.gd").new()
+		_warden_flex_spirit.name = "WardenFlexSpirit"
+		add_child(_warden_flex_spirit)
+		move_child(_warden_flex_spirit, _art_layer.get_index())
+		_warden_flex_spirit.call("setup", master_size)
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	add_child(player)
@@ -582,6 +589,8 @@ func seek_time(seconds: float) -> void:
 func _update_flame() -> void:
 	if _warden_idle_mist:
 		_warden_idle_mist.call("sample", state, elapsed)
+	if _warden_flex_spirit:
+		_warden_flex_spirit.call("sample", state, elapsed)
 	if _sovereign_idle_aura:
 		_sovereign_idle_aura.call("sample", state, elapsed)
 	if _sovereign_flex_aura:
