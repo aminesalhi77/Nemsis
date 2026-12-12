@@ -117,7 +117,7 @@ func _close_building_info_panel() -> void:
 func register_obstacle(obstacle: Obstacle, cell: Vector2i) -> bool:
 	if not obstacle or not world_map or not buildings_container:
 		return false
-	if abs(cell.x) > world_map.map_radius or abs(cell.y) > world_map.map_radius:
+	if not world_map.is_footprint_on_map(cell, Vector2i.ONE):
 		return false
 	if placed_buildings.has(cell):
 		return false
@@ -348,12 +348,11 @@ func can_place_building(start_grid: Vector2i, size: Vector2i) -> bool:
 	if not world_map:
 		return false
 
-	var r: int = world_map.map_radius
+	if not world_map.is_footprint_on_map(start_grid, size):
+		return false
 	for x in range(start_grid.x, start_grid.x + size.x):
 		for y in range(start_grid.y, start_grid.y + size.y):
 			var check_pos := Vector2i(x, y)
-			if abs(check_pos.x) > r or abs(check_pos.y) > r:
-				return false
 			if placed_buildings.has(check_pos):
 				return false
 	return true
@@ -364,11 +363,11 @@ func can_place_building(start_grid: Vector2i, size: Vector2i) -> bool:
 func can_expand_building(building: Building, target_size: Vector2i) -> bool:
 	if not world_map or not building or building.is_ghost or is_moving:
 		return false
+	if not world_map.is_footprint_on_map(building.grid_position, target_size):
+		return false
 	for x in range(building.grid_position.x, building.grid_position.x + target_size.x):
 		for y in range(building.grid_position.y, building.grid_position.y + target_size.y):
 			var cell := Vector2i(x, y)
-			if abs(cell.x) > world_map.map_radius or abs(cell.y) > world_map.map_radius:
-				return false
 			var occupant: Variant = placed_buildings.get(cell, null)
 			if occupant != null and occupant != building:
 				return false

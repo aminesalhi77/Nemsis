@@ -56,6 +56,10 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 @export var min_zoom: float = 0.2
 @export var max_zoom: float = 3.0
 
+# Reserved for the future island-map integration. It remains null on the
+# playable world until mapping, artwork and save transition are ready.
+var _island_placement_adapter: Variant = null
+
 var ground_image: Sprite2D
 var pvp_scout_container: Node2D
 
@@ -452,6 +456,16 @@ func _input(event: InputEvent) -> void:
 			if has_hover:
 				has_hover = false
 				queue_redraw()
+
+## Shared placement boundary for new placements, moves and expansion. The
+## grounded map retains its original rectangular grid when no adapter exists.
+func is_footprint_on_map(origin: Vector2i, size: Vector2i) -> bool:
+	if size.x <= 0 or size.y <= 0:
+		return false
+	if _island_placement_adapter:
+		return _island_placement_adapter.footprint_fits(origin, size)
+	var last := origin + size - Vector2i.ONE
+	return origin.x >= -map_radius and origin.y >= -map_radius and last.x <= map_radius and last.y <= map_radius
 
 func map_to_world(grid: Vector2i) -> Vector2:
 	return Vector2((grid.x - grid.y) * (tile_width * 0.5), (grid.x + grid.y) * (tile_height * 0.5))

@@ -26,7 +26,7 @@ assert fn(building, 'start_timed_upgrade').index('_space_for_next_level') < fn(b
 assert fn(building, 'rush_upgrade_with_gems').index('_space_for_next_level') < fn(building, 'rush_upgrade_with_gems').index('GameManager.spend_gems')
 assert fn(building, '_complete_upgrade').index('_space_for_next_level') < fn(building, '_complete_upgrade').index('is_upgrading = false')
 assert '_complete_upgrade()' not in fn(building, 'apply_saved_state')
-assert all(x in fn(manager, 'can_expand_building') for x in ('is_moving', 'map_radius', 'occupant != building'))
+assert all(x in fn(manager, 'can_expand_building') for x in ('is_moving', 'is_footprint_on_map', 'occupant != building'))
 resize=fn(manager, 'expand_building')
 assert resize.index('can_expand_building') < resize.index('_clear_footprint') < resize.index('_occupy_footprint')
 assert '"size_x": grid_size.x' in fn(building, 'serialize_building')
