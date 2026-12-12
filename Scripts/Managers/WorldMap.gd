@@ -8,6 +8,7 @@ const IslandBackdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
 const MigrationPreflight = preload("res://Scripts/World/IslandMigrationPreflight.gd")
 const MigrationDraft = preload("res://Scripts/World/IslandMigrationDraft.gd")
 const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Defringed.png")
+const DETAILED_ISLAND_ART: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Zoom_Composite_2x_Defringed_Draft.png")
 const ISLAND_SPACE: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Fantasy_Space_Selected.png")
 const ISLAND_ART_SIZE := Vector2(1244.0, 864.0)
 const ISLAND_SCALE: float = 64.0 / 36.0
@@ -52,6 +53,8 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 @export_group("Environment Images")
 @export var ground_texture: Texture2D
 @export var show_subtle_grid_lines: bool = false
+# Revert to the previous art without changing saved placement or layout.
+@export var use_high_detail_islands: bool = true
 
 @export_group("Visuals & Colors")
 @export var grass_color: Color = Color(0.18, 0.35, 0.16, 0.08)
@@ -153,11 +156,19 @@ func _setup_floating_islands() -> void:
 	add_child(backdrop)
 	ground_image = Sprite2D.new()
 	ground_image.name = "FloatingIslandArt"
-	ground_image.texture = ISLAND_ART
+	ground_image.texture = DETAILED_ISLAND_ART if use_high_detail_islands else ISLAND_ART
 	ground_image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	ground_image.centered = false
 	ground_image.position = art_origin
 	ground_image.scale = Vector2.ONE * (ISLAND_SCALE * 0.5)
+	if use_high_detail_islands:
+		# Review transform maps old 1244px art coordinates to 2048 concept
+		# coordinates. Its inverse places the 4096px composite on the unchanged
+		# old world/grid coordinates. Visual alignment is still provisional.
+		var old_to_concept := Transform2D(Vector2(1.9357, 0.0009), Vector2(0.0009, 2.0436), Vector2(-180.5354, 124.3059))
+		var old_to_world := Transform2D(Vector2(ISLAND_SCALE, 0), Vector2(0, ISLAND_SCALE), art_origin)
+		var pixels_to_concept := Transform2D(Vector2(0.5, 0), Vector2(0, 0.5), Vector2.ZERO)
+		ground_image.transform = old_to_world * old_to_concept.affine_inverse() * pixels_to_concept
 	ground_image.z_index = -50
 	ground_image.z_as_relative = false
 	add_child(ground_image)

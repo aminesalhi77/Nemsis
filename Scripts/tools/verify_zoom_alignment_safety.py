@@ -16,4 +16,4 @@ for token in ('Vector2i(0, 0), "origin": Vector2(369, 125)',
 assert '"world_layout": GameManager.world_layout' in save
 assert 'estimateAffine2D' in audit and 'non-grass/low-alpha' in audit
 assert all(token not in audit for token in ('write_text(', 'save_game(', 'open(OLD, "w"'))
-print('PASS: original live art, existing grid anchors and save wiring retained; audit is diagnostic only')
+print('PASS: original fallback art, existing grid anchors and save wiring retained; audit is diagnostic only')
