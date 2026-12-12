@@ -39,118 +39,6 @@
     "leg_r": 24
   },
   "animations": {
-    "idle": {
-      "frames": 80,
-      "fps": 16,
-      "loop": true,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {
-            "staff": {
-              "angle": 0
-            },
-            "cape": {
-              "angle": 0
-            }
-          }
-        },
-        {
-          "frame": 20,
-          "bones": {
-            "torso": {
-              "angle": -0.9,
-              "move": [
-                0,
-                -3
-              ],
-              "scale": [
-                1.008,
-                1.008
-              ]
-            },
-            "head": {
-              "angle": 1.3
-            },
-            "shoulder_l": {
-              "angle": -1
-            },
-            "arm_r": {
-              "angle": 1
-            },
-            "staff": {
-              "angle": 0.6
-            },
-            "cape": {
-              "angle": 1
-            }
-          }
-        },
-        {
-          "frame": 40,
-          "bones": {
-            "torso": {
-              "angle": 0.8,
-              "move": [
-                0,
-                -7
-              ],
-              "scale": [
-                1.012,
-                1.012
-              ]
-            },
-            "head": {
-              "angle": -1.5
-            },
-            "shoulder_l": {
-              "angle": 1
-            },
-            "arm_l": {
-              "angle": 0.8
-            },
-            "staff": {
-              "angle": -0.7
-            },
-            "cape": {
-              "angle": -2
-            }
-          }
-        },
-        {
-          "frame": 60,
-          "bones": {
-            "torso": {
-              "angle": 0.3,
-              "move": [
-                0,
-                -2
-              ]
-            },
-            "head": {
-              "angle": -0.5
-            },
-            "staff": {
-              "angle": 0.4
-            },
-            "cape": {
-              "angle": 1
-            }
-          }
-        },
-        {
-          "frame": 80,
-          "bones": {
-            "staff": {
-              "angle": 0
-            },
-            "cape": {
-              "angle": 0
-            }
-          }
-        }
-      ]
-    },
     "attack": {
       "label": "Royal Eclipse",
       "gene": "Umbra",
@@ -1431,5 +1319,9 @@
         }
       ]
     }
-  }
+  },
+  "animation_files": {
+    "idle": "res://Assets/Mutants/SkeletonKing/Animations/idle.json"
+  },
+  "king_idle_field": true
 }

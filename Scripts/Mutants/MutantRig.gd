@@ -13,6 +13,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/SkeletonKing/Animations/idle.json": preload("res://Assets/Mutants/SkeletonKing/Animations/idle.json"),
 	"res://Assets/Mutants/DreadCavalier/Animations/idle.json": preload("res://Assets/Mutants/DreadCavalier/Animations/idle.json"),
 	"res://Assets/Mutants/DreadCavalier/Animations/flex.json": preload("res://Assets/Mutants/DreadCavalier/Animations/flex.json"),
 	"res://Assets/Mutants/DreadCavalier/Animations/attack_umbra.json": preload("res://Assets/Mutants/DreadCavalier/Animations/attack_umbra.json"),
@@ -120,6 +121,7 @@ var _grave_materials: Array[ShaderMaterial] = []
 var _grave_ambient: Array[Node2D] = []
 var _diver_ambient: Node2D
 var _king_ambient: Array[Node2D] = []
+var _king_idle_field: Node2D
 var _cavalier_ambient: Array[Node2D] = []
 var _cavalier_idle_field: Node2D
 var _cavalier_flex_field: Node2D
@@ -384,6 +386,12 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			aura.position = item[2]
 			(art[part_name] as Sprite2D).add_child(aura)
 			_cavalier_ambient.append(aura)
+	if bool(settings.get("king_idle_field", false)):
+		_king_idle_field = preload("res://Scripts/Mutants/SkeletonKingIdleField.gd").new()
+		_king_idle_field.name = "ThroneVigilField"
+		add_child(_king_idle_field)
+		move_child(_king_idle_field, _art_layer.get_index())
+		_king_idle_field.call("setup", master_size)
 	if bool(settings.get("king_ambient", false)):
 		for part_name in ["head", "staff"]:
 			if not art.has(part_name):
@@ -765,6 +773,8 @@ func _update_flame() -> void:
 		ambience.call("sample", _flame_clock, state, elapsed, grave_power)
 	for aura in _king_ambient:
 		aura.call("sample", _flame_clock, state, elapsed, grave_power)
+	if _king_idle_field:
+		_king_idle_field.call("sample", state, elapsed)
 	for aura in _cavalier_ambient:
 		aura.call("sample", _flame_clock, state, elapsed, grave_power)
 	if _cavalier_idle_field:
