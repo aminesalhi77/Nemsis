@@ -44,6 +44,7 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 		_update_ground()
 		_update_camera_limits()
 		_on_map_viewport_resized()
+		_rebuild_island_grid_cache()
 		queue_redraw()
 
 @export var tile_height: float = 64.0 * 380.0 / 552.0:
@@ -52,6 +53,7 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 		_update_ground()
 		_update_camera_limits()
 		_on_map_viewport_resized()
+		_rebuild_island_grid_cache()
 		queue_redraw()
 
 @export_group("Environment Images")
@@ -78,6 +80,7 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 # Legacy saves remain on the old map unless explicitly migrated.
 var _island_placement_adapter: Variant = null
 var _island_grids: Array = []
+var _island_grid_line_segments := PackedVector2Array()
 var _island_migration_dialog: ConfirmationDialog = null
 var _island_migration_notice: AcceptDialog = null
 var _island_migration_draft: Dictionary = {}
@@ -876,19 +879,31 @@ func _draw() -> void:
 		_draw_placement_grid()
 		_draw_footprint_overlay()
 
+# Geometry is stable for a loaded layout; cache it once rather than
+# recomputing hundreds of diamonds whenever the placement cursor moves.
+func _rebuild_island_grid_cache() -> void:
+	if not is_inside_tree():
+		return
+	_island_grid_line_segments.clear()
+	if not _island_placement_adapter:
+		return
+	for island: Dictionary in _island_grids:
+		var base: Vector2i = island["global_origin"]
+		var size: Vector2i = island["size"]
+		for x in range(size.x):
+			for y in range(size.y):
+				var cell: Vector2i = base + Vector2i(x, y)
+				if not is_footprint_on_map(cell, Vector2i.ONE):
+					continue
+				var pts: PackedVector2Array = _get_diamond_points(map_to_world(cell))
+				for edge in range(4):
+					_island_grid_line_segments.append(pts[edge])
+					_island_grid_line_segments.append(pts[(edge + 1) % 4])
+
 func _draw_placement_grid() -> void:
 	if _island_placement_adapter:
-		for island: Dictionary in _island_grids:
-			var base: Vector2i = island["global_origin"]
-			var size: Vector2i = island["size"]
-			for x in range(size.x):
-				for y in range(size.y):
-					var cell: Vector2i = base + Vector2i(x, y)
-					if not is_footprint_on_map(cell, Vector2i.ONE):
-						continue
-					var pts: PackedVector2Array = _get_diamond_points(map_to_world(cell))
-					pts.append(pts[0])
-					draw_polyline(pts, Color(0.77, 0.91, 1.0, 0.30), 1.0, true)
+		if not _island_grid_line_segments.is_empty():
+			draw_multiline(_island_grid_line_segments, Color(0.77, 0.91, 1.0, 0.30), 1.0, true)
 		return
 	# Draw grid-line families, rather than one polygon per tile. This keeps
 	# redraws inexpensive as the building ghost moves across the map.

@@ -13,6 +13,9 @@ draw = func(w, '_draw')
 assert 'if _show_footprint' in draw and '_draw_placement_grid()' in draw and '_draw_footprint_overlay()' in draw
 assert '_draw_hover_overlay' not in draw and 'show_subtle_grid_lines' not in draw
 assert 'draw_line(' in func(w, '_draw_placement_grid')
+assert 'draw_multiline(_island_grid_line_segments' in func(w, '_draw_placement_grid')
+assert 'is_footprint_on_map(cell, Vector2i.ONE)' in func(w, '_rebuild_island_grid_cache')
+assert '_island_grid_line_segments.append(pts[edge])' in func(w, '_rebuild_island_grid_cache')
 assert '_show_footprint = true' in func(w, 'set_placement_footprint_preview')
 assert '_show_footprint = false' in func(w, 'clear_placement_footprint_preview')
 assert 'set_placement_footprint_preview' in func(b, '_update_ghost_position')
