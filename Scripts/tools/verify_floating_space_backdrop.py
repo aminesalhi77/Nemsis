@@ -33,7 +33,9 @@ assert 'fposmod(original.x - _elapsed * drift, field_size.x)' in stars
 assert '0.10 + 0.90 *' in stars
 assert all(x in b for x in ('DriftingNebula', 'NearDriftingStars', 'near_stars.star_count = 60', 'near_stars.drift_multiplier = 2.2'))
 assert 'nebula layer moves' in t and 'second star layer exists' in t
-assert '_nebula.texture = BACKGROUND' in b and '_nebula.z_index = -3' in b
+assert '_nebula.texture = plate_texture' in b and '_nebula.z_index = -3' in b
+assert 'atmosphere_texture if atmosphere_texture else BACKGROUND' in b
+assert 'extra_space_life: bool = false' in b
 assert 'stars.z_index = -2' in b and 'vessel.z_index = -1' in b
 assert 'backdrop.z_index = -55' in w and 'ground_image.z_index = -50' in w
 # For any phase, both overscanned plates cover the entire backdrop field.
