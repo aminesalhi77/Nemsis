@@ -1780,6 +1780,12 @@ func _crow_shadow_impact(point: Vector2, direction: Vector2, age: float) -> void
 		return
 	_stamp("smoke", point, Vector2.ONE * (150.0 + age * 190.0) * _unit, age, Color(Color("1b1028"), fade * .7))
 	_light(point, (150.0 + age * 130.0) * _unit, Color("8843bc"), fade * .3)
+	# Shadow-feather fragments spiral outward from the torso-height impact.
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0 + direction.angle() + age * 2.0
+		var ray := Vector2.from_angle(angle)
+		var feather: Vector2 = point + ray * (18.0 + age * (110.0 + float(i % 3) * 25.0)) * _unit
+		_diamond(feather, Vector2(4.0, 17.0) * _unit * fade, angle + .6, Color(Color("58366e"), fade * .8), false)
 	for i in range(5):
 		_broken_ring(point, (35.0 + age * (170.0 + i * 28.0)) * _unit, .85, Color("b579dc"), fade * .75, (4.0 - i * .45) * _unit)
 	for i in range(24):
