@@ -20,6 +20,12 @@ assert 'rng.seed = 72914' in fx and 'queue_redraw()' in fx
 assert 'extra_space_life: bool = false' in backdrop and 'if extra_space_life:' in backdrop
 assert 'atmosphere_texture if atmosphere_texture else BACKGROUND' in backdrop
 assert 'background.atmosphere_texture = SELECTED' in preview and 'background.extra_space_life = true' in preview
-assert 'FantasySpacePreview' not in world and 'Fantasy_Space_Selected' not in world
+assert 'FantasySpacePreview' not in world
+setup = world.split('func _setup_floating_islands()', 1)[1].split('\nfunc ', 1)[0]
+assert 'Fantasy_Space_Selected.png' in world
+assert 'backdrop.atmosphere_texture = ISLAND_SPACE' in setup and 'backdrop.extra_space_life = true' in setup
+assert setup.index('backdrop.atmosphere_texture = ISLAND_SPACE') < setup.index('add_child(backdrop)')
+assert setup.index('backdrop.extra_space_life = true') < setup.index('add_child(backdrop)')
+assert 'Zoom_Composite_2x_Alpha_Draft.png' not in world
 assert all(x not in fx + preview for x in ('GameManager', 'SaveManager', 'InputEvent'))
-print('PASS: dark selected plate, code-driven dust/meteor and opt-in preview (static only)')
+print('PASS: dark selected plate, code-driven dust/meteor, live island integration and preview (static only)')

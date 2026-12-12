@@ -8,6 +8,7 @@ const IslandBackdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
 const MigrationPreflight = preload("res://Scripts/World/IslandMigrationPreflight.gd")
 const MigrationDraft = preload("res://Scripts/World/IslandMigrationDraft.gd")
 const ISLAND_ART: Texture2D = preload("res://Assets/Environment/FloatingIslands/Islands_Upscaled_Defringed.png")
+const ISLAND_SPACE: Texture2D = preload("res://Assets/Environment/Source/FloatingIslands/Fantasy_Space_Selected.png")
 const ISLAND_ART_SIZE := Vector2(1244.0, 864.0)
 const ISLAND_SCALE: float = 64.0 / 36.0
 const INVALID_GRID := Vector2i(1000000, 1000000)
@@ -143,6 +144,8 @@ func _setup_floating_islands() -> void:
 	backdrop.name = "IslandSpaceBackdrop"
 	var space_margin := Vector2(420.0, 300.0)
 	backdrop.field_size = ISLAND_ART_SIZE + space_margin * 2.0
+	backdrop.atmosphere_texture = ISLAND_SPACE
+	backdrop.extra_space_life = true
 	backdrop.position = art_origin - space_margin * ISLAND_SCALE
 	backdrop.scale = Vector2.ONE * ISLAND_SCALE
 	backdrop.z_index = -55
