@@ -15,6 +15,8 @@ const ALL_STATES: Array[String] = ["idle", "attack", "hurt", "die", "flex"]
 const RigScript = preload("res://Scripts/Mutants/MutantRig.gd")
 
 @export var animation_speed: float = 10.0
+# Battle may slow only attacks; idle, flex and hurt retain their normal rate.
+var attack_speed_multiplier: float = 1.0
 var sheet_prefix: String = "Cheester" # Legacy identity API; not a sheet lookup.
 var current_state: String = STATE_IDLE
 var current_frame_in_anim: int = 0
@@ -61,7 +63,7 @@ func set_animation_speed(speed: float) -> void:
 	animation_speed = maxf(0.5, speed)
 
 func get_impact_time() -> float:
-	return rig.impact_time() / _speed() if rig else 8.0 / 24.0 / _speed()
+	return rig.impact_time() / attack_playback_speed() if rig else 8.0 / 24.0 / attack_playback_speed()
 
 func frames_in_state(state_name: String) -> int:
 	if rig == null:
@@ -154,7 +156,7 @@ func _process(delta: float) -> void:
 	rig.scale.x = -1.0 if flip_h != rig.native_faces_left else 1.0
 	rig.modulate = self_modulate
 	var previous: String = current_state
-	rig.advance(delta * _speed())
+	rig.advance(delta * (attack_playback_speed() if current_state == STATE_ATTACK else _speed()))
 	current_state = _normalize_state(rig.state)
 	if current_state != previous:
 		_finished_emitted = false
@@ -173,6 +175,9 @@ func _on_impact() -> void:
 func _on_motion_finished(motion_name: String) -> void:
 	_finished_emitted = true
 	animation_finished.emit(_normalize_state(motion_name))
+
+func attack_playback_speed() -> float:
+	return maxf(0.05, _speed() * attack_speed_multiplier)
 
 func _speed() -> float:
 	return maxf(0.05, animation_speed / 10.0)

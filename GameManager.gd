@@ -305,7 +305,10 @@ func apply_loaded_save_data(data: Dictionary) -> void:
 				var m_dict: Dictionary = (item as Dictionary).duplicate(true)
 				var tid: String = str(m_dict.get("template_id", m_dict.get("id", "")))
 				var is_hybrid_or_merged: bool = tid.begins_with("hybrid_") or tid.begins_with("merged_") or int(m_dict.get("tier", 1)) >= 2
-				if mutant_catalog.has(tid):
+				if ArenaSquad.is_retired(m_dict):
+					# Preserve retired owned instances byte-for-byte; never remap or delete them.
+					owned_mutants.append(m_dict)
+				elif mutant_catalog.has(tid):
 					var canonical: Dictionary = mutant_catalog[tid]
 					m_dict["name"] = str(canonical.get("name", m_dict.get("name", "")))
 					m_dict["sheet_prefix"] = str(canonical.get("sheet_prefix", ""))
@@ -325,9 +328,13 @@ func apply_loaded_save_data(data: Dictionary) -> void:
 					mapped_inst["xp"] = maxi(0, int(m_dict.get("xp", 0)))
 					owned_mutants.append(mapped_inst)
 			elif item is String:
-				var tpl: Dictionary = mutant_catalog.get(item, {})
-				if not tpl.is_empty():
-					owned_mutants.append(_create_mutant_instance(tpl))
+				if ArenaSquad.is_retired({"id": item}):
+					# Keep old string-form ownership too; never replace it with a new mutant.
+					owned_mutants.append({"id": item, "template_id": item, "uid": "retired-string-%d" % owned_mutants.size(), "legacy_save_value": item})
+				else:
+					var tpl: Dictionary = mutant_catalog.get(item, {})
+					if not tpl.is_empty():
+						owned_mutants.append(_create_mutant_instance(tpl))
 		if owned_mutants.is_empty():
 			_seed_starting_mutants(10)
 

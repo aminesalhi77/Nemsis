@@ -22,6 +22,8 @@ const SIDE_ENEMY: String = "enemy"
 @export var player_animator: CombatSpriteAnimator
 @export var enemy_animator: CombatSpriteAnimator
 
+const ATTACK_PLAYBACK_MULTIPLIER: float = 0.85
+
 var speed_scale: float = 1.0
 var _sprite_map: Dictionary = {}   # CharacterStats -> CombatSpriteAnimator
 var _root_map: Dictionary = {}     # CharacterStats -> Node2D (FighterSlotRoot)
@@ -123,6 +125,7 @@ func _attach_fighter_visuals(fighter: CharacterStats, anim: CombatSpriteAnimator
 	anim.sheet_prefix = str(sheets["prefix"])
 	anim.configure_rig(str(sheets["rig"]), str(sheets["motion"]))
 	anim.set_animation_speed(10.0 * speed_scale)
+	anim.attack_speed_multiplier = ATTACK_PLAYBACK_MULTIPLIER
 	anim.modulate = Color.WHITE
 	anim.self_modulate = Color.WHITE
 
@@ -237,7 +240,8 @@ func play_attack_sequence(
 		return
 
 	var move: Dictionary = current_gene_move(attacker)
-	if not move.is_empty() and def_anim != null and atk_anim.has_state(str(move["animation"])):
+	var motion_key: String = str(move.get("animation", ""))
+	if not move.is_empty() and not motion_key.is_empty() and def_anim != null and atk_anim.has_state(motion_key):
 		await _play_gene_choreography(attacker, defender, damage, elemental_mult, was_special, atk_anim, def_anim, atk_root, move, impact_callback)
 		return
 
@@ -329,7 +333,7 @@ func _play_melee_choreography(
 	await atk_anim.wait_for_state_end(CombatSpriteAnimator.STATE_ATTACK, 2.0)
 
 	if atk_root and is_instance_valid(atk_root):
-		var out_dur: float = 0.22 / speed_scale
+		var out_dur: float = 0.22 / (speed_scale * ATTACK_PLAYBACK_MULTIPLIER)
 		var out_tw: Tween = atk_root.create_tween()
 		out_tw.tween_property(atk_root, "position", home_pos, out_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		await out_tw.finished
@@ -468,7 +472,7 @@ func _fire_ranged_projectile(start_pos: Vector2, end_pos: Vector2, elem: Charact
 	proj.add_child(core)
 
 	var dist: float = start_pos.distance_to(end_pos)
-	var flight_dur: float = clampf(dist / 1650.0, 0.14, 0.28) / speed_scale
+	var flight_dur: float = clampf(dist / 1650.0, 0.14, 0.28) / (speed_scale * ATTACK_PLAYBACK_MULTIPLIER)
 	var tw: Tween = proj.create_tween()
 	tw.tween_property(proj, "global_position", end_pos, flight_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished

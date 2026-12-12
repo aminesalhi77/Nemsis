@@ -28,7 +28,7 @@ func _run() -> void:
 	save_timer.stop()
 	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://Data/mutants.json"))
 	var fixture: Array = []
-	for id in ["mutant_063", "mutant_011", "mutant_085"]:
+	for id in ["mutant_063", "mutant_011", "mutant_101"]:
 		for mutant in catalog["mutants"]:
 			if mutant["id"] == id:
 				var copy: Dictionary = mutant.duplicate(true)

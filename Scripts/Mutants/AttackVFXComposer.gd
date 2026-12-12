@@ -435,8 +435,9 @@ func _blade(spec: Dictionary, frame: float, tip: Vector2) -> void:
 	var fade: float = 1 - clampf((frame - end) / 5, 0, 1)
 	var previous_outer: Vector2 = _socket.call(begin, tip)
 	var previous_inner: Vector2 = _socket.call(begin, tip * 0.14)
-	for i in range(1, 23):
-		var u: float = float(i) / 22
+	# Twelve trail slices retain the sweep while avoiding 20 extra rig socket samples per redraw.
+	for i in range(1, 13):
+		var u: float = float(i) / 12
 		var at: float = lerpf(begin, now, u)
 		var outer: Vector2 = _socket.call(at, tip)
 		var inner: Vector2 = _socket.call(at, tip * 0.14)
