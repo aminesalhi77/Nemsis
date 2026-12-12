@@ -85,3 +85,7 @@ These are code-level protections, not proof that every signal, reward, resource,
 ## Finer-grid draw cache
 
 For island placement, the grid's diamond edge segments are now generated when tile dimensions/layout are set and submitted as one multiline draw call instead of rebuilding one polyline per cell on each placement redraw. Both tile-dimension setters rebuild the cache, and normal mode still hides the grid. The footprint overlay and placement validity rules remain separate. An independent model checked matching endpoints for all 830 current v2 cells. This reduces repeated source-level work, but line joins, antialiasing, frame time, initialization and device performance have not been measured in Godot; visual and mobile review remain necessary.
+
+## Offline implementation pass
+
+31 relevant static, image or independent-model checks passed, and all 18 changed `.gd` scripts were parsed by `gdparse`. These checks do not execute the engine, compile the shader, validate Android/PC performance or prove save safety. For review: back up the entire user-data folder; test the v2 grid on a disposable new game, including 1×1 through 4×4 placement, upgrade boundaries, movement, reload, visual scale, lighting, 54 extra cells, portal and performance. The older v1 save remains on v1. The experimental conversion remains disabled until the disposable transaction fixture and real flow have been tested on the target platform, including errors and interrupted transitions. Do not use the experimental conversion on real saves.
