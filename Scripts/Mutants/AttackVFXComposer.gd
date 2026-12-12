@@ -144,6 +144,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_black_floor(context["feet"], seconds - release)
 	if _serpent_aether and seconds >= release:
 		_serpent_celestial_floor(context["feet"], seconds - release)
+	if _king and str(spec.get("vfx_style", "")) == "king_royal_eclipse" and seconds >= release:
+		_king_royal_seal(context["feet"], seconds - release)
 	if _cavalier and str(spec["gene"]) == "Umbra" and seconds >= release:
 		_cavalier_eclipse_floor(context["feet"], seconds - release)
 	if _cavalier and str(spec["gene"]) == "Pyro" and seconds >= release:
@@ -207,6 +209,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			elif _king and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 				_king_eclipse(muzzle, muzzle.lerp(target, reach), fade)
+				if str(spec.get("vfx_style", "")) == "king_royal_eclipse":
+					_king_royal_fragments(muzzle.lerp(target, reach), direction, fade)
 			elif _diver and str(spec["gene"]) == "Umbra":
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 				_diver_shadow(muzzle, muzzle.lerp(target, reach), fade)
@@ -1516,6 +1520,29 @@ func _king_charge(point: Vector2, amount: float, gene: String) -> void:
 		var angle: float = i * TAU / 12.0 + _time * 1.1
 		var at: Vector2 = point + Vector2.from_angle(angle) * (55.0 + 20.0 * amount) * _unit
 		_diamond(at, Vector2(2.0, 8.0) * _unit, angle, Color(color, amount * .7), true)
+
+# Royal Eclipse accents are scoped to the catalog clip, not the legacy attack.
+func _king_royal_seal(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .85)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (30.0 + age * (120.0 + float(ring) * 24.0)) * _unit
+		for segment in range(8):
+			var points := PackedVector2Array()
+			for i in range(7):
+				var angle: float = float(segment) * TAU / 8.0 + float(i) * .09 + age * .3
+				points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+			_line(points, Color(Color("ad70df"), fade * .6), (3.5 - float(ring) * .6) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0 + age * .5
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .2) * (28.0 + age * 140.0) * _unit
+		_diamond(point, Vector2(3.0, 9.0) * _unit * fade, angle, Color(Color("e0b5ff"), fade * .75), true)
+
+func _king_royal_fragments(point: Vector2, direction: Vector2, opacity: float) -> void:
+	for i in range(5):
+		var turn: float = direction.angle() + _time * (1.2 if i % 2 == 0 else -1.0) + float(i) * .35
+		_arc(point, (30.0 + float(i) * 13.0) * _unit, turn, turn + 1.1, Color("dfb2ff"), opacity * .6, (3.8 - float(i) * .5) * _unit, .8)
 
 func _king_eclipse(start: Vector2, end: Vector2, opacity: float) -> void:
 	var delta: Vector2 = end - start

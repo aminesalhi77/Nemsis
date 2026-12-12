@@ -15,6 +15,7 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/SkeletonKing/Animations/idle.json": preload("res://Assets/Mutants/SkeletonKing/Animations/idle.json"),
 	"res://Assets/Mutants/SkeletonKing/Animations/flex.json": preload("res://Assets/Mutants/SkeletonKing/Animations/flex.json"),
+	"res://Assets/Mutants/SkeletonKing/Animations/attack_umbra.json": preload("res://Assets/Mutants/SkeletonKing/Animations/attack_umbra.json"),
 	"res://Assets/Mutants/DreadCavalier/Animations/idle.json": preload("res://Assets/Mutants/DreadCavalier/Animations/idle.json"),
 	"res://Assets/Mutants/DreadCavalier/Animations/flex.json": preload("res://Assets/Mutants/DreadCavalier/Animations/flex.json"),
 	"res://Assets/Mutants/DreadCavalier/Animations/attack_umbra.json": preload("res://Assets/Mutants/DreadCavalier/Animations/attack_umbra.json"),
