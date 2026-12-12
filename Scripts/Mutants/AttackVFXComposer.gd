@@ -163,7 +163,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		if _mecha or _diver or _king:
 			_mecha_drive(spec, frame, tip, direction)
 	if _cavalier and str(spec["gene"]) == "Aether" and frame >= 10 and frame <= 40:
-		_cavalier_gallop(home.lerp(target, clampf((frame - 10.0) / 20.0, 0.0, 1.0)), direction, frame)
+		_cavalier_gallop(context["feet"], direction, frame)
+		if frame >= float(spec.get("trail_start", 15)) and frame <= float(spec.get("trail_end", 34)):
+			_cavalier_phantom_blade(muzzle, direction, frame)
 	if delivery == "ranged" and seconds >= release:
 		var until: float = float(spec.get("sustain_end", spec["impact"])) / fps
 		var fade: float = clampf((until + 0.18 - seconds) / 0.18, 0, 1)
@@ -1609,6 +1611,13 @@ func _cavalier_crescent(start: Vector2, end: Vector2, opacity: float, gene: Stri
 	for ring in range(3):
 		_arc(end, (35.0 + ring * 12.0) * _unit, direction.angle() - 1.6, direction.angle() + 1.6, tint, opacity * .8, (5.0 - ring) * _unit, 1.0)
 
+# Aether-only blade accents follow the sampled scythe socket, not a fixed HUD point.
+func _cavalier_phantom_blade(point: Vector2, direction: Vector2, frame: float) -> void:
+	var fade: float = smoothstep(15.0, 19.0, frame) * (1.0 - smoothstep(30.0, 34.0, frame))
+	for i in range(3):
+		var angle: float = direction.angle() - 1.1 + float(i) * .22 + sin(_time * 6.0) * .15
+		_arc(point, (30.0 + float(i) * 16.0) * _unit, angle, angle + 1.6, Color("d9d5ff"), fade * .7, (4.0 - float(i) * .6) * _unit, .8)
+
 func _cavalier_gallop(point: Vector2, direction: Vector2, frame: float) -> void:
 	var fade: float = smoothstep(10.0, 16.0, frame) * (1.0 - smoothstep(30.0, 40.0, frame))
 	for i in range(9):
@@ -1617,6 +1626,8 @@ func _cavalier_gallop(point: Vector2, direction: Vector2, frame: float) -> void:
 		_line(points, Color(Color("c9c4ff"), fade * .5), (2.0 + i % 3) * _unit, "add")
 		if i % 2 == 0:
 			_stamp("smoke", behind, Vector2(50, 24) * _unit, 0.0, Color(Color("9e8dc5"), fade * .18))
+			var spark: Vector2 = behind + Vector2(sin(_time * 5.0 + i) * 8.0, -8.0 - float(i) * 2.0) * _unit
+			_diamond(spark, Vector2(2.0, 6.0) * _unit, direction.angle(), Color(Color("e2dcff"), fade * .65), true)
 
 func _cavalier_stampede(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	for i in range(1, 13):

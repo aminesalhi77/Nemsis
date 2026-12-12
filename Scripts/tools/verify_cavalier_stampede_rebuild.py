@@ -6,7 +6,7 @@ from motion_files import load_motion
 root=Path(__file__).resolve().parents[2];path='Assets/Mutants/DreadCavalier/DreadCavalier_Motion.json'
 d=load_motion(root/path);old=json.loads(subprocess.check_output(['git','show','d2dc54c:'+path],cwd=root))
 for n,v in old['animations'].items():
-    if n!='attack_terra': assert d['animations'][n]==v,n
+    if n not in ('attack_terra','attack_aether'): assert d['animations'][n]==v,n
 for n in ('idle','flex','attack_umbra'):
     raw=subprocess.check_output(['git','show',f'd2dc54c:Assets/Mutants/DreadCavalier/Animations/{n}.json'],cwd=root)
     assert d['animations'][n]==json.loads(raw),n
