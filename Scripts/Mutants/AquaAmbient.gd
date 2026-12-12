@@ -1,5 +1,5 @@
 extends Node2D
-## Deterministic presentation: bubbles, personality droplets and defeat pool.
+## Deterministic presentation: bubbles and personality droplets.
 ## Origin is the top-left of the master image; the rig supplies its clock.
 var clock: float = 0.0
 var state: String = "idle"
@@ -14,16 +14,6 @@ func sample(time: float, motion: String, at: float, duration: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var collapse: float = smoothstep(0.45, defeat_duration * .9, elapsed) if state == "defeat" else 0.0
-	if collapse > 0.01:
-		var center := Vector2(445, 905)
-		draw_set_transform(center, 0.0, Vector2(1.0, .22))
-		draw_circle(Vector2.ZERO, 116.0 * collapse, Color(.03, .31, .42, .5 * collapse))
-		draw_circle(Vector2.ZERO, 77.0 * collapse, Color(.09, .58, .69, .32 * collapse))
-		for i in range(2):
-			var phase: float = fposmod(elapsed * .65 + i * .5, 1.0)
-			draw_arc(Vector2.ZERO, (45.0 + phase * 95.0) * collapse, 0, TAU, 40, Color(.55, .94, 1.0, (1.0 - phase) * .65 * collapse), 3.0, true)
-		draw_set_transform(Vector2.ZERO)
 	if state == "defeat":
 		return
 	var playfulness: float = smoothstep(.4, 1.1, elapsed) * (1.0 - smoothstep(2.9, 3.9, elapsed)) if state == "flex" else 0.0
