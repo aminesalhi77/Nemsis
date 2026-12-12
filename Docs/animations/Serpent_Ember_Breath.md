@@ -20,7 +20,7 @@ The idle/flex continuous master surface now also renders this attack. Body 3,
 tail and neck are the only warp controls; the head/jaw cannot truly articulate.
 The Pyro jaw socket is inverse-mapped at the requested animation time from the
 existing source jaw joint (1042,320) plus tip (70,0), rather than from the hidden
-cutout. Umbra now uses the same surface-mapped socket; the other two attacks still use the old cutout rig and socket calculation.
+cutout. Umbra and Aether now use the same surface-mapped socket; Terra still uses the old cutout rig and socket calculation.
 The anchor is only an estimate of the visible mouth and must be PC checked.
 The visible surface was not previously approved: UV warping cannot promise a
 convincing coil, natural flame origin, no stretching or perfect continuity.

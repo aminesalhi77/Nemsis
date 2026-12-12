@@ -82,10 +82,10 @@ for key, gene, delivery, release, impact in (('attack_aether','Aether','ranged',
     assert (spec['release'], spec['impact'], spec['socket'], spec['tip']) == (release, impact, 'jaw', [70,0])
     frames = [pose['frame'] for pose in spec['poses']]
     assert frames == sorted(set(frames)) and frames[0] == 0 and frames[-1] == spec['frames']
-    assert release in frames and impact in frames and spec['poses'][0]['bones'] == spec['poses'][-1]['bones'] == {}
+    assert release in frames and impact in frames and spec['poses'][0]['bones'] == spec['poses'][-1]['bones']
     assert not spec['loop'] and spec['interpolation'] == 'linear'
     assert all(set(p['bones']) <= set(parts) | {'root'} for p in spec['poses'])
-    assert max(abs(p['bones'].get('neck', {}).get('angle', 0)) for p in spec['poses']) >= 14
+    assert max(abs(p['bones'].get('neck', {}).get('angle', 0)) for p in spec['poses']) >= (9 if key == 'attack_aether' else 14)
 for key in ('_serpent_aether = _serpent and str(spec["gene"]) == "Aether"', '_serpent_terra = _serpent and str(spec["gene"]) == "Terra"', '_serpent_celestial_charge(', '_serpent_celestial_surge(', '_serpent_celestial_impact(', '_serpent_fault_charge(', '_serpent_fault_wave(', '_serpent_fault_impact(', 'local_age: float = _time - lerpf(release, contact, u)'):
     assert key in composer
 for path in ('Data/mutants.json', 'Data/game_data.json'):

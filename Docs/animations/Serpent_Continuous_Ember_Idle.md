@@ -13,17 +13,17 @@ were used, and MyCreativeFX game redistribution remains unverified.
 ## Idle and rig
 `Animations/idle.json` is a 192-frame / 24 fps loop with a phase-shifted wave
 through body controls, neck, tail and limbs. Body 3, tail and neck rotations feed
-a bounded inverse-UV shader on a single master-image surface, visible in idle, the personality flex and the subsequently rebuilt Pyro and Umbra attacks. It remains horizontally side-facing; the wave is a 2D deformation, not
+a bounded inverse-UV shader on a single master-image surface, visible in idle, the personality flex and the subsequently rebuilt Pyro, Umbra and Aether attacks. It remains horizontally side-facing; the wave is a 2D deformation, not
 a real coiling, 3D rotation, gait or independent articulated limbs. The control
 rig still exists; it does not guarantee body-space contacts or match every
 texture displacement. Idle-only surface hides the old cutout art and its
 attached embers. A separate original ember field and low broken amber heat arcs
 sit behind the image and sample the same 8-second loop.
 
-Outside idle, flex, Pyro and Umbra the old cutout renderer and existing non-idle clips remain. That
+Outside idle, flex, Pyro, Umbra and Aether the old cutout renderer and existing non-idle clips remain. That
 means the changeover may pop, and those other animations can still show the
 reported seams. Shared ash defeat remains inherited and uses the existing
-non-idle art. Pyro and Umbra mouth effects use a surface-mapped socket; remaining attacks retain their old sockets and cutout embers. Flex uses its own mapped cinder.
+non-idle art. Pyro, Umbra and Aether mouth effects use a surface-mapped socket; remaining attacks retain their old sockets and cutout embers. Flex uses its own mapped cinder.
 
 ## Verification and limitations
 Offline checks compare every non-idle clip with the prior version, check loop,

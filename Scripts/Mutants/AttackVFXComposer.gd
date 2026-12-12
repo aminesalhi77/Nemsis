@@ -142,6 +142,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_serpent_breath_floor(context["feet"], seconds - release)
 	if _serpent_dark and seconds >= release:
 		_serpent_black_floor(context["feet"], seconds - release)
+	if _serpent_aether and seconds >= release:
+		_serpent_celestial_floor(context["feet"], seconds - release)
 	if spec.has("equipment"):
 		_blade(spec, frame, tip)
 		if _sovereign_cleave:
@@ -1982,6 +1984,23 @@ func _serpent_black_impact(point: Vector2, direction: Vector2, age: float) -> vo
 			_stamp("smoke", at, Vector2.ONE * (30.0 + age * 55.0) * _unit, age + i, Color(Color("382126"), fade * .28))
 
 # Ember Serpent's Aether coil: celestial wind ribbons, not a second fireball.
+# Aether-only launch sigil, centered on the attacker feet presentation anchor.
+func _serpent_celestial_floor(feet: Vector2, age: float) -> void:
+	var fade: float = _fade(age, .85)
+	if fade <= 0.0:
+		return
+	for ring in range(3):
+		var radius: float = (32.0 + age * (100.0 + float(ring) * 34.0)) * _unit
+		var points := PackedVector2Array()
+		for i in range(49):
+			var angle: float = float(i) * TAU / 48.0
+			points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
+		_line(points, Color(Color("f7dfa0") if ring % 2 else Color("b7e0ff"), fade * .6), (3.0 - float(ring) * .5) * _unit, "add")
+	for i in range(12):
+		var angle: float = float(i) * TAU / 12.0 - age * .5
+		var point: Vector2 = feet + Vector2(cos(angle), sin(angle) * .2) * (28.0 + age * 145.0) * _unit
+		_diamond(point, Vector2(2.5, 9.0) * _unit * fade, angle, Color(Color("fff0b3"), fade * .75), true)
+
 func _serpent_celestial_charge(point: Vector2, amount: float) -> void:
 	_light(point, (70.0 + 150.0 * amount) * _unit, Color("dcecff"), amount * .32)
 	for i in range(7):

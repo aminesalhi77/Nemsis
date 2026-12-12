@@ -22,7 +22,7 @@ control a bounded 2D warp; jaw opening and true 3D coiling cannot be represented
 The mouth socket at arbitrary sampled time inverse-maps source jaw joint
 (1042,320) plus tip (70,0). It is an approximate visible mouth location. The
 projectile samples the mapped release socket, and flies toward the target; the
-surface and mouth alignment were not visually approved. Aether, Terra and hurt
+surface and mouth alignment were not visually approved. Terra and hurt
 still switch to cutouts and may pop or show gaps. Review both facings and all
 transitions on PC.
 
