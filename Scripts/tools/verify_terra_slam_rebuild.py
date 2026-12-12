@@ -8,7 +8,7 @@ path = 'Assets/Mutants/Terra/Terra_Motion.json'
 d = load_motion(root / path)
 old = json.loads(subprocess.check_output(['git', 'show', '38706c0:' + path], cwd=root))
 for name, clip in old['animations'].items():
-    if name != 'attack_terra': assert d['animations'][name] == clip, name
+    if name not in ('attack_terra', 'hurt'): assert d['animations'][name] == clip, name
 for name in ('idle', 'flex'):
     raw = subprocess.check_output(['git', 'show', f'38706c0:Assets/Mutants/Terra/Animations/{name}.json'], cwd=root)
     assert d['animations'][name] == json.loads(raw), name

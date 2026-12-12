@@ -16,6 +16,7 @@ const SPLIT_CLIPS: Dictionary = {
 	"res://Assets/Mutants/Terra/Animations/idle.json": preload("res://Assets/Mutants/Terra/Animations/idle.json"),
 	"res://Assets/Mutants/Terra/Animations/flex.json": preload("res://Assets/Mutants/Terra/Animations/flex.json"),
 	"res://Assets/Mutants/Terra/Animations/attack_terra.json": preload("res://Assets/Mutants/Terra/Animations/attack_terra.json"),
+	"res://Assets/Mutants/Terra/Animations/hurt.json": preload("res://Assets/Mutants/Terra/Animations/hurt.json"),
 	"res://Assets/Mutants/Aqua/Animations/idle.json": preload("res://Assets/Mutants/Aqua/Animations/idle.json"),
 	"res://Assets/Mutants/Aqua/Animations/flex.json": preload("res://Assets/Mutants/Aqua/Animations/flex.json"),
 	"res://Assets/Mutants/Aqua/Animations/attack_aqua.json": preload("res://Assets/Mutants/Aqua/Animations/attack_aqua.json"),
@@ -140,6 +141,7 @@ var _aqua_hurt_field: Node2D
 var _terra_ambient: Node2D
 var _terra_idle_field: Node2D
 var _terra_flex_field: Node2D
+var _terra_hurt_field: Node2D
 var _terra_pebble: Node2D
 var _aether_materials: Array[ShaderMaterial] = []
 var _aether_wisps: Array[Node2D] = []
@@ -508,6 +510,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 		add_child(_terra_flex_field)
 		move_child(_terra_flex_field, _art_layer.get_index())
 		_terra_flex_field.call("setup", master_size)
+		_terra_hurt_field = preload("res://Scripts/Mutants/TerraHurtField.gd").new()
+		_terra_hurt_field.name = "StoneRecoilField"
+		add_child(_terra_hurt_field)
+		move_child(_terra_hurt_field, _art_layer.get_index())
+		_terra_hurt_field.call("setup", master_size)
 	if bool(settings.get("terra_ambient", false)):
 		_terra_ambient = preload("res://Scripts/Mutants/TerraAmbient.gd").new()
 		_terra_ambient.name = "SettlingDust"
@@ -967,6 +974,8 @@ func _update_flame() -> void:
 		_terra_idle_field.call("sample", state, elapsed)
 	if _terra_flex_field:
 		_terra_flex_field.call("sample", state, elapsed)
+	if _terra_hurt_field:
+		_terra_hurt_field.call("sample", state, elapsed)
 	if _terra_ambient:
 		_terra_ambient.call("sample", _flame_clock, state, elapsed)
 	if _terra_pebble:

@@ -201,73 +201,6 @@
         }
       ]
     },
-    "hurt": {
-      "frames": 20,
-      "fps": 24,
-      "loop": false,
-      "poses": [
-        {
-          "frame": 0,
-          "bones": {}
-        },
-        {
-          "frame": 3,
-          "bones": {
-            "root": {
-              "angle": 0,
-              "move": [
-                -7,
-                0
-              ]
-            },
-            "torso": {
-              "angle": -6,
-              "move": [
-                -8,
-                7
-              ]
-            },
-            "head": {
-              "angle": -5
-            },
-            "shoulder_l": {
-              "angle": 5
-            },
-            "shoulder_r": {
-              "angle": 5
-            },
-            "fist_l": {
-              "angle": 5
-            },
-            "tail": {
-              "angle": 4
-            }
-          }
-        },
-        {
-          "frame": 10,
-          "bones": {
-            "torso": {
-              "angle": 3,
-              "move": [
-                2,
-                2
-              ]
-            },
-            "head": {
-              "angle": 3
-            },
-            "tail": {
-              "angle": -3
-            }
-          }
-        },
-        {
-          "frame": 20,
-          "bones": {}
-        }
-      ]
-    },
     "defeat": {
       "frames": 78,
       "fps": 24,
@@ -459,7 +392,8 @@
   "animation_files": {
     "idle": "res://Assets/Mutants/Terra/Animations/idle.json",
     "flex": "res://Assets/Mutants/Terra/Animations/flex.json",
-    "attack_terra": "res://Assets/Mutants/Terra/Animations/attack_terra.json"
+    "attack_terra": "res://Assets/Mutants/Terra/Animations/attack_terra.json",
+    "hurt": "res://Assets/Mutants/Terra/Animations/hurt.json"
   },
   "terra_idle_field": true
 }
