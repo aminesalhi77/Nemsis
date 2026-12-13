@@ -18,11 +18,14 @@ var _parent_pool: Array[String] = []
 var _outcome: Dictionary = {}
 var _result_genes: Array[String] = []
 var _configured := false
+var _is_new := false
 var _elapsed := 0.0
 var _last_tick := -1
 var _stage := -1
 var _closed := false
 var _heading: Label
+var _rarity_label: Label
+var _new_label: Label
 var _explanation: Label
 var _gene_row: HBoxContainer
 var _pictures: HBoxContainer
@@ -40,7 +43,7 @@ func _ready() -> void:
 
 ## Copy immutable presentation inputs; validation errors leave the preview
 ## inactive. The resulting genes come from the outcome, never a visual reroll.
-func configure(first: Dictionary, second: Dictionary, outcome: Dictionary) -> bool:
+func configure(first: Dictionary, second: Dictionary, outcome: Dictionary, is_new: bool = false) -> bool:
 	var genes_a: Variant = first.get("genes")
 	var genes_b: Variant = second.get("genes")
 	var result: Variant = outcome.get("genes")
@@ -66,6 +69,7 @@ func configure(first: Dictionary, second: Dictionary, outcome: Dictionary) -> bo
 	_parent_pool = pool
 	_result_genes = actual
 	_outcome = outcome.duplicate(true)
+	_is_new = is_new
 	_configured = true
 	_elapsed = 0.0
 	_stage = -1
@@ -96,6 +100,15 @@ func _build_ui() -> void:
 	_heading.add_theme_color_override("font_color", Color("b8ff92"))
 	_heading.add_theme_font_size_override("font_size", 26)
 	stack.add_child(_heading)
+	_new_label = Label.new()
+	_new_label.text = "NEW MUTANT"
+	_new_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_new_label.add_theme_font_size_override("font_size", 28)
+	stack.add_child(_new_label)
+	_rarity_label = Label.new()
+	_rarity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rarity_label.add_theme_font_size_override("font_size", 24)
+	stack.add_child(_rarity_label)
 	_explanation = Label.new()
 	_explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -170,10 +183,18 @@ func _refresh(force: bool) -> void:
 		return
 	_stage = stage
 	if _fx:
+		_fx.set_rarity(str(_outcome.get("rarity", "Common")))
 		_fx.set_beat(stage)
 	_last_tick = tick
 	_action.disabled = false
 	_action.text = "SKIP" if stage < 3 else "DONE"
+	var rarity: String = str(_outcome.get("rarity", "Common"))
+	var rarity_color: Color = {"Common": Color("4ca9ff"), "Rare": Color("ff9e36"), "Epic": Color("c46cff"), "Legendary": Color("ff4545")}.get(rarity, Color.WHITE)
+	_rarity_label.visible = stage >= 2
+	_rarity_label.text = "%s MUTANT" % rarity.to_upper()
+	_rarity_label.add_theme_color_override("font_color", rarity_color)
+	_new_label.visible = stage >= 3 and _is_new
+	_new_label.add_theme_color_override("font_color", rarity_color)
 	_pictures.visible = stage >= 2
 	_larva.visible = stage >= 2
 	_larva_label.visible = stage >= 2

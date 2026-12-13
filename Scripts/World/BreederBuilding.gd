@@ -4,6 +4,7 @@ extends Building
 const Transaction = preload("res://Scripts/World/BreederTransaction.gd")
 const Outcome = preload("res://Scripts/World/BreederOutcomeRules.gd")
 const Balance = preload("res://Scripts/World/BreederBalance.gd")
+const BETTER_OFFER_GEMS := 50 # Provisional until economy tuning.
 const Visuals = preload("res://Scripts/Mutants/MutantVisuals.gd")
 
 signal breeding_state_changed()
@@ -237,7 +238,59 @@ func start_preselected(first_uid: String, second_uid: String, busy_uids: Array, 
 		return {"ok": false, "reason": "incompatible_outcome"}
 	var duration: int = Balance.duration(current_level)
 	var result: Dictionary = Transaction.start(breeding_state, GameManager.owned_mutants, first_uid, second_uid, combined_busy, outcome_id, int(Time.get_unix_time_from_system()), duration)
+	if result.get("ok", false):
+		# Draw the exact, strictly higher-rarity alternative once at start and
+		# persist it with the job. Reopening the offer must never reroll it.
+		var all_ids: Array = []
+		for candidate in GameManager.mutant_catalog.keys():
+			if candidate is String and Visuals.resolve(candidate) != "Unrigged":
+				all_ids.append(candidate)
+		var options: Dictionary = Outcome.candidates(GameManager.owned_mutants[parents[0]], GameManager.owned_mutants[parents[1]], GameManager.mutant_catalog, all_ids)
+		var rarity: String = str(GameManager.mutant_catalog[outcome_id].get("rarity", ""))
+		var rank: int = Outcome.RARITIES.find(rarity)
+		if options.get("ok", false) and rank >= 0:
+			for index in range(rank + 1, Outcome.RARITIES.size()):
+				var bucket: Array = options.buckets[Outcome.RARITIES[index]]
+				if not bucket.is_empty():
+					var rng := RandomNumberGenerator.new()
+					rng.randomize()
+					result.station["better_offer_id"] = bucket[rng.randi_range(0, bucket.size() - 1)]
+					break
 	return _commit(result)
+
+## The offer replaces the pending outcome; payment and replacement are saved
+## together. If subsequent collection fails, the purchased outcome remains.
+func buy_better_offer() -> Dictionary:
+	if not _breeder_available() or not breeding_state is Dictionary or breeding_state.is_empty() or breeding_time_remaining() > 0:
+		return {"ok": false, "reason": "station_unavailable"}
+	var offer: Variant = breeding_state.get("better_offer_id", "")
+	if not offer is String or offer.is_empty() or not GameManager.mutant_catalog.has(offer):
+		return {"ok": false, "reason": "offer_unavailable"}
+	var base: Dictionary = GameManager.mutant_catalog.get(str(breeding_state.get("outcome_id", "")), {})
+	var better: Dictionary = GameManager.mutant_catalog[offer]
+	var base_rank: int = Outcome.RARITIES.find(str(base.get("rarity", "")))
+	var better_rank: int = Outcome.RARITIES.find(str(better.get("rarity", "")))
+	if base_rank < 0 or better_rank <= base_rank or GameManager.premium_gems < BETTER_OFFER_GEMS:
+		return {"ok": false, "reason": "invalid_offer_or_insufficient_gems"}
+	# Validate the same parent/clock/DNA/inventory conditions as collection.
+	var next_state: Dictionary = breeding_state.duplicate(true)
+	next_state["outcome_id"] = offer
+	next_state.erase("better_offer_id")
+	var check: Dictionary = Transaction.complete(next_state, GameManager.owned_mutants, GameManager.inventory, GameManager.mutant_catalog, int(Time.get_unix_time_from_system()))
+	if not check.get("ok", false):
+		return check
+	var old: Dictionary = breeding_state.duplicate(true)
+	var gems: int = GameManager.premium_gems
+	breeding_state = next_state
+	GameManager.premium_gems -= BETTER_OFFER_GEMS
+	if not SaveManager.save_game():
+		breeding_state = old
+		GameManager.premium_gems = gems
+		GameManager.sync_placed_buildings_snapshot()
+		return {"ok": false, "reason": "save_failed"}
+	GameManager.gems_changed.emit(GameManager.premium_gems)
+	breeding_state_changed.emit()
+	return {"ok": true, "primary_written": SaveManager._last_primary_write_ok}
 
 func cancel_breeding() -> Dictionary:
 	if not _breeder_available() or not breeding_state is Dictionary:
@@ -258,10 +311,16 @@ func collect_breeding() -> Dictionary:
 		return {"ok": false, "reason": "parents_missing_or_ambiguous"}
 	var parents: Array = [GameManager.owned_mutants[indices[0]].duplicate(true), GameManager.owned_mutants[indices[1]].duplicate(true)]
 	var outcome: Dictionary = GameManager.mutant_catalog[breeding_state.outcome_id].duplicate(true)
+	var is_new := true
+	for owned in GameManager.owned_mutants:
+		if owned is Dictionary and str(owned.get("template_id", owned.get("id", ""))) == str(outcome.get("id", "")):
+			is_new = false
+			break
 	var committed: Dictionary = _commit(result)
 	if committed.get("ok", false):
 		committed["reveal_parents"] = parents
 		committed["reveal_outcome"] = outcome
+		committed["reveal_is_new"] = is_new
 	return committed
 
 func _initialize_economy_defaults() -> void:

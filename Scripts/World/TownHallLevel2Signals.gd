@@ -5,7 +5,7 @@ extends Node2D
 const DISH: Texture2D = preload("res://Assets/Buildings/TownHallColonial/Effects/Level02_Dish.png")
 const DISH_HINGE := Vector2(670, 250)
 const DISH_OFFSET := Vector2(-10, -60)
-const WINDOWS: Array[PackedVector2Array] = [
+var WINDOWS: Array[PackedVector2Array] = [
 	PackedVector2Array([Vector2(348, 646), Vector2(364, 652), Vector2(364, 691), Vector2(348, 685)]),
 	PackedVector2Array([Vector2(587, 771), Vector2(602, 777), Vector2(602, 819), Vector2(587, 813)]),
 	PackedVector2Array([Vector2(768, 773), Vector2(783, 767), Vector2(783, 811), Vector2(768, 817)]),

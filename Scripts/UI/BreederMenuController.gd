@@ -10,6 +10,7 @@ var _refreshing := false
 var _tick := 0.0
 var _confirmation: ConfirmationDialog
 var _last_message := ""
+var _offer_dialog: ConfirmationDialog
 
 func _ready() -> void:
 	_view = get_parent()
@@ -159,6 +160,78 @@ func _on_cancel() -> void:
 func _on_collect() -> void:
 	if not is_instance_valid(_station):
 		return
+	var raw: Variant = _station.get("breeding_state")
+	if raw is Dictionary and not str(raw.get("better_offer_id", "")).is_empty():
+		_show_better_offer(str(raw.better_offer_id))
+		return
+	_claim_original()
+
+func _show_better_offer(identity: String) -> void:
+	if is_instance_valid(_offer_dialog):
+		return
+	var template: Dictionary = GameManager.mutant_catalog.get(identity, {})
+	if template.is_empty():
+		_last_message = "Better offer unavailable; keep original result."
+		_claim_original()
+		return
+	_offer_dialog = ConfirmationDialog.new()
+	_offer_dialog.title = "Better mutant offer"
+	_offer_dialog.dialog_text = "Choose one: buy this fixed higher-rarity larva for 50 gems, or keep your original result. Price is provisional."
+	_offer_dialog.ok_button_text = "BUY FOR 50 GEMS"
+	_offer_dialog.cancel_button_text = "KEEP ORIGINAL"
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(260, 340)
+	var helper: Variant = RevealScene.instantiate()
+	var larva := TextureRect.new()
+	larva.texture = helper._larva_texture(identity)
+	larva.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	larva.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	larva.custom_minimum_size = Vector2(240, 120)
+	column.add_child(larva)
+	var silhouette := TextureRect.new()
+	silhouette.texture = helper._portrait_texture(template)
+	silhouette.modulate = Color(0, 0, 0, 1)
+	silhouette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	silhouette.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	silhouette.custom_minimum_size = Vector2(240, 180)
+	column.add_child(silhouette)
+	var rarity := Label.new()
+	rarity.text = "%s MUTANT · 50 GEMS" % str(template.get("rarity", "Unknown")).to_upper()
+	rarity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(rarity)
+	helper.free()
+	_offer_dialog.add_child(column)
+	_offer_dialog.confirmed.connect(_buy_better_and_collect)
+	_offer_dialog.canceled.connect(_keep_original_and_collect)
+	_offer_dialog.close_requested.connect(_close_offer)
+	_view.add_child(_offer_dialog)
+	_offer_dialog.popup_centered()
+
+func _close_offer() -> void:
+	if is_instance_valid(_offer_dialog):
+		_offer_dialog.queue_free()
+	_offer_dialog = null
+
+func _keep_original_and_collect() -> void:
+	_close_offer()
+	_claim_original()
+
+func _buy_better_and_collect() -> void:
+	_close_offer()
+	if not is_instance_valid(_station):
+		return
+	var paid: Dictionary = _station.call("buy_better_offer")
+	if not paid.get("ok", false):
+		_last_message = "Could not purchase offer: %s" % str(paid.get("reason", "unavailable"))
+		_refresh()
+		return
+	if not paid.get("primary_written", false):
+		GameManager.purchase_failed.emit("Warning: better offer saved to backup only.")
+	_claim_original()
+
+func _claim_original() -> void:
+	if not is_instance_valid(_station):
+		return
 	var result: Dictionary = _station.call("collect_breeding")
 	if not result.get("ok", false):
 		_last_message = "Could not collect: %s" % str(result.get("reason", "unknown"))
@@ -171,7 +244,7 @@ func _on_collect() -> void:
 	if not parents is Array or parents.size() != 2 or not outcome is Dictionary:
 		return
 	var reveal: Variant = RevealScene.instantiate()
-	if not reveal.call("configure", parents[0], parents[1], outcome):
+	if not reveal.call("configure", parents[0], parents[1], outcome, bool(result.get("reveal_is_new", false))):
 		reveal.queue_free()
 		return
 	reveal.dismissed.connect(reveal.queue_free)

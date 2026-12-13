@@ -14,7 +14,7 @@ const WINDOWS: Array[Rect2] = [
 	Rect2(997, 928, 10, 30), Rect2(1050, 938, 4, 25), Rect2(1090, 872, 10, 28),
 	Rect2(330, 860, 6, 70), Rect2(294, 870, 5, 45), Rect2(375, 880, 18, 62),
 ]
-const DISPLAY: PackedVector2Array = PackedVector2Array([
+var DISPLAY: PackedVector2Array = PackedVector2Array([
 	Vector2(422, 606), Vector2(566, 663), Vector2(566, 778), Vector2(422, 717)
 ])
 

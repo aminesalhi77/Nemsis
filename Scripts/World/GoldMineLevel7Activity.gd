@@ -4,10 +4,10 @@ const LIGHTS: Array[Rect2] = [
 	Rect2(620, 207, 6, 25), Rect2(691, 326, 9, 20),
 	Rect2(413, 432, 12, 9), Rect2(439, 423, 12, 15),
 ]
-const PIPE_A: PackedVector2Array = PackedVector2Array([
+var PIPE_A: PackedVector2Array = PackedVector2Array([
 	Vector2(557, 532), Vector2(570, 538), Vector2(585, 540), Vector2(600, 536), Vector2(614, 530),
 ])
-const PIPE_B: PackedVector2Array = PackedVector2Array([
+var PIPE_B: PackedVector2Array = PackedVector2Array([
 	Vector2(542, 584), Vector2(557, 592), Vector2(575, 598), Vector2(593, 594), Vector2(610, 584),
 ])
 var _elapsed := 0.0
