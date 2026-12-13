@@ -508,7 +508,7 @@ func notify_building_placed(building: Building) -> void:
 	recalculate_vault_capacity()
 	var active_count: int = 0
 	for b in placed_buildings:
-		if is_instance_valid(b) and not b.is_ghost:
+		if is_instance_valid(b) and not b.is_ghost and b.building_name != "CityPath":
 			active_count += 1
 	if AchievementManager:
 		AchievementManager.record_stat_set("buildings_count", active_count)

@@ -86,7 +86,6 @@ func set_parents(parents: Array) -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	_position_rigs()
 	for rig in _rigs:
 		if is_instance_valid(rig):
 			rig.advance(delta)
@@ -107,3 +106,7 @@ func _position_rigs() -> void:
 		var master: Vector2 = rig.master_size
 		var rig_scale: float = minf(235.0 / maxf(master.x, 1.0), 220.0 / maxf(master.y, 1.0)) * scale_factor
 		rig.scale = Vector2.ONE * maxf(0.001, rig_scale)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_position_rigs()

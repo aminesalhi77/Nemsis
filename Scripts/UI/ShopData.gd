@@ -30,7 +30,7 @@ const SECTIONS: Array[Dictionary] = [
 const SECTION_BLURBS: Dictionary = {
 	SECTION_BUILDINGS: "Place buildings on the map; gold is charged when placed",
 	SECTION_MUTANTS: "Buy larvae for your inventory · preview idle and flex",
-	SECTION_DECOR: "Style boosts that raise your sanctuary's gold yield",
+	SECTION_DECOR: "Place connected paths and decorate your sanctuary",
 	SECTION_ARMORY: "Blades, armour and war banners for your warriors",
 	SECTION_BOOSTERS: "Consumables are stored in inventory for later use",
 }
@@ -189,7 +189,7 @@ const ART_BUILDINGS_DIR := "res://Assets/Buildings/"
 ## Which sections have authored item art. Sections not listed here show the
 ## "restocking" placeholder so the screen never looks broken.
 const POPULATED_SECTIONS: Array[String] = [
-	SECTION_BUILDINGS, SECTION_MUTANTS, SECTION_BOOSTERS,
+	SECTION_BUILDINGS, SECTION_MUTANTS, SECTION_DECOR, SECTION_BOOSTERS,
 ]
 
 

@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/World/CityPathBuilding.gd" id="1"]
+[ext_resource type="Texture2D" path="res://Assets/Decor/CityPath.png" id="2"]
+
+[node name="CityPath" type="Node2D"]
+script = ExtResource("1")
+building_name = "CityPath"
+grid_size = Vector2i(1, 1)
+base_income_per_tick = 0
+max_storage = 0
+style_bonus = 0
+is_decoration = true
+max_level = 1
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2")

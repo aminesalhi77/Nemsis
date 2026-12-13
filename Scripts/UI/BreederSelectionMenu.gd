@@ -84,8 +84,21 @@ func _style_button(button: Button, art: String) -> void:
 	button.add_theme_color_override("font_disabled_color", Color("96a9a4"))
 
 func _style_filter(control: Control) -> void:
+	# Compact flat fields preserve text space instead of shrinking a full-width
+	# decorative texture into tiny numeric controls.
 	for state in ["normal", "hover", "pressed", "focus", "read_only", "disabled"]:
-		control.add_theme_stylebox_override(state, _frame("Filter_Control.png", 7.0))
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("14292d") if state != "focus" else Color("1a393a")
+		box.border_color = Color("4d8e89")
+		box.set_border_width_all(1)
+		box.set_corner_radius_all(3)
+		box.content_margin_left = 8
+		box.content_margin_right = 8
+		box.content_margin_top = 5
+		box.content_margin_bottom = 5
+		control.add_theme_stylebox_override(state, box)
+	control.add_theme_font_size_override("font_size", 14)
+
 
 func _build_menu() -> void:
 	var backdrop := TextureRect.new()
@@ -103,19 +116,26 @@ func _build_menu() -> void:
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		margin.add_theme_constant_override(side, 18)
 	add_child(margin)
+	var menu_scroll := ScrollContainer.new()
+	menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	menu_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	margin.add_child(menu_scroll)
 	var columns := HBoxContainer.new()
+	columns.custom_minimum_size = Vector2(980, 650)
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.add_theme_constant_override("separation", 16)
-	margin.add_child(columns)
+	menu_scroll.add_child(columns)
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frame.size_flags_stretch_ratio = 0.95
-	frame.add_theme_stylebox_override("panel", _frame("Roster_Panel.png", 20))
+	frame.add_theme_stylebox_override("panel", _frame("Roster_Panel.png", 38))
 	columns.add_child(frame)
 	var panel_fx: Control = PanelFX.new()
 	panel_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(panel_fx)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 5)
+	root.add_theme_constant_override("separation", 8)
 	frame.add_child(root)
 	var title_frame := PanelContainer.new()
 	title_frame.add_theme_stylebox_override("panel", _frame("Header_Plate.png", 8.0))
@@ -128,9 +148,11 @@ func _build_menu() -> void:
 	_search = LineEdit.new()
 	_search.placeholder_text = "Search name or mutant ID"
 	_style_filter(_search)
+	_search.custom_minimum_size.y = 38
 	_search.text_changed.connect(func(_text: String) -> void: _refresh())
 	root.add_child(_search)
 	var filters := HBoxContainer.new()
+	filters.add_theme_constant_override("separation", 6)
 	root.add_child(filters)
 	_gene = OptionButton.new()
 	_style_filter(_gene)
@@ -158,16 +180,21 @@ func _build_menu() -> void:
 	filters.add_child(_sort)
 	var range_grid := GridContainer.new()
 	range_grid.columns = 6
+	range_grid.add_theme_constant_override("h_separation", 6)
+	range_grid.add_theme_constant_override("v_separation", 6)
 	root.add_child(range_grid)
 	for field in ["level", "hp", "speed", "dna"]:
 		var label := Label.new()
 		label.text = "DNA %" if field == "dna" else field.to_upper()
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.custom_minimum_size.x = 48
+		label.add_theme_font_size_override("font_size", 13)
 		range_grid.add_child(label)
 		for bound in ["min", "max"]:
 			var input := LineEdit.new()
 			_style_filter(input)
 			input.placeholder_text = bound.to_upper()
-			input.custom_minimum_size = Vector2(58, 30)
+			input.custom_minimum_size = Vector2(56, 34)
 			input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 			input.text_changed.connect(func(_text: String) -> void: _refresh())
@@ -219,18 +246,19 @@ func _build_menu() -> void:
 	pad_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage.add_child(pad_fx)
 	_stage.set_pad_fx(pad_fx)
+	var slot_row := HBoxContainer.new()
+	slot_row.add_theme_constant_override("separation", 12)
+	right.add_child(slot_row)
 	for index in range(2):
 		var slot := Button.new()
-		slot.anchor_left = 0.05 if index == 0 else 0.55
-		slot.anchor_right = 0.45 if index == 0 else 0.95
-		# Compact selector labels sit below the artwork instead of covering pads.
-		slot.anchor_top = 0.84
-		slot.anchor_bottom = 0.98
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.custom_minimum_size = Vector2(0, 44)
+		slot.clip_text = true
 		slot.expand_icon = true
 		slot.add_theme_constant_override("icon_max_width", 48)
 		_style_button(slot, "Secondary_Button.png")
 		slot.pressed.connect(_choose_slot.bind(index))
-		stage.add_child(slot)
+		slot_row.add_child(slot)
 		_slots.append(slot)
 	var clear_row := HBoxContainer.new()
 	right.add_child(clear_row)
@@ -417,12 +445,15 @@ func _refresh() -> void:
 		var ready: bool = RosterRules.eligible(item, _counts, _busy)
 		var card := Button.new()
 		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		card.custom_minimum_size = Vector2(0, 82)
+		card.custom_minimum_size = Vector2(0, 90)
+		card.clip_text = true
+		card.add_theme_font_size_override("font_size", 14)
 		_style_button(card, "Mutant_Card.png")
 		card.expand_icon = true
 		card.add_theme_constant_override("icon_max_width", 56)
 		card.icon = _portrait_for(item)
-		card.text = "%s  ·  %s  ·  Lv.%s  ·  %s\n%s  ·  DNA %s%%  ·  %s" % [str(item.get("name", "Mutant")), str(item.get("rarity", "Unknown")), str(item.get("level", 1)), uid, gene_text, str(value) if value >= 0 else "?", "READY" if ready else "UNAVAILABLE"]
+		card.text = "%s  ·  %s  ·  Lv.%s\n%s  ·  DNA %s%%  ·  %s" % [str(item.get("name", "Mutant")), str(item.get("rarity", "Unknown")), str(item.get("level", 1)), gene_text, str(value) if value >= 0 else "?", "READY" if ready else "UNAVAILABLE"]
+		card.tooltip_text = "UID: " + uid
 		card.disabled = _job_locked or not ready or uid == _uids[1 - _active_slot]
 		card.pressed.connect(_pick.bind(uid))
 		var dna_bar := ProgressBar.new()

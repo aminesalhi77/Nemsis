@@ -160,7 +160,9 @@ func _refresh_ui() -> void:
 		name_label.text = current_building.building_name
 
 	level_label.visible = true
-	if current_building.is_decoration:
+	if current_building.building_name == "CityPath":
+		level_label.text = "Path decoration · 1 cell"
+	elif current_building.is_decoration:
 		level_label.text = "Decoration (+%d Style Score)" % current_building.style_bonus
 	else:
 		level_label.text = "Level: %d/%d  |  Footprint: %dx%d" % [
@@ -183,6 +185,8 @@ func _refresh_ui() -> void:
 		income_label.text = "Two-parent breeding · upgraded levels improve rarity odds"
 	elif vault_bonus > 0 and income == 0:
 		income_label.text = "Vault Capacity: +%d Max Gold" % vault_bonus
+	elif current_building.building_name == "CityPath":
+		income_label.text = "Connect path tiles to decorate your city."
 	elif current_building.is_decoration:
 		income_label.text = "Boosts Sanctuary Gold Yield!"
 	else:
@@ -217,7 +221,10 @@ func _refresh_ui() -> void:
 	move_button.visible = true
 	move_button.text = "Move (Press 'R' to Rotate)"
 	if clear_obstacle_button:
-		clear_obstacle_button.visible = false
+		clear_obstacle_button.visible = current_building.building_name == "CityPath"
+		if clear_obstacle_button.visible:
+			clear_obstacle_button.disabled = false
+			clear_obstacle_button.text = "Remove Path"
 
 	if current_building.is_decoration or current_building.max_level <= 1:
 		upgrade_button.visible = false
@@ -365,6 +372,13 @@ func _on_move_button_pressed() -> void:
 		bm.pick_up_building(target_building)
 
 func _on_clear_obstacle_pressed() -> void:
+	if is_instance_valid(current_building) and current_building.building_name == "CityPath":
+		var manager: BuildingManager = _get_building_manager()
+		if manager and manager.remove_city_path(current_building):
+			close_panel()
+		else:
+			GameManager.purchase_failed.emit("Could not save path removal.")
+		return
 	if not current_obstacle or not is_instance_valid(current_obstacle):
 		close_panel()
 		return
