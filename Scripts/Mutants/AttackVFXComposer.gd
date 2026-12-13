@@ -79,6 +79,10 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	if direction.length_squared() < 0.01:
 		direction = Vector2.RIGHT
 	var delivery: String = str(spec["delivery"])
+	var ranged_style := str(spec.get("vfx_style", ""))
+	if delivery in ["ranged", "ground_wave"] and ranged_style in ["ranged_fire", "ranged_ice", "ranged_lightning", "ranged_earth", "ranged_staff"]:
+		_compose_ranged_style(ranged_style, muzzle, target, direction, release, contact)
+		return _out
 	_role = "windup"
 	if frame > 3 and seconds < release:
 		if not _crow and not _crow_umbra and not _crow_pyro and not _serpent_dark and not _serpent_aether and not _serpent_terra:
@@ -408,6 +412,26 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	if str(spec.get("vfx_style", "")).begins_with("rift_"):
 		_rift_resonance(muzzle, target, release, contact, str(spec["gene"]))
 	return _out
+
+# Explicit styles only: existing authored character effects never enter this path.
+func _compose_ranged_style(style: String, muzzle: Vector2, target: Vector2, direction: Vector2, release: float, contact: float) -> void:
+	var warmup: float = minf(0.35, maxf(0.0, release))
+	_role = "windup"
+	if warmup > 0.0 and _time >= release - warmup and _time < release:
+		var charge: float = clampf((_time - (release - warmup)) / warmup, 0.0, 1.0)
+		_stamp("ranged_staff", muzzle, Vector2(58, 32) * _unit * (0.5 + charge * 0.5), -charge * 0.35, Color(1, 1, 1, charge * 0.8), "mix")
+	_role = "travel"
+	if _time >= release and _time < contact:
+		var progress: float = clampf((_time - release) / maxf(0.01, contact - release), 0.0, 1.0)
+		var point: Vector2 = muzzle.lerp(target, progress)
+		var dimensions := Vector2(100, 44) if style != "ranged_staff" else Vector2(58, 32)
+		_stamp(style, point, dimensions * _unit, direction.angle(), Color.WHITE, "mix")
+	_role = "impact"
+	if _time >= contact and _time < contact + 0.25:
+		var age: float = (_time - contact) / 0.25
+		var size: float = (35.0 + age * 40.0) * _unit
+		_stamp("master_impact", target, Vector2(size, size * 0.7), direction.angle(), Color(_tint.lightened(0.5), (1.0 - age) * 0.65), "add")
+		_stamp(style, target, Vector2(size, size * 0.45), direction.angle(), Color(1, 1, 1, (1.0 - age) * 0.8), "mix")
 
 func _palette(gene: String) -> Color:
 	match gene:

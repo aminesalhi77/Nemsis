@@ -3,6 +3,11 @@ class_name AttackVFXLayer
 ## Two pooled CanvasItem batches per attack: alpha smoke/materials and restrained
 ## additive light. No bloom/world-environment setting is required on mobile.
 const TEXTURES: Dictionary = {
+	"ranged_fire": preload("res://Assets/VFX/Attacks/RangedFire.png"),
+	"ranged_ice": preload("res://Assets/VFX/Attacks/RangedIce.png"),
+	"ranged_lightning": preload("res://Assets/VFX/Attacks/RangedLightning.png"),
+	"ranged_earth": preload("res://Assets/VFX/Attacks/RangedEarth.png"),
+	"ranged_staff": preload("res://Assets/VFX/Attacks/RangedStaff.png"),
 	"master_slash": preload("res://Assets/VFX/VFX_Slash.png"),
 	"master_impact": preload("res://Assets/VFX/VFX_Impact.png"),
 	"glow": preload("res://Assets/VFX/Attacks/SoftGlow.png"),
