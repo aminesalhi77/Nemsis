@@ -84,12 +84,7 @@ func _on_building_clicked(clicked_building: Building) -> void:
 	if AudioManager:
 		AudioManager.play_button_click()
 
-	if clicked_building.is_dna_splicer() and clicked_building.stored_gold <= 0 and not clicked_building.is_upgrading:
-		var splicer_ui: Node = world_map.get_node_or_null("DNASplicerUI") if world_map else null
-		if splicer_ui and splicer_ui.has_method("open_splicer"):
-			_close_building_info_panel()
-			splicer_ui.open_splicer(clicked_building)
-			return
+	clicked_building.play_selection_pop()
 
 	var panel: BuildingInfoPanel = _get_building_info_panel()
 	if panel:
