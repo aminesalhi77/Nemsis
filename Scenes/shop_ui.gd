@@ -29,6 +29,7 @@ const BACKDROP_PATH := "res://Assets/UI/Theme/Shop_Backdrop.png"
 const DOCK_PATH := "res://Assets/UI/ShopKit/UI_Dock.png"
 const CARD_SCENE = preload("res://Scenes/ShopCard.tscn")
 const HabitatPurchaseRules = preload("res://Scripts/World/HabitatPurchaseRules.gd")
+const BuildingPurchaseLimits = preload("res://Scripts/World/BuildingPurchaseLimits.gd")
 
 ## Authored dock geometry. Source is 2018x414 with five 213x192 slots.
 const DOCK_AUTHORED := Vector2(2018.0, 414.0)
@@ -822,7 +823,7 @@ func _make_building_card(entry: Dictionary, purchase_level: int = 1) -> Control:
 	var scene_name: String = str(entry["scene"])
 	var th_placed: bool = GameManager.has_placed_town_hall()
 	var th_level: int = GameManager.get_town_hall_level() if th_placed else 1
-	var built: int = GameManager.get_building_count_by_type(scene_name)
+	var built: int = GameManager.get_shop_building_count(scene_name)
 	var stored: int = GameManager.get_inventory_count("building:" + scene_name)
 	var is_habitat: bool = HabitatPurchaseRules.is_habitat(scene_name)
 	var cost: int = HabitatPurchaseRules.price(scene_name, purchase_level) if is_habitat else int(BUILDING_COSTS.get(scene_name, 0))
@@ -837,13 +838,18 @@ func _make_building_card(entry: Dictionary, purchase_level: int = 1) -> Control:
 	card.rarity_label.visible = false
 	card.use_gold_action()
 	card.slot_left.text = "%dx%d · %d SLOTS" % [purchase_level + 2, purchase_level + 2, purchase_level + 1] if is_habitat else str(entry["size"])
-	# Vaults can be purchased again up to the existing Town Hall limit;
-	# each new purchase remains a level-one building.
-	var vault_has_space: bool = scene_name == "GoldVault" and built < GameManager.get_max_building_count_for_th(scene_name, th_level)
-	if built > 0 and not vault_has_space:
-		card.slot_right.text = "PLACED"
-		card.action_label.text = "UPGRADE ON MAP"
-		card.action.pressed.connect(func() -> void: _explain_upgrade(str(entry["name"])))
+	var limit: int = GameManager.get_shop_building_limit(scene_name, th_level)
+	var repeatable: bool = BuildingPurchaseLimits.is_shared_or_repeatable(scene_name)
+	if repeatable:
+		card.slot_right.text = "%d/%d" % [built, limit]
+	if built >= limit:
+		if repeatable:
+			card.action_label.text = "TOWN HALL LIMIT"
+			card.action.disabled = true
+		else:
+			card.slot_right.text = "PLACED"
+			card.action_label.text = "UPGRADE ON MAP"
+			card.action.pressed.connect(func() -> void: _explain_upgrade(str(entry["name"])))
 	elif not th_placed and scene_name != "TownHall":
 		card.action_label.text = "Build Town Hall first"
 		card.action.disabled = true
@@ -858,7 +864,8 @@ func _make_building_card(entry: Dictionary, purchase_level: int = 1) -> Control:
 		card.action_label.text = "Need %d gold" % cost
 		card.action.disabled = true
 	else:
-		card.slot_right.text = "FREE" if cost == 0 else ""
+		if not repeatable:
+			card.slot_right.text = "FREE" if cost == 0 else ""
 		card.action_label.text = "PLACE FREE" if cost == 0 else "PLACE %d GOLD" % cost
 		card.action.pressed.connect(func() -> void: _begin_building_placement(scene_name, purchase_level))
 	return card
@@ -1174,8 +1181,8 @@ func _begin_building_placement(scene_name: String, purchase_level: int = 1) -> v
 	if not ResourceLoader.exists(path):
 		GameManager.purchase_failed.emit("This building is unavailable.")
 		return
-	var built: int = GameManager.get_building_count_by_type(scene_name)
-	var limit: int = GameManager.get_max_building_count_for_th(scene_name) if scene_name == "GoldVault" else 1
+	var built: int = GameManager.get_shop_building_count(scene_name)
+	var limit: int = GameManager.get_shop_building_limit(scene_name)
 	if built >= limit:
 		GameManager.purchase_failed.emit("Building limit reached for this Town Hall level.")
 		return

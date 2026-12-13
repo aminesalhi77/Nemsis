@@ -1,6 +1,6 @@
 extends RefCounted
 ## Provisional direct-purchase prices. Placement still settles payment only
-## after a valid footprint, and the current assignment model permits one/gene.
+## after a valid footprint; all habitat genes share the Town Hall cap.
 const SCENES: Array[String] = ["PyroHabitat", "TerraHabitat", "AquaHabitat", "MechaHabitat", "AetherHabitat", "UmbraHabitat", "PrismHabitat"]
 const PRICES: Array[int] = [300, 600, 1200]
 

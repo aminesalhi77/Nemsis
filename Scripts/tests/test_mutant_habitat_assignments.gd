@@ -34,5 +34,18 @@ func _initialize() -> void:
 	broken = records.duplicate(true)
 	broken[1].erase("habitat_id")
 	assert(not Assignments.inspect(broken, roster).ok)
+	# Two habitats of the same gene have independent identities and slots.
+	var same_gene: Array = [
+		{"habitat_id": "PyroHabitat", "habitat_gene": "Pyro", "current_level": 1, "habitat_slots": ["", "", "", ""]},
+		{"habitat_id": "hab_0123456789abcdef0123456789abcdef", "habitat_gene": "Pyro", "current_level": 1, "habitat_slots": ["", "", "", ""]},
+	]
+	var assigned_a: Dictionary = Assignments.assign(same_gene, same_gene.duplicate(true), roster, "PyroHabitat", "a")
+	assert(assigned_a.ok)
+	var assigned_b: Dictionary = Assignments.assign(assigned_a.records, assigned_a.records.duplicate(true), roster, "hab_0123456789abcdef0123456789abcdef", "b")
+	assert(assigned_b.ok and assigned_b.records[0].habitat_slots[0] == "a" and assigned_b.records[1].habitat_slots[0] == "b")
+	assert(not Assignments.assign(assigned_a.records, assigned_a.records.duplicate(true), roster, "hab_0123456789abcdef0123456789abcdef", "a").ok)
+	var duplicate_id: Array = same_gene.duplicate(true)
+	duplicate_id[1].habitat_id = duplicate_id[0].habitat_id
+	assert(Assignments.inspect(duplicate_id, roster).reason == "invalid_habitat_id")
 	print("Habitat assignment snapshot fixture passed")
 	quit()

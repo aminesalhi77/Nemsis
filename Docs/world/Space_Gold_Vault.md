@@ -45,3 +45,5 @@ The beacon breathes and double-blinks, rooftop indicators dim in sequence, and a
 ## Activity pass — level 10
 
 Tower panels dim in sequence, the front lamp breathes and double-blinks, a console indicator pulses, and a reflection travels within the central glass walkway panel. The front coin bay glints at positive balances; the central tower window glints only when its medium-or-higher fill stage is visible. The door, antennas, walkway frames and towers remain fixed. Check all masks, reflections, approximate coin extraction and mirrored placement in Godot.
+
+**Shop cap update:** Vault construction now uses provisional Town Hall level 1–10 caps of 1 / 1 / 2 / 2 / 2 / 3 / 3 / 3 / 4 / 4. Existing vaults are not removed if over the current cap. Runtime verification is pending.
