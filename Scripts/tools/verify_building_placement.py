@@ -17,7 +17,7 @@ hud = read('UIManager.gd')
 start, cancel, place, settle = (fn(bm, n) for n in ('start_placement', 'cancel_placement', '_try_place_building', '_finalize_build_purchase'))
 select = fn(shop, '_begin_building_placement')
 assert 'spend_gold' not in select and 'add_inventory_item' not in select
-assert all(x in select for x in ('purchase_scene', 'purchase_cost', 'purchase_inventory_item', 'start_placement(scene, 0)'))
+assert all(x in select for x in ('purchase_scene', 'purchase_cost', 'purchase_inventory_item', 'start_placement(scene, 0, purchase_level)'))
 assert start.index('current_ghost.is_ghost = true') < start.index('buildings_container.add_child(current_ghost)')
 assert place.index('can_place_building') < place.index('_finalize_build_purchase') < place.index('set_ghost_mode(false)') < place.index('_occupy_footprint') < place.index('notify_building_placed')
 assert 'was_new_placement and placed_ref.has_meta("purchase_scene")' in place

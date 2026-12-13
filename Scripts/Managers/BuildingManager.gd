@@ -1,6 +1,9 @@
 extends Node2D
 class_name BuildingManager
 
+const HabitatPurchaseRules = preload("res://Scripts/World/HabitatPurchaseRules.gd")
+const HabitatBuildingScript = preload("res://Scripts/World/MutantHabitatBuilding.gd")
+
 signal grid_entities_changed()
 
 @export var world_map: WorldMap
@@ -197,7 +200,7 @@ func restore_saved_world(saved_buildings: Array, saved_obstacles: Array) -> void
 	GameManager.notify_builder_state_changed()
 	grid_entities_changed.emit()
 
-func start_placement(building_scene: PackedScene, cost_paid: int = 0) -> void:
+func start_placement(building_scene: PackedScene, cost_paid: int = 0, initial_level: int = 1) -> void:
 	cancel_placement()
 	_close_building_info_panel()
 	if not building_scene:
@@ -207,6 +210,19 @@ func start_placement(building_scene: PackedScene, cost_paid: int = 0) -> void:
 	if not current_ghost:
 		push_error("Provided PackedScene does not inherit from Building!")
 		return
+
+	# Higher-level direct purchase is only supported for the reviewed habitat
+	# scenes. Configure the footprint before entering the tree and previewing;
+	# no upgrade side effects, builder use, payment or signals occur here.
+	if initial_level != 1:
+		if current_ghost.get_script() != HabitatBuildingScript or not HabitatPurchaseRules.is_habitat(current_ghost.building_name) or initial_level < 2 or initial_level > 3:
+			current_ghost.free()
+			current_ghost = null
+			return
+		current_ghost.current_level = initial_level
+		current_ghost.grid_size = current_ghost.footprint_for_level(initial_level)
+		for _step in range(initial_level - 1):
+			current_ghost.upgrade_cost = int(round(float(current_ghost.upgrade_cost) * 1.6))
 
 	# Mark before entering the tree so registration never treats an unplaced
 	# preview as a real building (town hall unlocks, income, saves, etc.).
@@ -333,12 +349,27 @@ func _finalize_build_purchase(ghost: Building) -> bool:
 	var scene_name: String = str(ghost.get_meta("purchase_scene", ""))
 	var item_id: String = str(ghost.get_meta("purchase_inventory_item", ""))
 	var cost: int = int(ghost.get_meta("purchase_cost", 0))
+	var purchase_level: int = int(ghost.get_meta("purchase_level", 1))
 	# Recheck everything that could change while the player is positioning.
 	if scene_name.is_empty() or cost < 0:
 		GameManager.purchase_failed.emit("This building is unavailable.")
 		return false
-	if GameManager.get_building_count_by_type(scene_name) > 0:
-		GameManager.purchase_failed.emit("You already placed this building.")
+	if HabitatPurchaseRules.is_habitat(scene_name):
+		if ghost.get_script() != HabitatBuildingScript or ghost.building_name != scene_name or ghost.current_level != purchase_level or cost != HabitatPurchaseRules.price(scene_name, purchase_level) or purchase_level < 1 or purchase_level > 3:
+			GameManager.purchase_failed.emit("This habitat purchase is invalid.")
+			return false
+		if not item_id.is_empty() and (purchase_level != 1 or item_id != "building:" + scene_name):
+			GameManager.purchase_failed.emit("Stored habitats are level 1 only.")
+			return false
+	elif purchase_level != 1:
+		GameManager.purchase_failed.emit("This building level is unavailable.")
+		return false
+	# Recheck the live Town Hall cap after positioning; other building types
+	# retain their existing one-per-type shop policy.
+	var built: int = GameManager.get_building_count_by_type(scene_name)
+	var limit: int = GameManager.get_max_building_count_for_th(scene_name) if scene_name == "GoldVault" else 1
+	if built >= limit:
+		GameManager.purchase_failed.emit("Building limit reached for this Town Hall level.")
 		return false
 	if scene_name != "TownHall" and not GameManager.has_placed_town_hall():
 		GameManager.purchase_failed.emit("Place your Town Hall first.")

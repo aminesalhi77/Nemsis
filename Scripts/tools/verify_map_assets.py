@@ -89,7 +89,7 @@ assert 'NavBaseButton' not in nav and '_setup_world_battle_button' not in hud
 shop, data, manager = read('Scenes/shop_ui.gd'), read('Scripts/UI/ShopData.gd'), read('Scripts/Managers/BuildingManager.gd')
 assert '"scene": "TownHall", "name": "Town Hall"' in data and '"TownHall": 0' in shop
 begin = function(shop, '_begin_building_placement')
-assert 'manager.start_placement(scene, 0)' in begin and 'spend_gold' not in begin
+assert 'manager.start_placement(scene, 0, purchase_level)' in begin and 'spend_gold' not in begin
 assert 'purchase_scene' in begin and 'purchase_cost' in begin
 settle = function(manager, '_finalize_build_purchase')
 assert 'consume_stored_building' in settle and 'spend_gold' in settle
