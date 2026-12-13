@@ -13,6 +13,10 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/TideglassRanger/Animations/idle.json": preload("res://Assets/Mutants/TideglassRanger/Animations/idle.json"),
+	"res://Assets/Mutants/TideglassRanger/Animations/flex.json": preload("res://Assets/Mutants/TideglassRanger/Animations/flex.json"),
+	"res://Assets/Mutants/TideglassRanger/Animations/hurt.json": preload("res://Assets/Mutants/TideglassRanger/Animations/hurt.json"),
+	"res://Assets/Mutants/TideglassRanger/Animations/attack_aqua.json": preload("res://Assets/Mutants/TideglassRanger/Animations/attack_aqua.json"),
 	"res://Assets/Mutants/RiftBellower/Animations/idle.json": preload("res://Assets/Mutants/RiftBellower/Animations/idle.json"),
 	"res://Assets/Mutants/RiftBellower/Animations/flex.json": preload("res://Assets/Mutants/RiftBellower/Animations/flex.json"),
 	"res://Assets/Mutants/RiftBellower/Animations/hurt.json": preload("res://Assets/Mutants/RiftBellower/Animations/hurt.json"),
