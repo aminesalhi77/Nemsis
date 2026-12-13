@@ -1,0 +1,6234 @@
+{
+  "frames": 114,
+  "fps": 30,
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {
+        "torso": {
+          "angle": 0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "head": {
+          "angle": 0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 1,
+      "bones": {
+        "torso": {
+          "angle": -0.0187,
+          "move": [
+            -0.0561,
+            0.0187
+          ]
+        },
+        "head": {
+          "angle": 0.014,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -0.0561,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 0.0234,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.007,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.0047,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 2,
+      "bones": {
+        "torso": {
+          "angle": -0.0727,
+          "move": [
+            -0.2181,
+            0.0727
+          ]
+        },
+        "head": {
+          "angle": 0.0545,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -0.2181,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 0.0909,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.0273,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.0182,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 3,
+      "bones": {
+        "torso": {
+          "angle": -0.159,
+          "move": [
+            -0.4769,
+            0.159
+          ]
+        },
+        "head": {
+          "angle": 0.1192,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -0.4769,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 0.1987,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.0596,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.0397,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 4,
+      "bones": {
+        "torso": {
+          "angle": -0.2744,
+          "move": [
+            -0.8233,
+            0.2744
+          ]
+        },
+        "head": {
+          "angle": 0.2058,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -0.8233,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 0.343,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.1029,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.0686,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 5,
+      "bones": {
+        "torso": {
+          "angle": -0.416,
+          "move": [
+            -1.248,
+            0.416
+          ]
+        },
+        "head": {
+          "angle": 0.312,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -1.248,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 0.52,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.156,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.104,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 6,
+      "bones": {
+        "torso": {
+          "angle": -0.5806,
+          "move": [
+            -1.7418,
+            0.5806
+          ]
+        },
+        "head": {
+          "angle": 0.4355,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -1.7418,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 0.7258,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.2177,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.1452,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 7,
+      "bones": {
+        "torso": {
+          "angle": -0.7652,
+          "move": [
+            -2.2956,
+            0.7652
+          ]
+        },
+        "head": {
+          "angle": 0.5739,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -2.2956,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 0.9565,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.2869,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.1913,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 8,
+      "bones": {
+        "torso": {
+          "angle": -0.9667,
+          "move": [
+            -2.9,
+            0.9667
+          ]
+        },
+        "head": {
+          "angle": 0.725,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -2.9,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 1.2083,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.3625,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.2417,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 9,
+      "bones": {
+        "torso": {
+          "angle": -1.182,
+          "move": [
+            -3.5459,
+            1.182
+          ]
+        },
+        "head": {
+          "angle": 0.8865,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -3.5459,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 1.4774,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0183,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.4432,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.2955,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "bones": {
+        "torso": {
+          "angle": -1.408,
+          "move": [
+            -4.224,
+            1.408
+          ]
+        },
+        "head": {
+          "angle": 1.056,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -4.224,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 1.76,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0771,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.528,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.352,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 11,
+      "bones": {
+        "torso": {
+          "angle": -1.6417,
+          "move": [
+            -4.9252,
+            1.6417
+          ]
+        },
+        "head": {
+          "angle": 1.2313,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -4.9252,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 2.0522,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.1796,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.6156,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.4104,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "torso": {
+          "angle": -1.8801,
+          "move": [
+            -5.6402,
+            1.8801
+          ]
+        },
+        "head": {
+          "angle": 1.41,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -5.6402,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 2.3501,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.3267,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.705,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.47,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 13,
+      "bones": {
+        "torso": {
+          "angle": -2.1199,
+          "move": [
+            -6.3598,
+            2.1199
+          ]
+        },
+        "head": {
+          "angle": 1.59,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -6.3598,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 2.6499,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.5162,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.795,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.53,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 14,
+      "bones": {
+        "torso": {
+          "angle": -2.3583,
+          "move": [
+            -7.0748,
+            2.3583
+          ]
+        },
+        "head": {
+          "angle": 1.7687,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -7.0748,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 2.9478,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.7438,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.8844,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.5896,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 15,
+      "bones": {
+        "torso": {
+          "angle": -2.592,
+          "move": [
+            -7.776,
+            2.592
+          ]
+        },
+        "head": {
+          "angle": 1.944,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -7.776,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 3.24,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.003,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.972,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.648,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 16,
+      "bones": {
+        "torso": {
+          "angle": -2.818,
+          "move": [
+            -8.4541,
+            2.818
+          ]
+        },
+        "head": {
+          "angle": 2.1135,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -8.4541,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 3.5226,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.2852,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.0568,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.7045,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 17,
+      "bones": {
+        "torso": {
+          "angle": -3.0333,
+          "move": [
+            -9.1,
+            3.0333
+          ]
+        },
+        "head": {
+          "angle": 2.275,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -9.1,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 3.7917,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.5807,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.1375,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.7583,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 18,
+      "bones": {
+        "torso": {
+          "angle": -3.2348,
+          "move": [
+            -9.7044,
+            3.2348
+          ]
+        },
+        "head": {
+          "angle": 2.4261,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -9.7044,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 4.0435,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.8785,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.2131,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.8087,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 19,
+      "bones": {
+        "torso": {
+          "angle": -3.4194,
+          "move": [
+            -10.2582,
+            3.4194
+          ]
+        },
+        "head": {
+          "angle": 2.5645,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -10.2582,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 4.2742,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.1671,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.2823,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.8548,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 20,
+      "bones": {
+        "torso": {
+          "angle": -3.584,
+          "move": [
+            -10.752,
+            3.584
+          ]
+        },
+        "head": {
+          "angle": 2.688,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -10.752,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 4.48,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.4346,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.344,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.896,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 21,
+      "bones": {
+        "torso": {
+          "angle": -3.7256,
+          "move": [
+            -11.1767,
+            3.7256
+          ]
+        },
+        "head": {
+          "angle": 2.7942,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -11.1767,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 4.657,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.6697,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.3971,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.9314,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 22,
+      "bones": {
+        "torso": {
+          "angle": -3.841,
+          "move": [
+            -11.5231,
+            3.841
+          ]
+        },
+        "head": {
+          "angle": 2.8808,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -11.5231,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 4.8013,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.8617,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.4404,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.9603,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 23,
+      "bones": {
+        "torso": {
+          "angle": -3.9273,
+          "move": [
+            -11.7819,
+            3.9273
+          ]
+        },
+        "head": {
+          "angle": 2.9455,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -11.7819,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 4.9091,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 3.0009,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.4727,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.9818,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 24,
+      "bones": {
+        "torso": {
+          "angle": -3.9813,
+          "move": [
+            -11.9439,
+            3.9813
+          ]
+        },
+        "head": {
+          "angle": 2.986,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -11.9439,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 4.9766,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 3.0792,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.493,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.9953,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 25,
+      "bones": {
+        "torso": {
+          "angle": -4,
+          "move": [
+            -12,
+            4
+          ]
+        },
+        "head": {
+          "angle": 3,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -12,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 3.0906,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 26,
+      "bones": {
+        "torso": {
+          "angle": -3.9275,
+          "move": [
+            -11.768,
+            3.9855
+          ]
+        },
+        "head": {
+          "angle": 2.942,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -11.7825,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 4.913,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 3.031,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.4819,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.984,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 27,
+      "bones": {
+        "torso": {
+          "angle": -3.72,
+          "move": [
+            -11.104,
+            3.944
+          ]
+        },
+        "head": {
+          "angle": 2.776,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -11.16,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 4.664,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.8991,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.43,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.9384,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 28,
+      "bones": {
+        "torso": {
+          "angle": -3.3925,
+          "move": [
+            -10.056,
+            3.8785
+          ]
+        },
+        "head": {
+          "angle": 2.514,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -10.1775,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 4.271,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.696,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.3481,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.8664,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 29,
+      "bones": {
+        "torso": {
+          "angle": -2.96,
+          "move": [
+            -8.672,
+            3.792
+          ]
+        },
+        "head": {
+          "angle": 2.168,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -8.88,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 3.752,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.4256,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.24,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.7712,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 30,
+      "bones": {
+        "torso": {
+          "angle": -2.4375,
+          "move": [
+            -7.0,
+            3.6875
+          ]
+        },
+        "head": {
+          "angle": 1.75,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -7.3125,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 3.125,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.0949,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 1.1094,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.6562,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 31,
+      "bones": {
+        "torso": {
+          "angle": -1.84,
+          "move": [
+            -5.088,
+            3.568
+          ]
+        },
+        "head": {
+          "angle": 1.272,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -5.52,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 2.408,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.7132,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.96,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.5248,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 32,
+      "bones": {
+        "torso": {
+          "angle": -1.1825,
+          "move": [
+            -2.984,
+            3.4365
+          ]
+        },
+        "head": {
+          "angle": 0.746,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -3.5475,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 1.619,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.2931,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.7956,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.3802,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 33,
+      "bones": {
+        "torso": {
+          "angle": -0.48,
+          "move": [
+            -0.736,
+            3.296
+          ]
+        },
+        "head": {
+          "angle": 0.184,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": -1.44,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 0.776,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.8538,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.62,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.2256,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 34,
+      "bones": {
+        "torso": {
+          "angle": 0.2525,
+          "move": [
+            1.608,
+            3.1495
+          ]
+        },
+        "head": {
+          "angle": -0.402,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0.7575,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.103,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.4075,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.4369,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": -0.0644,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 35,
+      "bones": {
+        "torso": {
+          "angle": 1.0,
+          "move": [
+            4.0,
+            3.0
+          ]
+        },
+        "head": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 3.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.042,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.25,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.1,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {
+        "torso": {
+          "angle": 1.7475,
+          "move": [
+            6.392,
+            2.8505
+          ]
+        },
+        "head": {
+          "angle": -1.598,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 5.2425,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -1.897,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.4912,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.0631,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.2645,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 37,
+      "bones": {
+        "torso": {
+          "angle": 2.48,
+          "move": [
+            8.736,
+            2.704
+          ]
+        },
+        "head": {
+          "angle": -2.184,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 7.44,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -2.776,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.9365,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.12,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.4256,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 38,
+      "bones": {
+        "torso": {
+          "angle": 3.1825,
+          "move": [
+            10.984,
+            2.5635
+          ]
+        },
+        "head": {
+          "angle": -2.746,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 9.5475,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -3.619,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -1.3741,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.2956,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.5802,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 39,
+      "bones": {
+        "torso": {
+          "angle": 3.84,
+          "move": [
+            13.088,
+            2.432
+          ]
+        },
+        "head": {
+          "angle": -3.272,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 11.52,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -4.408,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -1.8007,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.46,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.7248,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 40,
+      "bones": {
+        "torso": {
+          "angle": 4.4375,
+          "move": [
+            15.0,
+            2.3125
+          ]
+        },
+        "head": {
+          "angle": -3.75,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 13.3125,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -5.125,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -2.2126,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.6094,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.8562,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 41,
+      "bones": {
+        "torso": {
+          "angle": 4.96,
+          "move": [
+            16.672,
+            2.208
+          ]
+        },
+        "head": {
+          "angle": -4.168,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 14.88,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -5.752,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -2.6066,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.74,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.9712,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 42,
+      "bones": {
+        "torso": {
+          "angle": 5.3925,
+          "move": [
+            18.056,
+            2.1215
+          ]
+        },
+        "head": {
+          "angle": -4.514,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 16.1775,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.271,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -2.9796,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.8481,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.0663,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 43,
+      "bones": {
+        "torso": {
+          "angle": 5.72,
+          "move": [
+            19.104,
+            2.056
+          ]
+        },
+        "head": {
+          "angle": -4.776,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 17.16,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.664,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -3.3284,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.93,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.1384,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 44,
+      "bones": {
+        "torso": {
+          "angle": 5.9275,
+          "move": [
+            19.768,
+            2.0145
+          ]
+        },
+        "head": {
+          "angle": -4.942,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 17.7825,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.913,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -3.6503,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9819,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.1841,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 45,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -3.9426,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 46,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.203,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 47,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.4294,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.62,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 49,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.7731,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 50,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.8877,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 51,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.9626,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 52,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.9974,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 53,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.9917,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 54,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.9456,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 55,
+      "bones": {
+        "torso": {
+          "angle": 6,
+          "move": [
+            20,
+            2
+          ]
+        },
+        "head": {
+          "angle": -5,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 18,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.8595,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -1.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.2,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 56,
+      "bones": {
+        "torso": {
+          "angle": 5.9949,
+          "move": [
+            19.983,
+            1.9983
+          ]
+        },
+        "head": {
+          "angle": -4.9957,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 17.9847,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.994,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.7341,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9991,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.199,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 57,
+      "bones": {
+        "torso": {
+          "angle": 5.9798,
+          "move": [
+            19.9326,
+            1.9933
+          ]
+        },
+        "head": {
+          "angle": -4.9832,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 17.9394,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.9764,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.5703,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9966,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.196,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 58,
+      "bones": {
+        "torso": {
+          "angle": 5.955,
+          "move": [
+            19.8501,
+            1.985
+          ]
+        },
+        "head": {
+          "angle": -4.9625,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 17.8651,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.9475,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.3695,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9925,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.191,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 59,
+      "bones": {
+        "torso": {
+          "angle": 5.921,
+          "move": [
+            19.7367,
+            1.9737
+          ]
+        },
+        "head": {
+          "angle": -4.9342,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 17.763,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.9078,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -4.1285,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9868,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.1842,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "torso": {
+          "angle": 5.878,
+          "move": [
+            19.5934,
+            1.9593
+          ]
+        },
+        "head": {
+          "angle": -4.8984,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 17.6341,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.8577,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -3.8458,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9797,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.1756,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 61,
+      "bones": {
+        "torso": {
+          "angle": 5.8265,
+          "move": [
+            19.4216,
+            1.9422
+          ]
+        },
+        "head": {
+          "angle": -4.8554,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 17.4794,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.7975,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -3.526,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9711,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.1653,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 62,
+      "bones": {
+        "torso": {
+          "angle": 5.7667,
+          "move": [
+            19.2222,
+            1.9222
+          ]
+        },
+        "head": {
+          "angle": -4.8056,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 17.3,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.7278,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -3.1745,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9611,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.1533,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 63,
+      "bones": {
+        "torso": {
+          "angle": 5.699,
+          "move": [
+            18.9966,
+            1.8997
+          ]
+        },
+        "head": {
+          "angle": -4.7491,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 17.0969,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.6488,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -2.7968,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9498,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.1398,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 64,
+      "bones": {
+        "torso": {
+          "angle": 5.6237,
+          "move": [
+            18.7458,
+            1.8746
+          ]
+        },
+        "head": {
+          "angle": -4.6865,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 16.8712,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.561,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -2.3989,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9373,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.1247,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 65,
+      "bones": {
+        "torso": {
+          "angle": 5.5413,
+          "move": [
+            18.4711,
+            1.8471
+          ]
+        },
+        "head": {
+          "angle": -4.6178,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 16.624,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.4649,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -1.9869,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9236,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.1083,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 66,
+      "bones": {
+        "torso": {
+          "angle": 5.4521,
+          "move": [
+            18.1736,
+            1.8174
+          ]
+        },
+        "head": {
+          "angle": -4.5434,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 16.3563,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.3608,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -1.567,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.9087,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.0904,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 67,
+      "bones": {
+        "torso": {
+          "angle": 5.3564,
+          "move": [
+            17.8545,
+            1.7855
+          ]
+        },
+        "head": {
+          "angle": -4.4636,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 16.0691,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.2491,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -1.1453,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.8927,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.0713,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 68,
+      "bones": {
+        "torso": {
+          "angle": 5.2545,
+          "move": [
+            17.5149,
+            1.7515
+          ]
+        },
+        "head": {
+          "angle": -4.3787,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 15.7634,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.1302,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.7278,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.8757,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.0509,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 69,
+      "bones": {
+        "torso": {
+          "angle": 5.1468,
+          "move": [
+            17.1561,
+            1.7156
+          ]
+        },
+        "head": {
+          "angle": -4.289,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 15.4405,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -6.0046,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.3203,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.8578,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.0294,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 70,
+      "bones": {
+        "torso": {
+          "angle": 5.0337,
+          "move": [
+            16.7791,
+            1.6779
+          ]
+        },
+        "head": {
+          "angle": -4.1948,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 15.1012,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -5.8727,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0719,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.839,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 1.0067,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 71,
+      "bones": {
+        "torso": {
+          "angle": 4.9156,
+          "move": [
+            16.3852,
+            1.6385
+          ]
+        },
+        "head": {
+          "angle": -4.0963,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 14.7467,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -5.7348,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.4437,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.8193,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.9831,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "bones": {
+        "torso": {
+          "angle": 4.7927,
+          "move": [
+            15.9755,
+            1.5976
+          ]
+        },
+        "head": {
+          "angle": -3.9939,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 14.378,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -5.5914,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.7907,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.7988,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.9585,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 73,
+      "bones": {
+        "torso": {
+          "angle": 4.6654,
+          "move": [
+            15.5512,
+            1.5551
+          ]
+        },
+        "head": {
+          "angle": -3.8878,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 13.9961,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -5.4429,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.109,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.7776,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.9331,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 74,
+      "bones": {
+        "torso": {
+          "angle": 4.5341,
+          "move": [
+            15.1135,
+            1.5114
+          ]
+        },
+        "head": {
+          "angle": -3.7784,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 13.6022,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -5.2897,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.3952,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.7557,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.9068,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 75,
+      "bones": {
+        "torso": {
+          "angle": 4.3991,
+          "move": [
+            14.6635,
+            1.4664
+          ]
+        },
+        "head": {
+          "angle": -3.6659,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 13.1972,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -5.1322,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.6467,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.7332,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.8798,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 76,
+      "bones": {
+        "torso": {
+          "angle": 4.2607,
+          "move": [
+            14.2024,
+            1.4202
+          ]
+        },
+        "head": {
+          "angle": -3.5506,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 12.7822,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -4.9708,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.8616,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.7101,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.8521,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 77,
+      "bones": {
+        "torso": {
+          "angle": 4.1194,
+          "move": [
+            13.7314,
+            1.3731
+          ]
+        },
+        "head": {
+          "angle": -3.4328,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 12.3583,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -4.806,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.0386,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.6866,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.8239,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 78,
+      "bones": {
+        "torso": {
+          "angle": 3.9755,
+          "move": [
+            13.2516,
+            1.3252
+          ]
+        },
+        "head": {
+          "angle": -3.3129,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 11.9264,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -4.6381,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.1771,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.6626,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.7951,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 79,
+      "bones": {
+        "torso": {
+          "angle": 3.8293,
+          "move": [
+            12.7642,
+            1.2764
+          ]
+        },
+        "head": {
+          "angle": -3.1911,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 11.4878,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -4.4675,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.2771,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.6382,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.7659,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 80,
+      "bones": {
+        "torso": {
+          "angle": 3.6811,
+          "move": [
+            12.2704,
+            1.227
+          ]
+        },
+        "head": {
+          "angle": -3.0676,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 11.0433,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -4.2946,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.3396,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.6135,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.7362,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 81,
+      "bones": {
+        "torso": {
+          "angle": 3.5314,
+          "move": [
+            11.7713,
+            1.1771
+          ]
+        },
+        "head": {
+          "angle": -2.9428,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 10.5942,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -4.12,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.3658,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.5886,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.7063,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 82,
+      "bones": {
+        "torso": {
+          "angle": 3.3804,
+          "move": [
+            11.2681,
+            1.1268
+          ]
+        },
+        "head": {
+          "angle": -2.817,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 10.1413,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -3.9439,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.3578,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.5634,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.6761,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 83,
+      "bones": {
+        "torso": {
+          "angle": 3.2286,
+          "move": [
+            10.7621,
+            1.0762
+          ]
+        },
+        "head": {
+          "angle": -2.6905,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 9.6858,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -3.7667,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.318,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.5381,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.6457,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 84,
+      "bones": {
+        "torso": {
+          "angle": 3.0763,
+          "move": [
+            10.2542,
+            1.0254
+          ]
+        },
+        "head": {
+          "angle": -2.5636,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 9.2288,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -3.589,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.2493,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.5127,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.6153,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 85,
+      "bones": {
+        "torso": {
+          "angle": 2.9237,
+          "move": [
+            9.7458,
+            0.9746
+          ]
+        },
+        "head": {
+          "angle": -2.4364,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 8.7712,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -3.411,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.155,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.4873,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.5847,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 86,
+      "bones": {
+        "torso": {
+          "angle": 2.7714,
+          "move": [
+            9.2379,
+            0.9238
+          ]
+        },
+        "head": {
+          "angle": -2.3095,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 8.3142,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -3.2333,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 2.0388,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.4619,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.5543,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 87,
+      "bones": {
+        "torso": {
+          "angle": 2.6196,
+          "move": [
+            8.7319,
+            0.8732
+          ]
+        },
+        "head": {
+          "angle": -2.183,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 7.8587,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -3.0561,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.9046,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.4366,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.5239,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 88,
+      "bones": {
+        "torso": {
+          "angle": 2.4686,
+          "move": [
+            8.2287,
+            0.8229
+          ]
+        },
+        "head": {
+          "angle": -2.0572,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 7.4058,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -2.88,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.7562,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.4114,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.4937,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 89,
+      "bones": {
+        "torso": {
+          "angle": 2.3189,
+          "move": [
+            7.7296,
+            0.773
+          ]
+        },
+        "head": {
+          "angle": -1.9324,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 6.9567,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -2.7054,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.5976,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.3865,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.4638,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 90,
+      "bones": {
+        "torso": {
+          "angle": 2.1707,
+          "move": [
+            7.2358,
+            0.7236
+          ]
+        },
+        "head": {
+          "angle": -1.8089,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 6.5122,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -2.5325,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.433,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.3618,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.4341,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 91,
+      "bones": {
+        "torso": {
+          "angle": 2.0245,
+          "move": [
+            6.7484,
+            0.6748
+          ]
+        },
+        "head": {
+          "angle": -1.6871,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 6.0736,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -2.3619,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.266,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.3374,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.4049,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 92,
+      "bones": {
+        "torso": {
+          "angle": 1.8806,
+          "move": [
+            6.2686,
+            0.6269
+          ]
+        },
+        "head": {
+          "angle": -1.5672,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 5.6417,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -2.194,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 1.1003,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.3134,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.3761,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 93,
+      "bones": {
+        "torso": {
+          "angle": 1.7393,
+          "move": [
+            5.7976,
+            0.5798
+          ]
+        },
+        "head": {
+          "angle": -1.4494,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 5.2178,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -2.0292,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.9394,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.2899,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.3479,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 94,
+      "bones": {
+        "torso": {
+          "angle": 1.6009,
+          "move": [
+            5.3365,
+            0.5336
+          ]
+        },
+        "head": {
+          "angle": -1.3341,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 4.8028,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -1.8678,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.7862,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.2668,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.3202,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 95,
+      "bones": {
+        "torso": {
+          "angle": 1.4659,
+          "move": [
+            4.8865,
+            0.4886
+          ]
+        },
+        "head": {
+          "angle": -1.2216,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 4.3978,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -1.7103,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.6433,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.2443,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.2932,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 96,
+      "bones": {
+        "torso": {
+          "angle": 1.3346,
+          "move": [
+            4.4488,
+            0.4449
+          ]
+        },
+        "head": {
+          "angle": -1.1122,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 4.0039,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -1.5571,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.5129,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.2224,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.2669,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 97,
+      "bones": {
+        "torso": {
+          "angle": 1.2073,
+          "move": [
+            4.0245,
+            0.4024
+          ]
+        },
+        "head": {
+          "angle": -1.0061,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 3.622,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -1.4086,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.3966,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.2012,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.2415,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 98,
+      "bones": {
+        "torso": {
+          "angle": 1.0844,
+          "move": [
+            3.6148,
+            0.3615
+          ]
+        },
+        "head": {
+          "angle": -0.9037,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 3.2533,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -1.2652,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.2957,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.1807,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.2169,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 99,
+      "bones": {
+        "torso": {
+          "angle": 0.9663,
+          "move": [
+            3.2209,
+            0.3221
+          ]
+        },
+        "head": {
+          "angle": -0.8052,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 2.8988,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -1.1273,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.2106,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.161,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.1933,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 100,
+      "bones": {
+        "torso": {
+          "angle": 0.8532,
+          "move": [
+            2.8439,
+            0.2844
+          ]
+        },
+        "head": {
+          "angle": -0.711,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 2.5595,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.9954,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.1414,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.1422,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.1706,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 101,
+      "bones": {
+        "torso": {
+          "angle": 0.7455,
+          "move": [
+            2.4851,
+            0.2485
+          ]
+        },
+        "head": {
+          "angle": -0.6213,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 2.2366,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.8698,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0876,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.1243,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.1491,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 102,
+      "bones": {
+        "torso": {
+          "angle": 0.6436,
+          "move": [
+            2.1455,
+            0.2145
+          ]
+        },
+        "head": {
+          "angle": -0.5364,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 1.9309,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.7509,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0482,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.1073,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.1287,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 103,
+      "bones": {
+        "torso": {
+          "angle": 0.5479,
+          "move": [
+            1.8264,
+            0.1826
+          ]
+        },
+        "head": {
+          "angle": -0.4566,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 1.6437,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.6392,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0216,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0913,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.1096,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 104,
+      "bones": {
+        "torso": {
+          "angle": 0.4587,
+          "move": [
+            1.5289,
+            0.1529
+          ]
+        },
+        "head": {
+          "angle": -0.3822,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 1.376,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.5351,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": 0.0059,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0764,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.0917,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 105,
+      "bones": {
+        "torso": {
+          "angle": 0.3763,
+          "move": [
+            1.2542,
+            0.1254
+          ]
+        },
+        "head": {
+          "angle": -0.3135,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 1.1288,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.439,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.0013,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0627,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.0753,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 106,
+      "bones": {
+        "torso": {
+          "angle": 0.301,
+          "move": [
+            1.0034,
+            0.1003
+          ]
+        },
+        "head": {
+          "angle": -0.2509,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0.9031,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.3512,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.0027,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0502,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.0602,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 107,
+      "bones": {
+        "torso": {
+          "angle": 0.2333,
+          "move": [
+            0.7778,
+            0.0778
+          ]
+        },
+        "head": {
+          "angle": -0.1944,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0.7,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.2722,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.0012,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0389,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.0467,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 108,
+      "bones": {
+        "torso": {
+          "angle": 0.1735,
+          "move": [
+            0.5784,
+            0.0578
+          ]
+        },
+        "head": {
+          "angle": -0.1446,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0.5206,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.2025,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0289,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.0347,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 109,
+      "bones": {
+        "torso": {
+          "angle": 0.122,
+          "move": [
+            0.4066,
+            0.0407
+          ]
+        },
+        "head": {
+          "angle": -0.1016,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0.3659,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.1423,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0203,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.0244,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 110,
+      "bones": {
+        "torso": {
+          "angle": 0.079,
+          "move": [
+            0.2633,
+            0.0263
+          ]
+        },
+        "head": {
+          "angle": -0.0658,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0.237,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.0922,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0132,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.0158,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 111,
+      "bones": {
+        "torso": {
+          "angle": 0.045,
+          "move": [
+            0.1499,
+            0.015
+          ]
+        },
+        "head": {
+          "angle": -0.0375,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0.1349,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.0525,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0075,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.009,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 112,
+      "bones": {
+        "torso": {
+          "angle": 0.0202,
+          "move": [
+            0.0674,
+            0.0067
+          ]
+        },
+        "head": {
+          "angle": -0.0168,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0.0606,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.0236,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0034,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.004,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 113,
+      "bones": {
+        "torso": {
+          "angle": 0.0051,
+          "move": [
+            0.017,
+            0.0017
+          ]
+        },
+        "head": {
+          "angle": -0.0043,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0.0153,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": -0.006,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": -0.0009,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.001,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "frame": 114,
+      "bones": {
+        "torso": {
+          "angle": 0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "head": {
+          "angle": 0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "spear_arm": {
+          "angle": 0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "arm_free": {
+          "angle": 0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "tail": {
+          "angle": -0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_l": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        },
+        "leg_r": {
+          "angle": 0.0,
+          "move": [
+            0,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "label": "Tidehook Thrust",
+  "gene": "Aqua",
+  "delivery": "melee",
+  "impact": 45,
+  "release": 33,
+  "recover": 55,
+  "travel_start": 25,
+  "trail_start": 34,
+  "trail_end": 46,
+  "socket": "spear_arm",
+  "tip": [
+    365,
+    85
+  ],
+  "equipment": "harpoon",
+  "vfx_style": "tideglass_thrust"
+}

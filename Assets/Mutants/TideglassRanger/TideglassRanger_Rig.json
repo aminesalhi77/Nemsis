@@ -1,0 +1,129 @@
+{
+  "name": "TideglassRanger",
+  "master": "TideglassRanger_Keyed.png",
+  "master_size": [
+    1408,
+    768
+  ],
+  "parts": {
+    "tail": {
+      "image": "Parts/tail.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        650,
+        255
+      ],
+      "pivot": [
+        585,
+        150
+      ],
+      "joint_in_master": [
+        665,
+        460
+      ]
+    },
+    "leg_r": {
+      "image": "Parts/leg_r.png",
+      "parent": "root",
+      "z": 1,
+      "size": [
+        180,
+        300
+      ],
+      "pivot": [
+        60,
+        70
+      ],
+      "joint_in_master": [
+        885,
+        500
+      ]
+    },
+    "leg_l": {
+      "image": "Parts/leg_l.png",
+      "parent": "root",
+      "z": 2,
+      "size": [
+        180,
+        300
+      ],
+      "pivot": [
+        90,
+        70
+      ],
+      "joint_in_master": [
+        700,
+        515
+      ]
+    },
+    "spear_arm": {
+      "image": "Parts/spear_arm.png",
+      "parent": "torso",
+      "z": 3,
+      "size": [
+        475,
+        250
+      ],
+      "pivot": [
+        95,
+        40
+      ],
+      "joint_in_master": [
+        945,
+        300
+      ]
+    },
+    "torso": {
+      "image": "Parts/torso.png",
+      "parent": "root",
+      "z": 4,
+      "size": [
+        395,
+        565
+      ],
+      "pivot": [
+        205,
+        365
+      ],
+      "joint_in_master": [
+        780,
+        440
+      ]
+    },
+    "arm_free": {
+      "image": "Parts/arm_free.png",
+      "parent": "torso",
+      "z": 5,
+      "size": [
+        260,
+        140
+      ],
+      "pivot": [
+        50,
+        30
+      ],
+      "joint_in_master": [
+        675,
+        320
+      ]
+    },
+    "head": {
+      "image": "Parts/head.png",
+      "parent": "torso",
+      "z": 6,
+      "size": [
+        240,
+        250
+      ],
+      "pivot": [
+        120,
+        190
+      ],
+      "joint_in_master": [
+        875,
+        250
+      ]
+    }
+  }
+}

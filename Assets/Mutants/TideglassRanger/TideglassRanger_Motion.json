@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "blink_eyes": [
+    [
+      126,
+      76,
+      16,
+      13
+    ]
+  ],
+  "blink_lid_color": "398b8c",
+  "animations": {},
+  "animation_files": {
+    "idle": "res://Assets/Mutants/TideglassRanger/Animations/idle.json",
+    "flex": "res://Assets/Mutants/TideglassRanger/Animations/flex.json",
+    "hurt": "res://Assets/Mutants/TideglassRanger/Animations/hurt.json",
+    "attack_aqua": "res://Assets/Mutants/TideglassRanger/Animations/attack_aqua.json"
+  }
+}
