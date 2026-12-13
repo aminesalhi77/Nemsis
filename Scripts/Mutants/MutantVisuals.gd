@@ -5,7 +5,6 @@ class_name MutantVisuals
 
 const ROOT: String = "res://Assets/Mutants/"
 const ENTRIES: Dictionary = {
-	"TideglassRanger": {"id": "mutant_115", "folder": "TideglassRanger/", "rig": "TideglassRanger_Rig.json", "motion": "TideglassRanger_Motion.json", "master": "TideglassRanger_Keyed.png", "portrait": Rect2(755, 60, 240, 250)},
 	"RiftBellower": {"id": "mutant_114", "folder": "RiftBellower/", "rig": "RiftBellower_Rig.json", "motion": "RiftBellower_Motion.json", "master": "RiftBellower_Keyed.png", "portrait": Rect2(830, 90, 220, 220)},
 	"Cheester": {"id": "mutant_011", "folder": "Cheester/", "rig": "Cheester_Rig.json", "motion": "Cheester_Motion.json", "master": "Cheester_Keyed.png", "portrait": Rect2(960, 0, 740, 690)},
 	"CrystallineSovereign": {"id": "mutant_063", "folder": "CrystallineSovereign/", "rig": "Sovereign_Rig.json", "motion": "Sovereign_Motion.json", "master": "Sovereign_Keyed.png", "portrait": Rect2(245, 0, 430, 470)},
