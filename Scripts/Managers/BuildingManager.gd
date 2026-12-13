@@ -358,16 +358,18 @@ func _finalize_build_purchase(ghost: Building) -> bool:
 		if ghost.get_script() != HabitatBuildingScript or ghost.building_name != scene_name or ghost.current_level != purchase_level or cost != HabitatPurchaseRules.price(scene_name, purchase_level) or purchase_level < 1 or purchase_level > 3:
 			GameManager.purchase_failed.emit("This habitat purchase is invalid.")
 			return false
+		if not bool(ghost.call("has_usable_habitat_identity")):
+			GameManager.purchase_failed.emit("This habitat could not be safely identified. Cancel placement and try again.")
+			return false
 		if not item_id.is_empty() and (purchase_level != 1 or item_id != "building:" + scene_name):
 			GameManager.purchase_failed.emit("Stored habitats are level 1 only.")
 			return false
 	elif purchase_level != 1:
 		GameManager.purchase_failed.emit("This building level is unavailable.")
 		return false
-	# Recheck the live Town Hall cap after positioning; other building types
-	# retain their existing one-per-type shop policy.
-	var built: int = GameManager.get_building_count_by_type(scene_name)
-	var limit: int = GameManager.get_max_building_count_for_th(scene_name) if scene_name == "GoldVault" else 1
+	# Recheck shared habitat and per-type limits immediately before payment.
+	var built: int = GameManager.get_shop_building_count(scene_name)
+	var limit: int = GameManager.get_shop_building_limit(scene_name)
 	if built >= limit:
 		GameManager.purchase_failed.emit("Building limit reached for this Town Hall level.")
 		return false

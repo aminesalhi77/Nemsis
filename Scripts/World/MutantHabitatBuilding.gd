@@ -13,12 +13,22 @@ var _gene_light: Variant = null
 # Corrupt or unsupported saved metadata is preserved and kept read-only.
 var habitat_slots: Variant = ["", "", "", ""]
 var _saved_habitat_id: Variant = null
+# New IDs are independent of gene, location and node name.
+var _habitat_id: String = ""
 var _saved_habitat_gene: Variant = null
 var _metadata_read_only: bool = false
 var _mutant_holder: Node2D = null
 var _display_rigs: Array = []
 
 func _ready() -> void:
+	# This also runs for previews and restored nodes. A restored ID replaces the
+	# temporary value in apply_saved_state; previews are excluded from saves.
+	var bytes: PackedByteArray = Crypto.new().generate_random_bytes(16)
+	if bytes.size() == 16:
+		_habitat_id = "hab_" + bytes.hex_encode()
+	else:
+		_metadata_read_only = true
+		push_error("Unable to create a habitat identity; assignments disabled.")
 	# Habitats are homes, not sources of gold or style.
 	base_income_per_tick = 0
 	max_storage = 0
@@ -117,11 +127,11 @@ func _process(delta: float) -> void:
 			if is_instance_valid(rig):
 				rig.advance(delta)
 
-## Metadata is serialized with the building, so moving it does not change the
-## assignment identity. The current prototype permits one habitat per gene.
+## Metadata is serialized with the building, so movement and reload do not
+## change its assignment identity. Old gene-based IDs remain valid.
 func serialize_building() -> Dictionary:
 	var state: Dictionary = super.serialize_building()
-	state["habitat_id"] = _saved_habitat_id if _metadata_read_only else building_name
+	state["habitat_id"] = _saved_habitat_id if _metadata_read_only else _habitat_id
 	state["habitat_gene"] = _saved_habitat_gene if _metadata_read_only else habitat_gene
 	state["habitat_slots"] = _copy_variant(habitat_slots)
 	return state
@@ -133,9 +143,38 @@ func apply_saved_state(state: Dictionary) -> void:
 	_saved_habitat_gene = _copy_variant(state.get("habitat_gene"))
 	habitat_slots = _copy_variant(state.get("habitat_slots"))
 	_metadata_read_only = not state.has("habitat_id") or not state.has("habitat_gene") or not state.has("habitat_slots")
-	_metadata_read_only = _metadata_read_only or _saved_habitat_id != building_name or _saved_habitat_gene != habitat_gene
+	_metadata_read_only = _metadata_read_only or not _valid_saved_habitat_id(_saved_habitat_id) or _saved_habitat_gene != habitat_gene
+	if not _metadata_read_only:
+		_habitat_id = _saved_habitat_id
 	super.apply_saved_state(state)
 	_refresh_displayed_mutants()
+
+func _valid_saved_habitat_id(value: Variant) -> bool:
+	if not value is String:
+		return false
+	# Existing saves used one ID per gene; retain it rather than remapping it.
+	if value == building_name:
+		return true
+	if not value.begins_with("hab_") or value.length() != 36:
+		return false
+	for c in value.substr(4):
+		if c not in "0123456789abcdef":
+			return false
+	return true
+
+func has_usable_habitat_identity() -> bool:
+	if _metadata_read_only or _habitat_id.is_empty() or not _valid_saved_habitat_id(_habitat_id):
+		return false
+	if not GameManager:
+		return false
+	# Reject a collision before purchase; assignment validation separately
+	# rejects duplicates in a complete world snapshot.
+	for other in GameManager.placed_buildings:
+		if is_instance_valid(other) and other != self and not other.is_ghost and other.has_method("try_assign_mutant"):
+			var other_state: Dictionary = other.serialize_building()
+			if other_state.get("habitat_id") == _habitat_id:
+				return false
+	return true
 
 func _copy_variant(value: Variant) -> Variant:
 	return value.duplicate(true) if value is Array or value is Dictionary else value
@@ -159,14 +198,14 @@ func _change_habitat_assignment(uid: String, corner: int) -> Dictionary:
 	var review: Array = records.duplicate(true)
 	var result: Dictionary
 	if corner < 0:
-		result = HabitatAssignments.assign(records, review, GameManager.owned_mutants, building_name, uid)
+		result = HabitatAssignments.assign(records, review, GameManager.owned_mutants, _habitat_id, uid)
 	else:
-		result = HabitatAssignments.remove(records, review, GameManager.owned_mutants, building_name, corner)
+		result = HabitatAssignments.remove(records, review, GameManager.owned_mutants, _habitat_id, corner)
 	if not result.get("ok", false):
 		return result
 	var new_slots: Variant = null
 	for record in result["records"]:
-		if record is Dictionary and record.get("habitat_id") == building_name:
+		if record is Dictionary and record.get("habitat_id") == _habitat_id:
 			new_slots = record.get("habitat_slots")
 			break
 	if not new_slots is Array:

@@ -21,7 +21,7 @@ assert all(x in select for x in ('purchase_scene', 'purchase_cost', 'purchase_in
 assert start.index('current_ghost.is_ghost = true') < start.index('buildings_container.add_child(current_ghost)')
 assert place.index('can_place_building') < place.index('_finalize_build_purchase') < place.index('set_ghost_mode(false)') < place.index('_occupy_footprint') < place.index('notify_building_placed')
 assert 'was_new_placement and placed_ref.has_meta("purchase_scene")' in place
-assert settle.index('get_building_count_by_type') < settle.index('consume_stored_building')
+assert settle.index('get_shop_building_count') < settle.index('consume_stored_building')
 assert 'elif cost > 0 and not GameManager.spend_gold(cost)' in settle
 assert 'consume_stored_building' not in cancel and 'spend_gold' not in cancel
 assert '_set_placement_controls(false)' in place and '_set_placement_controls(false)' in cancel

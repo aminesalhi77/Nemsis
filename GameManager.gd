@@ -1,5 +1,7 @@
 extends Node
 
+const BuildingPurchaseLimits = preload("res://Scripts/World/BuildingPurchaseLimits.gd")
+
 const GAME_DATA_PATH: String = "res://Data/game_data.json"
 const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
 const MAX_MUTANT_LEVEL: int = 50
@@ -1343,6 +1345,21 @@ func get_max_building_count_for_th(normalized_name: String, th_level: int = -1) 
 	var eff_th: int = clampi(th_level if th_level > 0 else get_town_hall_level(), 1, 3)
 	var table: Dictionary = TOWN_HALL_LIMITS_BY_LEVEL.get(eff_th, TOWN_HALL_LIMITS_BY_LEVEL[3])
 	return int(table.get(key, 4))
+
+# Store construction limits are distinct from the legacy 3-level table used
+# by older content. Every gene and purchased tier shares one habitat pool.
+func get_shop_building_limit(scene_name: String, th_level: int = -1) -> int:
+	var level: int = th_level if th_level > 0 else get_town_hall_level()
+	return BuildingPurchaseLimits.limit(scene_name, level)
+
+func get_shop_building_count(scene_name: String) -> int:
+	if not BuildingPurchaseLimits.is_habitat(scene_name):
+		return get_building_count_by_type(scene_name)
+	var count: int = 0
+	for building in placed_buildings:
+		if is_instance_valid(building) and not building.is_ghost and BuildingPurchaseLimits.is_habitat(building.building_name):
+			count += 1
+	return count
 
 func get_required_th_for_building(normalized_name: String) -> int:
 	var key: String = normalized_name.to_lower().replace(" ", "")
