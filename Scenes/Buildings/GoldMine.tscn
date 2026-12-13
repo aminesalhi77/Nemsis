@@ -1,17 +1,27 @@
-[gd_scene load_steps=12 format=3 uid="uid://dfrow6qigp7"]
+[gd_scene load_steps=22 format=3 uid="uid://dfrow6qigp7"]
 
-[ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_q4533"]
-[ext_resource type="Texture2D" uid="uid://dm8pp0y4ctvur" path="res://Assets/Buildings/gold mine.png" id="2_12wsg"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineBuilding.gd" id="1_q4533"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineSpace/GoldMine_Level_01.png" id="2_12wsg"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineLevel1Activity.gd" id="level1_activity"]
 
-[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_02.png" id="gm_02"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_03.png" id="gm_03"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_04.png" id="gm_04"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_05.png" id="gm_05"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_06.png" id="gm_06"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_07.png" id="gm_07"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_08.png" id="gm_08"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_09.png" id="gm_09"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineLevels/GoldMine_Level_10.png" id="gm_10"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineSpace/GoldMine_Level_02.png" id="gm_02"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineLevel2Activity.gd" id="level2_activity"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineSpace/GoldMine_Level_03.png" id="gm_03"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineLevel3Activity.gd" id="level3_activity"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineSpace/GoldMine_Level_04.png" id="gm_04"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineLevel4Activity.gd" id="level4_activity"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineSpace/GoldMine_Level_05.png" id="gm_05"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineLevel5Activity.gd" id="level5_activity"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineSpace/GoldMine_Level_06.png" id="gm_06"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineLevel6Activity.gd" id="level6_activity"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineSpace/GoldMine_Level_07.png" id="gm_07"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineLevel7Activity.gd" id="level7_activity"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineSpace/GoldMine_Level_08.png" id="gm_08"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineLevel8Activity.gd" id="level8_activity"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineSpace/GoldMine_Level_09.png" id="gm_09"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineLevel9Activity.gd" id="level9_activity"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/GoldMineSpace/GoldMine_Level_10.png" id="gm_10"]
+[ext_resource type="Script" path="res://Scripts/World/GoldMineLevel10Activity.gd" id="level10_activity"]
 
 [node name="GoldMine" type="Node2D" unique_id=2127367153]
 script = ExtResource("1_q4533")
@@ -24,3 +34,43 @@ level_textures = Array[Texture2D]([ExtResource("2_12wsg"), ExtResource("gm_02"),
 scale = Vector2(0.2, 0.2)
 texture = ExtResource("2_12wsg")
 offset = Vector2(0, -76.8)
+
+[node name="Level1Activity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level1_activity")
+
+[node name="Level2Activity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level2_activity")
+
+[node name="Level3Activity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level3_activity")
+
+[node name="Level4Activity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level4_activity")
+
+[node name="Level5Activity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level5_activity")
+
+[node name="Level6Activity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level6_activity")
+
+[node name="Level7Activity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level7_activity")
+
+[node name="Level8Activity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level8_activity")
+
+[node name="Level9Activity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level9_activity")
+
+[node name="Level10Activity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level10_activity")

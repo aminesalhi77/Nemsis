@@ -1162,7 +1162,7 @@ func _setup_unified_top_hud() -> void:
 	_resource_center.alignment = BoxContainer.ALIGNMENT_CENTER
 	_resource_center.add_theme_constant_override("separation", 10)
 	band.add_child(_resource_center)
-	var gold_pair: Array = _hud_resource("Gold", "res://Assets/UI/Icons/Icon_Coin_Gold.png", PALETTE_GOLD_BORDER)
+	var gold_pair: Array = _hud_resource("Gold", "res://Assets/UI/Currency/Gold_N_Coin.png", PALETTE_GOLD_BORDER)
 	gold_pill = gold_pair[0]
 	gold_label = gold_pair[1]
 	var gems_pair: Array = _hud_resource("Gems", "res://Assets/UI/Icons/Icon_Gem_Purple.png", Color("C58AFF"))

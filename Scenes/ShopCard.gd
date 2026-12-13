@@ -125,8 +125,8 @@ func configure(rarity: String, name_text: String, subtitle: String, art_path: St
 
 
 func use_gold_action() -> void:
-	action.texture_normal = _texture("UI_Button_Coin_Normal.png")
-	action.texture_pressed = _texture("UI_Button_Coin_Pressed.png")
+	action.texture_normal = load("res://Assets/UI/Currency/Gold_N_Button_Normal.png") as Texture2D
+	action.texture_pressed = load("res://Assets/UI/Currency/Gold_N_Button_Pressed.png") as Texture2D
 	action_label.add_theme_color_override("font_color", Color("fff1ce"))
 
 
