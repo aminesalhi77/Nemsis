@@ -481,8 +481,9 @@ func _confirm_floating_island_migration() -> void:
 	GameManager.has_restored_world_once = true
 	GameManager.world_layout = "floating_islands_v1"
 	SaveManager._island_transition_in_progress = false
-	if not SaveManager.save_game() or not SaveManager._last_primary_write_ok:
-		# Rebuild the old live base; the separate verified backup also remains.
+	if not SaveManager.save_game():
+		# No new copy was committed. Rebuild the old live base; the separate
+		# verified pre-migration backup also remains.
 		SaveManager._island_transition_in_progress = true
 		GameManager.world_layout = "grounded"
 		GameManager.saved_buildings_snapshot = records
@@ -490,6 +491,10 @@ func _confirm_floating_island_migration() -> void:
 		SaveManager._island_transition_in_progress = false
 		_show_migration_message("Saving the new layout failed. Your old base was restored and a backup was kept.")
 		return
+	# A backup-only success is still committed and is selected on reload.
+	# Do not roll back in memory after a durable copy has been written.
+	if not SaveManager._last_primary_write_ok:
+		push_warning("Island migration committed to backup only; primary save needs attention")
 	# Main.go_to_base writes once more, then replaces the old scene.
 	main.call("go_to_base")
 

@@ -3,6 +3,7 @@ extends Node
 const SAVE_PATH: String = "user://savegame.json"
 const BACKUP_SAVE_PATH: String = "user://savegame_backup.json"
 const IslandBackupRecords = preload("res://Scripts/World/IslandBackupRecords.gd")
+const SaveRecoveryRules = preload("res://Scripts/World/SaveRecoveryRules.gd")
 
 signal game_saved()
 signal game_loaded()
@@ -11,6 +12,9 @@ var loaded_save_data: Dictionary = {}
 var has_loaded_save: bool = false
 var _autosave_timer: Timer
 var _last_primary_write_ok: bool = false
+var _save_revision: int = 0
+# Never let autosave replace unreadable existing copies with a fresh starter game.
+var _save_recovery_blocked: bool = false
 var _island_transition_in_progress: bool = false
 # Set only after a verified v2 candidate is committed and while its scene loads.
 var _fine_grid_reload_pending: bool = false
@@ -33,6 +37,9 @@ func _notification(what: int) -> void:
 
 func save_game() -> bool:
 	_last_primary_write_ok = false
+	if _save_recovery_blocked:
+		push_warning("SaveManager: saves are blocked until unreadable save files are recovered")
+		return false
 	if _island_transition_in_progress:
 		return false
 	if not GameManager:
@@ -48,8 +55,13 @@ func save_game() -> bool:
 	# Ensure live WorldMap buildings/obstacles snapshot is captured if currently on the base scene
 	GameManager.sync_placed_buildings_snapshot()
 
+	if _save_revision >= SaveRecoveryRules.MAX_REVISION:
+		push_warning("SaveManager: save revision limit reached")
+		return false
+	var next_revision: int = _save_revision + 1
 	var payload: Dictionary = {
 		"version": 3,
+		"save_revision": next_revision,
 		"world_layout": GameManager.world_layout,
 		"saved_at_unix": int(Time.get_unix_time_from_system()),
 		"selected_faction": GameManager.selected_faction,
@@ -72,14 +84,34 @@ func save_game() -> bool:
 	}
 
 	var serialized: String = JSON.stringify(payload, "\t")
-	var wrote_primary: bool = _write_json_string(SAVE_PATH, serialized)
-	_last_primary_write_ok = wrote_primary
-	var wrote_backup: bool = _write_json_string(BACKUP_SAVE_PATH, serialized)
-
-	if not wrote_primary and not wrote_backup:
-		push_warning("SaveManager: Failed writing both primary and backup save files!")
+	# Godot's Windows rename may delete an existing destination before moving
+	# the temporary file. Preserve the newest valid copy until the other path
+	# has succeeded; never risk both copies when the first replacement fails.
+	var disk_primary: Dictionary = _try_read_dictionary(SAVE_PATH)
+	var disk_backup: Dictionary = _try_read_dictionary(BACKUP_SAVE_PATH)
+	var retained: String = SaveRecoveryRules.choose(disk_primary, disk_backup)
+	if retained.is_empty():
+		if _save_revision != 0 or FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(BACKUP_SAVE_PATH):
+			push_warning("SaveManager: no current valid copy; refusing to overwrite existing saves")
+			return false
+	else:
+		var newest: Dictionary = disk_primary if retained == "primary" else disk_backup
+		if SaveRecoveryRules.revision(newest) != _save_revision:
+			push_warning("SaveManager: save files changed externally; refusing to overwrite them")
+			return false
+	var first_path: String = BACKUP_SAVE_PATH if retained == "primary" else SAVE_PATH
+	var second_path: String = SAVE_PATH if first_path == BACKUP_SAVE_PATH else BACKUP_SAVE_PATH
+	if not _write_save_copy(first_path, serialized):
+		push_warning("SaveManager: staged save failed; retained copy was not touched")
 		return false
+	# A new valid copy exists. A mirror failure is nonfatal: recovery chooses
+	# the newer revision and the new copy remains untouched.
+	var mirror_written: bool = _write_save_copy(second_path, serialized)
+	_last_primary_write_ok = first_path == SAVE_PATH or (second_path == SAVE_PATH and mirror_written)
+	if not mirror_written:
+		push_warning("SaveManager: save committed to one copy; mirror write failed")
 
+	_save_revision = next_revision
 	game_saved.emit()
 	return true
 
@@ -143,6 +175,29 @@ func _write_json_string(path: String, content: String) -> bool:
 		return false
 	return true
 
+## Write and close a sibling temporary file before replacing the destination.
+## The temp never becomes a load candidate. Rename failure leaves the previous
+## copy intact until replacement is attempted; rename may delete the destination
+## before failing on Windows. Callers must retain another verified copy first.
+## Exact crash/flush guarantees depend on the filesystem.
+func _write_save_copy(path: String, content: String) -> bool:
+	var temp_path: String = path + ".tmp"
+	if not _write_json_string(temp_path, content):
+		return false
+	var verify := FileAccess.open(temp_path, FileAccess.READ)
+	if not verify:
+		return false
+	var written: String = verify.get_as_text()
+	verify.close()
+	if written != content:
+		push_warning("SaveManager: temporary save verification failed")
+		return false
+	var error: Error = DirAccess.rename_absolute(ProjectSettings.globalize_path(temp_path), ProjectSettings.globalize_path(path))
+	if error != OK:
+		push_warning("SaveManager: could not replace save copy (error %d)" % error)
+		return false
+	return true
+
 func _try_read_dictionary(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
@@ -160,16 +215,20 @@ func _try_read_dictionary(path: String) -> Dictionary:
 	return json.data as Dictionary
 
 func load_game() -> bool:
-	var data: Dictionary = _try_read_dictionary(SAVE_PATH)
-	if data.is_empty():
-		# Automatically fall back to savegame_backup.json if primary save is missing or corrupted
-		data = _try_read_dictionary(BACKUP_SAVE_PATH)
-		if not data.is_empty():
-			push_warning("SaveManager: Primary save failed; automatically restored from " + BACKUP_SAVE_PATH)
-
-	if data.is_empty():
+	var primary: Dictionary = _try_read_dictionary(SAVE_PATH)
+	var backup: Dictionary = _try_read_dictionary(BACKUP_SAVE_PATH)
+	var chosen: String = SaveRecoveryRules.choose(primary, backup)
+	if chosen.is_empty():
 		has_loaded_save = false
+		_save_recovery_blocked = FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(BACKUP_SAVE_PATH) or FileAccess.file_exists(SAVE_PATH + ".tmp") or FileAccess.file_exists(BACKUP_SAVE_PATH + ".tmp")
+		if _save_recovery_blocked:
+			push_error("SaveManager: no valid save copy; automatic saving is disabled to protect existing files")
 		return false
+	_save_recovery_blocked = false
+	var data: Dictionary = backup if chosen == "backup" else primary
+	if chosen == "backup":
+		push_warning("SaveManager: using newer or recovered backup save")
+	_save_revision = SaveRecoveryRules.revision(data)
 
 	loaded_save_data = data
 	has_loaded_save = true

@@ -2836,6 +2836,25 @@ func _show_combat_result() -> void:
 	else:
 		summary_text = "Your squad fell in the Colosseum.\nLevel up, Feed, or Merge Tier 2 Mutants in your Roster — or watch the Battle Replay!"
 
+	# Replays are presentation only. Loaners have no owned UID and are ignored.
+	if not is_replay_battle:
+		var reward_uids: Array = []
+		for member in _initial_player_dicts:
+			if member is Dictionary and member.get("uid") is String:
+				reward_uids.append(member.uid)
+		var mutant_reward: Dictionary = GameManager.award_mutant_battle_rewards(reward_uids, _player_won)
+		if mutant_reward.get("ok", false):
+			var dna_count: int = int(mutant_reward.get("dna_awarded", 0))
+			var xp_count: int = int(mutant_reward.get("xp_awarded", 0))
+			if _player_won:
+				summary_text += "\nBattle XP: %d mutant(s); Breed DNA: %d mutant(s)." % [xp_count, dna_count]
+			else:
+				summary_text += "\nBreed DNA: %d mutant(s)." % dna_count
+			if not mutant_reward.get("primary_written", false):
+				summary_text += "\nWarning: primary save failed; backup written."
+		else:
+			summary_text += "\nMutant rewards could not be saved."
+
 	var result_path: String = VICTORY_SCREEN_SCENE_PATH if _player_won else DEFEAT_SCREEN_SCENE_PATH
 	var result_scene: PackedScene = load(result_path) as PackedScene if ResourceLoader.exists(result_path) else null
 	if result_scene:

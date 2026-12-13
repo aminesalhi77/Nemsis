@@ -179,6 +179,8 @@ func _refresh_ui() -> void:
 		income_label.text = "%s habitat · capacity %d" % [str(current_building.get("habitat_gene")), mini(4, current_building.current_level + 1)]
 	elif current_building.building_name == "LarvaMachine":
 		income_label.text = "Incubation chambers: %d" % current_building.current_level
+	elif current_building.has_method("start_breeding"):
+		income_label.text = "Two-parent breeding · upgraded levels improve rarity odds"
 	elif vault_bonus > 0 and income == 0:
 		income_label.text = "Vault Capacity: +%d Max Gold" % vault_bonus
 	elif current_building.is_decoration:
@@ -209,7 +211,8 @@ func _refresh_ui() -> void:
 			collect_button.text = "Collect Gold (+%d)" % current_building.stored_gold
 
 	if open_lab_button:
-		open_lab_button.visible = current_building.is_dna_splicer()
+		open_lab_button.visible = current_building.is_dna_splicer() or current_building.has_method("start_breeding")
+		open_lab_button.text = "Open Breeding Station" if current_building.has_method("start_breeding") else "Open DNA Splicer"
 
 	move_button.visible = true
 	move_button.text = "Move (Press 'R' to Rotate)"
@@ -303,6 +306,23 @@ func _on_open_lab_pressed() -> void:
 		return
 	if AudioManager:
 		AudioManager.play_button_click()
+	if current_building.has_method("start_breeding"):
+		var station: Building = current_building
+		var canvas: Node = get_parent()
+		if not canvas or canvas.has_node("BreederSelectionMenu"):
+			return
+		var scene: PackedScene = load("res://Scenes/UI/BreederSelectionMenu.tscn") as PackedScene
+		if not scene:
+			return
+		var menu: Variant = scene.instantiate()
+		canvas.add_child(menu)
+		var controller: Node = menu.get_node_or_null("BreederMenuController")
+		if not controller or not controller.call("attach_station", station):
+			menu.queue_free()
+			return
+		menu.close_requested.connect(menu.queue_free)
+		close_panel()
+		return
 	var bm: BuildingManager = _get_building_manager()
 	if bm and bm.world_map:
 		var splicer_ui: Node = bm.world_map.get_node_or_null("DNASplicerUI")

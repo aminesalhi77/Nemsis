@@ -1,5 +1,5 @@
 extends Building
-## Visual-only larva machine. Larva placement and hatching are not implemented.
+## Timed larva chambers; save and target-PC visual verification remain necessary.
 
 func _initialize_economy_defaults() -> void:
 	building_data["income"] = 0
@@ -87,7 +87,11 @@ func _valid_larva_slots(raw: Variant) -> bool:
 		if not slot.is_empty():
 			if not slot.get("id") is String or str(slot.get("id", "")).is_empty():
 				return false
-			if not (slot.get("ready_at") is int or slot.get("ready_at") is float) or float(slot.get("ready_at", 0)) <= 0:
+			var ready: Variant = slot.get("ready_at")
+			if not ready is int and not ready is float:
+				return false
+			var timestamp: float = float(ready)
+			if not is_finite(timestamp) or timestamp <= 0 or timestamp > 1000000000000 or timestamp != floor(timestamp):
 				return false
 	return true
 
@@ -102,7 +106,13 @@ func try_add_larva(mutant_id: String) -> Dictionary:
 		return {"ok": false, "reason": "machine unavailable"}
 	var template: Dictionary = GameManager.mutant_catalog.get(mutant_id, {})
 	var item_id := "larva:" + mutant_id
-	if template.is_empty() or GameManager.get_inventory_count(item_id) <= 0:
+	var raw_count: Variant = GameManager.inventory.get(item_id, 0)
+	if not raw_count is int and not raw_count is float:
+		return {"ok": false, "reason": "invalid inventory"}
+	var numeric_count: float = float(raw_count)
+	if not is_finite(numeric_count) or numeric_count < 1 or numeric_count > 1000000000000 or numeric_count != floor(numeric_count):
+		return {"ok": false, "reason": "larva unavailable"}
+	if template.is_empty():
 		return {"ok": false, "reason": "larva unavailable"}
 	var index := -1
 	for i in range(current_level):
@@ -116,7 +126,7 @@ func try_add_larva(mutant_id: String) -> Dictionary:
 		return {"ok": false, "reason": "unknown hatch duration"}
 	var previous_inventory: Dictionary = GameManager.inventory.duplicate(true)
 	var previous_slots: Array = larva_slots.duplicate(true)
-	var count := GameManager.get_inventory_count(item_id)
+	var count: int = int(numeric_count)
 	if count == 1:
 		GameManager.inventory.erase(item_id)
 	else:

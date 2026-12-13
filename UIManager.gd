@@ -266,6 +266,18 @@ func _ready() -> void:
 
 	apply_responsive_hud()
 	get_viewport().size_changed.connect(apply_responsive_hud)
+	if SaveManager and SaveManager._save_recovery_blocked:
+		_show_save_recovery_warning.call_deferred()
+
+func _show_save_recovery_warning() -> void:
+	if not is_inside_tree() or not SaveManager or not SaveManager._save_recovery_blocked:
+		return
+	var warning := AcceptDialog.new()
+	warning.title = "Save recovery required"
+	warning.dialog_text = "Existing save files could not be read. Saving is disabled to protect them. Do not continue playing until the files have been backed up and recovered."
+	warning.confirmed.connect(warning.queue_free)
+	add_child(warning)
+	warning.popup_centered()
 
 func _process(delta: float) -> void:
 	elapsed_day_seconds += delta
@@ -1796,9 +1808,13 @@ func _on_leaderboard_pressed() -> void:
 		lb.show_leaderboard()
 
 func _on_inventory_nav_pressed() -> void:
-	var shop_ui: Node = get_parent().get_node_or_null("ShopUI")
-	if shop_ui and shop_ui.has_method("open_inventory_tab"):
-		shop_ui.open_inventory_tab()
+	var existing: Node = get_node_or_null("BreedDnaInventory")
+	if existing:
+		return
+	var panel := Control.new()
+	panel.name = "BreedDnaInventory"
+	panel.set_script(load("res://Scripts/UI/BreedDnaInventory.gd"))
+	add_child(panel)
 
 func _setup_attack_and_pvp_ui() -> void:
 	attack_menu_popup = PanelContainer.new()

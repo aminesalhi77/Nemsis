@@ -1,6 +1,9 @@
 extends Node
 
 const BuildingPurchaseLimits = preload("res://Scripts/World/BuildingPurchaseLimits.gd")
+const BreederLocks = preload("res://Scripts/World/BreederLocks.gd")
+const BreedDnaItemTransaction = preload("res://Scripts/World/BreedDnaItemTransaction.gd")
+const BreederBattleRewards = preload("res://Scripts/World/BreederBattleRewards.gd")
 
 const GAME_DATA_PATH: String = "res://Data/game_data.json"
 const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
@@ -707,6 +710,39 @@ func _evaluate_quest_completion() -> void:
 
 # --- MUTANT LEVELING, FEEDING, MERGING (3->1) & SPLICING ---
 
+## Apply battle rewards only to unique owned UIDs, never arena loaners. Caller
+## guards replay and invokes once per result. Busy DNA remains untouched.
+func award_mutant_battle_rewards(team_uids: Array, won: bool) -> Dictionary:
+	if not SaveManager:
+		return {"ok": false, "reason": "save_unavailable"}
+	var busy: Dictionary = get_breeder_busy_uids()
+	if not busy.get("ok", false):
+		return busy
+	var rolls := {}
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	if not won:
+		for uid in team_uids:
+			if uid is String and not uid.is_empty() and not rolls.has(uid):
+				rolls[uid] = rng.randi_range(1, 10)
+	var result: Dictionary = BreederBattleRewards.propose(owned_mutants, team_uids, busy.uids, won, rolls, MAX_MUTANT_LEVEL)
+	if not result.get("ok", false):
+		return result
+	var previous: Array = owned_mutants
+	owned_mutants = result.roster
+	if not SaveManager.save_game():
+		owned_mutants = previous
+		return {"ok": false, "reason": "save_failed"}
+	for uid in result.leveled:
+		for mutant in owned_mutants:
+			if mutant is Dictionary and mutant.get("uid") == uid:
+				if AchievementManager:
+					AchievementManager.record_stat_set("highest_mutant_level", int(mutant.level))
+				mutant_leveled_up.emit(mutant, int(mutant.level))
+				break
+	mutants_inventory_changed.emit()
+	return {"ok": true, "awarded": result.awarded, "dna_awarded": result.dna_awarded, "xp_awarded": result.xp_awarded, "primary_written": SaveManager._last_primary_write_ok}
+
 func get_level_up_gold_cost(current_lvl: int) -> int:
 	return 100 + (current_lvl * 45)
 
@@ -758,6 +794,33 @@ func _mutant_referenced_by_habitat(mutant: Dictionary) -> bool:
 				return true
 	return false
 
+# Inspect both the last saved world and live breeders: roster actions can be
+# triggered when the world is absent, or while a building is being moved.
+# Invalid state fails closed instead of allowing a parent to be destroyed.
+func get_breeder_busy_uids() -> Dictionary:
+	var live: Array = []
+	for building in placed_buildings:
+		if is_instance_valid(building) and not building.is_ghost and building.building_name.to_lower().replace(" ", "") == "breeder":
+			live.append(building.serialize_building())
+	var saved_result: Dictionary = BreederLocks.inspect(saved_buildings_snapshot)
+	var live_result: Dictionary = BreederLocks.inspect(live)
+	if not saved_result.ok or not live_result.ok:
+		return {"ok": false, "reason": "invalid_breeder_state"}
+	var busy: Dictionary = {}
+	for uid in saved_result.uids:
+		busy[uid] = true
+	for uid in live_result.uids:
+		busy[uid] = true
+	return {"ok": true, "uids": busy.keys()}
+
+func is_mutant_breeding(uid: String) -> bool:
+	var state: Dictionary = get_breeder_busy_uids()
+	if not state.ok:
+		return true
+	if uid.is_empty():
+		return not state.uids.is_empty()
+	return uid in state.uids
+
 func feed_mutant(target_inv_index: int, fodder_inv_index: int) -> int:
 	if target_inv_index == fodder_inv_index:
 		purchase_failed.emit("Cannot feed a mutant to itself!")
@@ -775,6 +838,9 @@ func feed_mutant(target_inv_index: int, fodder_inv_index: int) -> int:
 		return 0
 
 	var fodder: Dictionary = owned_mutants[fodder_inv_index]
+	if is_mutant_breeding(str(fodder.get("uid", ""))):
+		purchase_failed.emit("A breeding mutant cannot be used as fodder.")
+		return 0
 	if _mutant_referenced_by_habitat(fodder):
 		purchase_failed.emit("Remove this mutant from its habitat before using it as fodder.")
 		return 0
@@ -848,6 +914,9 @@ func sacrifice_merge_three_identical(mutant_name_key: String) -> Dictionary:
 	to_remove.sort()
 	to_remove.reverse()
 	for idx in to_remove:
+		if is_mutant_breeding(str(owned_mutants[idx].get("uid", ""))):
+			purchase_failed.emit("Breeding mutants cannot be merged.")
+			return {}
 		if _mutant_referenced_by_habitat(owned_mutants[idx]):
 			purchase_failed.emit("Remove assigned mutants from their habitats before merging them.")
 			return {}
@@ -1008,6 +1077,9 @@ func splice_mutants(inv_index_a: int, inv_index_b: int, splice_cost: int = 1000)
 		purchase_failed.emit("Invalid mutant selection!")
 		return {}
 
+	if is_mutant_breeding(str(owned_mutants[inv_index_a].get("uid", ""))) or is_mutant_breeding(str(owned_mutants[inv_index_b].get("uid", ""))):
+		purchase_failed.emit("Breeding mutants cannot be spliced.")
+		return {}
 	if _mutant_referenced_by_habitat(owned_mutants[inv_index_a]) or _mutant_referenced_by_habitat(owned_mutants[inv_index_b]):
 		purchase_failed.emit("Remove assigned mutants from their habitats before splicing them.")
 		return {}
@@ -1123,15 +1195,33 @@ func get_inventory_count(item_id: String) -> int:
 ## Buy a larva for later use in the inventory/breeder. The stable item key
 ## retains the catalog identity across saves without creating a roster mutant.
 func purchase_mutant_larva(mutant_id: String, gem_cost: int) -> Dictionary:
-	if mutant_catalog.get(mutant_id, {}).is_empty():
-		return {"ok": false, "reason": "unknown_mutant"}
-	if gem_cost < 0:
-		return {"ok": false, "reason": "invalid_price"}
-	if not spend_gems(gem_cost):
-		return {"ok": false, "reason": "insufficient_gems"}
+	var shop = preload("res://Scripts/UI/ShopData.gd")
+	var template: Dictionary = mutant_catalog.get(mutant_id, {})
+	var offered := false
+	for card in shop.MUTANT_CARDS:
+		if card.get("id") == mutant_id and card.get("rarity") == template.get("rarity") and shop.larva_price(str(card.get("rarity"))) == gem_cost:
+			offered = true
+			break
+	if not offered or template.is_empty() or gem_cost <= 0 or premium_gems < gem_cost or not SaveManager:
+		return {"ok": false, "reason": "unavailable_or_insufficient_gems"}
 	var item_id: String = "larva:" + mutant_id
-	add_inventory_item(item_id, 1)
-	return {"ok": true, "item_id": item_id}
+	var count: Variant = inventory.get(item_id, 0)
+	if not count is int and not count is float:
+		return {"ok": false, "reason": "invalid_inventory"}
+	var amount: float = float(count)
+	if not is_finite(amount) or amount < 0 or amount != floor(amount) or amount >= 1000000000000:
+		return {"ok": false, "reason": "invalid_inventory"}
+	var previous: Dictionary = inventory.duplicate(true)
+	var previous_gems: int = premium_gems
+	premium_gems -= gem_cost
+	inventory[item_id] = int(amount) + 1
+	if not SaveManager.save_game():
+		inventory = previous
+		premium_gems = previous_gems
+		return {"ok": false, "reason": "save_failed"}
+	gems_changed.emit(premium_gems)
+	inventory_changed.emit()
+	return {"ok": true, "item_id": item_id, "primary_written": SaveManager._last_primary_write_ok}
 
 
 func add_inventory_item(item_id: String, count: int = 1) -> void:
@@ -1170,9 +1260,64 @@ func consume_stored_town_hall() -> void:
 		inventory[item_id] = count - 1
 	inventory_changed.emit()
 
+# Dedicated UID-targeted path; legacy generic item use must not consume these.
+# Saves are best effort and use the existing non-atomic primary/backup system.
+## Price is checked against the shop catalog, not trusted from the caller.
+func purchase_breed_dna_item(item_id: String, price: int) -> Dictionary:
+	var offers: Array = preload("res://Scripts/UI/ShopData.gd").BOOSTER_CARDS
+	var known := false
+	for offer in offers:
+		if offer.get("item") == item_id and int(offer.get("gems", -1)) == price and item_id.begins_with("breed_dna_"):
+			known = true
+			break
+	if not known or price <= 0 or premium_gems < price or not SaveManager:
+		return {"ok": false, "reason": "unavailable_or_insufficient_gems"}
+	var count: Variant = inventory.get(item_id, 0)
+	if not count is int and not count is float:
+		return {"ok": false, "reason": "invalid_inventory"}
+	var numeric_count: float = float(count)
+	if not is_finite(numeric_count) or numeric_count < 0 or numeric_count != floor(numeric_count) or numeric_count >= 1000000000:
+		return {"ok": false, "reason": "invalid_inventory"}
+	var previous: Dictionary = inventory.duplicate(true)
+	var previous_gems: int = premium_gems
+	premium_gems -= price
+	inventory[item_id] = int(numeric_count) + 1
+	if not SaveManager.save_game():
+		inventory = previous
+		premium_gems = previous_gems
+		return {"ok": false, "reason": "save_failed"}
+	gems_changed.emit(premium_gems)
+	inventory_changed.emit()
+	return {"ok": true, "primary_written": SaveManager._last_primary_write_ok}
+
+func use_breed_dna_item(uid: String, item_id: String) -> Dictionary:
+	if not SaveManager or SaveManager._island_transition_in_progress:
+		return {"ok": false, "reason": "save_unavailable"}
+	var busy: Dictionary = get_breeder_busy_uids()
+	if not busy.ok:
+		return busy
+	var result: Dictionary = BreedDnaItemTransaction.apply(owned_mutants, inventory, uid, item_id, busy.uids)
+	if not result.ok:
+		return result
+	var previous_roster: Array = owned_mutants.duplicate(true)
+	var previous_inventory: Dictionary = inventory.duplicate(true)
+	owned_mutants = result.roster
+	inventory = result.inventory
+	if not SaveManager.save_game():
+		owned_mutants = previous_roster
+		inventory = previous_inventory
+		sync_placed_buildings_snapshot()
+		return {"ok": false, "reason": "save_failed"}
+	mutants_inventory_changed.emit()
+	inventory_changed.emit()
+	return {"ok": true, "dna": result.dna, "primary_written": SaveManager._last_primary_write_ok}
+
 func use_inventory_item(item_id: String) -> String:
 	# Buildings and larvae require dedicated placement/breeder flows. Never let
 	# the legacy unknown-item fallback consume them before those flows exist.
+	if item_id.begins_with("breed_dna_"):
+		purchase_failed.emit("Choose a mutant in Inventory to use Breed DNA.")
+		return ""
 	if item_id.begins_with("building:") or item_id.begins_with("larva:"):
 		purchase_failed.emit("This item will be usable from the future inventory interface.")
 		return ""
