@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "animations": {},
+  "animation_files": {
+    "idle": "res://Assets/Mutants/RiftBellower/Animations/idle.json",
+    "flex": "res://Assets/Mutants/RiftBellower/Animations/flex.json",
+    "hurt": "res://Assets/Mutants/RiftBellower/Animations/hurt.json",
+    "attack_terra": "res://Assets/Mutants/RiftBellower/Animations/attack_terra.json",
+    "attack_aether": "res://Assets/Mutants/RiftBellower/Animations/attack_aether.json"
+  },
+  "rift_idle_light": true
+}

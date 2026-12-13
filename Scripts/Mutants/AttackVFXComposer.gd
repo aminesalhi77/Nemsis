@@ -254,6 +254,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_grave_surge(muzzle, muzzle.lerp(target, reach), fade)
 				if str(spec.get("vfx_style", "")) == "gravebound_grasp":
 					_grave_grasp_motes(muzzle.lerp(target, reach), direction, fade)
+			elif str(spec.get("vfx_style", "")) == "rift_resonant_rift":
+				pass # Rift-specific wave is sampled below.
 			elif _aether:
 				_aether_gale(muzzle, muzzle.lerp(target, reach), fade)
 				if str(spec.get("vfx_style", "")) == "aether_celestial_gale":
@@ -392,6 +394,8 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_king_impact(target, age, "Terra")
 				if _cavalier:
 					_cavalier_impact(target, age, "Terra")
+	if str(spec.get("vfx_style", "")).begins_with("rift_"):
+		_rift_resonance(muzzle, target, release, contact, str(spec["gene"]))
 	return _out
 
 func _palette(gene: String) -> Color:
@@ -2568,3 +2572,25 @@ func _serpent_fault_impact(point: Vector2, age: float) -> void:
 		var ray: Vector2 = Vector2.from_angle(i * TAU / 26.0)
 		var at: Vector2 = point + ray * age * (90.0 + _hash(i) * 180.0) * _unit + Vector2(0, age * age * 40.0) * _unit
 		_diamond(at, Vector2(4.0, 10.0) * _unit * fade, ray.angle(), Color(Color("ef9a48") if i % 3 == 0 else Color("704731"), fade * .9), false)
+
+# Rift Bellower: independently authored sound-pressure rings and stone flecks.
+# Absolute time makes scrubbing deterministic; this is presentation only.
+func _rift_resonance(muzzle: Vector2, target: Vector2, release: float, contact: float, gene: String) -> void:
+	var tint := Color("82f6e6") if gene == "Aether" else Color("d7b47b")
+	if _time >= release and _time < contact:
+		var u := clampf((_time - release) / maxf(0.01, contact - release), 0.0, 1.0)
+		var center := muzzle.lerp(target, u)
+		for i in range(3):
+			var radius := (8.0 + float(i) * 6.0 + u * 8.0) * _unit
+			_arc(center, radius, -PI * 0.7, PI * 0.7, tint, 0.75 - float(i) * 0.16, 1.3 * _unit, 1.0)
+		_light(center, 35.0 * _unit, tint, 0.35)
+	if _time >= contact and _time < contact + 0.5:
+		var u := (_time - contact) / 0.5
+		var fade := 1.0 - u
+		for i in range(3):
+			_arc(target, (9.0 + float(i) * 7.0 + u * 24.0) * _unit, 0.0, TAU, tint, fade * 0.6, 1.5 * _unit, 0.7)
+		for i in range(8):
+			var angle := float(i) * TAU / 8.0 + 0.2
+			var at := target + Vector2.from_angle(angle) * (7.0 + u * 32.0) * _unit
+			_diamond(at, Vector2(2.5, 4.0) * _unit, angle, Color(tint, fade * 0.75), true)
+		_light(target, (50.0 + u * 20.0) * _unit, tint, fade * 0.4)

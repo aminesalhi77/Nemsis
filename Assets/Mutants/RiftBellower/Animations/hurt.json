@@ -1,0 +1,61 @@
+{
+  "frames": 36,
+  "fps": 24,
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 4,
+      "bones": {
+        "body": {
+          "move": [
+            -10,
+            5
+          ],
+          "angle": -1
+        },
+        "head": {
+          "angle": -4
+        },
+        "arm_left": {
+          "angle": 2
+        },
+        "arm_right": {
+          "angle": -4
+        },
+        "bell": {
+          "angle": -1.5
+        }
+      }
+    },
+    {
+      "frame": 12,
+      "bones": {
+        "body": {
+          "move": [
+            4,
+            2
+          ],
+          "angle": 0.5
+        },
+        "head": {
+          "angle": 2
+        },
+        "arm_left": {
+          "angle": -1
+        },
+        "bell": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "bones": {}
+    }
+  ]
+}

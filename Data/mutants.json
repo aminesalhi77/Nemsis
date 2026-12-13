@@ -732,6 +732,47 @@
         }
       ],
       "shop_larva_only": true
+    },
+    {
+      "id": "mutant_114",
+      "name": "Rift Bellower",
+      "family": "Elemental",
+      "attack_type": "Ranged",
+      "tier": 1,
+      "rarity": "Rare",
+      "level": 1,
+      "xp": 0,
+      "hp": 285,
+      "attack": 47,
+      "defense": 19,
+      "speed": 40,
+      "element": "Terra",
+      "trait": "Vigilant",
+      "lore": "An ancient stone mutant listens to the echoes of its resonant bell. Combat statistics are provisional.",
+      "sheet_prefix": "RiftBellower",
+      "genes": [
+        "Terra",
+        "Aether"
+      ],
+      "gene_attacks": [
+        {
+          "id": "fault_chime",
+          "gene": "Terra",
+          "name": "Fault Chime",
+          "delivery": "ground_wave",
+          "animation": "attack_terra",
+          "status": "animated"
+        },
+        {
+          "id": "resonant_rift",
+          "gene": "Aether",
+          "name": "Resonant Rift",
+          "delivery": "ranged",
+          "animation": "attack_aether",
+          "status": "animated"
+        }
+      ],
+      "shop_larva_only": true
     }
   ]
 }

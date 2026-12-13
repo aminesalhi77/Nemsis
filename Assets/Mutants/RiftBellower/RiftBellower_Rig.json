@@ -1,0 +1,163 @@
+{
+  "name": "RiftBellower",
+  "master": "RiftBellower_Keyed.png",
+  "master_size": [
+    1408,
+    768
+  ],
+  "parts": {
+    "body": {
+      "image": "Parts/body.png",
+      "parent": "root",
+      "z": 0,
+      "size": [
+        693,
+        695
+      ],
+      "pivot": [
+        318,
+        726
+      ],
+      "joint_in_master": [
+        704,
+        768
+      ]
+    },
+    "arm_left": {
+      "image": "Parts/arm_left.png",
+      "parent": "root",
+      "z": 1,
+      "size": [
+        284,
+        526
+      ],
+      "pivot": [
+        221,
+        61
+      ],
+      "joint_in_master": [
+        368,
+        282
+      ]
+    },
+    "arm_right": {
+      "image": "Parts/arm_right.png",
+      "parent": "root",
+      "z": 2,
+      "size": [
+        354,
+        327
+      ],
+      "pivot": [
+        21,
+        74
+      ],
+      "joint_in_master": [
+        989,
+        349
+      ]
+    },
+    "head": {
+      "image": "Parts/head.png",
+      "parent": "root",
+      "z": 4,
+      "size": [
+        182,
+        198
+      ],
+      "pivot": [
+        84,
+        155
+      ],
+      "joint_in_master": [
+        922,
+        258
+      ]
+    },
+    "stone_top_left": {
+      "image": "Parts/stone_top_left.png",
+      "parent": "root",
+      "z": 5,
+      "size": [
+        53,
+        48
+      ],
+      "pivot": [
+        25,
+        13
+      ],
+      "joint_in_master": [
+        480,
+        60
+      ]
+    },
+    "stone_top_mid": {
+      "image": "Parts/stone_top_mid.png",
+      "parent": "root",
+      "z": 6,
+      "size": [
+        37,
+        14
+      ],
+      "pivot": [
+        19,
+        13
+      ],
+      "joint_in_master": [
+        640,
+        45
+      ]
+    },
+    "stone_top_right": {
+      "image": "Parts/stone_top_right.png",
+      "parent": "root",
+      "z": 7,
+      "size": [
+        40,
+        50
+      ],
+      "pivot": [
+        20,
+        14
+      ],
+      "joint_in_master": [
+        870,
+        65
+      ]
+    },
+    "stone_right": {
+      "image": "Parts/stone_right.png",
+      "parent": "root",
+      "z": 8,
+      "size": [
+        28,
+        33
+      ],
+      "pivot": [
+        21,
+        20
+      ],
+      "joint_in_master": [
+        1065,
+        230
+      ]
+    },
+    "bell": {
+      "image": "Parts/bell.png",
+      "parent": "root",
+      "z": 3,
+      "size": [
+        441,
+        424
+      ],
+      "pivot": [
+        234,
+        225
+      ],
+      "joint_in_master": [
+        625,
+        270
+      ]
+    }
+  }
+}

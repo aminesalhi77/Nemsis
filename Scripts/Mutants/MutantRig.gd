@@ -13,6 +13,11 @@ const SHARED_ASH_DEFEAT: JSON = preload("res://Assets/Mutants/Shared/AshDefeat.j
 # Explicit preloads ensure split JSON clips are included in exported games.
 # Future converted mutants can add their clip resources here, or use inline clips.
 const SPLIT_CLIPS: Dictionary = {
+	"res://Assets/Mutants/RiftBellower/Animations/idle.json": preload("res://Assets/Mutants/RiftBellower/Animations/idle.json"),
+	"res://Assets/Mutants/RiftBellower/Animations/flex.json": preload("res://Assets/Mutants/RiftBellower/Animations/flex.json"),
+	"res://Assets/Mutants/RiftBellower/Animations/hurt.json": preload("res://Assets/Mutants/RiftBellower/Animations/hurt.json"),
+	"res://Assets/Mutants/RiftBellower/Animations/attack_terra.json": preload("res://Assets/Mutants/RiftBellower/Animations/attack_terra.json"),
+	"res://Assets/Mutants/RiftBellower/Animations/attack_aether.json": preload("res://Assets/Mutants/RiftBellower/Animations/attack_aether.json"),
 	"res://Assets/Mutants/Pyro/Animations/idle.json": preload("res://Assets/Mutants/Pyro/Animations/idle.json"),
 	"res://Assets/Mutants/Pyro/Animations/flex.json": preload("res://Assets/Mutants/Pyro/Animations/flex.json"),
 	"res://Assets/Mutants/Pyro/Animations/attack_pyro.json": preload("res://Assets/Mutants/Pyro/Animations/attack_pyro.json"),
@@ -799,6 +804,11 @@ func build(rig_path: String = DEFAULT_RIG, motion_path: String = DEFAULT_MOTION)
 			_warden_hurt_flecks.name = "WardenHurtFlecks"
 			_warden_hurt_flecks.position = Vector2(840, 700) - (joints["torso"] as Vector2)
 			(art["torso"] as Sprite2D).add_child(_warden_hurt_flecks)
+	if bool(settings.get("rift_idle_light", false)):
+		var rift_light: Node2D = preload("res://Scripts/Mutants/RiftBellower/IdleLight.gd").new()
+		rift_light.name = "RiftIdleLight"
+		add_child(rift_light)
+		rift_light.call("setup", self)
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	add_child(player)

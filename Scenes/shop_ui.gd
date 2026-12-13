@@ -72,6 +72,10 @@ const BUILDING_COSTS: Dictionary = {
 
 ## Identity -> rig/motion assets, mirroring MutantVisuals.ENTRIES.
 const MUTANT_ART: Dictionary = {
+	"Rift Bellower": {
+		"rig": "res://Assets/Mutants/RiftBellower/RiftBellower_Rig.json",
+		"motion": "res://Assets/Mutants/RiftBellower/RiftBellower_Motion.json",
+	},
 	"Cheester": {
 		"rig": "res://Assets/Mutants/Cheester/Cheester_Rig.json",
 		"motion": "res://Assets/Mutants/Cheester/Cheester_Motion.json",
@@ -560,7 +564,7 @@ class _RigPreviewDriver extends Control:
 			return
 		rig = MutantRig.new()
 		rig.name = "Rig"
-		rig.auto_flex = false
+		rig.auto_flex = identity == "Rift Bellower"
 		add_child(rig)
 		if not rig.build(rig_path, motion_path):
 			push_error("Shop preview could not build rig for " + identity)

@@ -1,0 +1,114 @@
+{
+  "frames": 72,
+  "fps": 24,
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 14,
+      "bones": {
+        "body": {
+          "move": [
+            -12,
+            3
+          ],
+          "angle": -1
+        },
+        "head": {
+          "angle": 2
+        },
+        "arm_right": {
+          "angle": -4
+        },
+        "arm_left": {
+          "angle": 2
+        },
+        "bell": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 26,
+      "bones": {
+        "body": {
+          "move": [
+            8,
+            3
+          ],
+          "angle": 1
+        },
+        "head": {
+          "angle": -2
+        },
+        "arm_right": {
+          "angle": 5
+        },
+        "arm_left": {
+          "angle": -2
+        },
+        "bell": {
+          "angle": 1.3
+        }
+      }
+    },
+    {
+      "frame": 33,
+      "bones": {
+        "body": {
+          "move": [
+            11,
+            4
+          ],
+          "angle": 1
+        },
+        "head": {
+          "angle": -1
+        },
+        "arm_right": {
+          "angle": 4
+        },
+        "bell": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "bones": {
+        "body": {
+          "move": [
+            -3,
+            0
+          ]
+        },
+        "arm_right": {
+          "angle": -1
+        },
+        "bell": {
+          "angle": 0.4
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "bones": {}
+    }
+  ],
+  "label": "Fault Chime",
+  "gene": "Terra",
+  "delivery": "ground_wave",
+  "impact": 33,
+  "release": 26,
+  "sustain_end": 42,
+  "socket": "body",
+  "tip": [
+    95,
+    -380
+  ],
+  "vfx_style": "rift_fault_chime"
+}
