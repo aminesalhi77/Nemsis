@@ -1,7 +1,7 @@
 extends Node2D
 ## Level 3 environment effects, aligned to the 1312x1199 colonial artwork.
 ## The communications mast is part of the static image and remains fixed.
-const WINDOWS: Array[PackedVector2Array] = [
+var WINDOWS: Array[PackedVector2Array] = [
 	PackedVector2Array([Vector2(320, 584), Vector2(337, 591), Vector2(337, 640), Vector2(320, 631)]),
 	PackedVector2Array([Vector2(577, 727), Vector2(593, 733), Vector2(593, 777), Vector2(577, 770)]),
 	PackedVector2Array([Vector2(781, 731), Vector2(796, 724), Vector2(796, 778), Vector2(781, 783)]),

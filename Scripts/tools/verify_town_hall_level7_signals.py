@@ -16,7 +16,7 @@ assert 'draw_texture(DISH, DISH_OFFSET)' in code and 'draw_arc(' in code
 assert 'func _search_position(' in code and 'return 1.0' in code and 'return -1.0' in code
 assert 'Vector2(width, 1.0)' in code and 'draw_colored_polygon(SCREENS[i]' in code
 art = np.array(Image.open(root/'Assets/Buildings/TownHallColonial/TownHall_Level_07.png').convert('RGBA')).astype(np.int16)
-block = code.split('const WINDOWS:',1)[1].split('const SCREENS:',1)[0]
+block = code.split('const WINDOWS:',1)[1].split('var SCREENS:',1)[0]
 rects = [tuple(map(int,r)) for r in re.findall(r'Rect2\((\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)', block)]
 assert len(rects) >= 20
 for x,y,w,h in rects:
@@ -24,7 +24,7 @@ for x,y,w,h in rects:
     r,g,b,a = (pix[:,:,i] for i in range(4))
     cyan = (g>140)&(b>135)&(g-r>25)&(b-r>15)&(a>220)
     assert cyan.mean() > .70, f'misaligned level 7 window {(x,y,w,h)} {cyan.mean():.2f}'
-block = code.split('const SCREENS:',1)[1].split('var _elapsed',1)[0]
+block = code.split('var SCREENS:',1)[1].split('var _elapsed',1)[0]
 polygons = re.findall(r'PackedVector2Array\(\[(.*?)\]\)', block)
 assert len(polygons) == 3
 for poly in polygons:

@@ -196,3 +196,9 @@ The owner requested merging without running Godot. On the target Godot/PC build,
 - Check clock changes and interrupted writes separately; neither this checklist nor the Python reference model establishes crash durability or cross-process concurrency safety. Finalize provisional prices, rates, weights and timings with the owner.
 
 The runtime assets are included in the repository. Source concept images under `Concepts/` are local working materials and are not included in this changeset; the optional image-preparation scripts require those sources.
+
+### Fixed better-offer and rarity reveal follow-up
+
+For jobs started after this update, one gene-compatible, strictly higher-rarity alternative (if one exists) is drawn and saved with the job. At collection, its visible larva and black mutant silhouette are offered for a provisional 50 gems; keeping the original is free. Buying replaces the pending result and saves it together with the gem deduction before collection, so a failed collection leaves the purchased result pending. Old jobs without an offer and outcomes with no higher compatible rarity have no offer. This does not alter the selected result during visual playback.
+
+The reveal labels the rarity Common blue, Rare orange, Epic purple or Legendary red, with distinct decorative bursts. `NEW MUTANT` means no instance of that type is currently owned; it does not track historical ownership, and the larva must still be hatched to own the mutant. All UI, offer behavior, price and effects remain untested in Godot and require PC review.

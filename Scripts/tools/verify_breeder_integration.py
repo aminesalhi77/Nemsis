@@ -13,7 +13,7 @@ assert '"scene": "Breeder"' in shop and '"Breeder": 600' in shop_ui
 assert 'get_shop_building_limit(scene_name)' in shop_ui
 assert 'BreederSelectionMenu.tscn' in inspector and 'attach_station' in inspector and 'close_requested.connect' in inspector
 assert 'preview_breeding_odds' in controller and 'cancel_breeding' in controller and 'start_breeding' in controller
-collect = controller.split('func _on_collect()',1)[1]
+collect = controller.split('func _claim_original()',1)[1]
 assert collect.index('collect_breeding') < collect.index('RevealScene.instantiate()')
 assert 'if not result.get("ok", false)' in collect and 'reveal_parents' in collect
 assert 'func preview_parent_uids' in station and 'func start_timed_upgrade' in station

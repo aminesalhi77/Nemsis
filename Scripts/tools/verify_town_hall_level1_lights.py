@@ -12,7 +12,7 @@ assert 'parent="Sprite2D"' in scene and 'res://Scripts/World/TownHallLevel1Light
 assert '_building.current_level == 1 and not _building.is_ghost' in code
 assert '_sprite.flip_h' in code and '_sprite.offset' in code
 assert 'queue_redraw()' in code and '_redraw_elapsed >= 0.1' in code
-block = code.split('const WINDOWS:',1)[1].split('const BEACON:',1)[0]
+block = code.split('var WINDOWS:',1)[1].split('var BEACON:',1)[0]
 polygons = re.findall(r'PackedVector2Array\(\[(.*?)\]\)', block)
 assert len(polygons) == 8
 art = np.array(Image.open(root/'Assets/Buildings/TownHallColonial/TownHall_Level_01.png').convert('RGBA'))

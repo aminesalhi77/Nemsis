@@ -23,7 +23,7 @@ func _initialize() -> void:
 	assert(roster == before and inventory["larva:child"] == 2)
 	assert(not Tx.complete(done.station, done.roster, done.inventory, catalog, 1100).ok)
 	assert(not Tx.complete(start.station, roster, inventory, {}, 1100).ok)
-	var malformed := start.station.duplicate(true)
+	var malformed: Dictionary = start.station.duplicate(true)
 	malformed["duration"] = 0
 	assert(not Tx.complete(malformed, roster, inventory, catalog, 1100).ok)
 	print("Breeder transaction fixture passed")

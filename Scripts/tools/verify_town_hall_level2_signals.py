@@ -13,7 +13,7 @@ assert '[node name="Level2Signals" type="Node2D" parent="Sprite2D"]' in scene
 assert '_building.current_level == 2' in code and 'not _building.is_ghost' in code
 assert '_sprite.flip_h' in code and '_sprite.offset' in code
 assert 'draw_texture(DISH, DISH_OFFSET)' in code and 'draw_arc(' in code
-block = code.split('const WINDOWS:',1)[1].split('const PERIODS:',1)[0]
+block = code.split('var WINDOWS:',1)[1].split('const PERIODS:',1)[0]
 polygons = re.findall(r'PackedVector2Array\(\[(.*?)\]\)', block)
 assert len(polygons) == 8
 art = np.array(Image.open(root/'Assets/Buildings/TownHallColonial/TownHall_Level_02.png').convert('RGBA'))

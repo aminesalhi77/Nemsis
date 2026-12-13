@@ -4,7 +4,7 @@ extends Node2D
 ## The underlying windows are baked into the original art: dark translucent
 ## overlays simulate rooms turning off without changing the approved image.
 
-const WINDOWS: Array[PackedVector2Array] = [
+var WINDOWS: Array[PackedVector2Array] = [
 	PackedVector2Array([Vector2(320, 584), Vector2(337, 591), Vector2(337, 640), Vector2(320, 631)]),
 	PackedVector2Array([Vector2(577, 727), Vector2(593, 733), Vector2(593, 777), Vector2(577, 770)]),
 	PackedVector2Array([Vector2(781, 731), Vector2(796, 724), Vector2(796, 778), Vector2(781, 783)]),
@@ -14,7 +14,7 @@ const WINDOWS: Array[PackedVector2Array] = [
 	PackedVector2Array([Vector2(882, 863), Vector2(897, 856), Vector2(897, 909), Vector2(882, 916)]),
 	PackedVector2Array([Vector2(984, 803), Vector2(999, 796), Vector2(999, 849), Vector2(984, 856)]),
 ]
-const BEACON: PackedVector2Array = PackedVector2Array([
+var BEACON: PackedVector2Array = PackedVector2Array([
 	Vector2(605, 204), Vector2(610, 206), Vector2(610, 280), Vector2(605, 277)
 ])
 const PERIODS: Array[float] = [13.0, 17.0, 21.0, 15.0, 23.0, 19.0, 26.0, 16.0]
