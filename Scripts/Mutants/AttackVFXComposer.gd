@@ -394,6 +394,17 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_king_impact(target, age, "Terra")
 				if _cavalier:
 					_cavalier_impact(target, age, "Terra")
+	# Presentation-only, sampled from the same absolute clock as contact.
+	# A weapon slash is only used where the authored clip identifies equipment.
+	if spec.has("equipment"):
+		var trail_start := float(spec.get("trail_start", spec["release"]))
+		var trail_end := float(spec.get("trail_end", spec["impact"]))
+		if frame >= trail_start and frame < trail_end and trail_end > trail_start:
+			var u := (frame - trail_start) / (trail_end - trail_start)
+			_stamp("master_slash", muzzle, Vector2(55, 35) * _unit, direction.angle(), Color(_tint.lightened(0.5), sin(u * PI) * 0.23), "add")
+	if seconds >= contact and seconds < contact + 0.20:
+		var flash := 1.0 - (seconds - contact) / 0.20
+		_stamp("master_impact", target, Vector2(48, 32) * _unit, 0.0, Color(_tint.lightened(0.55), flash * 0.22), "add")
 	if str(spec.get("vfx_style", "")).begins_with("rift_"):
 		_rift_resonance(muzzle, target, release, contact, str(spec["gene"]))
 	return _out

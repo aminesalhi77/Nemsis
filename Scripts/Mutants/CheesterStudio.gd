@@ -83,7 +83,7 @@ func _ready() -> void:
 			_vfx = value
 			if is_instance_valid(director):
 				director.effect.effects_enabled = value
-				director.effect.sample(director.elapsed)
+				director.sample(director.elapsed)
 		)
 	_check(toggles, "BONES", false, func(value: bool) -> void:
 		actor.rig.debug_bones = value
@@ -182,6 +182,7 @@ func _play(key: String) -> void:
 		var spec: Dictionary = actor.rig.motions[key]
 		director.start(actor, _source_slot, MoveChoreography.aim_point(actor, opponent, key), key)
 		director.effect.effects_enabled = _vfx
+		director.sample(director.elapsed)
 	elif key == "roar" and actor.rig.motions.has("roar"):
 		actor.rig.play("roar", true)
 	elif key != "idle":

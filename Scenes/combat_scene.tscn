@@ -66,6 +66,10 @@ z_as_relative = false
 z_index = 10
 z_as_relative = false
 
+[node name="AttackVFXLayer" type="Node2D" parent="."]
+z_index = 5
+z_as_relative = false
+
 [node name="ArenaParticles" type="GPUParticles2D" parent="." unique_id=199260516]
 z_index = 12
 z_as_relative = false

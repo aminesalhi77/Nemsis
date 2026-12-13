@@ -32,6 +32,7 @@ var _aura_map: Dictionary = {}     # CharacterStats -> CombatAuraNode
 var _side_map: Dictionary = {}     # CharacterStats -> "player"/"enemy"
 var _portrait_map: Dictionary = {} # CharacterStats -> AtlasTexture (idle frame 0)
 var _fx_layer: Node2D = null
+var attack_vfx_layer: Node2D = null
 var selected_moves: Dictionary = {}
 
 static func load_mutant_sheet_set(fighter: CharacterStats) -> Dictionary:
@@ -270,7 +271,10 @@ func _play_gene_choreography(
 	impact_callback: Callable
 ) -> void:
 	var director := AttackDirector.new()
-	add_child(director)
+	if is_instance_valid(attack_vfx_layer):
+		attack_vfx_layer.add_child(director)
+	else:
+		add_child(director)
 	director.environment_light_sampled.connect(_relay_environment_light)
 	var target_point: Vector2 = MoveChoreography.aim_point(source, target_anim, str(move["animation"]))
 	if not director.start(source, root_slot if root_slot else source, target_point, str(move["animation"])):
@@ -279,6 +283,15 @@ func _play_gene_choreography(
 		if impact_callback.is_valid():
 			await impact_callback.call()
 		return
+	if is_instance_valid(attack_vfx_layer):
+		director.effect.z_as_relative = false
+		director.effect.z_index = 5
+		if is_instance_valid(director.afterimage):
+			director.afterimage.z_as_relative = false
+			director.afterimage.z_index = 5
+		if is_instance_valid(director.weapon_trail):
+			director.weapon_trail.z_as_relative = false
+			director.weapon_trail.z_index = 5
 	AudioManager.play_combat_attack(was_special)
 	await director.wait_for_contact()
 	# Commit exactly once even if an animation fails to report its contact frame.
