@@ -1,17 +1,27 @@
-[gd_scene load_steps=12 format=3 uid="uid://br6frgha30l"]
+[gd_scene load_steps=22 format=3 uid="uid://br6frgha30l"]
 
 [ext_resource type="Script" uid="uid://deje5txaxw4i" path="res://Scripts/Managers/Building.gd" id="1_6f6gf"]
-[ext_resource type="Texture2D" uid="uid://bhjqthb6fgf8t" path="res://Assets/Buildings/Town Hall.png" id="2_b11nw"]
+[ext_resource type="Script" path="res://Scripts/World/TownHallLevel1Lights.gd" id="level1_lights"]
+[ext_resource type="Script" path="res://Scripts/World/TownHallLevel2Signals.gd" id="level2_signals"]
+[ext_resource type="Script" path="res://Scripts/World/TownHallLevel3Signals.gd" id="level3_signals"]
+[ext_resource type="Script" path="res://Scripts/World/TownHallLevel4Signals.gd" id="level4_signals"]
+[ext_resource type="Script" path="res://Scripts/World/TownHallLevel5Signals.gd" id="level5_signals"]
+[ext_resource type="Script" path="res://Scripts/World/TownHallLevel6Signals.gd" id="level6_signals"]
+[ext_resource type="Script" path="res://Scripts/World/TownHallLevel7Signals.gd" id="level7_signals"]
+[ext_resource type="Script" path="res://Scripts/World/TownHallLevel8Signals.gd" id="level8_signals"]
+[ext_resource type="Script" path="res://Scripts/World/TownHallLevel9Signals.gd" id="level9_signals"]
+[ext_resource type="Script" path="res://Scripts/World/TownHallLevel10Lights.gd" id="level10_lights"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallColonial/TownHall_Level_01.png" id="2_b11nw"]
 
-[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_02.png" id="th_02"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_03.png" id="th_03"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_04.png" id="th_04"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_05.png" id="th_05"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_06.png" id="th_06"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_07.png" id="th_07"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_08.png" id="th_08"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_09.png" id="th_09"]
-[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallLevels/TownHall_Level_10.png" id="th_10"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallColonial/TownHall_Level_02.png" id="th_02"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallColonial/TownHall_Level_03.png" id="th_03"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallColonial/TownHall_Level_04.png" id="th_04"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallColonial/TownHall_Level_05.png" id="th_05"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallColonial/TownHall_Level_06.png" id="th_06"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallColonial/TownHall_Level_07.png" id="th_07"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallColonial/TownHall_Level_08.png" id="th_08"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallColonial/TownHall_Level_09.png" id="th_09"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/TownHallColonial/TownHall_Level_10.png" id="th_10"]
 
 [node name="TownHall" type="Node2D" unique_id=526175091]
 script = ExtResource("1_6f6gf")
@@ -24,3 +34,43 @@ level_textures = Array[Texture2D]([ExtResource("2_b11nw"), ExtResource("th_02"),
 scale = Vector2(0.2, 0.2)
 texture = ExtResource("2_b11nw")
 offset = Vector2(0, -119.9)
+
+[node name="Level1Lights" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level1_lights")
+
+[node name="Level2Signals" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level2_signals")
+
+[node name="Level3Signals" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level3_signals")
+
+[node name="Level4Signals" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level4_signals")
+
+[node name="Level5Signals" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level5_signals")
+
+[node name="Level6Signals" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level6_signals")
+
+[node name="Level7Signals" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level7_signals")
+
+[node name="Level8Signals" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level8_signals")
+
+[node name="Level9Signals" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level9_signals")
+
+[node name="Level10Lights" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("level10_lights")

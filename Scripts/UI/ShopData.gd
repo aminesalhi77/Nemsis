@@ -40,7 +40,7 @@ const SECTION_BLURBS: Dictionary = {
 ## card. Costs are looked up live from BUILDING_COSTS.
 const BUILDING_CARDS: Array[Dictionary] = [
 	{
-		"scene": "TownHall", "name": "Town Hall", "art": "Town Hall.png",
+		"scene": "TownHall", "name": "Town Hall", "art": "TownHallColonial/TownHall_Level_01.png",
 		"size": "2x2 to 4x4", "blurb": "Free sanctuary headquarters",
 	},
 	{

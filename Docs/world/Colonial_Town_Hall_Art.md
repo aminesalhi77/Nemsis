@@ -1,0 +1,13 @@
+# Space-colonial Town Hall art
+
+The Town Hall scene and shop use ten newly generated colonial-government images in `Assets/Buildings/TownHallColonial/`. Levels 1–4 share an early frontier aesthetic; levels 5–10 change palette and architecture into larger futuristic civic buildings. The images do not intentionally contain the square habitat-style platform. Previous Town Hall artwork remains on disk.
+
+Footprints, placement, upgrades, pricing, saves and growth behavior were not changed: levels 1–3 occupy 2×2, levels 4–7 3×3, and levels 8–10 4×4. Images are fitted into the same 1312×1199 canvas and baseline as the previous art; actual visual scale and apparent progression need in-game review.
+
+The `Concepts/TownHall_Colonial_V2_Level_*.png` source images are local review concepts. `Scripts/tools/prepare_colonial_town_hall.py` uses Pillow, NumPy and OpenCV to remove their magenta background and normalize the canvases. It also runs the level 2, 4, 5, 6, 7 and 8 dish-splitting steps. Their base images deliberately omit one dish each; their effect nodes draw the corresponding `Effects/LevelXX_Dish.png`, including while each building is a placement ghost. The splits, reconstructed level 2 feed arm and repaired backdrops are approximations requiring visual review. In particular, level 6 has a blurred inpainted area behind the dish. Level 8 removes external baked signal marks; accents fused to the hardware remain and may still appear static. Levels 1–8 have separate independently timed window effects. Levels 2 and 4 add a dish scan and intermittent signal arcs; level 3 adds sequential roof-lamp pulses and occasional mast signal arcs. The selected dishes on levels 5–8 sweep, pause to listen, and sweep back, with a modest horizontal squash to suggest turning in 2D; their other dishes remain static. Level 7 also dims its three dome screens independently; level 8 softly lights its dome.
+
+The background-removal process is approximate: transparent corners and basic color tests do not prove that all fringe and isolated background were removed or that no fine detail was lost. Godot execution and visual verification have not been performed.
+
+Level 9 adds independently timed windows, light packets rising through the tower strips, a hologram scan, and one separated searching dish. Its transparent-sky backing and stationary pedestal are approximate; review the dish pivot, silhouette and effects in Godot. Other dishes and their baked signal art remain static.
+
+Level 10 uses independent window dimmers with one slow shared glow cycle for its dome, reactor and spire beacon. Its artwork has no visible dish to detach. Timing, blending, layering and readability need in-game review.
