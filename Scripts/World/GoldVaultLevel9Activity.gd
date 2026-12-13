@@ -21,8 +21,8 @@ func _process(delta: float) -> void:
 	scale = Vector2(mirrored, 1.0)
 	_elapsed += delta
 	_redraw_elapsed += delta
-	if _redraw_elapsed >= 0.1:
-		_redraw_elapsed = fmod(_redraw_elapsed, 0.1)
+	if _redraw_elapsed >= 0.05:
+		_redraw_elapsed = fmod(_redraw_elapsed, 0.05)
 		queue_redraw()
 
 func _draw() -> void:
@@ -40,11 +40,36 @@ func _draw() -> void:
 			regions = [Rect2(125, 350, 142, 118), Rect2(750, 451, 306, 154)]
 		for region: Rect2 in regions:
 			draw_texture_rect_region(COINS, region, region)
-	# The central beacon and rooftop indicators have independent slow pulses.
-	var beacon: float = (0.5 + 0.5 * sin(_elapsed * TAU / 6.4)) * 0.48
-	var status: float = (0.5 + 0.5 * sin(_elapsed * TAU / 8.1 + 1.0)) * 0.42
+	# Central beacon breathes and briefly double-blinks; the two rooftop
+	# indicators respond in sequence. Their housings stay fixed.
+	var cycle: float = fposmod(_elapsed, 10.8)
+	var blink: float = _soft_pulse(cycle, 7.4, 0.18) + _soft_pulse(cycle, 7.85, 0.18)
+	var beacon: float = clampf(0.24 + 0.16 * sin(_elapsed * TAU / 6.4) + blink * 0.34, 0.0, 0.8)
+	var status_a: float = 0.12 + 0.40 * _soft_pulse(cycle, 1.5, 0.7)
+	var status_b: float = 0.12 + 0.40 * _soft_pulse(cycle, 3.0, 0.7)
 	draw_colored_polygon(PackedVector2Array([Vector2(481, 246), Vector2(494, 240), Vector2(507, 247), Vector2(507, 286), Vector2(494, 292), Vector2(482, 286)]), Color(0.01, 0.12, 0.14, beacon))
-	draw_colored_polygon(PackedVector2Array([Vector2(650, 111), Vector2(675, 113), Vector2(674, 120), Vector2(650, 119)]), Color(0.01, 0.12, 0.14, status))
-	draw_colored_polygon(PackedVector2Array([Vector2(770, 107), Vector2(789, 103), Vector2(791, 111), Vector2(772, 114)]), Color(0.01, 0.12, 0.14, status))
-	# Dim a short existing edge strip; no movement of the structure itself.
-	draw_colored_polygon(PackedVector2Array([Vector2(693, 400), Vector2(843, 433), Vector2(840, 438), Vector2(692, 405)]), Color(0.01, 0.12, 0.14, status))
+	draw_colored_polygon(PackedVector2Array([Vector2(650, 111), Vector2(675, 113), Vector2(674, 120), Vector2(650, 119)]), Color(0.01, 0.12, 0.14, status_a))
+	draw_colored_polygon(PackedVector2Array([Vector2(770, 107), Vector2(789, 103), Vector2(791, 111), Vector2(772, 114)]), Color(0.01, 0.12, 0.14, status_b))
+	draw_colored_polygon(PackedVector2Array([Vector2(693, 400), Vector2(843, 433), Vector2(840, 438), Vector2(692, 405)]), Color(0.01, 0.12, 0.14, status_b * 0.75))
+	# Passing security highlight follows measured points on the upper cyan
+	# ring. The ring and door are static, not rotating or detached.
+	var path: Array[Vector2] = [Vector2(355, 465), Vector2(375, 415), Vector2(395, 389), Vector2(415, 375), Vector2(435, 369), Vector2(455, 368), Vector2(475, 372), Vector2(495, 380), Vector2(515, 393), Vector2(535, 412), Vector2(555, 448)]
+	var travel: float = fposmod(_elapsed + 1.2, 9.8) / 3.3
+	if travel < 1.0:
+		var path_pos: float = travel * float(path.size() - 1)
+		var index: int = mini(int(path_pos), path.size() - 2)
+		var glint: Vector2 = path[index].lerp(path[index + 1], path_pos - float(index))
+		var fade: float = sin(PI * travel) * 0.55
+		draw_circle(glint, 2.7, Color(0.70, 1.0, 0.98, fade))
+	# Left window is stocked at any positive balance; the larger front bay
+	# only becomes stocked at one third. Keep reflections inside those gates.
+	if ratio > 0.0:
+		var shine: float = fposmod(_elapsed, 8.4)
+		var left: float = _soft_pulse(shine, 1.7, 0.35)
+		draw_line(Vector2(176, 433), Vector2(182, 431), Color(1.0, 0.92, 0.65, left * 0.8), 1.5, true)
+		if ratio >= 0.33:
+			var front: float = _soft_pulse(shine, 5.3, 0.35)
+			draw_line(Vector2(850, 560), Vector2(856, 558), Color(1.0, 0.92, 0.65, front * 0.8), 1.5, true)
+
+func _soft_pulse(time: float, center: float, radius: float) -> float:
+	return 1.0 - smoothstep(0.0, radius, absf(time - center))
