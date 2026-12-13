@@ -295,7 +295,7 @@ func _make_counter(_name: String, tint: Color, is_gold: bool) -> Control:
 	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	var pill := TextureRect.new()
-	pill.texture = load("res://Assets/UI/ShopKit/UI_Counter_Gold.png" if is_gold else "res://Assets/UI/ShopKit/UI_Counter_Gem.png") as Texture2D
+	pill.texture = load("res://Assets/UI/Currency/Gold_N_Counter.png" if is_gold else "res://Assets/UI/ShopKit/UI_Counter_Gem.png") as Texture2D
 	pill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pill.stretch_mode = TextureRect.STRETCH_SCALE
 	pill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -307,7 +307,7 @@ func _make_counter(_name: String, tint: Color, is_gold: bool) -> Control:
 	gem.size = Vector2(28, 28)
 	gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	gem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var icon_path := "res://Assets/UI/Theme/UI_Gem_Icon.png" if not is_gold else "res://Assets/UI/Theme/UI_Coin_Icon.png"
+	var icon_path := "res://Assets/UI/Theme/UI_Gem_Icon.png" if not is_gold else "res://Assets/UI/Currency/Gold_N_Coin.png"
 	if ResourceLoader.exists(icon_path):
 		gem.texture = load(icon_path) as Texture2D
 	else:
@@ -822,7 +822,7 @@ func _make_building_card(entry: Dictionary) -> Control:
 	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
 	var required_th: int = GameManager.get_required_th_for_building(scene_name)
 	var card_art: String = "res://Assets/UI/ShopKit/" + "Building_%s.png" % scene_name
-	if scene_name == "TownHall" or not ResourceLoader.exists(card_art):
+	if scene_name in ["TownHall", "GoldMine"] or not ResourceLoader.exists(card_art):
 		card_art = ShopDataScript.building_art(str(entry["art"]))
 	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), card_art)
 	card.rarity_label.visible = false

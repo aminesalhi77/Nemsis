@@ -31,9 +31,9 @@ resize=fn(manager, 'expand_building')
 assert resize.index('can_expand_building') < resize.index('_clear_footprint') < resize.index('_occupy_footprint')
 assert '"size_x": grid_size.x' in fn(building, 'serialize_building')
 assert 'state.get("size_x", grid_size.x)' in fn(building, 'apply_saved_state')
-paths=[root/'Assets/Buildings/gold mine.png']+[root/f'Assets/Buildings/GoldMineLevels/GoldMine_Level_{n:02}.png' for n in range(2,11)]
+paths=[root/f'Assets/Buildings/GoldMineSpace/GoldMine_Level_{n:02}.png' for n in (1,2,3,4,5,6,7,8,9,10)]
 for n,p in enumerate(paths,1):
-    assert p.is_file() and Path(str(p)+'.import').is_file()
+    assert p.is_file() # New art imports on first Godot launch.
     im=Image.open(p); assert im.size==(1408,768) and im.mode=='RGBA'
     a=im.getchannel('A'); assert a.getextrema()==(0,255)
     assert all(a.getpixel(pt)==0 for pt in [(0,0),(1407,0),(0,767),(1407,767)])

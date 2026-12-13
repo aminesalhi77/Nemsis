@@ -156,7 +156,7 @@ func _style_menu_chrome() -> void:
 	if avatar_rect:
 		avatar_rect.texture = load(UIManagerScript.UI_COMMANDER_MEDALLION_PATH) as Texture2D
 	var info: Node = get_node("Hand/TopBar/PlayerPlate/PlayerRow/PlayerInfo")
-	(info.get_node("CurrencyMiniRow/GoldMiniBox/GoldIcon") as TextureRect).texture = load("res://Assets/UI/Icons/Icon_Coin_Gold.png") as Texture2D
+	(info.get_node("CurrencyMiniRow/GoldMiniBox/GoldIcon") as TextureRect).texture = load("res://Assets/UI/Currency/Gold_N_Coin.png") as Texture2D
 	(info.get_node("CurrencyMiniRow/GemMiniBox/GemIcon") as TextureRect).texture = load("res://Assets/UI/Icons/Icon_Gem_Purple.png") as Texture2D
 	var currency_row: HBoxContainer = info.get_node("CurrencyMiniRow") as HBoxContainer
 	var recess: StyleBoxFlat = UIManagerScript.create_flat_plate_stylebox(

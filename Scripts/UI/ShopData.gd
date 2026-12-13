@@ -44,7 +44,7 @@ const BUILDING_CARDS: Array[Dictionary] = [
 		"size": "2x2 to 4x4", "blurb": "Free sanctuary headquarters",
 	},
 	{
-		"scene": "GoldMine", "name": "Gold Mine", "art": "gold mine.png",
+		"scene": "GoldMine", "name": "Gold Mine", "art": "GoldMineSpace/GoldMine_Level_01.png",
 		"size": "2x2 to 4x4", "blurb": "Steady gold income",
 	},
 	{"scene": "LarvaMachine", "name": "Larva Machine", "art": "LarvaMachine/Level_01.png", "size": "2x2 to 3x3", "blurb": "Hatch larvae in glass chambers"},
