@@ -246,6 +246,15 @@ func _ready() -> void:
 	# Rows are authored back-to-front, so let vertical position decide draw order:
 	# a back-row fighter is never drawn over a front-row one.
 	_stage.y_sort_enabled = true
+	var attack_layer := get_node_or_null("AttackVFXLayer") as Node2D
+	if attack_layer == null:
+		attack_layer = Node2D.new()
+		attack_layer.name = "AttackVFXLayer"
+		attack_layer.z_index = 5
+		attack_layer.z_as_relative = false
+		_stage.add_child(attack_layer)
+	elif attack_layer.get_parent() != _stage:
+		attack_layer.reparent(_stage, false)
 	_viewport_size = get_viewport().get_visible_rect().size
 	if _viewport_size.x <= 0.0:
 		_viewport_size = DESIGN_SIZE
@@ -333,6 +342,7 @@ func _ready() -> void:
 
 	_setup_attack_environment_light()
 	visual_controller.attack_environment_light.connect(_on_attack_environment_light)
+	visual_controller.attack_vfx_layer = attack_layer
 	visual_controller.manual_attack_choreography = true
 	visual_controller.bind_teams(turn_manager, player_animators, enemy_animators)
 	# Honour the Battle Speed setting from the first frame, not just after the

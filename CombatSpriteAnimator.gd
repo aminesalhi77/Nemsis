@@ -28,12 +28,16 @@ var _motion_path: String = ""
 var _defeat_locked: bool = false
 var _finished_emitted: bool = false
 var _impact_emitted: bool = false
+var _expression_sprite: Sprite2D
+var _expression_original: Texture2D
+var _expression_path: String = ""
 
 func _ready() -> void:
 	if rig == null:
 		configure_rig()
 
 func configure_rig(rig_path: String = MutantRig.DEFAULT_RIG, motion_path: String = MutantRig.DEFAULT_MOTION) -> void:
+	_clear_attack_expression()
 	texture = null
 	hframes = 1
 	vframes = 1
@@ -99,6 +103,8 @@ func play_animation(state_name: String) -> void:
 		return
 	if current_state == next:
 		return
+	if next != STATE_ATTACK:
+		_clear_attack_expression()
 	current_state = next
 	_finished_emitted = false
 	_impact_emitted = false
@@ -137,6 +143,7 @@ func wait_for_impact(max_wait: float = 3.0) -> void:
 			return
 
 func force_revive_for_new_match() -> void:
+	_clear_attack_expression()
 	_defeat_locked = false
 	_attack_motion = "attack"
 	_finished_emitted = false
@@ -157,6 +164,7 @@ func _process(delta: float) -> void:
 	rig.modulate = self_modulate
 	var previous: String = current_state
 	rig.advance(delta * (attack_playback_speed() if current_state == STATE_ATTACK else _speed()))
+	sample_attack_expression()
 	current_state = _normalize_state(rig.state)
 	if current_state != previous:
 		_finished_emitted = false
@@ -199,3 +207,41 @@ func _normalize_state(state_name: String) -> String:
 		"hurt", "hit": return STATE_HURT
 		"flex", "taunt": return STATE_FLEX
 		_: return STATE_IDLE
+
+# Optional clip metadata: expression = {part, texture, start, end}; start/end
+# are frame indices. Never assumes that a given mutant has an angry head.
+func sample_attack_expression() -> void:
+	if not is_instance_valid(rig) or not rig.state.begins_with("attack"):
+		_clear_attack_expression()
+		return
+	var spec: Dictionary = rig.motions.get(rig.state, {})
+	var expression: Variant = spec.get("expression", {})
+	if not expression is Dictionary or expression.is_empty():
+		_clear_attack_expression()
+		return
+	var frame: float = rig.elapsed * float(spec.get("fps", 24))
+	var part := str(expression.get("part", ""))
+	var path := str(expression.get("texture", ""))
+	if frame < float(expression.get("start", 0)) or frame >= float(expression.get("end", 0)) or not rig.art.has(part) or not ResourceLoader.exists(path):
+		_clear_attack_expression()
+		return
+	var sprite: Sprite2D = rig.art[part] as Sprite2D
+	if not is_instance_valid(sprite):
+		_clear_attack_expression()
+		return
+	if _expression_sprite != sprite or _expression_path != path:
+		_clear_attack_expression()
+		var alternate := load(path) as Texture2D
+		if alternate == null:
+			return
+		_expression_sprite = sprite
+		_expression_original = sprite.texture
+		_expression_path = path
+		sprite.texture = alternate
+
+func _clear_attack_expression() -> void:
+	if is_instance_valid(_expression_sprite):
+		_expression_sprite.texture = _expression_original
+	_expression_sprite = null
+	_expression_original = null
+	_expression_path = ""

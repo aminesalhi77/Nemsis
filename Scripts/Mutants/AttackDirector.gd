@@ -8,6 +8,8 @@ signal environment_light_sampled(color: Color, world_position: Vector2, strength
 var actor: CombatSpriteAnimator
 var slot: Node2D
 var effect: AttackVFX
+var afterimage: Node2D
+var weapon_trail: Node2D
 var spec: Dictionary = {}
 var motion: String = ""
 var home := Vector2.ZERO
@@ -39,6 +41,10 @@ func start(source: CombatSpriteAnimator, root_slot: Node2D, target_point: Vector
 	effect = AttackVFX.new()
 	add_child(effect)
 	effect.setup(actor, target, home, motion)
+	afterimage = preload("res://Scripts/Mutants/AttackAfterimage.gd").new()
+	add_child(afterimage)
+	weapon_trail = preload("res://Scripts/Mutants/WeaponTrail.gd").new()
+	add_child(weapon_trail)
 	process_priority = 10
 	running = true
 	sample(0)
@@ -77,8 +83,18 @@ func sample(seconds: float, refresh_effect: bool = true) -> void:
 		actor.rig.play(motion, true, 0)
 		actor.current_state = CombatSpriteAnimator.STATE_ATTACK
 	actor.rig.seek_time(elapsed)
+	actor.sample_attack_expression()
 	actor.current_frame_in_anim = mini(int(elapsed * float(spec["fps"])), int(spec["frames"]) - 1)
 	slot.global_position = MoveChoreography.position_at(actor, target, home, elapsed, spec)
+	if is_instance_valid(afterimage):
+		afterimage.call("sample", actor, motion, elapsed, spec)
+	if is_instance_valid(weapon_trail):
+		weapon_trail.call("sample", actor, motion, elapsed, spec)
+	if is_instance_valid(effect) and not effect.effects_enabled:
+		if is_instance_valid(afterimage):
+			afterimage.hide()
+		if is_instance_valid(weapon_trail):
+			weapon_trail.hide()
 	if refresh_effect:
 		effect.sample(elapsed)
 		_emit_environment_light()
@@ -119,6 +135,10 @@ func finish() -> void:
 	_restore()
 	if is_instance_valid(effect):
 		effect.hide()
+	if is_instance_valid(afterimage):
+		afterimage.hide()
+	if is_instance_valid(weapon_trail):
+		weapon_trail.hide()
 	completed.emit()
 
 func _restore() -> void:
@@ -127,6 +147,7 @@ func _restore() -> void:
 	if is_instance_valid(actor):
 		if is_instance_valid(actor.rig) and actor.rig.state == motion:
 			actor.rig.play("idle", true, 0.1)
+			actor.sample_attack_expression()
 			actor.current_state = CombatSpriteAnimator.STATE_IDLE
 		actor.set_process(_original_process)
 
