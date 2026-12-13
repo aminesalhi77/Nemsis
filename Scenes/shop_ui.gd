@@ -28,6 +28,7 @@ const RIG_SCRIPT = preload("res://Scripts/Mutants/MutantRig.gd")
 const BACKDROP_PATH := "res://Assets/UI/Theme/Shop_Backdrop.png"
 const DOCK_PATH := "res://Assets/UI/ShopKit/UI_Dock.png"
 const CARD_SCENE = preload("res://Scenes/ShopCard.tscn")
+const HabitatPurchaseRules = preload("res://Scripts/World/HabitatPurchaseRules.gd")
 
 ## Authored dock geometry. Source is 2018x414 with five 213x192 slots.
 const DOCK_AUTHORED := Vector2(2018.0, 414.0)
@@ -670,7 +671,11 @@ func _refresh_cards() -> void:
 	match _current_section:
 		ShopDataScript.SECTION_BUILDINGS:
 			for entry in ShopDataScript.BUILDING_CARDS:
-				_card_row.add_child(_make_building_card(entry))
+				if HabitatPurchaseRules.is_habitat(str(entry["scene"])):
+					for level in range(1, 4):
+						_card_row.add_child(_make_building_card(entry, level))
+				else:
+					_card_row.add_child(_make_building_card(entry))
 		ShopDataScript.SECTION_MUTANTS:
 			for entry in ShopDataScript.MUTANT_CARDS:
 				if _gene_filter == "All" or str(entry["family"]) == _gene_filter:
@@ -813,22 +818,29 @@ func _new_card(rarity: String, title: String, subtitle: String, art: String = ""
 	return card
 
 
-func _make_building_card(entry: Dictionary) -> Control:
+func _make_building_card(entry: Dictionary, purchase_level: int = 1) -> Control:
 	var scene_name: String = str(entry["scene"])
 	var th_placed: bool = GameManager.has_placed_town_hall()
 	var th_level: int = GameManager.get_town_hall_level() if th_placed else 1
 	var built: int = GameManager.get_building_count_by_type(scene_name)
 	var stored: int = GameManager.get_inventory_count("building:" + scene_name)
-	var cost: int = int(BUILDING_COSTS.get(scene_name, 0))
+	var is_habitat: bool = HabitatPurchaseRules.is_habitat(scene_name)
+	var cost: int = HabitatPurchaseRules.price(scene_name, purchase_level) if is_habitat else int(BUILDING_COSTS.get(scene_name, 0))
 	var required_th: int = GameManager.get_required_th_for_building(scene_name)
 	var card_art: String = "res://Assets/UI/ShopKit/" + "Building_%s.png" % scene_name
-	if scene_name in ["TownHall", "GoldMine", "GoldVault"] or not ResourceLoader.exists(card_art):
+	if is_habitat:
+		card_art = ShopDataScript.building_art(str(entry["art"]).replace("_01.png", "_%02d.png" % purchase_level))
+	elif scene_name in ["TownHall", "GoldMine", "GoldVault"] or not ResourceLoader.exists(card_art):
 		card_art = ShopDataScript.building_art(str(entry["art"]))
-	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), card_art)
+	var title: String = "%s Lv.%d" % [str(entry["name"]), purchase_level] if is_habitat else str(entry["name"])
+	var card = _new_card("Common", title, str(entry["blurb"]), card_art)
 	card.rarity_label.visible = false
 	card.use_gold_action()
-	card.slot_left.text = str(entry["size"])
-	if built > 0:
+	card.slot_left.text = "%dx%d · %d SLOTS" % [purchase_level + 2, purchase_level + 2, purchase_level + 1] if is_habitat else str(entry["size"])
+	# Vaults can be purchased again up to the existing Town Hall limit;
+	# each new purchase remains a level-one building.
+	var vault_has_space: bool = scene_name == "GoldVault" and built < GameManager.get_max_building_count_for_th(scene_name, th_level)
+	if built > 0 and not vault_has_space:
 		card.slot_right.text = "PLACED"
 		card.action_label.text = "UPGRADE ON MAP"
 		card.action.pressed.connect(func() -> void: _explain_upgrade(str(entry["name"])))
@@ -838,17 +850,17 @@ func _make_building_card(entry: Dictionary) -> Control:
 	elif required_th > th_level:
 		card.action_label.text = "Town Hall Lv.%d" % required_th
 		card.action.disabled = true
-	elif stored > 0:
+	elif stored > 0 and purchase_level == 1:
 		card.slot_right.text = "IN INVENTORY"
 		card.action_label.text = "PLACE OWNED"
-		card.action.pressed.connect(func() -> void: _begin_building_placement(scene_name))
+		card.action.pressed.connect(func() -> void: _begin_building_placement(scene_name, purchase_level))
 	elif cost > 0 and GameManager.current_gold < cost:
 		card.action_label.text = "Need %d gold" % cost
 		card.action.disabled = true
 	else:
 		card.slot_right.text = "FREE" if cost == 0 else ""
 		card.action_label.text = "PLACE FREE" if cost == 0 else "PLACE %d GOLD" % cost
-		card.action.pressed.connect(func() -> void: _begin_building_placement(scene_name))
+		card.action.pressed.connect(func() -> void: _begin_building_placement(scene_name, purchase_level))
 	return card
 
 
@@ -1150,16 +1162,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # Start a preview only. Currency or a previously stored item is consumed by
 # BuildingManager after a valid placement, never while the shop is open.
-func _begin_building_placement(scene_name: String) -> void:
+func _begin_building_placement(scene_name: String, purchase_level: int = 1) -> void:
 	if not BUILDING_COSTS.has(scene_name):
 		GameManager.purchase_failed.emit("This building is unavailable.")
+		return
+	var is_habitat: bool = HabitatPurchaseRules.is_habitat(scene_name)
+	if (not is_habitat and purchase_level != 1) or (is_habitat and HabitatPurchaseRules.price(scene_name, purchase_level) < 0):
+		GameManager.purchase_failed.emit("This building level is unavailable.")
 		return
 	var path: String = "res://Scenes/Buildings/" + scene_name + ".tscn"
 	if not ResourceLoader.exists(path):
 		GameManager.purchase_failed.emit("This building is unavailable.")
 		return
-	if GameManager.get_building_count_by_type(scene_name) > 0:
-		GameManager.purchase_failed.emit("You already placed this building.")
+	var built: int = GameManager.get_building_count_by_type(scene_name)
+	var limit: int = GameManager.get_max_building_count_for_th(scene_name) if scene_name == "GoldVault" else 1
+	if built >= limit:
+		GameManager.purchase_failed.emit("Building limit reached for this Town Hall level.")
 		return
 	if scene_name != "TownHall" and not GameManager.has_placed_town_hall():
 		GameManager.purchase_failed.emit("Place your Town Hall first to unlock Sanctuary construction!")
@@ -1168,8 +1186,9 @@ func _begin_building_placement(scene_name: String) -> void:
 		GameManager.purchase_failed.emit("Your Town Hall level is too low.")
 		return
 	var item_id: String = "building:" + scene_name
-	var stored: bool = GameManager.get_inventory_count(item_id) > 0
-	var cost: int = int(BUILDING_COSTS[scene_name])
+	# Legacy stored habitats represent level 1 only, never a free higher tier.
+	var stored: bool = purchase_level == 1 and GameManager.get_inventory_count(item_id) > 0
+	var cost: int = HabitatPurchaseRules.price(scene_name, purchase_level) if is_habitat else int(BUILDING_COSTS[scene_name])
 	if not stored and GameManager.current_gold < cost:
 		GameManager.purchase_failed.emit("Not enough Gold! Need %d Gold." % cost)
 		return
@@ -1179,10 +1198,11 @@ func _begin_building_placement(scene_name: String) -> void:
 	if manager == null or scene == null or manager.buildings_container == null:
 		GameManager.purchase_failed.emit("Building placement is unavailable.")
 		return
-	manager.start_placement(scene, 0)
+	manager.start_placement(scene, 0, purchase_level)
 	if manager.current_ghost == null:
 		return
 	manager.current_ghost.set_meta("purchase_scene", scene_name)
+	manager.current_ghost.set_meta("purchase_level", purchase_level)
 	manager.current_ghost.set_meta("purchase_cost", cost)
 	manager.current_ghost.set_meta("purchase_inventory_item", item_id if stored else "")
 	close_shop()

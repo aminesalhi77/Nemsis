@@ -39,7 +39,11 @@ func _draw() -> void:
 		portion = 0.6
 	elif ratio > 0.0:
 		portion = 0.35
-	if portion > 0.0:
+	# At capacity restore the complete original full artwork; partial stages
+	# continue to use the approximate cropped window reveal.
+	if ratio >= 1.0:
+		draw_texture(FULL, Vector2.ZERO)
+	elif portion > 0.0:
 		for pane: Rect2 in PANES:
 			var height: float = pane.size.y * portion
 			var part := Rect2(pane.position.x, pane.end.y - height, pane.size.x, height)

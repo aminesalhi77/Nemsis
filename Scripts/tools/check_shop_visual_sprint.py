@@ -23,7 +23,7 @@ larva_purchase = block(manager, 'purchase_mutant_larva')
 building_purchase = block(shop, '_begin_building_placement')
 assert '"larva:" + mutant_id' in larva_purchase and 'add_inventory_item(item_id, 1)' in larva_purchase
 assert 'owned_mutants.append' not in larva_purchase
-assert '"building:" + scene_name' in building_purchase and 'start_placement(scene, 0)' in building_purchase
+assert '"building:" + scene_name' in building_purchase and 'start_placement(scene, 0, purchase_level)' in building_purchase
 assert 'add_inventory_item' not in building_purchase and 'spend_gold' not in building_purchase
 assert 'get_inventory_count(item_id) > 0' in building_purchase
 assert 'item_id.begins_with("building:")' in block(manager, 'use_inventory_item')
@@ -69,7 +69,7 @@ assert 'SaveManager.save_game()' in block(manager, 'add_inventory_item')
 assert 'purchase_failed.emit' in block(manager, 'use_inventory_item')
 assert 'BUY LARVA' in shop and 'use_gem_action()' in shop
 assert 'HATCH  ✦' not in shop
-assert 'manager.start_placement(scene, 0)' in building_purchase
+assert 'manager.start_placement(scene, 0, purchase_level)' in building_purchase
 assert shop.count('start_placement(') == 1
 assert 'ShopCard.gd' in (root / 'Scenes/ShopCard.tscn').read_text()
 print('PASS: visual layout, placement routing, larva inventory guards and unchanged existing hatch prices and new common tier')
