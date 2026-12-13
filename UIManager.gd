@@ -188,7 +188,12 @@ var quest_progress_label: Label
 
 # Standardized Bottom Navigation Bar + Auto-Hide Support
 var bottom_nav_panel: PanelContainer
-var bottom_nav_row: HBoxContainer
+var _corner_menu_button: Button
+var _corner_shop_button: Button
+var _corner_arena_button: Button
+var _corner_menu_panel: PanelContainer
+var _fire_transition: Control
+var _battle_transition_active := false
 var _bottom_fade_tween: Tween
 var _build_pulse: Tween
 var _placement_cancel_button: Button
@@ -1387,43 +1392,82 @@ func _setup_world_bottom_nav() -> void:
 	if legacy_hbox:
 		legacy_hbox.hide()
 	bottom_nav_panel = PanelContainer.new()
-	bottom_nav_panel.name = "BottomNavBar"
-	bottom_nav_panel.theme = ui_theme
-	bottom_nav_panel.add_theme_stylebox_override("panel", create_menu_dock_stylebox())
+	bottom_nav_panel.name = "CornerNavigation"
+	bottom_nav_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_nav_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_ensure_hud_root().add_child(bottom_nav_panel)
-	var margins: MarginContainer = _hud_margin(bottom_nav_panel, 8)
-	bottom_nav_row = HBoxContainer.new()
-	bottom_nav_row.name = "NavRow"
-	bottom_nav_row.add_theme_constant_override("separation", 10)
-	margins.add_child(bottom_nav_row)
-	bottom_nav_row.add_child(_make_nav_tab("NavRosterButton", "ROSTER", _on_roster_pressed,
-		"res://Assets/UI/Icons/Icon_Roster_Helmet.png"))
-	bottom_nav_row.add_child(_make_nav_tab("NavBattleButton", "ARENA", _on_attack_menu_pressed,
-		"res://Assets/UI/Icons/Icon_Arena_Swords.png"))
-	bottom_nav_row.add_child(_make_nav_tab("NavShopButton", "SHOP", _on_shop_pressed,
-		"res://Assets/UI/ShopKit/UI_Category_Boosters.png"))
-	var clan: Button = _make_nav_tab("NavClanButton", "CLAN", func() -> void: _show_toast("Clans coming soon!", PALETTE_GOLD_BRIGHT),
-		"res://Assets/UI/Icons/Icon_Shield_Gold.png")
-	clan.tooltip_text = "Clan is coming later"
-	bottom_nav_row.add_child(clan)
+	var layer := Control.new()
+	layer.name = "CornerLayer"
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_nav_panel.add_child(layer)
+	_corner_menu_button = _make_corner_button("Menu", "res://Assets/UI/Navigation/Menu.svg", func(): _corner_menu_panel.visible = not _corner_menu_panel.visible)
+	_corner_shop_button = _make_corner_button("Shop", "res://Assets/UI/Navigation/Cart.svg", _on_shop_pressed)
+	_corner_arena_button = _make_corner_button("Arena", "res://Assets/UI/Icons/Icon_Arena_Swords.png", _on_attack_menu_pressed)
+	layer.add_child(_corner_menu_button)
+	layer.add_child(_corner_shop_button)
+	layer.add_child(_corner_arena_button)
+	_corner_menu_panel = PanelContainer.new()
+	_corner_menu_panel.name = "CornerMenu"
+	_corner_menu_panel.theme = ui_theme
+	_corner_menu_panel.visible = false
+	_corner_menu_panel.add_theme_stylebox_override("panel", create_panel_stylebox(12.0, 10.0))
+	layer.add_child(_corner_menu_panel)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	_corner_menu_panel.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 5)
+	scroll.add_child(list)
+	var entries: Array = [
+		["ROSTER", "res://Assets/UI/Icons/Icon_Roster_Helmet.png", _on_roster_pressed],
+		["BASE", "res://Assets/UI/Navigation/Base.svg", _on_base_tab_pressed],
+		["BREED DNA INVENTORY", "res://Assets/UI/Navigation/Inventory.svg", _on_inventory_nav_pressed],
+		["ARMORY · COMING SOON", "res://Assets/UI/Navigation/Armory.svg", Callable()],
+		["ACHIEVEMENTS", "res://Assets/UI/Icons/Icon_Shield_Gold.png", _on_achievements_pressed],
+		["RANKS", "res://Assets/UI/Icons/Icon_Campaign_Flag.png", _on_leaderboard_pressed],
+		["MAIL", "res://Assets/UI/Icons/Icon_Mail_Envelope.png", _on_mailbox_pressed],
+		["SETTINGS", "res://Assets/UI/Icons/Icon_Settings_Gear.png", _on_settings_gear_pressed],
+		["CLAN · COMING SOON", "res://Assets/UI/Icons/Icon_Shield_Gold.png", Callable()],
+	]
+	for entry in entries:
+		var action: Callable = entry[2]
+		var item := Button.new()
+		item.text = entry[0]
+		item.custom_minimum_size.y = 48
+		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		item.clip_text = true
+		item.disabled = not action.is_valid()
+		style_button_icon(item, entry[1])
+		item.add_theme_constant_override("icon_max_width", 28)
+		item.add_theme_constant_override("h_separation", 12)
+		item.pressed.connect(func():
+			_corner_menu_panel.hide()
+			if action.is_valid():
+				action.call()
+		)
+		list.add_child(item)
 
-func _make_nav_tab(tab_name: String, label_text: String, action: Callable, icon_path: String = "") -> Button:
-	var tab := Button.new()
-	tab.name = tab_name
-	tab.text = label_text
-	tab.tooltip_text = label_text.capitalize()
-	tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tab.custom_minimum_size = Vector2(0, 54)
-	style_themed_button(tab)
-	style_button_icon(tab, icon_path)
-	tab.add_theme_constant_override("icon_max_width", 32)
-	tab.add_theme_constant_override("h_separation", 10)
-	tab.add_theme_stylebox_override("pressed", create_flat_plate_stylebox(
-		PALETTE_SLATE_HOVER, PALETTE_CYAN_ACCENT, 2, 6, 12, 4))
-	# All destinations are modal; no tab stays selected when the modal closes.
-	tab.pressed.connect(action)
-	return tab
-
+func _make_corner_button(label: String, icon_path: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.tooltip_text = label
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.expand_icon = true
+	button.icon = load(icon_path) as Texture2D
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("253a4b") if state in ["hover", "focus"] else Color("101c2c")
+		box.border_color = Color("ffe3a0") if state == "hover" else Color("bc8b46")
+		box.set_border_width_all(3)
+		box.set_corner_radius_all(100)
+		box.content_margin_left = 15
+		box.content_margin_right = 15
+		box.content_margin_top = 15
+		box.content_margin_bottom = 15
+		button.add_theme_stylebox_override(state, box)
+	button.pressed.connect(action)
+	return button
 
 
 func _setup_placement_cancel() -> void:
@@ -1627,6 +1671,8 @@ func open_roster_panel() -> void:
 	_on_roster_pressed()
 
 func _on_shop_pressed() -> void:
+	if is_instance_valid(_corner_menu_panel):
+		_corner_menu_panel.hide()
 	if is_instance_valid(_hud_details):
 		_hud_details.hide()
 	var shop_ui: Node = get_parent().get_node_or_null("ShopUI")
@@ -1734,7 +1780,7 @@ func _animate_tutorial_arrow(delta: float) -> void:
 		tutorial_arrow_rect.position = Vector2(vp_size.x * 0.5 - 34.0, vp_size.y * 0.42 - 92.0 + bob_y)
 	else:
 		# 0 Gold Mines -> Point directly at the Shop button!
-		var shop_btn: Button = bottom_nav_row.get_node_or_null("NavShopButton") as Button if bottom_nav_row else null
+		var shop_btn: Button = _corner_shop_button
 		if shop_btn:
 			var r: Rect2 = shop_btn.get_global_rect()
 			tutorial_arrow_rect.position = Vector2(r.position.x + r.size.x * 0.5 - 34.0, r.position.y - 96.0 + bob_y)
@@ -1839,44 +1885,68 @@ func _on_inventory_nav_pressed() -> void:
 func _setup_attack_and_pvp_ui() -> void:
 	attack_menu_popup = PanelContainer.new()
 	attack_menu_popup.name = "AttackModeModal"
-	attack_menu_popup.theme = fantasy_theme if fantasy_theme else ui_theme
-	attack_menu_popup.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	attack_menu_popup.offset_left = -230.0
-	attack_menu_popup.offset_right = 230.0
-	attack_menu_popup.offset_top = -155.0
-	attack_menu_popup.offset_bottom = 155.0
+	attack_menu_popup.theme = ui_theme
 	attack_menu_popup.mouse_filter = Control.MOUSE_FILTER_STOP
 	attack_menu_popup.visible = false
+	attack_menu_popup.z_index = 40
+	attack_menu_popup.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_ensure_hud_root().add_child(attack_menu_popup)
-
-	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 10)
-	attack_menu_popup.add_child(vb)
-
+	attack_menu_popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var stage := Control.new()
+	stage.mouse_filter = Control.MOUSE_FILTER_STOP
+	attack_menu_popup.add_child(stage)
+	var background := TextureRect.new()
+	background.texture = load("res://Assets/UI/BattleMode_Backdrop_Source.png") as Texture2D
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(background)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.02, 0.04, 0.55)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var embers: Control = load("res://Scripts/UI/NavigationFireFX.gd").new()
+	stage.add_child(embers)
+	embers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var margins := MarginContainer.new()
+	margins.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		margins.add_theme_constant_override(side, 20)
+	stage.add_child(margins)
+	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	margins.add_child(content)
+	var header := HBoxContainer.new()
+	content.add_child(header)
 	var title := Label.new()
-	title.text = "⚔ SELECT BATTLE MODE ⚔"
+	title.text = "CHOOSE YOUR BATTLE"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", Color("ffd86b"))
-	vb.add_child(title)
-
-	var arena_btn := Button.new()
-	arena_btn.text = "🏟 Colosseum 3v3 Arena"
-	arena_btn.custom_minimum_size = Vector2(320, 48)
-	arena_btn.pressed.connect(_on_fight_pressed)
-	vb.add_child(arena_btn)
-
-	var pvp_btn := Button.new()
-	pvp_btn.text = "🏰 PvP Mode (Scout Enemy Base)"
-	pvp_btn.custom_minimum_size = Vector2(320, 48)
-	pvp_btn.pressed.connect(_start_simulated_pvp_scout)
-	vb.add_child(pvp_btn)
-
-	var cancel_btn := Button.new()
-	style_close_button(cancel_btn, Vector2(180, 42), "Close")
-	cancel_btn.pressed.connect(func(): attack_menu_popup.visible = false)
-	vb.add_child(cancel_btn)
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color("ffe3a0"))
+	header.add_child(title)
+	var close := Button.new()
+	style_close_button(close, Vector2(46, 46), "×")
+	close.pressed.connect(func(): attack_menu_popup.hide())
+	header.add_child(close)
+	var cards := HBoxContainer.new()
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cards.add_theme_constant_override("separation", 16)
+	content.add_child(cards)
+	cards.add_child(_make_battle_card("ARENA FIGHT", "Lead your mutants into 3v3 combat.", "ENTER ARENA", false, _on_fight_pressed))
+	cards.add_child(_make_battle_card("BASE FIGHT", "Attack and defend rival bases.", "COMING SOON", true, Callable()))
+	_fire_transition = load("res://Scripts/UI/NavigationFireFX.gd").new()
+	_fire_transition.name = "FireTransition"
+	_fire_transition.set("transition", true)
+	_fire_transition.visible = false
+	_fire_transition.z_index = 100
+	_ensure_hud_root().add_child(_fire_transition)
+	_fire_transition.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fire_transition.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	# Scout Base Banner UI (Task 17)
 	pvp_scout_banner = PanelContainer.new()
@@ -1930,11 +2000,78 @@ func _setup_attack_and_pvp_ui() -> void:
 	home_btn.pressed.connect(_exit_pvp_scouting)
 	shb.add_child(home_btn)
 
+func _make_battle_card(title_text: String, description: String, action_text: String, locked: bool, action: Callable) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	panel.custom_minimum_size = Vector2(0, 185)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.045, 0.055, 0.085, 0.92)
+	box.border_color = Color("6f6c70") if locked else Color("d8a452")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(12)
+	box.content_margin_left = 16
+	box.content_margin_right = 16
+	box.content_margin_top = 16
+	box.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", box)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 12)
+	panel.add_child(col)
+	var title := Label.new()
+	title.text = title_text
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color("9b9b9b") if locked else Color("ffe1a0"))
+	col.add_child(title)
+	var emblem := TextureRect.new()
+	emblem.texture = load("res://Assets/UI/Navigation/Base.svg" if locked else "res://Assets/UI/Icons/Icon_Arena_Swords.png") as Texture2D
+	emblem.custom_minimum_size = Vector2(42, 42)
+	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.modulate = Color(0.55, 0.55, 0.55, 0.85) if locked else Color.WHITE
+	col.add_child(emblem)
+	var body := Label.new()
+	body.text = description
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(body)
+	var button := Button.new()
+	button.text = action_text
+	button.custom_minimum_size.y = 48
+	button.disabled = locked
+	if action.is_valid():
+		button.pressed.connect(action)
+	col.add_child(button)
+	return panel
+
 func _on_attack_menu_pressed() -> void:
+	if _battle_transition_active or not is_instance_valid(attack_menu_popup):
+		return
+	if attack_menu_popup.visible:
+		attack_menu_popup.hide()
+		return
 	if is_instance_valid(_hud_details):
 		_hud_details.hide()
-	if attack_menu_popup:
-		attack_menu_popup.visible = not attack_menu_popup.visible
+	if is_instance_valid(_corner_menu_panel):
+		_corner_menu_panel.hide()
+	_battle_transition_active = true
+	_fire_transition.visible = true
+	_fire_transition.set("intensity", 0.0)
+	var tw := create_tween()
+	tw.tween_property(_fire_transition, "intensity", 1.0, 0.25)
+	tw.tween_callback(func():
+		attack_menu_popup.modulate.a = 0.4
+		attack_menu_popup.show()
+		var reveal := create_tween()
+		reveal.tween_property(attack_menu_popup, "modulate:a", 1.0, 0.4)
+	)
+	tw.tween_property(_fire_transition, "intensity", 0.0, 0.30)
+	tw.tween_callback(func():
+		_fire_transition.hide()
+		_battle_transition_active = false
+	)
 
 func _start_simulated_pvp_scout() -> void:
 	if attack_menu_popup:
@@ -2106,23 +2243,30 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 	quest_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	quest_progress_label.add_theme_font_size_override("font_size", 11 if ultra_narrow else 13)
 
-	var nav_width: float = minf(1060, ui_size.x - 24)
-	var nav_height: float = (72.0 if short_screen else 80.0) if not ultra_narrow else 90.0
-	bottom_nav_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom_nav_panel.offset_left = (ui_size.x - nav_width) * 0.5
-	bottom_nav_panel.offset_right = -(ui_size.x - nav_width) * 0.5
-	bottom_nav_panel.offset_top = -nav_height - 12
-	bottom_nav_panel.offset_bottom = -12
-	bottom_nav_row.add_theme_constant_override("separation", 6 if ultra_narrow else 10)
-	for child in bottom_nav_row.get_children():
-		var tab: Button = child as Button
-		tab.clip_text = true
-		tab.custom_minimum_size = Vector2(maxf(0.0, (nav_width - 52 - (18 if ultra_narrow else 30)) / 4.0), 48)
-		tab.add_theme_font_size_override("font_size", 11 if ultra_narrow else 18)
-		tab.add_theme_constant_override("icon_max_width", 26 if ultra_narrow else 36)
-		tab.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if ultra_narrow else VERTICAL_ALIGNMENT_CENTER
-		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if ultra_narrow else HORIZONTAL_ALIGNMENT_LEFT
-		_tune_hud_button(tab, 12, 4)
+	var nav_height: float = 72.0 if short_screen else 80.0
+	bottom_nav_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var arena_size: float = 68.0 if short_screen or ultra_narrow else 88.0
+	var small_size: float = 54.0 if short_screen or ultra_narrow else 64.0
+	_corner_arena_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_corner_arena_button.offset_left = -margin - arena_size
+	_corner_arena_button.offset_right = -margin
+	_corner_arena_button.offset_top = -margin - arena_size
+	_corner_arena_button.offset_bottom = -margin
+	_corner_shop_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_corner_shop_button.offset_left = -margin - small_size - (arena_size - small_size) * 0.5
+	_corner_shop_button.offset_right = -margin - (arena_size - small_size) * 0.5
+	_corner_shop_button.offset_top = -margin - arena_size - small_size - 8
+	_corner_shop_button.offset_bottom = -margin - arena_size - 8
+	_corner_menu_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_corner_menu_button.offset_left = margin
+	_corner_menu_button.offset_right = margin + small_size
+	_corner_menu_button.offset_top = -margin - small_size
+	_corner_menu_button.offset_bottom = -margin
+	_corner_menu_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_corner_menu_panel.offset_left = margin
+	_corner_menu_panel.offset_right = minf(ui_size.x - margin, 310.0)
+	_corner_menu_panel.offset_bottom = -margin - small_size - 8
+	_corner_menu_panel.offset_top = maxf(-ui_size.y + margin, _corner_menu_panel.offset_bottom - 470.0)
 
 	if is_instance_valid(_placement_cancel_button):
 		_placement_cancel_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -2163,13 +2307,7 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 		mailbox_popup.offset_top = -mh * 0.5
 		mailbox_popup.offset_bottom = mh * 0.5
 	if attack_menu_popup != null and is_instance_valid(attack_menu_popup):
-		var aw: float = clampf(ui_size.x - 60.0, 300.0, 470.0)
-		var ah: float = clampf(ui_size.y - 80.0, 260.0, 320.0)
-		attack_menu_popup.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		attack_menu_popup.offset_left = -aw * 0.5
-		attack_menu_popup.offset_right = aw * 0.5
-		attack_menu_popup.offset_top = -ah * 0.5
-		attack_menu_popup.offset_bottom = ah * 0.5
+		attack_menu_popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	# --- PvP scout banner: centred under the top bar (PRESET_CENTER_TOP).
 	if pvp_scout_banner != null and is_instance_valid(pvp_scout_banner):
@@ -2196,6 +2334,12 @@ func _tune_hud_button(button: Button, pad_h: float, pad_v: float) -> void:
 		button.add_theme_stylebox_override(state, plate)
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and is_instance_valid(_hud_details) and _hud_details.visible:
+	if event.is_action_pressed("ui_cancel") and is_instance_valid(attack_menu_popup) and attack_menu_popup.visible:
+		attack_menu_popup.hide()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel") and is_instance_valid(_corner_menu_panel) and _corner_menu_panel.visible:
+		_corner_menu_panel.hide()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel") and is_instance_valid(_hud_details) and _hud_details.visible:
 		_hud_details.hide()
 		get_viewport().set_input_as_handled()
