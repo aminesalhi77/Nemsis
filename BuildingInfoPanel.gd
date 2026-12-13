@@ -30,11 +30,20 @@ var _larva_choice: OptionButton
 var _larva_add: Button
 var _larva_buttons: Array[Button] = []
 var _larva_refresh_elapsed := 0.0
+var _detail_scroller: ScrollContainer
+var _details_panel: PanelContainer
+var _manage_tile: VBoxContainer
+var _action_tiles: Dictionary = {}
+var _action_sources: VBoxContainer
+var _details_open := false
+var _layout_size := Vector2(1920, 1080)
+var _layout_nav_height := 80.0
+
 
 func _ready() -> void:
 	theme = UIManagerScript.create_mobile_theme()
-	add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(16.0, 14.0))
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not name_label:
 		name_label = get_node_or_null("VBoxContainer/NameLabel") as Label
 	var vb: VBoxContainer = get_node_or_null("VBoxContainer") as VBoxContainer
@@ -59,6 +68,7 @@ func _ready() -> void:
 	if vb:
 		_build_habitat_controls(vb)
 		_build_larva_controls(vb)
+		_build_action_dock(vb)
 	if close_button:
 		UIManagerScript.style_close_button(close_button, Vector2(36, 36))
 		close_button.tooltip_text = "Close Building Info"
@@ -90,6 +100,157 @@ func _process(delta: float) -> void:
 			_larva_refresh_elapsed = 0.0
 			_refresh_larva_controls(false)
 
+# Keep the original action handlers and detailed controls; tiles are only a
+# presentation layer over the same enabled/visible state and signals.
+func _build_action_dock(vb: VBoxContainer) -> void:
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var header: HBoxContainer = vb.get_node_or_null("HeaderRow") as HBoxContainer
+	if header:
+		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if name_label:
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.add_theme_color_override("font_color", Color("ffe4a1"))
+		name_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+		name_label.add_theme_constant_override("shadow_offset_y", 2)
+	_action_sources = VBoxContainer.new()
+	_action_sources.name = "ActionSources"
+	_action_sources.hide()
+	vb.add_child(_action_sources)
+	var sources: Array[Button] = [collect_button, open_lab_button, upgrade_button, rush_button, move_button, clear_obstacle_button]
+	for source in sources:
+		if source:
+			source.reparent(_action_sources)
+	_details_panel = PanelContainer.new()
+	_details_panel.name = "DetailsPanel"
+	_details_panel.add_theme_stylebox_override("panel", UIManagerScript.create_panel_stylebox(12.0, 10.0))
+	_details_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(_details_panel)
+	_detail_scroller = ScrollContainer.new()
+	_detail_scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_detail_scroller.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_details_panel.add_child(_detail_scroller)
+	var details := VBoxContainer.new()
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail_scroller.add_child(details)
+	for control in [level_label, income_label, storage_label, storage_progress_bar, _habitat_scroller, _larva_scroller]:
+		if control:
+			control.reparent(details)
+	_details_panel.hide()
+	var scroll := ScrollContainer.new()
+	scroll.name = "ActionsScroller"
+	scroll.custom_minimum_size = Vector2(0, 148)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(scroll)
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+	var grid := GridContainer.new()
+	grid.name = "ActionGrid"
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation", 10)
+	center.add_child(grid)
+	var info := _new_action_tile("Info", "Info")
+	(info.get_node("Diamond") as TextureButton).pressed.connect(_toggle_details)
+	grid.add_child(info)
+	_manage_tile = _new_action_tile("Manage", "Manage")
+	(_manage_tile.get_node("Diamond") as TextureButton).pressed.connect(_toggle_details)
+	grid.add_child(_manage_tile)
+	var icons := ["CollectGold", "Breeding", "Upgrade", "FinishNow", "Move", "Remove"]
+	for i in range(sources.size()):
+		var source: Button = sources[i]
+		if not source:
+			continue
+		var tile := _new_action_tile("", icons[i])
+		(tile.get_node("Diamond") as TextureButton).pressed.connect(_activate_action.bind(source))
+		grid.add_child(tile)
+		_action_tiles[source] = tile
+
+func _new_action_tile(label: String, icon_name: String) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(120, 140)
+	box.add_theme_constant_override("separation", 1)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var button := TextureButton.new()
+	button.name = "Diamond"
+	button.custom_minimum_size = Vector2(120, 94)
+	button.ignore_texture_size = true
+	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.texture_normal = load("res://Assets/UI/BuildingActions/EmptyDiamond.png") as Texture2D
+	box.add_child(button)
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	icon.texture = load("res://Assets/UI/BuildingActions/%s.png" % icon_name) as Texture2D
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(icon)
+	icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	icon.offset_left = -23
+	icon.offset_right = 23
+	icon.offset_top = -23
+	icon.offset_bottom = 23
+	var text := Label.new()
+	text.name = "ActionLabel"
+	text.text = label
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(120, 43)
+	text.add_theme_font_size_override("font_size", 13)
+	text.add_theme_color_override("font_color", Color("fff2d4"))
+	text.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	text.add_theme_constant_override("shadow_offset_y", 2)
+	box.add_child(text)
+	return box
+
+func _activate_action(source: Button) -> void:
+	if is_instance_valid(source) and source.visible and not source.disabled:
+		source.pressed.emit()
+
+func _sync_action_tiles() -> void:
+	var can_manage: bool = current_building != null and (current_building.has_method("try_assign_mutant") or current_building.has_method("try_add_larva"))
+	_manage_tile.visible = can_manage
+	if can_manage:
+		var larva: bool = current_building.has_method("try_add_larva")
+		var manage_icon: TextureRect = _manage_tile.get_node("Diamond/Icon") as TextureRect
+		manage_icon.texture = load("res://Assets/UI/BuildingActions/%s.png" % ("Incubate" if larva else "Manage")) as Texture2D
+		(_manage_tile.get_node("ActionLabel") as Label).text = "Incubate" if larva else "Manage mutants"
+	for source in _action_tiles:
+		var tile: VBoxContainer = _action_tiles[source]
+		var button: TextureButton = tile.get_node("Diamond") as TextureButton
+		var label: Label = tile.get_node("ActionLabel") as Label
+		tile.visible = source.visible
+		button.disabled = source.disabled
+		button.modulate = Color(0.55, 0.55, 0.55, 0.8) if source.disabled else Color.WHITE
+		button.tooltip_text = source.text
+		label.text = source.text
+		if source == move_button:
+			label.text = "Move"
+		elif source == open_lab_button and current_building:
+			var breeding: bool = current_building.has_method("start_breeding")
+			label.text = "Breed" if breeding else "Splice DNA"
+			var icon: TextureRect = button.get_node("Icon") as TextureRect
+			icon.texture = load("res://Assets/UI/BuildingActions/%s.png" % ("Breeding" if breeding else "Splicer")) as Texture2D
+
+func _toggle_details() -> void:
+	_details_open = not _details_open
+	_details_panel.visible = _details_open
+	_layout_dock()
+
+func layout_for_viewport(viewport_size: Vector2, nav_height: float) -> void:
+	_layout_size = viewport_size
+	_layout_nav_height = nav_height
+	_layout_dock()
+
+func _layout_dock() -> void:
+	var width: float = minf(1000.0, maxf(200.0, _layout_size.x - 24.0))
+	var available: float = maxf(200.0, _layout_size.y - _layout_nav_height - 50.0)
+	var height: float = minf(available, 380.0 if _details_open else 195.0)
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	offset_left = -width * 0.5
+	offset_right = width * 0.5
+	offset_bottom = -_layout_nav_height - 20.0
+	offset_top = offset_bottom - height
+
 func _style_accent_button(btn: Button, bg: Color, hover_bg: Color, border: Color) -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
@@ -116,7 +277,10 @@ func open_panel(building_node: Building) -> void:
 		current_building.storage_changed.connect(_on_building_storage_changed)
 	if not current_building.upgraded.is_connected(_on_building_upgraded):
 		current_building.upgraded.connect(_on_building_upgraded)
+	_details_open = false
+	_details_panel.hide()
 	_refresh_ui()
+	_layout_dock()
 	show()
 
 func open_obstacle_panel(obstacle_node: Obstacle) -> void:
@@ -125,7 +289,10 @@ func open_obstacle_panel(obstacle_node: Obstacle) -> void:
 	_disconnect_current_building()
 	current_building = null
 	current_obstacle = obstacle_node
+	_details_open = false
+	_details_panel.hide()
 	_refresh_obstacle_ui()
+	_layout_dock()
 	show()
 
 func close_panel() -> void:
@@ -261,6 +428,8 @@ func _refresh_ui() -> void:
 		if rush_button:
 			rush_button.visible = false
 
+	_sync_action_tiles()
+
 func _refresh_obstacle_ui() -> void:
 	if _habitat_scroller:
 		_habitat_scroller.visible = false
@@ -295,6 +464,8 @@ func _refresh_obstacle_ui() -> void:
 		clear_obstacle_button.visible = true
 		clear_obstacle_button.disabled = false
 		clear_obstacle_button.text = "Clear Obstacle (%d Gold)" % current_obstacle.clear_cost
+
+	_sync_action_tiles()
 
 func _on_collect_button_pressed() -> void:
 	if not current_building or not is_instance_valid(current_building):

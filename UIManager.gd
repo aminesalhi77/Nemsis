@@ -2180,19 +2180,10 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 		pvp_scout_banner.offset_top = top_height + 20
 		pvp_scout_banner.offset_bottom = top_height + 126
 
-	# --- Building / Obstacle inspector: dock cleanly on the right edge (below quest card)
-	# so it never covers the left BUILD/SHIELD/QUESTS stack or clips on short phones.
-	var bip: Control = get_node_or_null("BuildingInfoPanel") as Control
-	if bip != null and is_instance_valid(bip):
-		var bip_w: float = clampf(ui_size.x * (0.48 if ultra_narrow else 0.24), 210.0 if ultra_narrow else 248.0, 310.0)
-		var bip_top: float = 158.0
-		var max_bip_h: float = maxf(210.0, ui_size.y - bip_top - 86.0)
-		var bip_h: float = minf(310.0, max_bip_h)
-		bip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		bip.offset_left = -bip_w - margin
-		bip.offset_right = -margin
-		bip.offset_top = bip_top
-		bip.offset_bottom = bip_top + bip_h
+	# Building actions sit above the bottom navigation, centered on the viewport.
+	var bip: BuildingInfoPanel = get_node_or_null("BuildingInfoPanel") as BuildingInfoPanel
+	if bip and is_instance_valid(bip):
+		bip.layout_for_viewport(ui_size, nav_height)
 
 ## Per-instance content tuning only; the global theme/Main Menu are untouched.
 func _tune_hud_button(button: Button, pad_h: float, pad_v: float) -> void:

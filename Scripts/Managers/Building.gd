@@ -55,6 +55,8 @@ var _fine_footprint_factor: int = 1
 var _base_sprite_scale: Vector2 = Vector2.ONE
 var _waiting_for_space: bool = false
 var _ground_shadow: Variant = null
+var _selection_tween: Tween
+var _selection_base_scale: Vector2
 
 const DEFAULT_STATS: Dictionary = {
 	"townhall": {"income": 35, "storage": 500, "vault": 1500, "style": 10},
@@ -259,6 +261,16 @@ func collect_stored_gold() -> int:
 		AudioManager.play_sfx("gold_collect")
 	_play_collect_pop_effect(added)
 	return added
+
+# Presentation only: preserve the building's own scale on repeated taps.
+func play_selection_pop() -> void:
+	if _selection_tween and _selection_tween.is_valid():
+		_selection_tween.kill()
+		scale = _selection_base_scale
+	_selection_base_scale = scale
+	_selection_tween = create_tween()
+	_selection_tween.tween_property(self, "scale", _selection_base_scale * 1.09, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_selection_tween.tween_property(self, "scale", _selection_base_scale, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _play_collect_pop_effect(amount: int) -> void:
 	if sprite:
