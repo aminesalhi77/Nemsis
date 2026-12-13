@@ -192,6 +192,7 @@ var bottom_nav_row: HBoxContainer
 var _bottom_fade_tween: Tween
 var _build_pulse: Tween
 var _placement_cancel_button: Button
+var _placement_spacing_label: Label
 
 # Slide-In Bottom Toast Notification
 var toast_panel: PanelContainer
@@ -1434,6 +1435,17 @@ func _setup_placement_cancel() -> void:
 	_placement_cancel_button.custom_minimum_size = Vector2(0, 44)
 	style_themed_button(_placement_cancel_button)
 	_ensure_hud_root().add_child(_placement_cancel_button)
+	_placement_spacing_label = Label.new()
+	_placement_spacing_label.name = "BuildingSpacingHint"
+	_placement_spacing_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_placement_spacing_label.add_theme_font_size_override("font_size", 14)
+	_placement_spacing_label.add_theme_color_override("font_color", Color("f5d78c"))
+	_placement_spacing_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_placement_spacing_label.add_theme_constant_override("shadow_offset_x", 1)
+	_placement_spacing_label.add_theme_constant_override("shadow_offset_y", 2)
+	_placement_spacing_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_placement_spacing_label.visible = false
+	_ensure_hud_root().add_child(_placement_spacing_label)
 	_placement_cancel_button.pressed.connect(func() -> void:
 		var map: Node = get_parent()
 		var manager: Node = map.get_node_or_null("BuildingManager") if map else null
@@ -1444,6 +1456,14 @@ func _setup_placement_cancel() -> void:
 func set_build_placement_active(active: bool) -> void:
 	if is_instance_valid(_placement_cancel_button):
 		_placement_cancel_button.visible = active
+	if is_instance_valid(_placement_spacing_label):
+		_placement_spacing_label.visible = active
+
+func set_build_placement_spacing(valid: bool, crowded: bool) -> void:
+	if not is_instance_valid(_placement_spacing_label):
+		return
+	_placement_spacing_label.text = "Cannot place here" if not valid else ("Close to another building · leave space for paths" if crowded else "Good spacing · leave room for upgrades")
+	_placement_spacing_label.add_theme_color_override("font_color", Color("ff8880") if not valid else (Color("ffd47a") if crowded else Color("aaf5c0")))
 
 # --- AUTO-HIDE HUD ON MAP PANNING (20% while dragging, 100% when stopped) ---
 
@@ -2110,6 +2130,12 @@ func _apply_hud_anchors(ui_size: Vector2) -> void:
 		_placement_cancel_button.offset_right = 120.0
 		_placement_cancel_button.offset_bottom = -nav_height - 20.0
 		_placement_cancel_button.offset_top = -nav_height - 68.0
+	if is_instance_valid(_placement_spacing_label):
+		_placement_spacing_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_placement_spacing_label.offset_left = -240.0
+		_placement_spacing_label.offset_right = 240.0
+		_placement_spacing_label.offset_bottom = -nav_height - 72.0
+		_placement_spacing_label.offset_top = -nav_height - 98.0
 
 	# Details is a scrollable overlay so no existing status/action disappears.
 	_hud_details.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)

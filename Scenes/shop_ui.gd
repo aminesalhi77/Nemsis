@@ -47,6 +47,7 @@ const BUILDING_COSTS: Dictionary = {
 	"GoldMine": 150,
 	"LarvaMachine": 300, # Provisional economy tuning.
 	"Breeder": 600, # Provisional station price.
+	"CityPath": 0, # Provisional free decoration.
 	# Provisional habitat purchase price; economy tuning can revise it later.
 	"PyroHabitat": 300,
 	"TerraHabitat": 300,
@@ -160,6 +161,8 @@ var _filter_bar: HBoxContainer
 var _gene_filter := "All"
 var _filter_buttons: Dictionary = {}
 var _refresh_queued: bool = false
+var _last_gold: int = 0
+var _last_gems: int = 0
 
 
 func _ready() -> void:
@@ -169,6 +172,8 @@ func _ready() -> void:
 	_build_top_bar()
 	_build_content()
 	_build_dock()
+	_last_gold = GameManager.current_gold
+	_last_gems = GameManager.premium_gems
 	_connect_game_signals()
 	_select_section(_current_section, false)
 	# The shop is a full-screen takeover and lives in the world map scene.
@@ -537,22 +542,47 @@ class _RigPreviewDriver extends Control:
 
 	var rig: MutantRig = null
 	var _scale_applied := false
+	var _carousel_view: ScrollContainer
+	var _rig_running := false
+	var _build_failed := false
 
 	func _ready() -> void:
+		var parent := get_parent()
+		while parent:
+			if parent is ScrollContainer:
+				_carousel_view = parent as ScrollContainer
+				break
+			parent = parent.get_parent()
+		set_process(true)
+
+	func _ensure_rig() -> void:
+		if rig != null or _build_failed:
+			return
 		rig = MutantRig.new()
 		rig.name = "Rig"
 		rig.auto_flex = false
 		add_child(rig)
 		if not rig.build(rig_path, motion_path):
 			push_error("Shop preview could not build rig for " + identity)
+			rig.queue_free()
+			rig = null
+			_build_failed = true
 			return
 		_scale_applied = false
 		_apply_scale()
 		rig.play("idle", true, 0.0)
-		set_process(true)
+		_rig_running = true
 
 	func _process(delta: float) -> void:
-		if rig == null or not is_visible_in_tree():
+		var on_screen: bool = is_visible_in_tree() and is_instance_valid(_carousel_view) and get_global_rect().intersects(_carousel_view.get_global_rect())
+		if on_screen:
+			_ensure_rig()
+		if rig == null:
+			return
+		if _rig_running != on_screen:
+			_rig_running = on_screen
+			rig.process_mode = Node.PROCESS_MODE_INHERIT if on_screen else Node.PROCESS_MODE_DISABLED
+		if not on_screen:
 			return
 		if not _scale_applied:
 			_apply_scale()
@@ -586,12 +616,49 @@ class _RigPreviewDriver extends Control:
 
 
 func _connect_game_signals() -> void:
-	GameManager.gold_changed.connect(func(_g: int) -> void: _schedule_refresh())
-	GameManager.gems_changed.connect(func(_gm: int) -> void: _schedule_refresh())
-	GameManager.buildings_updated.connect(_refresh_cards)
-	GameManager.town_hall_level_changed.connect(func(_lv: int) -> void: _refresh_cards())
-	GameManager.mutants_inventory_changed.connect(_refresh_cards)
+	GameManager.gold_changed.connect(_on_shop_gold_changed)
+	GameManager.gems_changed.connect(_on_shop_gems_changed)
+	GameManager.buildings_updated.connect(func() -> void:
+		if _current_section in [ShopDataScript.SECTION_BUILDINGS, ShopDataScript.SECTION_DECOR]:
+			_schedule_refresh())
+	GameManager.town_hall_level_changed.connect(func(_lv: int) -> void:
+		if _current_section in [ShopDataScript.SECTION_BUILDINGS, ShopDataScript.SECTION_DECOR]:
+			_schedule_refresh())
+	GameManager.mutants_inventory_changed.connect(func() -> void:
+		if _current_section == ShopDataScript.SECTION_MUTANTS:
+			_schedule_refresh())
 	GameManager.inventory_changed.connect(_schedule_refresh)
+
+func _crossed_price(before: int, after: int, price: int) -> bool:
+	return (before < price) != (after < price)
+
+func _on_shop_gold_changed(value: int) -> void:
+	var old: int = _last_gold
+	_last_gold = value
+	if not _visible:
+		return
+	_refresh_counters()
+	if _current_section == ShopDataScript.SECTION_BUILDINGS:
+		for cost in BUILDING_COSTS.values():
+			if _crossed_price(old, value, int(cost)):
+				_schedule_refresh()
+				return
+		for cost in [300, 600, 1200]:
+			if _crossed_price(old, value, cost):
+				_schedule_refresh()
+				return
+
+func _on_shop_gems_changed(value: int) -> void:
+	var old: int = _last_gems
+	_last_gems = value
+	if not _visible:
+		return
+	_refresh_counters()
+	if _current_section == ShopDataScript.SECTION_BOOSTERS:
+		for offer in ShopDataScript.BOOSTER_CARDS:
+			if _crossed_price(old, value, int(offer.get("gems", 0))):
+				_schedule_refresh()
+				return
 
 
 func _schedule_refresh() -> void:
@@ -682,6 +749,8 @@ func _refresh_cards() -> void:
 			for entry in ShopDataScript.MUTANT_CARDS:
 				if _gene_filter == "All" or str(entry["family"]) == _gene_filter:
 					_card_row.add_child(_make_mutant_card(entry))
+		ShopDataScript.SECTION_DECOR:
+			_card_row.add_child(_make_city_path_card())
 		ShopDataScript.SECTION_BOOSTERS:
 			for entry in ShopDataScript.BOOSTER_CARDS:
 				_card_row.add_child(_make_booster_card(entry))
@@ -817,6 +886,18 @@ func _action_button(text: String, kind: String, disabled: bool, action: Callable
 func _new_card(rarity: String, title: String, subtitle: String, art: String = ""):
 	var card = CARD_SCENE.instantiate()
 	card.configure(rarity, title, subtitle, art)
+	return card
+
+
+func _make_city_path_card() -> Control:
+	var card = _new_card("Common", "City Path", "Place tiles together to create walkways. Occupies one cell.", "res://Assets/Decor/CityPath.png")
+	card.rarity_label.visible = false
+	card.use_gold_action()
+	card.slot_left.text = "1 × 1 · DECOR"
+	card.slot_right.text = "FREE · PROVISIONAL"
+	card.action_label.text = "PLACE PATH"
+	card.action.disabled = not GameManager.has_placed_town_hall()
+	card.action.pressed.connect(func() -> void: _begin_building_placement("CityPath"))
 	return card
 
 

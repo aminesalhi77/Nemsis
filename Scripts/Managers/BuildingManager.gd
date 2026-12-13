@@ -299,6 +299,7 @@ func _update_ghost_position(grid_pos: Vector2i) -> void:
 
 	var on_map: bool = world_map.is_footprint_on_map(grid_pos, Vector2i.ONE)
 	if not on_map and world_map._island_placement_adapter:
+		_update_spacing_hint(false, false)
 		current_ghost.visible = false
 		current_ghost.set_grid_position(grid_pos, current_ghost.position)
 		current_ghost.set_ghost_mode(true, false)
@@ -306,11 +307,34 @@ func _update_ghost_position(grid_pos: Vector2i) -> void:
 		return
 	current_ghost.visible = true
 	var is_valid: bool = can_place_building(grid_pos, current_ghost.grid_size)
+	var crowded: bool = is_valid and _has_nearby_building(grid_pos, current_ghost.grid_size)
+	_update_spacing_hint(is_valid, crowded)
 	var world_pos: Vector2 = _calculate_footprint_center(grid_pos, current_ghost.grid_size)
 
 	current_ghost.set_grid_position(grid_pos, world_pos)
 	current_ghost.set_ghost_mode(true, is_valid)
-	world_map.set_placement_footprint_preview(grid_pos, current_ghost.grid_size, is_valid)
+	world_map.set_placement_footprint_preview(grid_pos, current_ghost.grid_size, is_valid, crowded)
+
+# Guidance only: allow close placement so existing bases, upgrades and limited
+# island capacity are not silently invalidated. The moving building is removed
+# from occupancy before this check.
+func _has_nearby_building(origin: Vector2i, size: Vector2i) -> bool:
+	if current_ghost and current_ghost.building_name == "CityPath":
+		return false
+	var gap: int = 2 if GameManager and GameManager.world_layout == "floating_islands_v2" else 1
+	for x in range(origin.x - gap, origin.x + size.x + gap):
+		for y in range(origin.y - gap, origin.y + size.y + gap):
+			if x >= origin.x and x < origin.x + size.x and y >= origin.y and y < origin.y + size.y:
+				continue
+			var entity: Variant = placed_buildings.get(Vector2i(x, y))
+			if is_instance_valid(entity) and entity is Building and entity != current_ghost and entity.building_name != "CityPath":
+				return true
+	return false
+
+func _update_spacing_hint(valid: bool, crowded: bool) -> void:
+	var hud: Node = world_map.get_node_or_null("CanvasLayer") if world_map else null
+	if hud and hud.has_method("set_build_placement_spacing"):
+		hud.call("set_build_placement_spacing", valid, crowded)
 
 func _try_place_building() -> void:
 	if not current_ghost:
@@ -322,6 +346,7 @@ func _try_place_building() -> void:
 	if can_place_building(target_grid, b_size):
 		var placed_ref: Building = current_ghost
 		var was_new_placement: bool = is_placing
+		var repeat_path: bool = was_new_placement and placed_ref.building_name == "CityPath"
 		# No purchase or inventory mutation occurs for an invalid location,
 		# cancellation, or moving a building that is already on the map.
 		if was_new_placement and placed_ref.has_meta("purchase_scene"):
@@ -344,6 +369,19 @@ func _try_place_building() -> void:
 			SaveManager.save_game()
 		_set_placement_controls(false)
 		grid_entities_changed.emit()
+		if repeat_path:
+			_continue_city_path_placement()
+
+func _continue_city_path_placement() -> void:
+	var scene: PackedScene = load("res://Scenes/Buildings/CityPath.tscn") as PackedScene
+	if not scene:
+		return
+	start_placement(scene)
+	if current_ghost:
+		current_ghost.set_meta("purchase_scene", "CityPath")
+		current_ghost.set_meta("purchase_level", 1)
+		current_ghost.set_meta("purchase_cost", 0)
+		current_ghost.set_meta("purchase_inventory_item", "")
 
 func _finalize_build_purchase(ghost: Building) -> bool:
 	var scene_name: String = str(ghost.get_meta("purchase_scene", ""))
@@ -385,6 +423,23 @@ func _finalize_build_purchase(ghost: Building) -> bool:
 			return false
 	elif cost > 0 and not GameManager.spend_gold(cost):
 		return false
+	return true
+
+## Remove a user-placed path only after a save records its absence. On failure,
+## restore visibility and snapshot without changing occupancy.
+func remove_city_path(building: Building) -> bool:
+	if not is_instance_valid(building) or building.building_name != "CityPath" or is_placing or is_moving or not SaveManager:
+		return false
+	if placed_buildings.get(building.grid_position) != building:
+		return false
+	building.set_ghost_mode(true, false)
+	if not SaveManager.save_game():
+		building.set_ghost_mode(false)
+		GameManager.sync_placed_buildings_snapshot()
+		return false
+	_clear_footprint(building.grid_position, building.grid_size, building)
+	building.queue_free()
+	grid_entities_changed.emit()
 	return true
 
 func can_place_building(start_grid: Vector2i, size: Vector2i) -> bool:

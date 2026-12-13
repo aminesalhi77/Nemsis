@@ -10,7 +10,7 @@ assert 'prefix == "Unrigged"' in menu and 'return null' in menu
 assert 'ResourceLoader.exists(path)' in menu and '_portraits[prefix] = portrait' in menu
 assert '_slots[index].icon = _portrait_for(mutant)' in menu and 'card.icon = _portrait_for(item)' in menu
 assert '"icon_max_width", 48' in menu and '"icon_max_width", 56' in menu
-assert 'uid, gene_text' in menu
+assert 'card.tooltip_text = "UID: " + uid' in menu
 assert '_action.disabled = true' in menu
 rows = re.findall(r'"([^"]+)": \{"id": "[^"]+", "folder": "([^"]+)", [^\n]*?"master": "([^"]+)"', registry)
 assert len(rows) == 16, len(rows)

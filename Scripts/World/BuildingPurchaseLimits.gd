@@ -17,6 +17,8 @@ static func is_shared_or_repeatable(scene_name: String) -> bool:
 static func limit(scene_name: String, th_level: int) -> int:
 	var index: int = clampi(th_level, 1, 10) - 1
 	var name_key: String = key(scene_name)
+	if name_key == "citypath":
+		return 1000000 # Finite map occupancy is the practical limit.
 	if name_key in HABITATS:
 		return HABITAT_CAPS[index]
 	if name_key == "goldmine":

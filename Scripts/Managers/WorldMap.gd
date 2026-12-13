@@ -75,7 +75,7 @@ const PAUSE_MENU_SCENE_PATH: String = "res://Scenes/UI/PauseMenu.tscn"
 @export_group("Camera Settings")
 @export var zoom_speed: float = 0.1
 @export var min_zoom: float = 0.2
-@export var max_zoom: float = 3.0
+@export var max_zoom: float = 3.6
 
 # Legacy saves remain on the old map unless explicitly migrated.
 var _island_placement_adapter: Variant = null
@@ -95,6 +95,7 @@ var has_hover: bool = false
 var _footprint_origin: Vector2i = Vector2i.ZERO
 var _footprint_size: Vector2i = Vector2i.ZERO
 var _footprint_valid: bool = true
+var _footprint_crowded: bool = false
 var _show_footprint: bool = false
 
 var camera: Camera2D
@@ -516,6 +517,8 @@ func recalculate_style_score() -> int:
 	for b in GameManager.placed_buildings:
 		if is_instance_valid(b) and not b.is_ghost:
 			var type_key: String = b.building_name.to_lower().replace(" ", "")
+			if type_key == "citypath":
+				continue # Cosmetic paths must not boost gold production.
 			if b.is_decoration:
 				deco_and_level_bonus += maxi(15, b.style_bonus)
 			else:
@@ -572,10 +575,11 @@ func is_ui_modal_open() -> bool:
 
 # --- CO-ORDINATED CLASH-OF-CLANS FOOTPRINT OVERLAY ---
 
-func set_placement_footprint_preview(origin: Vector2i, size: Vector2i, valid: bool) -> void:
+func set_placement_footprint_preview(origin: Vector2i, size: Vector2i, valid: bool, crowded: bool = false) -> void:
 	_footprint_origin = origin
 	_footprint_size = size
 	_footprint_valid = valid
+	_footprint_crowded = valid and crowded
 	_show_footprint = true
 	queue_redraw()
 
@@ -927,6 +931,9 @@ func _draw_footprint_overlay() -> void:
 		return
 	var fill_col: Color = Color(0.18, 0.92, 0.42, 0.34) if _footprint_valid else Color(0.96, 0.24, 0.24, 0.38)
 	var line_col: Color = Color(0.35, 1.0, 0.58, 0.95) if _footprint_valid else Color(1.0, 0.38, 0.38, 0.95)
+	if _footprint_crowded:
+		fill_col = Color(1.0, 0.65, 0.12, 0.35)
+		line_col = Color(1.0, 0.78, 0.28, 0.95)
 
 	for dx in range(_footprint_size.x):
 		for dy in range(_footprint_size.y):

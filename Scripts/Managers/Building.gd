@@ -471,6 +471,17 @@ func _recalculate_sprite_offset() -> void:
 	if not sprite or not sprite.texture:
 		return
 
+	# The reviewed growing buildings include uneven transparent margins. Align
+	# occupied pixels, not the empty canvas, to the existing footprint anchor.
+	# This is visual only: no grid coordinates, footprints or saves are changed.
+	if _on_floating_islands() and grows_with_level() and sprite.centered:
+		var image: Image = sprite.texture.get_image()
+		if image:
+			var bounds: Rect2i = image.get_used_rect()
+			if bounds.size.x > 0 and bounds.size.y > 0:
+				var center: Vector2 = sprite.texture.get_size() * 0.5
+				sprite.offset = Vector2(center.x - (float(bounds.position.x) + float(bounds.size.x) * 0.5), center.y - float(bounds.end.y))
+				return
 	if sprite.centered:
 		sprite.offset.y = -sprite.texture.get_height() * 0.5
 	else:
