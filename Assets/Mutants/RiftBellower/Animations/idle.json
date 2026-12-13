@@ -1,0 +1,78 @@
+{
+  "frames": 240,
+  "fps": 24,
+  "loop": true,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 60,
+      "bones": {
+        "arm_left": {
+          "angle": 0.4
+        },
+        "arm_right": {
+          "angle": -0.35
+        },
+        "head": {
+          "angle": 0.35
+        },
+        "stone_top_left": {
+          "move": [
+            0,
+            -3
+          ]
+        },
+        "stone_top_mid": {
+          "move": [
+            2,
+            0
+          ]
+        },
+        "bell": {
+          "angle": 0.28
+        }
+      }
+    },
+    {
+      "frame": 120,
+      "bones": {}
+    },
+    {
+      "frame": 180,
+      "bones": {
+        "arm_left": {
+          "angle": -0.4
+        },
+        "arm_right": {
+          "angle": 0.35
+        },
+        "head": {
+          "angle": -0.35
+        },
+        "stone_top_left": {
+          "move": [
+            0,
+            3
+          ]
+        },
+        "stone_top_mid": {
+          "move": [
+            -2,
+            0
+          ]
+        },
+        "bell": {
+          "angle": -0.28
+        }
+      }
+    },
+    {
+      "frame": 240,
+      "bones": {}
+    }
+  ]
+}

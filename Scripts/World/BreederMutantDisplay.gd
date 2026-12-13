@@ -34,7 +34,7 @@ func set_parent_snapshots(parents: Array) -> void:
 			continue
 		var art: Dictionary = Visuals.definition(prefix)
 		var rig: Variant = RigScript.new()
-		rig.auto_flex = false
+		rig.auto_flex = prefix == "RiftBellower"
 		add_child(rig)
 		if not rig.build(str(art.get("rig", "")), str(art.get("motion", ""))):
 			rig.queue_free()

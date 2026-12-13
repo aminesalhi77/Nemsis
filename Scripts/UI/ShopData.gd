@@ -143,6 +143,11 @@ const MUTANT_CARDS: Array[Dictionary] = [
 		"rarity": "Epic", "visual_rarity": "Epic", "accent": Color("a7d251"),
 		"larva": "Larva_CrowReactor.png",
 	},
+	{
+		"id": "mutant_114", "name": "Rift Bellower", "family": "Elemental",
+		"rarity": "Rare", "visual_rarity": "Rare", "accent": Color("80e6d9"),
+		"larva": "Larva_RiftBellower.png",
+	},
 ]
 
 ## Per-rarity larva pricing, in premium gems. Keyed by rarity, so the generic

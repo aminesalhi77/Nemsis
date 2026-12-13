@@ -249,7 +249,7 @@ func _refresh_displayed_mutants() -> void:
 			continue
 		var visual: Dictionary = MutantVisualRegistry.definition(key)
 		var rig: Variant = MutantRigScript.new()
-		rig.auto_flex = false
+		rig.auto_flex = key == "RiftBellower"
 		_mutant_holder.add_child(rig)
 		if not rig.build(str(visual.get("rig", "")), str(visual.get("motion", ""))):
 			_mutant_holder.remove_child(rig)

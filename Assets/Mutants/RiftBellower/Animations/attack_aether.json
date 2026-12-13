@@ -1,0 +1,102 @@
+{
+  "frames": 78,
+  "fps": 24,
+  "loop": false,
+  "interpolation": "linear",
+  "poses": [
+    {
+      "frame": 0,
+      "bones": {}
+    },
+    {
+      "frame": 15,
+      "bones": {
+        "head": {
+          "angle": -2
+        },
+        "arm_left": {
+          "angle": -2
+        },
+        "arm_right": {
+          "angle": 2
+        },
+        "stone_top_left": {
+          "move": [
+            -5,
+            -7
+          ]
+        },
+        "stone_top_right": {
+          "move": [
+            5,
+            -7
+          ]
+        },
+        "bell": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 30,
+      "bones": {
+        "head": {
+          "angle": 2
+        },
+        "arm_left": {
+          "angle": 2
+        },
+        "arm_right": {
+          "angle": -2
+        },
+        "bell": {
+          "angle": 1.2
+        }
+      }
+    },
+    {
+      "frame": 39,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_left": {
+          "angle": 1
+        },
+        "arm_right": {
+          "angle": -1
+        },
+        "bell": {
+          "angle": -0.7
+        }
+      }
+    },
+    {
+      "frame": 55,
+      "bones": {
+        "head": {
+          "angle": -0.5
+        },
+        "bell": {
+          "angle": 0.3
+        }
+      }
+    },
+    {
+      "frame": 78,
+      "bones": {}
+    }
+  ],
+  "label": "Resonant Rift",
+  "gene": "Aether",
+  "delivery": "ranged",
+  "impact": 39,
+  "release": 25,
+  "sustain_end": 48,
+  "socket": "body",
+  "tip": [
+    90,
+    -470
+  ],
+  "vfx_style": "rift_resonant_rift"
+}
