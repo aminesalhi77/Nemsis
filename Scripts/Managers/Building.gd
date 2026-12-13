@@ -13,6 +13,7 @@ const ISLAND_SHADOW_SCALE: float = ISLAND_SPRITE_SCALE / WORLD_SPRITE_SCALE
 const GROWING_FOOTPRINTS: Dictionary = {
 	"townhall": [2, 2, 2, 3, 3, 3, 3, 4, 4, 4],
 	"goldmine": [2, 2, 2, 3, 3, 3, 3, 4, 4, 4],
+	"goldvault": [2, 2, 2, 3, 3, 3, 3, 4, 4, 4],
 }
 
 signal upgraded(building: Building, new_level: int)
@@ -314,11 +315,11 @@ func set_ghost_mode(ghost_active: bool, is_valid: bool = true) -> void:
 	_update_overhead_badges()
 	_update_ground_shadow()
 
-# Town Halls and Gold Mines grow on the grid. Existing saved footprints are
+# Town Halls, Gold Mines and Gold Vaults grow on the grid. Existing saved footprints are
 # never reduced, so older bases retain their positions and occupied cells.
 func grows_with_level() -> bool:
 	var key := building_name.to_lower().replace(" ", "")
-	return key == "townhall" or key == "goldmine"
+	return key == "townhall" or key == "goldmine" or key == "goldvault"
 
 func footprint_for_level(level: int) -> Vector2i:
 	if not grows_with_level():
