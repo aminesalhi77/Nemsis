@@ -1,0 +1,178 @@
+extends Node
+## Bridge between the selection view and a live, explicitly attached station.
+## The station revalidates every mutation and commits before presenting results.
+const RevealScene: PackedScene = preload("res://Scenes/UI/BreederReveal.tscn")
+var _view: Variant
+var _station: Variant
+var _selection: Array[String] = ["", ""]
+var _was_active := false
+var _refreshing := false
+var _tick := 0.0
+var _confirmation: ConfirmationDialog
+var _last_message := ""
+
+func _ready() -> void:
+	_view = get_parent()
+	if not _view:
+		return
+	_view.parents_changed.connect(_on_parents_changed)
+	_view.start_requested.connect(_on_start)
+	_view.cancel_requested.connect(_confirm_cancel)
+	_view.collect_requested.connect(_on_collect)
+	_confirmation = ConfirmationDialog.new()
+	_confirmation.title = "Cancel breeding?"
+	_confirmation.dialog_text = "Both parents lose DNA in proportion to the time already spent. No larva is awarded."
+	_confirmation.confirmed.connect(_on_cancel)
+	add_child(_confirmation)
+	if GameManager and not GameManager.mutants_inventory_changed.is_connected(_refresh):
+		GameManager.mutants_inventory_changed.connect(_refresh)
+	_refresh()
+
+func _exit_tree() -> void:
+	if is_instance_valid(_station) and _station.has_method("preview_parent_uids"):
+		_station.call("preview_parent_uids", [])
+
+func attach_station(station: Node) -> bool:
+	if not is_instance_valid(station) or not station.has_method("preview_breeding_odds") or not station.has_method("collect_breeding"):
+		return false
+	if is_instance_valid(_station) and _station.is_connected("breeding_state_changed", _refresh):
+		_station.disconnect("breeding_state_changed", _refresh)
+	_station = station
+	var sprite: Sprite2D = station.get_node_or_null("Sprite2D") as Sprite2D
+	if sprite and _view:
+		_view.set_station_texture(sprite.texture, int(_station.get("current_level")))
+	if not _station.is_connected("breeding_state_changed", _refresh):
+		_station.connect("breeding_state_changed", _refresh)
+	_selection = ["", ""]
+	_was_active = false
+	_refresh()
+	return true
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_station) or not _view or not _view.is_visible_in_tree():
+		return
+	_tick += maxf(0.0, delta)
+	if _tick >= 1.0:
+		_tick = fmod(_tick, 1.0)
+		_refresh_status()
+
+func _refresh() -> void:
+	if _refreshing or not _view or not is_instance_valid(_view):
+		return
+	_refreshing = true
+	if not is_instance_valid(_station) or not GameManager:
+		_view.set_operation("unavailable", "Breeder is unavailable.", false, false)
+		_refreshing = false
+		return
+	var busy: Dictionary = GameManager.get_breeder_busy_uids()
+	if not busy.get("ok", false):
+		_view.set_operation("unavailable", "Breeding state needs review before use.", false, false)
+		_refreshing = false
+		return
+	_view.set_roster_snapshot(GameManager.owned_mutants, busy.uids)
+	if not _was_active:
+		_selection = _view.selected_uids()
+	var raw: Variant = _station.get("breeding_state")
+	var active: bool = raw is Dictionary and not raw.is_empty() and not bool(_station.get("_breeding_read_only"))
+	if active:
+		_view.set_active_parents(raw.parent_uids)
+	elif _was_active:
+		_selection = ["", ""]
+		_view.set_active_parents([])
+	_was_active = active
+	if not active and _station.has_method("preview_parent_uids"):
+		_station.call("preview_parent_uids", _selection)
+	_refresh_status()
+	_refreshing = false
+
+func _on_parents_changed(first: String, second: String) -> void:
+	if _refreshing:
+		return
+	_selection = [first, second]
+	if is_instance_valid(_station) and _station.has_method("preview_parent_uids"):
+		_station.call("preview_parent_uids", _selection)
+	_last_message = ""
+	_refresh_status()
+
+func _refresh_status() -> void:
+	if not _view or not is_instance_valid(_station):
+		return
+	var sprite: Sprite2D = _station.get_node_or_null("Sprite2D") as Sprite2D
+	if sprite:
+		_view.set_station_texture(sprite.texture, int(_station.get("current_level")))
+	if bool(_station.get("_breeding_read_only")):
+		_view.set_operation("unavailable", "Saved breeder data is invalid; breeding is disabled.", false, false)
+		return
+	var raw: Variant = _station.get("breeding_state")
+	if not raw is Dictionary:
+		_view.set_operation("unavailable", "Saved breeder data is invalid; breeding is disabled.", false, false)
+		return
+	if not raw.is_empty():
+		var remaining: int = int(_station.call("breeding_time_remaining"))
+		if remaining > 0:
+			var message: String = "Breeding · %s remaining. Cancellation costs DNA based on elapsed time." % Building.format_seconds(remaining)
+			if not _last_message.is_empty():
+				message += "\n" + _last_message
+			_view.set_operation("waiting", message, false, true)
+		else:
+			var message: String = "Ready to collect. Both parents return to 0% DNA."
+			if not _last_message.is_empty():
+				message += "\n" + _last_message
+			_view.set_operation("collect", message, true, false)
+		return
+	if _selection[0].is_empty() or _selection[1].is_empty():
+		_view.set_operation("unavailable", _last_message if not _last_message.is_empty() else "Choose two different mutants with 100% DNA.", false, false)
+		return
+	var preview: Dictionary = _station.call("preview_breeding_odds", _selection[0], _selection[1])
+	if not preview.get("ok", false):
+		_view.set_operation("unavailable", "Cannot start: %s" % str(preview.get("reason", "unavailable")), false, false)
+		return
+	var labels := PackedStringArray()
+	for rarity in ["Common", "Rare", "Epic", "Legendary"]:
+		var weight: int = int(preview.weights.get(rarity, 0))
+		labels.append("%s %.1f%%" % [rarity, 100.0 * float(weight) / float(preview.total)])
+	var message := "Provisional odds: " + " · ".join(labels) + "\nDuration: " + Building.format_seconds(int(preview.duration))
+	if not _last_message.is_empty():
+		message += "\n" + _last_message
+	_view.set_operation("start", message, true, false)
+
+func _on_start(first: String, second: String) -> void:
+	if not is_instance_valid(_station):
+		return
+	var result: Dictionary = _station.call("start_breeding", first, second)
+	_last_message = "Could not start: %s" % str(result.get("reason", "unknown")) if not result.get("ok", false) else ""
+	if result.get("ok", false) and not result.get("primary_written", false):
+		_last_message = "Warning: only the backup save was written."
+	_refresh()
+
+func _confirm_cancel() -> void:
+	if _confirmation:
+		_confirmation.popup_centered()
+
+func _on_cancel() -> void:
+	if not is_instance_valid(_station):
+		return
+	var result: Dictionary = _station.call("cancel_breeding")
+	_last_message = "Could not cancel: %s" % str(result.get("reason", "unknown")) if not result.get("ok", false) else "Cancelled; parents retain %d%% DNA." % int(result.get("remaining", 0))
+	_refresh()
+
+func _on_collect() -> void:
+	if not is_instance_valid(_station):
+		return
+	var result: Dictionary = _station.call("collect_breeding")
+	if not result.get("ok", false):
+		_last_message = "Could not collect: %s" % str(result.get("reason", "unknown"))
+		_refresh()
+		return
+	_last_message = "Larva collected." if result.get("primary_written", false) else "Warning: larva recorded in backup only."
+	_refresh()
+	var parents: Variant = result.get("reveal_parents")
+	var outcome: Variant = result.get("reveal_outcome")
+	if not parents is Array or parents.size() != 2 or not outcome is Dictionary:
+		return
+	var reveal: Variant = RevealScene.instantiate()
+	if not reveal.call("configure", parents[0], parents[1], outcome):
+		reveal.queue_free()
+		return
+	reveal.dismissed.connect(reveal.queue_free)
+	_view.add_child(reveal)

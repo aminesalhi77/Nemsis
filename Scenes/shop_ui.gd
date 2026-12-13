@@ -46,6 +46,7 @@ const BUILDING_COSTS: Dictionary = {
 	"TownHall": 0,
 	"GoldMine": 150,
 	"LarvaMachine": 300, # Provisional economy tuning.
+	"Breeder": 600, # Provisional station price.
 	# Provisional habitat purchase price; economy tuning can revise it later.
 	"PyroHabitat": 300,
 	"TerraHabitat": 300,
@@ -1004,8 +1005,11 @@ func _buy_larva(entry: Dictionary) -> void:
 		"Buy %s larva for ✦ %d gems? It will be stored until you add it to a Larva Machine." % [str(entry["name"]), price],
 		func() -> void:
 			var result: Dictionary = GameManager.purchase_mutant_larva(mutant_id, price)
-			if bool(result.get("ok", false)):
-				_schedule_refresh()
+			if not result.get("ok", false):
+				GameManager.purchase_failed.emit("Larva purchase failed: %s" % str(result.get("reason", "unavailable")))
+			elif not result.get("primary_written", false):
+				GameManager.purchase_failed.emit("Warning: primary save failed; purchase saved in backup only.")
+			_schedule_refresh()
 	)
 
 
@@ -1018,6 +1022,9 @@ func _make_booster_card(entry: Dictionary) -> Control:
 		"xp_tome": "Art_Tome.png",
 	}
 	var art_path: String = "res://Assets/UI/ShopKit/" + str(art_by_item.get(str(entry["item"]), "Art_Booster.png"))
+	var dna_info: Dictionary = preload("res://Scripts/World/BreedDnaItems.gd").item_data(str(entry["item"]))
+	if not dna_info.is_empty():
+		art_path = str(dna_info.icon)
 	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), art_path)
 	card.rarity_label.visible = false
 	card.use_gem_action()
@@ -1032,7 +1039,7 @@ func _make_booster_card(entry: Dictionary) -> Control:
 func _buy_booster(entry: Dictionary) -> void:
 	var price: int = int(entry["gems"])
 	ConfirmDialogScript.prompt(self,
-		"Buy %s for ✦ %d gems? It will be stored for use in the future inventory interface." % [str(entry["name"]), price],
+		"Buy %s for ✦ %d gems? %s" % [str(entry["name"]), price, "Use it from Inventory → Breed DNA." if str(entry["item"]).begins_with("breed_dna_") else "It will be stored for future use."],
 		func() -> void: _purchase_booster(entry))
 
 
@@ -1046,6 +1053,14 @@ func _purchase_booster(entry: Dictionary) -> void:
 		GameManager.purchase_failed.emit("This item is unavailable.")
 		return
 	var price: int = int(entry["gems"])
+	if str(entry["item"]).begins_with("breed_dna_"):
+		var result: Dictionary = GameManager.purchase_breed_dna_item(str(entry["item"]), price)
+		if not result.get("ok", false):
+			GameManager.purchase_failed.emit("DNA purchase failed: %s" % str(result.get("reason", "unavailable")))
+		elif not result.get("primary_written", false):
+			GameManager.purchase_failed.emit("Warning: primary save failed; purchase saved in backup only.")
+		_schedule_refresh()
+		return
 	if not GameManager.spend_gems(price):
 		return
 	GameManager.add_inventory_item(str(entry["item"]), 1)

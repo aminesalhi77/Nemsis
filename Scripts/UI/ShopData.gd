@@ -49,6 +49,7 @@ const BUILDING_CARDS: Array[Dictionary] = [
 	},
 	{"scene": "GoldVault", "name": "Gold Vault", "art": "GoldVaultSpace/GoldVault_Level_01_Full.png", "size": "2x2 to 4x4", "blurb": "Increase shared gold capacity"},
 	{"scene": "LarvaMachine", "name": "Larva Machine", "art": "LarvaMachine/Level_01.png", "size": "2x2 to 3x3", "blurb": "Hatch larvae in glass chambers"},
+	{"scene": "Breeder", "name": "Breeding Station", "art": "Breeder/Breeder_Level_01.png", "size": "3x3", "blurb": "Breed two ready mutants · upgrade for better odds"},
 	{"scene": "PyroHabitat", "name": "Pyro Habitat", "art": "Habitats/Pyro_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Pyro mutants"},
 	{"scene": "TerraHabitat", "name": "Terra Habitat", "art": "Habitats/Terra_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Terra mutants"},
 	{"scene": "AquaHabitat", "name": "Aqua Habitat", "art": "Habitats/Aqua_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Aqua mutants"},
@@ -163,6 +164,11 @@ const LARVA_HATCH_HOURS: Dictionary = {
 ## Booster stock. "item" is a GameManager inventory id so buying routes through
 ## the existing add_inventory_item() rather than inventing an economy.
 const BOOSTER_CARDS: Array[Dictionary] = [
+	# Provisional economy values; not final pricing.
+	{"item": "breed_dna_01", "name": "Breed DNA 1%", "blurb": "Adds 1% Breed DNA", "gems": 2},
+	{"item": "breed_dna_10", "name": "Breed DNA 10%", "blurb": "Adds 10% Breed DNA", "gems": 10},
+	{"item": "breed_dna_50", "name": "Breed DNA 50%", "blurb": "Adds 50% Breed DNA", "gems": 40},
+	{"item": "breed_dna_100", "name": "Breed DNA 100%", "blurb": "Adds 100% Breed DNA", "gems": 75},
 	{
 		"item": "gold_booster", "name": "Royal Gold Booster",
 		"blurb": "Use later for +750 gold", "gems": 12,

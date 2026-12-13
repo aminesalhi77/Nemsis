@@ -1,0 +1,42 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://Scripts/World/BreederBuilding.gd" id="breeder"]
+[ext_resource type="Script" path="res://Scripts/World/BreederScreenActivity.gd" id="screens"]
+[ext_resource type="Script" path="res://Scripts/World/BreederLampActivity.gd" id="lamps"]
+[ext_resource type="Script" path="res://Scripts/World/BreederScientistActivity.gd" id="scientists"]
+[ext_resource type="Script" path="res://Scripts/World/BreederAbsorptionFX.gd" id="absorption"]
+[ext_resource type="Script" path="res://Scripts/World/BreederMutantDisplay.gd" id="mutants"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/Breeder/Breeder_Level_01.png" id="level1"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/Breeder/Breeder_Level_02.png" id="level2"]
+[ext_resource type="Texture2D" path="res://Assets/Buildings/Breeder/Breeder_Level_03.png" id="level3"]
+
+[node name="Breeder" type="Node2D"]
+script = ExtResource("breeder")
+building_name = "Breeder"
+grid_size = Vector2i(3, 3)
+max_level = 3
+base_income_per_tick = 0
+max_storage = 0
+level_textures = Array[Texture2D]([ExtResource("level1"), ExtResource("level2"), ExtResource("level3")])
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("level1")
+
+[node name="ScreenActivity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("screens")
+
+[node name="LampActivity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("lamps")
+
+[node name="ScientistActivity" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("scientists")
+
+[node name="AbsorptionFX" type="Node2D" parent="Sprite2D"]
+visible = false
+script = ExtResource("absorption")
+
+[node name="MutantDisplay" type="Node2D" parent="."]
+script = ExtResource("mutants")

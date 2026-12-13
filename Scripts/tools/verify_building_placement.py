@@ -36,5 +36,5 @@ assert 'const WORLD_SPRITE_SCALE: float = 1.4' in building
 assert 'ISLAND_SPRITE_SCALE if _on_floating_islands() else WORLD_SPRITE_SCALE' in fn(building, '_ready')
 assert 'sprite.scale *= art_scale' in fn(building, '_ready')
 assert 'grid_size' not in fn(building, '_ready')
-assert 'add_inventory_item' in fn(game, 'purchase_mutant_larva')
+assert 'SaveManager.save_game()' in fn(game, 'purchase_mutant_larva') and 'premium_gems = previous_gems' in fn(game, 'purchase_mutant_larva')
 print('PASS: deferred payment guards, legacy owned items, free hall, cancellation, placement guards and larva routing (static only)')
