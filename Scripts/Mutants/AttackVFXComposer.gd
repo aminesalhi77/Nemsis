@@ -405,8 +405,6 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	if seconds >= contact and seconds < contact + 0.20:
 		var flash := 1.0 - (seconds - contact) / 0.20
 		_stamp("master_impact", target, Vector2(48, 32) * _unit, 0.0, Color(_tint.lightened(0.55), flash * 0.22), "add")
-	if str(spec.get("vfx_style", "")) == "tideglass_thrust":
-		_tideglass_thrust(muzzle, target, direction, release, contact)
 	if str(spec.get("vfx_style", "")).begins_with("rift_"):
 		_rift_resonance(muzzle, target, release, contact, str(spec["gene"]))
 	return _out
@@ -2607,21 +2605,3 @@ func _rift_resonance(muzzle: Vector2, target: Vector2, release: float, contact: 
 			var at := target + Vector2.from_angle(angle) * (7.0 + u * 32.0) * _unit
 			_diamond(at, Vector2(2.5, 4.0) * _unit, angle, Color(tint, fade * 0.75), true)
 		_light(target, (50.0 + u * 20.0) * _unit, tint, fade * 0.4)
-
-# Pilot-only water pressure trail and impact, sampled from the attack clock.
-func _tideglass_thrust(muzzle: Vector2, target: Vector2, direction: Vector2, release: float, contact: float) -> void:
-	var water := Color("70edec")
-	if _time >= release and _time < contact:
-		var u := clampf((_time - release) / maxf(0.01, contact - release), 0.0, 1.0)
-		for i in range(3):
-			var radius := (8.0 + float(i) * 7.0 + u * 6.0) * _unit
-			_arc(muzzle, radius, direction.angle() - 1.0, direction.angle() + 1.0, water, (1.0 - u) * 0.65, 1.6 * _unit, 0.85)
-		_light(muzzle, 35.0 * _unit, water, 0.24 * sin(PI * u))
-	if _time >= contact and _time < contact + 0.55:
-		var u := (_time - contact) / 0.55
-		for i in range(8):
-			var angle := float(i) * TAU / 8.0
-			var point := target + Vector2.from_angle(angle) * (10.0 + 35.0 * u) * _unit
-			_diamond(point, Vector2(2.0, 4.0) * _unit, angle, Color(water, (1.0 - u) * 0.6), false)
-		_arc(target, (12.0 + 30.0 * u) * _unit, 0.0, TAU, water, (1.0 - u) * 0.6, 1.5 * _unit, 0.65)
-		_light(target, 55.0 * _unit, water, (1.0 - u) * 0.3)
