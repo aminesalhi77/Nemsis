@@ -242,7 +242,7 @@ func layout_for_viewport(viewport_size: Vector2, nav_height: float) -> void:
 	_layout_dock()
 
 func _layout_dock() -> void:
-	var width: float = minf(1000.0, maxf(200.0, _layout_size.x - 24.0))
+	var width: float = minf(1000.0, maxf(160.0, _layout_size.x - 200.0))
 	var available: float = maxf(200.0, _layout_size.y - _layout_nav_height - 50.0)
 	var height: float = minf(available, 380.0 if _details_open else 195.0)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)

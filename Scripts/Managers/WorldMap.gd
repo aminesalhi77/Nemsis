@@ -563,6 +563,10 @@ func is_ui_modal_open() -> bool:
 	# Check HUD CanvasLayer popups (SettingsMenu, MailboxPopup, AttackModeModal, ConfirmationDialog)
 	var hud: Node = get_node_or_null("CanvasLayer")
 	if hud:
+		for path in ["HudRoot/AttackModeModal", "HudRoot/FireTransition", "BreedDnaInventory"]:
+			var overlay := hud.get_node_or_null(path) as Control
+			if overlay and overlay.visible:
+				return true
 		for popup_name in ["MailboxPopup", "AttackModeModal", "SettingsMenu", "ConfirmationDialog"]:
 			var pop: Node = hud.get_node_or_null(popup_name)
 			if pop:
