@@ -47,6 +47,7 @@ const BUILDING_CARDS: Array[Dictionary] = [
 		"scene": "GoldMine", "name": "Gold Mine", "art": "GoldMineSpace/GoldMine_Level_01.png",
 		"size": "2x2 to 4x4", "blurb": "Steady gold income",
 	},
+	{"scene": "GoldVault", "name": "Gold Vault", "art": "GoldVaultSpace/GoldVault_Level_01_Full.png", "size": "2x2 to 4x4", "blurb": "Increase shared gold capacity"},
 	{"scene": "LarvaMachine", "name": "Larva Machine", "art": "LarvaMachine/Level_01.png", "size": "2x2 to 3x3", "blurb": "Hatch larvae in glass chambers"},
 	{"scene": "PyroHabitat", "name": "Pyro Habitat", "art": "Habitats/Pyro_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Pyro mutants"},
 	{"scene": "TerraHabitat", "name": "Terra Habitat", "art": "Habitats/Terra_Level_01.png", "size": "3x3 to 5x5", "blurb": "Homes for Terra mutants"},
