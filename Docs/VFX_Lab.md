@@ -28,7 +28,9 @@ style. Healing, shield formation, shield break, damage buff, defense buff and
 poison, burning, freeze and stun use a native status-mote sampler with fallback. Ten melee studies
 (claw, crescent, cross-cut, thrust, heavy blow, ground stomp, deflection,
 armored punch, spinning sweep and falling strike)
-use native stroke-path sampling with fallback. Gold, DNA and XP reward studies
+use native stroke-path sampling with fallback. A second pass gives each a distinct
+windup and adjusts contact accents; these are approximate lab timings, not
+synchronized gameplay hit events. Gold, DNA and XP reward studies
 use native-sampled motion and do not grant rewards. Construction, upgrade and
 repair studies animate around a neutral building silhouette without changing the
 world; seven further building activity studies share that isolation. Breeding

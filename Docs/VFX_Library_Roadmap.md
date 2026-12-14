@@ -10,7 +10,8 @@ Mecha, Prism and Gravebound projectile motion with a native trail sampler and fa
 break studies use native status-mote sampling with a fallback, as do damage
 buff, defense buff, poison, burning, freeze and stun. Claw rake, blade crescent,
 cross-cut and piercing thrust, heavy blow, ground stomp, armor deflection, armored punch, spinning sweep and falling strike have lab-only native-path
-studies. Gold, DNA and
+studies. Their distinct anticipation and contact accents are experimental, not
+verified combat-event synchronization. Gold, DNA and
 XP reward studies have native-sampled motion. Construction, upgrade and repair
 have lab-only native-sampled building studies, along with town signal, mine
 extraction, vault deposit, vault full, habitat activity, resource ready and
