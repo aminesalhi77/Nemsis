@@ -30,7 +30,7 @@ int nemsis_sample_projectile_trail(float *out, int float_capacity, int count,
 
 /* Status motes: local normalized x, y, opacity, size. style: 0 healing,
  * 1 shield formation, 2 shield break, 3 damage buff, 4 defense buff,
- * 5 poison. progress is 0..1. */
+ * 5 poison, 6 burning, 7 freeze, 8 stun. progress is 0..1. */
 int nemsis_sample_status_motes(float *out, int float_capacity, int count,
                                double progress, int style);
 

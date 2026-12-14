@@ -123,7 +123,7 @@ int nemsis_sample_projectile_trail(float *out, int capacity, int count,
 int nemsis_sample_status_motes(float *out, int capacity, int count,
                                double progress, int style) {
     if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
-        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 5) return 0;
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 8) return 0;
     const double pi = 3.14159265358979323846;
     const double fade = sin(pi * progress);
     for (int i = 0; i < count; ++i) {
@@ -149,14 +149,27 @@ int nemsis_sample_status_motes(float *out, int capacity, int count,
             angle -= progress * 2.5;
             x = cos(angle) * 0.68;
             y = sin(angle) * 0.48;
-        } else {
+        } else if (style == 5) {
             double life = fmod(progress + i * 0.137, 1.0);
             x = sin(angle + progress * 3.0) * (0.3 + (i % 3) * 0.1);
             y = 0.65 - life * 1.3;
+        } else if (style == 6) {
+            double life = fmod(progress * 1.3 + i * 0.137, 1.0);
+            x = sin(angle * 1.7 + progress * 5.0) * (0.25 + (i % 3) * 0.09);
+            y = 0.7 - life * 1.4;
+        } else if (style == 7) {
+            double r = 0.45 + 0.38 * progress;
+            x = cos(angle) * r;
+            y = sin(angle) * r * 0.85;
+        } else {
+            angle += progress * 6.0;
+            x = cos(angle) * 0.65;
+            y = -0.7 + sin(angle) * 0.18;
         }
         out[4 * i] = (float)x;
         out[4 * i + 1] = (float)y;
-        const double life_fade = style == 5 ? sin(pi * fmod(progress + i * 0.137, 1.0)) : 1.0;
+        const double life_fade = style == 5 ? sin(pi * fmod(progress + i * 0.137, 1.0)) :
+                                 style == 6 ? sin(pi * fmod(progress * 1.3 + i * 0.137, 1.0)) : 1.0;
         out[4 * i + 2] = (float)((fade < 0.0 ? 0.0 : fade) * life_fade);
         out[4 * i + 3] = (float)(0.7 + (i % 3) * 0.2);
     }
