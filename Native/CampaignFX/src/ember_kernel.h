@@ -35,6 +35,10 @@ int nemsis_sample_projectile_trail(float *out, int float_capacity, int count,
 int nemsis_sample_status_motes(float *out, int float_capacity, int count,
                                double progress, int style);
 
+/* Secondary status accents: x, y, opacity, scale; style 0..8; no gameplay. */
+int nemsis_sample_status_details(float *out, int float_capacity, int count,
+                                 double progress, int style);
+
 /* Melee path: x, y, opacity, thickness at each point. normalized coordinates.
  * style 0 claw, 1 crescent, 2 cross-cut, 3 thrust, 4 heavy blow,
  * 5 ground wave, 6 deflection, 7 armored punch, 8 spin sweep, 9 falling

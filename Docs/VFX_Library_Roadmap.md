@@ -9,7 +9,9 @@ Ten studies explore fire, water, lightning, frost, earth, Aether, Umbra,
 Mecha, Prism and Gravebound projectile motion with a native trail sampler and fallback.
 Distinct cast cues and impact endpoint alignment have been added but not visually reviewed. Healing, shield formation and shield
 break studies use native status-mote sampling with a fallback, as do damage
-buff, defense buff, poison, burning, freeze and stun. Claw rake, blade crescent,
+buff, defense buff, poison, burning, freeze and stun. These nine status studies
+have added native-sampled accents awaiting visual review; shared defeat is
+unchanged. Claw rake, blade crescent,
 cross-cut and piercing thrust, heavy blow, ground stomp, armor deflection, armored punch, spinning sweep and falling strike have lab-only native-path
 studies. Their distinct anticipation and contact accents are experimental, not
 verified combat-event synchronization. Gold, DNA and

@@ -99,6 +99,26 @@ int main(void) {
     assert(nemsis_sample_status_motes(a, 112, 1, 0.5, 0) == 0);
     assert(nemsis_sample_status_motes(a, 112, 16, NAN, 0) == 0);
     assert(nemsis_sample_status_motes(a, 112, 16, 0.5, 9) == 0);
+    for (int style = 0; style < 9; ++style) {
+        for (int step = 0; step <= 100; ++step) {
+            assert(nemsis_sample_status_details(a, 112, 10, step / 100.0, style) == 40);
+            assert(nemsis_sample_status_details(b, 112, 10, step / 100.0, style) == 40);
+            for (int i = 0; i < 10; ++i) {
+                for (int k = 0; k < 4; ++k) assert(isfinite(a[4*i+k]) && a[4*i+k] == b[4*i+k]);
+                assert(fabsf(a[4*i]) <= 1.31f && fabsf(a[4*i+1]) <= 1.21f);
+                assert(a[4*i+2] >= 0.0f && a[4*i+2] <= 1.0f);
+                assert(a[4*i+3] >= 0.69f && a[4*i+3] <= 0.95f);
+            }
+        }
+    }
+    assert(nemsis_sample_status_details(NULL, 40, 10, 0.5, 0) == 0);
+    assert(nemsis_sample_status_details(a, 39, 10, 0.5, 0) == 0);
+    assert(nemsis_sample_status_details(a, 112, 1, 0.5, 0) == 0);
+    assert(nemsis_sample_status_details(a, 112, 65, 0.5, 0) == 0);
+    assert(nemsis_sample_status_details(a, 112, 10, NAN, 0) == 0);
+    assert(nemsis_sample_status_details(a, 112, 10, -0.1, 0) == 0);
+    assert(nemsis_sample_status_details(a, 112, 10, 0.5, 9) == 0);
+
     for (int style = 0; style < 10; ++style) {
         for (int stroke = 0; stroke < 3; ++stroke) {
             for (int step = 0; step <= 100; ++step) {

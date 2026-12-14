@@ -26,7 +26,9 @@ Prism and Gravebound projectile studies use a native trail
 sampler with a GDScript fallback, and distinct procedural drawing for each
 style. Their new cast cues and impact endpoint alignment are awaiting visual
 review; the fire fallback trail was corrected to match its native path. Healing, shield formation, shield break, damage buff, defense buff and
-poison, burning, freeze and stun use a native status-mote sampler with fallback. Ten melee studies
+poison, burning, freeze and stun use a native status-mote sampler with fallback.
+These nine status studies now have a secondary native-sampled accent layer with
+a fallback, still awaiting visual review; shared grey-ash defeat is unchanged. Ten melee studies
 (claw, crescent, cross-cut, thrust, heavy blow, ground stomp, deflection,
 armored punch, spinning sweep and falling strike)
 use native stroke-path sampling with fallback. A second pass gives each a distinct

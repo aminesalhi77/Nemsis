@@ -1,6 +1,7 @@
 extends Control
 ## Lab-only healing, shields, buffs and poison studies. No game state.
 const COUNT := 16
+const DETAIL_COUNT := 10
 const DURATION := 1.15
 var style := 0
 var force_fallback := false
@@ -88,6 +89,12 @@ func _draw() -> void:
 	else:
 		# Small orbiting stars above the head rather than a screen flash.
 		draw_arc(center + Vector2(0, -radius * 0.7), radius * 0.65, 0.0, TAU, 48, Color(1.0, 0.85, 0.3, alpha * 0.4), 1.5 * unit, true)
+	var details := PackedFloat32Array()
+	if _native and _native.has_method("sample_status_details"):
+		details = _native.call("sample_status_details", t, style, DETAIL_COUNT)
+	if details.size() != DETAIL_COUNT * 4:
+		details = _fallback_details(t)
+	_draw_details(center, radius, unit, t, details)
 	for i in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j], motes[j + 1]) * radius
@@ -124,6 +131,61 @@ func _draw() -> void:
 				var angle := TAU * float(corner) / 8.0 + t * 2.0
 				points.append(point + Vector2.from_angle(angle) * r * (1.4 if corner % 2 == 0 else 0.4))
 			draw_colored_polygon(points, Color(1.0, 0.86, 0.3, a))
+
+# Native motion and GDScript fallback feed the same Godot-only drawing.
+func _draw_details(center: Vector2, radius: float, unit: float, t: float, details: PackedFloat32Array) -> void:
+	for i in range(DETAIL_COUNT):
+		var j := i * 4
+		var p := center + Vector2(details[j], details[j + 1]) * radius
+		var a := details[j + 2] * 0.5
+		var r := (2.5 + details[j + 3] * 2.0) * unit
+		match style:
+			0: # healing glints rise around the target
+				draw_line(p - Vector2(r, 0), p + Vector2(r, 0), Color(0.65, 1.0, 0.8, a), 1.3 * unit, true)
+				draw_line(p - Vector2(0, r), p + Vector2(0, r), Color(0.65, 1.0, 0.8, a), 1.3 * unit, true)
+			1: # assembling shield segments
+				var tangent := (p - center).normalized().orthogonal()
+				draw_line(p - tangent * r, p + tangent * r, Color(0.62, 0.9, 1.0, a), 1.5 * unit, true)
+			2: # shield fragments rotate as they drift away
+				var axis := Vector2.from_angle(t * 4.0 + float(i)) * r
+				var side := axis.orthogonal() * 0.5
+				draw_colored_polygon(PackedVector2Array([p + axis, p + side, p - axis, p - side]), Color(0.65, 0.93, 1.0, a))
+			3: # buff trails move upward
+				draw_line(p + Vector2(0, r), p - Vector2(0, r), Color(1.0, 0.64, 0.22, a), 1.5 * unit, true)
+			4: # defensive tangential ticks
+				var tangent := (p - center).normalized().orthogonal()
+				draw_line(p - tangent * r, p + tangent * r, Color(0.60, 0.86, 1.0, a), 1.8 * unit, true)
+			5: # poison bubbles remain separate from fire and ash
+				draw_arc(p, r, 0.0, TAU, 14, Color(0.68, 0.95, 0.32, a), 1.2 * unit, true)
+			6: # rising embers complement the moving flame tongues
+				draw_line(p + Vector2(0, r), p - Vector2(0, r * 1.2), Color(1.0, 0.58, 0.16, a), 1.4 * unit, true)
+			7: # small frost facets spread along the shell
+				var axis := (p - center).normalized() * r
+				var side := axis.orthogonal() * 0.5
+				draw_colored_polygon(PackedVector2Array([p + axis, p + side, p - axis, p - side]), Color(0.78, 0.97, 1.0, a))
+			8: # tiny rotating glints orbit above, not screen flashes
+				var axis := Vector2.from_angle(t * 3.0 + i) * r
+				draw_line(p - axis, p + axis, Color(1.0, 0.9, 0.48, a), 1.3 * unit, true)
+
+func _fallback_details(progress: float) -> PackedFloat32Array:
+	var values := PackedFloat32Array()
+	for i in range(DETAIL_COUNT):
+		var seed := float(i) / float(DETAIL_COUNT - 1)
+		var life := fposmod(progress * 0.85 + seed * 0.9, 1.0)
+		var angle := seed * TAU
+		var p := Vector2.ZERO
+		match style:
+			0: p = Vector2(cos(angle + progress * 2.0) * 0.46, 0.65 - life * 1.3)
+			1: p = Vector2(cos(angle + progress * 1.4) * (1.0 - life * 0.25), sin(angle + progress * 1.4) * (0.8 - life * 0.2))
+			2: p = Vector2(cos(angle) * (0.5 + life * 0.8), sin(angle) * (0.5 + life * 0.8) * 0.75 + life * life * 0.2)
+			3: p = Vector2((seed - 0.5) * 0.9, 0.6 - life * 1.25)
+			4: p = Vector2(cos(angle - progress * 2.5) * 0.8, sin(angle - progress * 2.5) * 0.56)
+			5: p = Vector2(sin(angle + progress * 2.0) * 0.42, 0.62 - life * 1.05)
+			6: p = Vector2(sin(angle * 1.6 + progress * 4.0) * 0.42, 0.68 - life * 1.25)
+			7: p = Vector2(cos(angle) * (0.35 + life * 0.45), sin(angle) * (0.35 + life * 0.45) * 0.85)
+			8: p = Vector2(cos(angle + progress * 4.0) * 0.7, -0.7 + sin(angle + progress * 4.0) * 0.2)
+		values.append_array(PackedFloat32Array([p.x, p.y, sin(PI * progress) * sin(PI * life), 0.7 + 0.12 * float(i % 3)]))
+	return values
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()

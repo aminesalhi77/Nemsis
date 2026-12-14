@@ -183,6 +183,42 @@ int nemsis_sample_status_motes(float *out, int capacity, int count,
     return count * 4;
 }
 
+/* Secondary combat-state accents; never changes combat state or defeat. */
+int nemsis_sample_status_details(float *out, int capacity, int count,
+                                 double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 8) return 0;
+    const double pi = 3.14159265358979323846;
+    for (int i = 0; i < count; ++i) {
+        const double seed = (double)i / (count - 1);
+        const double life = fmod(progress * 0.85 + seed * 0.9, 1.0);
+        const double angle = seed * 2.0 * pi;
+        double x, y;
+        switch (style) {
+        case 0: x = cos(angle + progress * 2.0) * 0.46; y = 0.65 - life * 1.3; break;
+        case 1: x = cos(angle + progress * 1.4) * (1.0 - life * 0.25);
+                y = sin(angle + progress * 1.4) * (0.8 - life * 0.2); break;
+        case 2: x = cos(angle) * (0.5 + life * 0.8);
+                y = sin(angle) * (0.5 + life * 0.8) * 0.75 + life * life * 0.2; break;
+        case 3: x = (seed - 0.5) * 0.9; y = 0.6 - life * 1.25; break;
+        case 4: x = cos(angle - progress * 2.5) * 0.8;
+                y = sin(angle - progress * 2.5) * 0.56; break;
+        case 5: x = sin(angle + progress * 2.0) * 0.42;
+                y = 0.62 - life * 1.05; break;
+        case 6: x = sin(angle * 1.6 + progress * 4.0) * 0.42;
+                y = 0.68 - life * 1.25; break;
+        case 7: x = cos(angle) * (0.35 + life * 0.45);
+                y = sin(angle) * (0.35 + life * 0.45) * 0.85; break;
+        default: x = cos(angle + progress * 4.0) * 0.7;
+                 y = -0.7 + sin(angle + progress * 4.0) * 0.2; break;
+        }
+        out[4*i] = (float)x; out[4*i+1] = (float)y;
+        out[4*i+2] = (float)(sin(pi * progress) * sin(pi * life));
+        out[4*i+3] = (float)(0.7 + 0.12 * (i % 3));
+    }
+    return count * 4;
+}
+
 int nemsis_sample_melee_path(float *out, int capacity, int count,
                              double progress, int style, int stroke) {
     if (!out || capacity < 0 || count < 2 || count > 128 || capacity / 4 < count ||
