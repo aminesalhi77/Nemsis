@@ -13,7 +13,7 @@ const RewardStudy = preload("res://Scripts/UI/VFXRewardStudy.gd")
 const BuildingStudy = preload("res://Scripts/UI/VFXBuildingStudy.gd")
 const BreedingStudy = preload("res://Scripts/UI/VFXBreedingStudy.gd")
 const MAP = preload("res://Assets/UI/Campaign/ArenaI/Map.png")
-const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study", "Damage buff study", "Defense buff study", "Poison study", "Gold reward study", "DNA reward study", "XP reward study", "Burning status study", "Freeze status study", "Stun status study", "Construction study", "Building upgrade study", "Building repair study", "Parent energy transfer study", "Gene mixing study", "Incubation pulse study", "Frost projectile study", "Earth boulder study", "Aether comet study"]
+const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study", "Damage buff study", "Defense buff study", "Poison study", "Gold reward study", "DNA reward study", "XP reward study", "Burning status study", "Freeze status study", "Stun status study", "Construction study", "Building upgrade study", "Building repair study", "Parent energy transfer study", "Gene mixing study", "Incubation pulse study", "Frost projectile study", "Earth boulder study", "Aether comet study", "Umbra tendril study", "Mecha plasma study", "Prism splinter study"]
 var _stage: Control
 var _effect: Node
 var _selector: OptionButton
@@ -289,7 +289,7 @@ func _show_effect() -> void:
 			_effect = fx
 			native_ok = breeding_ok
 			detail = "Breeding study: C samples motion; Godot draws procedural shapes. Does not start breeding or create larvae."
-		34, 35, 36:
+		34, 35, 36, 37, 38, 39:
 			var fx := ProjectileStudy.new()
 			fx.style = index - 31
 			fx.force_fallback = fallback

@@ -24,8 +24,8 @@ int nemsis_sample_impact_fragments(float *out, int float_capacity, int count,
                                    double radius, double progress, double power);
 
 /* Projectile trail samples: normalized x/y, opacity, relative size. style:
- * 0 fire, 1 water, 2 lightning, 3 frost, 4 earth, 5 Aether.
- * progress 0..1, count 2..64. */
+ * 0 fire, 1 water, 2 lightning, 3 frost, 4 earth, 5 Aether,
+ * 6 Umbra, 7 Mecha, 8 Prism. progress 0..1, count 2..64. */
 int nemsis_sample_projectile_trail(float *out, int float_capacity, int count,
                                    double progress, int style);
 
