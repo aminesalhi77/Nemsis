@@ -118,6 +118,23 @@ int main(void) {
     assert(nemsis_sample_melee_path(a, 112, 28, NAN, 0, 0) == 0);
     assert(nemsis_sample_melee_path(a, 112, 28, 0.5, 4, 0) == 0);
     assert(nemsis_sample_melee_path(a, 112, 28, 0.5, 0, 3) == 0);
-    puts("Campaign, impact, projectile, status and melee C kernel checks passed.");
+    for (int style = 0; style < 3; ++style) {
+        for (int step = 0; step <= 100; ++step) {
+            assert(nemsis_sample_reward_motes(a, 112, 20, step / 100.0, style) == 80);
+            assert(nemsis_sample_reward_motes(b, 112, 20, step / 100.0, style) == 80);
+            for (int i = 0; i < 20; ++i) {
+                for (int k = 0; k < 4; ++k) assert(isfinite(a[4*i+k]) && a[4*i+k] == b[4*i+k]);
+                assert(fabsf(a[4*i]) < 2.0f && fabsf(a[4*i+1]) < 2.0f);
+                assert(a[4*i+2] >= 0.0f && a[4*i+2] <= 1.0f);
+                assert(a[4*i+3] >= 0.74f && a[4*i+3] <= 1.06f);
+            }
+        }
+    }
+    assert(nemsis_sample_reward_motes(NULL, 80, 20, 0.5, 0) == 0);
+    assert(nemsis_sample_reward_motes(a, 79, 20, 0.5, 0) == 0);
+    assert(nemsis_sample_reward_motes(a, 112, 1, 0.5, 0) == 0);
+    assert(nemsis_sample_reward_motes(a, 112, 20, NAN, 0) == 0);
+    assert(nemsis_sample_reward_motes(a, 112, 20, 0.5, 3) == 0);
+    puts("Campaign, impact, projectile, status, melee and reward C kernel checks passed.");
     return 0;
 }

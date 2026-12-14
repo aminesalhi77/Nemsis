@@ -7,8 +7,9 @@ Three additional studies explore fire, water and lightning projectile motion
 with a native trail sampler and fallback. Healing, shield formation and shield
 break studies use native status-mote sampling with a fallback, as do damage
 buff, defense buff and poison. Claw rake, blade crescent, cross-cut and piercing
-thrust have lab-only native-path studies. **Progress: 13 of the 100 candidate
-slots have experimental studies** (4 melee, 3 projectile, 6 status). The lab
+thrust have lab-only native-path studies. Gold, DNA and XP reward studies have
+native-sampled motion. **Progress: 16 of the 100 candidate slots have
+experimental studies** (4 melee, 3 projectile, 6 status, 3 reward). The lab
 also has a generic impact timing study and a separate fire-plume prototype;
 they are not counted as additional completed roadmap slots. All are early
 procedural prototypes, not finished effects, visually approved art or

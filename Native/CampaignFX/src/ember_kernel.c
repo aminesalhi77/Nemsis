@@ -199,3 +199,38 @@ int nemsis_sample_melee_path(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+int nemsis_sample_reward_motes(float *out, int capacity, int count,
+                               double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 2) return 0;
+    const double pi = 3.14159265358979323846;
+    for (int i = 0; i < count; ++i) {
+        const double offset = (double)i / (double)(count - 1);
+        double t = (progress - offset * 0.25) / 0.75;
+        if (t < 0.0) t = 0.0;
+        if (t > 1.0) t = 1.0;
+        double x, y;
+        if (style == 0) {
+            const double angle = i * 2.399963229728653;
+            const double scatter = sin(pi * t) * (0.35 + (i % 4) * 0.06);
+            x = cos(angle) * scatter + 0.85 * t * t;
+            y = sin(angle) * scatter - 0.75 * t * t;
+        } else if (style == 1) {
+            const double strand = i % 2 ? -1.0 : 1.0;
+            const double phase = offset * 4.0 * pi + progress * 4.0;
+            x = strand * 0.27 * sin(phase) * sin(pi * t);
+            y = 0.65 - 1.30 * offset - 0.32 * t;
+        } else {
+            const double angle = i * 2.399963229728653 + progress * 2.5;
+            const double r = (0.12 + 0.55 * sin(pi * t)) * (0.6 + (i % 3) * 0.2);
+            x = cos(angle) * r;
+            y = sin(angle) * r * 0.65 - 0.50 * t;
+        }
+        out[4*i] = (float)x;
+        out[4*i+1] = (float)y;
+        out[4*i+2] = (float)sin(pi * t);
+        out[4*i+3] = (float)(0.75 + 0.15 * (i % 3));
+    }
+    return count * 4;
+}

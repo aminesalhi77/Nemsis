@@ -39,6 +39,11 @@ int nemsis_sample_status_motes(float *out, int float_capacity, int count,
 int nemsis_sample_melee_path(float *out, int float_capacity, int count,
                              double progress, int style, int stroke);
 
+/* Reward motes: normalized x, y, opacity, size; style 0 gold, 1 DNA,
+ * 2 XP. progress is 0..1. Deterministic, allocation-free and engine-agnostic. */
+int nemsis_sample_reward_motes(float *out, int float_capacity, int count,
+                               double progress, int style);
+
 #ifdef __cplusplus
 }
 #endif
