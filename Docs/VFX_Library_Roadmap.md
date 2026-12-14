@@ -6,7 +6,8 @@ Follow the permanent quality standard in `Docs/Skills/VFX_Quality_Rules.md`.
 contains a procedural-fire prototype and an isolated attack-impact timing study.
 The impact study's fragment motion has a native C sampler and GDScript fallback.
 Ten studies explore fire, water, lightning, frost, earth, Aether, Umbra,
-Mecha, Prism and Gravebound projectile motion with a native trail sampler and fallback. Healing, shield formation and shield
+Mecha, Prism and Gravebound projectile motion with a native trail sampler and fallback.
+Distinct cast cues and impact endpoint alignment have been added but not visually reviewed. Healing, shield formation and shield
 break studies use native status-mote sampling with a fallback, as do damage
 buff, defense buff, poison, burning, freeze and stun. Claw rake, blade crescent,
 cross-cut and piercing thrust, heavy blow, ground stomp, armor deflection, armored punch, spinning sweep and falling strike have lab-only native-path

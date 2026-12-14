@@ -32,7 +32,7 @@ func _draw() -> void:
 	var tint: Color = [Color("ff681d"), Color("37c9ef"), Color("ad9aff"), Color("a8f2ff"), Color("bd894f"), Color("cda8ff"), Color("9b4bc9"), Color("ff9544"), Color("63f4e4"), Color("92e1bf")][clampi(style, 0, 9)]
 	if elapsed < WINDUP:
 		var charge := elapsed / WINDUP
-		draw_arc(start, (24.0 - 12.0 * charge) * unit, 0.0, TAU * charge, 32, Color(tint, charge * 0.75), 2.5 * unit, true)
+		_draw_charge(start, unit, charge, tint)
 		return
 	if elapsed < WINDUP + TRAVEL:
 		var progress := clampf((elapsed - WINDUP) / TRAVEL, 0.0, 1.0)
@@ -146,6 +146,9 @@ func _draw() -> void:
 		if style < 3:
 			draw_circle(positions[0], 8.0 * unit, Color(1.0, 0.94, 0.75, 0.95) if style == 0 else Color(0.85, 0.98, 1.0, 0.9))
 		return
+	# Use the trail endpoint as the impact origin; several trajectories arc off
+	# the nominal baseline. This mirrors the bounded sampler, including fallback.
+	finish.y += _trail_height(1.0) * size.y
 	var t := clampf((elapsed - WINDUP - TRAVEL) / RELEASE, 0.0, 1.0)
 	if t >= 1.0:
 		return
@@ -208,30 +211,96 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([p + dir * radius * 0.14, p + side, p - dir * radius * 0.14, p - side]), Color(0.52, 0.98, 0.91, fade))
 	draw_circle(finish, (5.0 + 18.0 * maxf(0.0, 1.0 - t * 9.0)) * unit, Color(1.0, 1.0, 0.9, maxf(0.0, 1.0 - t * 9.0)))
 
+# Casting silhouettes are short-lived, element-specific lab drawings.
+func _draw_charge(origin: Vector2, unit: float, charge: float, tint: Color) -> void:
+	var a := charge * 0.75
+	var r := (28.0 - 12.0 * charge) * unit
+	match style:
+		0:
+			# Rising, deforming tongues converge before launch.
+			for i in range(5):
+				var x := (float(i) - 2.0) * 6.0 * unit * (1.0 - charge * 0.35)
+				var h := (8.0 + 10.0 * charge + 3.0 * sin(charge * 12.0 + i)) * unit
+				var lean := sin(charge * 9.0 + i * 2.0) * 4.0 * unit
+				draw_colored_polygon(PackedVector2Array([origin + Vector2(x - 3.0 * unit, 8.0 * unit), origin + Vector2(x + lean, -h), origin + Vector2(x + 3.0 * unit, 8.0 * unit)]), Color(1.0, 0.3, 0.04, a * 0.65))
+		1:
+			# Counter-moving water arcs fold into the projectile.
+			for side in [-1.0, 1.0]:
+				var angle := charge * 2.0 * side
+				draw_arc(origin, r, angle, angle + PI * 0.75, 24, Color(tint, a), 2.0 * unit, true)
+		2:
+			# Short forks pull toward the center, no full-screen flash.
+			for i in range(4):
+				var dir := Vector2.from_angle(float(i) * PI * 0.5 + 0.3)
+				var outer := origin + dir * r
+				var mid := origin + dir * r * 0.55 + dir.orthogonal() * sin(charge * 18.0 + i) * 4.0 * unit
+				draw_line(outer, mid, Color(tint, a), 2.0 * unit, true)
+				draw_line(mid, origin, Color(0.94, 0.94, 1.0, a), 1.3 * unit, true)
+		3:
+			# Ice facets assemble around an empty center.
+			for i in range(4):
+				var dir := Vector2.from_angle(float(i) * PI * 0.5 + charge * 0.4)
+				var p := origin + dir * r
+				var side := dir.orthogonal() * 3.0 * unit
+				draw_colored_polygon(PackedVector2Array([p + dir * 7.0 * unit, p + side, p - dir * 7.0 * unit, p - side]), Color(tint, a * 0.7))
+		4:
+			# Small stones spiral inward before the main boulder forms.
+			for i in range(5):
+				var dir := Vector2.from_angle(float(i) * TAU / 5.0 + charge * 2.0)
+				var p := origin + dir * r
+				draw_rect(Rect2(p - Vector2.ONE * 2.5 * unit, Vector2.ONE * 5.0 * unit), Color(0.65, 0.46, 0.29, a))
+		5:
+			# Aether: partial orbit and four-point glint.
+			draw_arc(origin, r, charge * 2.0, charge * 2.0 + PI * 1.3, 28, Color(tint, a), 1.7 * unit, true)
+			draw_line(origin - Vector2(7, 0) * unit, origin + Vector2(7, 0) * unit, Color(1.0, 0.93, 1.0, a), 1.4 * unit, true)
+			draw_line(origin - Vector2(0, 7) * unit, origin + Vector2(0, 7) * unit, Color(1.0, 0.93, 1.0, a), 1.4 * unit, true)
+		6:
+			# Broken Umbra arcs contract and counter-rotate.
+			for i in range(3):
+				var angle := float(i) * TAU / 3.0 - charge * 2.5
+				draw_arc(origin, r, angle, angle + 0.85, 18, Color(tint, a), 2.5 * unit, true)
+		7:
+			# Mechanical brackets close horizontally like a focusing aperture.
+			for side in [-1.0, 1.0]:
+				var p := origin + Vector2(side * r, 0)
+				draw_line(p + Vector2(0, -10) * unit, p + Vector2(0, 10) * unit, Color(tint, a), 2.5 * unit, true)
+				draw_line(p, p - Vector2(side * 7.0, 0) * unit, Color(1.0, 0.9, 0.55, a), 1.5 * unit, true)
+		8:
+			# Prism facets rotate independently as they gather.
+			for i in range(3):
+				var angle := float(i) * TAU / 3.0 + charge * 1.6
+				var p := origin + Vector2.from_angle(angle) * r
+				var axis := Vector2.from_angle(-charge * 2.0 + i) * 6.0 * unit
+				var side := axis.orthogonal() * 0.5
+				draw_colored_polygon(PackedVector2Array([p + axis, p + side, p - axis, p - side]), Color(tint, a * 0.8))
+		9:
+			# Grave wisps drift into a ring; no death/defeat effect is changed.
+			for i in range(4):
+				var angle := float(i) * PI * 0.5 + charge * 1.5
+				var p := origin + Vector2.from_angle(angle) * r
+				draw_arc(p, (4.0 + 2.0 * charge) * unit, angle, angle + PI * 1.2, 16, Color(tint, a * 0.7), 1.5 * unit, true)
+
 func _fallback(progress: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
 	for i in range(COUNT):
 		var age := float(i) / float(COUNT - 1)
 		var u := progress - age * 0.30
 		var x := maxf(0.0, u)
-		var y := sin(x * 15.0) * 0.025 + sin(x * 31.0) * 0.009
-		if style == 1:
-			y = sin(x * 13.0) * 0.055
-		elif style == 2:
-			y = sin(x * 37.0) * sin(x * 91.0) * 0.032
-		elif style == 3:
-			y = sin(x * 18.0) * 0.014
-		elif style == 4:
-			y = -sin(x * PI) * 0.050
-		elif style == 5:
-			y = sin(x * 10.0) * 0.035
-		elif style == 6:
-			y = sin(x * 17.0) * 0.045
-		elif style == 7:
-			y = sin(x * 28.0) * 0.006
-		elif style == 8:
-			y = sin(x * 12.0) * sin(x * 5.0) * 0.025
-		else:
-			y = sin(x * 9.0) * 0.035 - sin(x * PI) * 0.025
+		var y := _trail_height(x)
 		result.append_array(PackedFloat32Array([x, y, 0.0 if u < 0.0 else (1.0 - age) * (1.0 - age), 1.0 - age * 0.75]))
 	return result
+
+# Shared by the fallback trail and the release anchor to avoid an impact jump.
+func _trail_height(x: float) -> float:
+	match style:
+		0: return sin(x * 15.0) * 0.025 + sin(x * 31.0) * 0.009
+		1: return sin(x * 13.0) * 0.055
+		2: return sin(x * 37.0) * sin(x * 91.0) * 0.032
+		3: return sin(x * 18.0) * 0.014
+		4: return -sin(x * PI) * 0.050
+		5: return sin(x * 10.0) * 0.035
+		6: return sin(x * 17.0) * 0.045
+		7: return sin(x * 28.0) * 0.006
+		8: return sin(x * 12.0) * sin(x * 5.0) * 0.025
+		9: return sin(x * 9.0) * 0.035 - sin(x * PI) * 0.025
+	return 0.0
