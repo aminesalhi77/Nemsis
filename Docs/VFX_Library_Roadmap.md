@@ -18,7 +18,8 @@ have lab-only native-sampled building studies, along with town signal, mine
 extraction, vault deposit, vault full, habitat activity, resource ready and
 builder dispatch. Each has additional activity-specific secondary motion,
 which still requires visual review. Parent transfer, mixing, incubation, activation, progress,
-cancellation, larva arrival, hatch light, rarity reveal and completion indicator have breeding studies. Hover, press, confirmation, tab selection, panel arrival
+cancellation, larva arrival, hatch light, rarity reveal and completion indicator have breeding studies.
+All ten include native-sampled secondary accents and fallbacks awaiting visual review. Hover, press, confirmation, tab selection, panel arrival
 and dismissal, unavailable action, tooltip, item pickup and placement have UI
 interaction studies. Level-up, unlock, common, rare, epic, boss-victory and daily offer reveal
 have progression studies; common/rare/epic use existing inventory colors.

@@ -60,6 +60,11 @@ int nemsis_sample_building_motes(float *out, int float_capacity, int count,
 int nemsis_sample_breeding_motes(float *out, int float_capacity, int count,
                                  double progress, int style);
 
+/* Secondary breeding accents: x, y, opacity, scale; style 0..9 mirrors
+ * the lab breeding studies. progress 0..1, count 2..64; visual only. */
+int nemsis_sample_breeding_details(float *out, int float_capacity, int count,
+                                   double progress, int style);
+
 /* UI interaction motes: normalized x, y, opacity, size. style 0 hover,
  * 1 press, 2 confirm, 3 tab selection, 4 panel arrival, 5 panel dismissal,
  * 6 unavailable, 7 tooltip, 8 pickup, 9 placement; progress 0..1. */

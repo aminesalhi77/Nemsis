@@ -38,7 +38,9 @@ world; seven further building activity studies share that isolation. All ten
 now include distinct secondary activity cues, including a moving mine drill;
 these are unreviewed lab drawings, not building integrations. Breeding
 and reveal studies, including a completion indicator, do not change breeding or grant larvae; the rarity study is
-neutral and does not choose or change the game's rarity colors.
+neutral and does not choose or change the game's rarity colors. All ten have
+a second native-sampled accent layer with its own GDScript fallback; the lab
+reports whether that newer sampler is available. These remain visual prototypes.
 Hover, press, confirmation, tab selection, panel arrival and dismissal are
 isolated UI studies using mock controls; unavailable, tooltip, pickup and
 placement are additional visual-only UI studies. Seven progression/reward studies

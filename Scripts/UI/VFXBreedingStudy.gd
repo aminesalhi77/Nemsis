@@ -2,6 +2,7 @@ extends Control
 ## Isolated visual studies; no breeding, larva, inventory or save mutation.
 ## 0 transfer, 1 mixing, 2 incubation, 3 activation, 4 progress, 5 cancel.
 const COUNT := 24
+const DETAIL_COUNT := 12
 const DURATION := 1.8
 var style := 0
 var force_fallback := false
@@ -108,6 +109,12 @@ func _draw() -> void:
 		for i in range(8):
 			var dir := Vector2.from_angle(TAU * float(i) / 8.0 + t * 0.3)
 			draw_line(center + dir * radius * 0.25, center + dir * radius * (0.35 + 0.25 * envelope), Color(0.88, 0.86, 1.0, envelope * 0.7), 2.0 * unit, true)
+	var details := PackedFloat32Array()
+	if _native and _native.has_method("sample_breeding_details"):
+		details = _native.call("sample_breeding_details", t, style, DETAIL_COUNT)
+	if details.size() != DETAIL_COUNT * 4:
+		details = _fallback_details(t)
+	_draw_details(center, radius, unit, t, details)
 	for i in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j], motes[j + 1]) * radius
@@ -140,6 +147,66 @@ func _draw() -> void:
 		else:
 			draw_line(point - Vector2(r, 0), point + Vector2(r, 0), Color(0.9, 0.85, 1.0, alpha), 1.6 * unit, true)
 			draw_line(point - Vector2(0, r), point + Vector2(0, r), Color(0.9, 0.85, 1.0, alpha), 1.6 * unit, true)
+
+# Godot draws these marks; positions, fade and scale come from the native kernel
+# when available, or the independent GDScript fallback on older builds.
+func _draw_details(center: Vector2, radius: float, unit: float, t: float, details: PackedFloat32Array) -> void:
+	for i in range(DETAIL_COUNT):
+		var j := i * 4
+		var p := center + Vector2(details[j], details[j + 1]) * radius
+		var a := details[j + 2] * 0.65
+		var r := (3.0 + 3.0 * details[j + 3]) * unit
+		match style:
+			0:
+				var dir := Vector2(1.0 if i % 2 == 0 else -1.0, -0.25).normalized()
+				var color := Color(0.48, 0.88, 1.0, a) if i % 2 == 0 else Color(1.0, 0.62, 0.92, a)
+				draw_line(p - dir * r, p + dir * r, color, 1.6 * unit, true)
+			1:
+				var color := Color(0.5, 0.9, 1.0, a) if i % 2 == 0 else Color(1.0, 0.6, 0.9, a)
+				draw_arc(p, r, t * 3.0, t * 3.0 + PI, 12, color, 1.4 * unit, true)
+			2:
+				draw_arc(p, r * (0.7 + 0.25 * sin(t * 8.0 + i)), 0.0, TAU, 14, Color(0.7, 0.97, 1.0, a), 1.3 * unit, true)
+			3:
+				draw_line(p + Vector2(0, r), p - Vector2(0, r * 1.5), Color(0.68, 0.94, 1.0, a), 1.5 * unit, true)
+			4:
+				var tangent := (p - center).normalized().orthogonal()
+				draw_line(p - tangent * r, p + tangent * r, Color(0.75, 0.93, 1.0, a), 1.4 * unit, true)
+			5:
+				draw_circle(p, r * 0.45, Color(0.72, 0.66, 0.83, a * 0.65))
+			6:
+				draw_line(p + Vector2(0, -r), p + Vector2(0, r), Color(0.76, 0.98, 1.0, a), 1.5 * unit, true)
+				draw_line(p - Vector2(r * 0.6, 0), p + Vector2(r * 0.6, 0), Color(0.76, 0.98, 1.0, a), unit, true)
+			7:
+				var side := 1.0 if i % 2 != 0 else -1.0
+				draw_colored_polygon(PackedVector2Array([p + Vector2(side * r, 0), p + Vector2(0, -r * 0.5), p - Vector2(side * r * 0.6, 0), p + Vector2(0, r * 0.5)]), Color(0.78, 0.96, 1.0, a))
+			8:
+				draw_line(p - Vector2(r, 0), p + Vector2(r, 0), Color(0.9, 0.86, 1.0, a), 1.2 * unit, true)
+				draw_line(p - Vector2(0, r), p + Vector2(0, r), Color(0.9, 0.86, 1.0, a), 1.2 * unit, true)
+			9:
+				var side := 1.0 if i % 2 != 0 else -1.0
+				draw_line(p, p + Vector2(side * r, -r), Color(0.68, 1.0, 0.87, a), 1.5 * unit, true)
+
+func _fallback_details(t: float) -> PackedFloat32Array:
+	var values := PackedFloat32Array()
+	for i in range(DETAIL_COUNT):
+		var seed := float(i) / float(DETAIL_COUNT - 1)
+		var life := fposmod(t * 0.9 + seed * 0.85, 1.0)
+		var side := 1.0 if i % 2 != 0 else -1.0
+		var angle := seed * TAU
+		var p := Vector2.ZERO
+		match style:
+			0: p = Vector2(side * (0.98 - 0.85 * life), -0.12 * sin(PI * life) + (seed - 0.5) * 0.24)
+			1: p = Vector2(side * 0.32 * sin(angle * 2.0 + t * 5.0), 0.48 - 0.96 * seed)
+			2: p = Vector2(cos(angle + t) * (0.35 + 0.16 * life), sin(angle + t) * (0.45 + 0.12 * life))
+			3: p = Vector2((seed - 0.5) * 0.72, 0.60 - life * 1.12)
+			4: p = Vector2(cos(angle + t * 2.0) * 0.72, sin(angle + t * 2.0) * 0.54)
+			5: p = Vector2(cos(angle) * (0.15 + life * 0.68), sin(angle) * (0.15 + life * 0.46) + life * life * 0.25)
+			6: p = Vector2(side * (0.56 - 0.38 * life), -0.75 + life * 0.60)
+			7: p = Vector2(side * (0.18 + life * 0.58), (seed - 0.5) * 0.42 + life * life * 0.22)
+			8: p = Vector2(cos(angle + t * 2.5) * (0.30 + 0.20 * life), 0.38 - life * 0.9)
+			9: p = Vector2(side * (0.22 + life * 0.47), 0.32 - life * 0.8 + 0.05 * sin(angle))
+		values.append_array(PackedFloat32Array([p.x, p.y, sin(PI * t) * sin(PI * life), 0.65 + 0.12 * float(i % 3)]))
+	return values
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()

@@ -424,6 +424,58 @@ int nemsis_sample_breeding_motes(float *out, int capacity, int count,
     return count * 4;
 }
 
+/* Independent secondary accents for the ten visual-only breeding studies. */
+int nemsis_sample_breeding_details(float *out, int capacity, int count,
+                                   double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 9) return 0;
+    const double pi = 3.14159265358979323846;
+    for (int i = 0; i < count; ++i) {
+        const double seed = (double)i / (count - 1);
+        const double life = fmod(progress * 0.9 + seed * 0.85, 1.0);
+        const double side = i % 2 ? 1.0 : -1.0;
+        const double angle = seed * 2.0 * pi;
+        double x, y;
+        switch (style) {
+        case 0: /* two converging streams */
+            x = side * (0.98 - 0.85 * life);
+            y = -0.12 * sin(pi * life) + (seed - 0.5) * 0.24; break;
+        case 1: /* counter-rotating helices */
+            x = side * 0.32 * sin(angle * 2.0 + progress * 5.0);
+            y = 0.48 - 0.96 * seed; break;
+        case 2: /* slowly expanding incubation bubbles */
+            x = cos(angle + progress) * (0.35 + 0.16 * life);
+            y = sin(angle + progress) * (0.45 + 0.12 * life); break;
+        case 3: /* activation sparks lift from the base */
+            x = (seed - 0.5) * 0.72;
+            y = 0.60 - life * 1.12; break;
+        case 4: /* progress ticks orbit */
+            x = cos(angle + progress * 2.0) * 0.72;
+            y = sin(angle + progress * 2.0) * 0.54; break;
+        case 5: /* cancellation drifts out and down */
+            x = cos(angle) * (0.15 + life * 0.68);
+            y = sin(angle) * (0.15 + life * 0.46) + life * life * 0.25; break;
+        case 6: /* arrival light gathers from above */
+            x = side * (0.56 - 0.38 * life);
+            y = -0.75 + life * 0.60; break;
+        case 7: /* hatch fragments open to either side */
+            x = side * (0.18 + life * 0.58);
+            y = (seed - 0.5) * 0.42 + life * life * 0.22; break;
+        case 8: /* neutral reveal glints rise in a loose spiral */
+            x = cos(angle + progress * 2.5) * (0.30 + 0.20 * life);
+            y = 0.38 - life * 0.9; break;
+        default: /* completion sweeps up and outward */
+            x = side * (0.22 + life * 0.47);
+            y = 0.32 - life * 0.8 + 0.05 * sin(angle); break;
+        }
+        out[4*i] = (float)x;
+        out[4*i+1] = (float)y;
+        out[4*i+2] = (float)(sin(pi * progress) * sin(pi * life));
+        out[4*i+3] = (float)(0.65 + 0.12 * (i % 3));
+    }
+    return count * 4;
+}
+
 int nemsis_sample_ui_motes(float *out, int capacity, int count,
                            double progress, int style) {
     if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
