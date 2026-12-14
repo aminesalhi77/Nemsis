@@ -35,6 +35,18 @@ int main(void) {
     assert(nemsis_sample_boss_burst(a, 112, 28, 115, -0.1, 0.85) == 0);
     assert(nemsis_sample_boss_burst(a, 112, 28, 4097, 0.5, 0.85) == 0);
     assert(nemsis_sample_boss_burst(a, 112, 28, 115, NAN, 0.85) == 0);
-    puts("Campaign ember and boss burst C kernel checks passed.");
+    float plume_a[15 * 5], plume_b[15 * 5];
+    assert(nemsis_sample_fire_plumes(plume_a, 75, 15, 1200, 700, 2.5, 0.85) == 75);
+    assert(nemsis_sample_fire_plumes(plume_b, 75, 15, 1200, 700, 2.5, 0.85) == 75);
+    for (int i = 0; i < 15; ++i) {
+        for (int j = 0; j < 5; ++j) assert(isfinite(plume_a[i * 5 + j]) && plume_a[i * 5 + j] == plume_b[i * 5 + j]);
+        assert(plume_a[i * 5 + 2] > 0.0f && plume_a[i * 5 + 3] > 0.0f);
+        assert(plume_a[i * 5 + 4] >= 0.0f && plume_a[i * 5 + 4] <= 0.85f);
+    }
+    assert(nemsis_sample_fire_plumes(plume_a, 74, 15, 1200, 700, 2.5, 0.85) == 0);
+    assert(nemsis_sample_fire_plumes(plume_a, 75, 15, NAN, 700, 2.5, 0.85) == 0);
+    assert(nemsis_sample_fire_plumes(plume_a, 75, 15, 0, 700, 2.5, 0.85) == 0);
+    assert(nemsis_sample_fire_plumes(plume_a, 75, 97, 1200, 700, 2.5, 0.85) == 0);
+    puts("Campaign ember, boss burst and fire plume C kernel checks passed.");
     return 0;
 }

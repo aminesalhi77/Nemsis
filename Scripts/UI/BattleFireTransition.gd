@@ -8,6 +8,7 @@ var progress: float = 0.0:
 	set(value):
 		progress = clampf(value, 0.0, 1.0)
 		_sync_uniforms()
+var force_fallback := false
 var _origin := Vector2(0.92, 0.9)
 var _material: ShaderMaterial
 var _sparks: Control
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_sparks = load("res://Scripts/UI/CampaignArenaFX.gd").new()
 	_sparks.set("effect", 0)
 	_sparks.set("intensity", 0.9)
+	_sparks.set("force_fallback", force_fallback)
 	add_child(_sparks)
 	_sparks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(_sync_uniforms)

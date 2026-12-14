@@ -11,6 +11,8 @@ void NemsisCampaignFX::_bind_methods() {
                          &NemsisCampaignFX::sample_ring);
     ClassDB::bind_method(D_METHOD("sample_boss_burst", "radius", "progress", "power", "count"),
                          &NemsisCampaignFX::sample_boss_burst);
+    ClassDB::bind_method(D_METHOD("sample_fire_plumes", "width", "height", "phase", "strength", "count"),
+                         &NemsisCampaignFX::sample_fire_plumes);
 }
 
 PackedFloat32Array NemsisCampaignFX::sample_embers(double width, double height,
@@ -46,6 +48,18 @@ PackedFloat32Array NemsisCampaignFX::sample_boss_burst(double radius, double pro
         progress < 0.0 || progress > 1.0 || power < 0.0 || power > 1.0) return result;
     result.resize(count * 4);
     if (nemsis_sample_boss_burst(result.ptrw(), count * 4, count, radius, progress, power) != count * 4)
+        result.clear();
+    return result;
+}
+
+PackedFloat32Array NemsisCampaignFX::sample_fire_plumes(double width, double height,
+                                                        double phase, double strength, int count) const {
+    PackedFloat32Array result;
+    if (count <= 0 || count > 96 || !std::isfinite(width) || !std::isfinite(height) ||
+        !std::isfinite(phase) || !std::isfinite(strength) || width <= 0.0 || height <= 0.0 ||
+        width > 16384.0 || height > 16384.0 || strength < 0.0 || strength > 1.0) return result;
+    result.resize(count * 5);
+    if (nemsis_sample_fire_plumes(result.ptrw(), count * 5, count, width, height, phase, strength) != count * 5)
         result.clear();
     return result;
 }
