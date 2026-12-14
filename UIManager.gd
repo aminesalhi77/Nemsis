@@ -1423,7 +1423,7 @@ func _setup_world_bottom_nav() -> void:
 	var entries: Array = [
 		["ROSTER", "res://Assets/UI/Icons/Icon_Roster_Helmet.png", _on_roster_pressed],
 		["BASE", "res://Assets/UI/Navigation/Base.svg", _on_base_tab_pressed],
-		["BREED DNA INVENTORY", "res://Assets/UI/Navigation/Inventory.svg", _on_inventory_nav_pressed],
+		["INVENTORY", "res://Assets/UI/Navigation/Inventory.svg", _on_inventory_nav_pressed],
 		["ARMORY · COMING SOON", "res://Assets/UI/Navigation/Armory.svg", Callable()],
 		["ACHIEVEMENTS", "res://Assets/UI/Icons/Icon_Shield_Gold.png", _on_achievements_pressed],
 		["RANKS", "res://Assets/UI/Icons/Icon_Campaign_Flag.png", _on_leaderboard_pressed],
@@ -1879,7 +1879,7 @@ func _on_inventory_nav_pressed() -> void:
 		return
 	var panel := Control.new()
 	panel.name = "BreedDnaInventory"
-	panel.set_script(load("res://Scripts/UI/BreedDnaInventory.gd"))
+	panel.set_script(load("res://Scripts/UI/InventoryScreen.gd"))
 	add_child(panel)
 
 func _setup_attack_and_pvp_ui() -> void:
