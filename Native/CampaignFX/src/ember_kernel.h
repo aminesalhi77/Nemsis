@@ -33,6 +33,11 @@ int nemsis_sample_projectile_trail(float *out, int float_capacity, int count,
 int nemsis_sample_status_motes(float *out, int float_capacity, int count,
                                double progress, int style);
 
+/* Melee path: x, y, opacity, thickness at each point. normalized coordinates.
+ * style 0 claw, 1 crescent, 2 cross-cut, 3 thrust; stroke 0..2. */
+int nemsis_sample_melee_path(float *out, int float_capacity, int count,
+                             double progress, int style, int stroke);
+
 #ifdef __cplusplus
 }
 #endif

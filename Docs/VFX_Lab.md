@@ -24,8 +24,9 @@ Godot draws those fragments and the other shapes. Toggle forced fallback to
 compare. The fire, water and lightning projectile studies use a native trail
 sampler with a GDScript fallback, and distinct procedural drawing for each
 style. Healing, shield formation and shield break use a native status-mote
-sampler with fallback. These are experimental, not combat integration or
-finished assets. An older extension will use the fallback until rebuilt. See
+sampler with fallback. Four melee studies (claw, crescent, cross-cut and thrust)
+use native stroke-path sampling with fallback. These are experimental, not
+combat integration or finished assets. An older extension will use the fallback until rebuilt. See
 `Docs/VFX_Library_Roadmap.md` for the proposed whole-game library.
 
 ## Rebuild after updating code (fish shell, Linux x86-64)

@@ -8,8 +8,9 @@ const FirePrototype = preload("res://Scripts/UI/NativeFirePlumes.gd")
 const ImpactStudy = preload("res://Scripts/UI/VFXImpactStudy.gd")
 const ProjectileStudy = preload("res://Scripts/UI/VFXProjectileStudy.gd")
 const StatusStudy = preload("res://Scripts/UI/VFXStatusStudy.gd")
+const MeleeStudy = preload("res://Scripts/UI/VFXMeleeStudy.gd")
 const MAP = preload("res://Assets/UI/Campaign/ArenaI/Map.png")
-const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study"]
+const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study"]
 var _stage: Control
 var _effect: Node
 var _selector: OptionButton
@@ -124,8 +125,10 @@ func _show_effect() -> void:
 	var impact_ok := _probe_method("sample_impact_fragments", [100.0, 0.5, 0.8, 3], 12)
 	var projectile_ok := _probe_method("sample_projectile_trail", [0.5, 0, 3], 12)
 	var status_ok := _probe_method("sample_status_motes", [0.5, 0, 3], 12)
+	var melee_ok := _probe_method("sample_melee_path", [0.5, 0, 0, 3], 12)
 	_native_status.text = "NATIVE LIBRARY: " + ("LOADED" if _probe else "NOT LOADED — FALLBACK ACTIVE")
 	var method_status := "ember %s | ring %s | burst %s | fire %s | impact %s | projectile %s | status %s" % ["OK" if embers_ok else "missing", "OK" if ring_ok else "missing", "OK" if boss_ok else "missing", "OK" if fire_ok else "missing", "OK" if impact_ok else "missing", "OK" if projectile_ok else "missing", "OK" if status_ok else "missing"]
+	method_status += " | melee %s" % ("OK" if melee_ok else "missing")
 	_native_status.text += "   ·   " + method_status
 	var index := _selector.selected
 	_ability_selector.visible = index == 3
@@ -226,6 +229,15 @@ func _show_effect() -> void:
 			_effect = fx
 			native_ok = status_ok
 			detail = "Status-effect study: C samples motion; Godot draws animated shapes. REPLAY to repeat. Not connected to combat."
+		15, 16, 17, 18:
+			var fx := MeleeStudy.new()
+			fx.style = index - 15
+			fx.force_fallback = fallback
+			_stage.add_child(fx)
+			fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_effect = fx
+			native_ok = melee_ok
+			detail = "Melee study: C samples animated stroke paths; Godot draws them. REPLAY to repeat. Not connected to combat."
 	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index == 7 else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
 	_info.text = detail if not detail.is_empty() else "Choose an effect and toggle the fallback to compare. Project autoloads can still autosave; back up your save first."
 

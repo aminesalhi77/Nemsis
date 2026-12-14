@@ -150,3 +150,40 @@ int nemsis_sample_status_motes(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+int nemsis_sample_melee_path(float *out, int capacity, int count,
+                             double progress, int style, int stroke) {
+    if (!out || capacity < 0 || count < 2 || count > 128 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 ||
+        style < 0 || style > 3 || stroke < 0 || stroke > 2) return 0;
+    double start = style == 2 ? stroke * 0.13 : 0.0;
+    double phase = (progress - start) / (1.0 - start);
+    if (phase < 0.0) phase = 0.0;
+    if (phase > 1.0) phase = 1.0;
+    double tip = phase * 3.2;
+    if (tip > 1.0) tip = 1.0;
+    double fade = (1.0 - phase) * (1.0 - phase);
+    for (int i = 0; i < count; ++i) {
+        double u = (double)i / (count - 1);
+        double x, y;
+        if (style == 0) {
+            x = (u - 0.5) * 1.25 + (stroke - 1) * 0.18;
+            y = (u - 0.5) * 0.95 + (stroke - 1) * 0.20 - sin(u * 3.141592653589793) * 0.12;
+        } else if (style == 1) {
+            double angle = -1.45 + u * 2.9;
+            x = cos(angle) * 0.75 - 0.25 + stroke * 0.035;
+            y = sin(angle) * 0.75;
+        } else if (style == 2) {
+            x = (u - 0.5) * 1.3;
+            y = (u - 0.5) * (stroke == 1 ? -1.1 : 1.1);
+        } else {
+            x = (u - 0.5) * 1.6;
+            y = (stroke - 1) * 0.12 * (1.0 - u) + sin(u * 3.141592653589793) * 0.04;
+        }
+        double visible = (phase > 0.0 && u <= tip) ? fade : 0.0;
+        out[4*i] = (float)x; out[4*i+1] = (float)y;
+        out[4*i+2] = (float)visible;
+        out[4*i+3] = (float)(0.3 + 0.7 * sin(u * 3.141592653589793));
+    }
+    return count * 4;
+}

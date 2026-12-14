@@ -99,6 +99,25 @@ int main(void) {
     assert(nemsis_sample_status_motes(a, 112, 1, 0.5, 0) == 0);
     assert(nemsis_sample_status_motes(a, 112, 16, NAN, 0) == 0);
     assert(nemsis_sample_status_motes(a, 112, 16, 0.5, 3) == 0);
-    puts("Campaign, impact, projectile and status C kernel checks passed.");
+    for (int style = 0; style < 4; ++style) {
+        for (int stroke = 0; stroke < 3; ++stroke) {
+            for (int step = 0; step <= 100; ++step) {
+                assert(nemsis_sample_melee_path(a, 112, 28, step / 100.0, style, stroke) == 112);
+                assert(nemsis_sample_melee_path(b, 112, 28, step / 100.0, style, stroke) == 112);
+                for (int i = 0; i < 28; ++i) {
+                    for (int k = 0; k < 4; ++k) assert(isfinite(a[4*i+k]) && a[4*i+k] == b[4*i+k]);
+                    assert(fabsf(a[4*i]) < 2.0f && fabsf(a[4*i+1]) < 2.0f);
+                    assert(a[4*i+2] >= 0.0f && a[4*i+2] <= 1.0f);
+                    assert(a[4*i+3] >= 0.29f && a[4*i+3] <= 1.01f);
+                }
+            }
+        }
+    }
+    assert(nemsis_sample_melee_path(NULL, 112, 28, 0.5, 0, 0) == 0);
+    assert(nemsis_sample_melee_path(a, 111, 28, 0.5, 0, 0) == 0);
+    assert(nemsis_sample_melee_path(a, 112, 28, NAN, 0, 0) == 0);
+    assert(nemsis_sample_melee_path(a, 112, 28, 0.5, 4, 0) == 0);
+    assert(nemsis_sample_melee_path(a, 112, 28, 0.5, 0, 3) == 0);
+    puts("Campaign, impact, projectile, status and melee C kernel checks passed.");
     return 0;
 }

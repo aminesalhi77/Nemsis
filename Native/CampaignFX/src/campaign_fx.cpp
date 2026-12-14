@@ -19,6 +19,8 @@ void NemsisCampaignFX::_bind_methods() {
                          &NemsisCampaignFX::sample_projectile_trail);
     ClassDB::bind_method(D_METHOD("sample_status_motes", "progress", "style", "count"),
                          &NemsisCampaignFX::sample_status_motes);
+    ClassDB::bind_method(D_METHOD("sample_melee_path", "progress", "style", "stroke", "count"),
+                         &NemsisCampaignFX::sample_melee_path);
 }
 
 PackedFloat32Array NemsisCampaignFX::sample_embers(double width, double height,
@@ -98,6 +100,16 @@ PackedFloat32Array NemsisCampaignFX::sample_status_motes(double progress, int st
         progress < 0.0 || progress > 1.0) return result;
     result.resize(count * 4);
     if (nemsis_sample_status_motes(result.ptrw(), count * 4, count, progress, style) != count * 4)
+        result.clear();
+    return result;
+}
+
+PackedFloat32Array NemsisCampaignFX::sample_melee_path(double progress, int style, int stroke, int count) const {
+    PackedFloat32Array result;
+    if (count < 2 || count > 128 || style < 0 || style > 3 || stroke < 0 || stroke > 2 ||
+        !std::isfinite(progress) || progress < 0.0 || progress > 1.0) return result;
+    result.resize(count * 4);
+    if (nemsis_sample_melee_path(result.ptrw(), count * 4, count, progress, style, stroke) != count * 4)
         result.clear();
     return result;
 }
