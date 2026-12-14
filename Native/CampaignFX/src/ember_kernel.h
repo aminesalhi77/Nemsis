@@ -69,6 +69,12 @@ int nemsis_sample_ui_motes(float *out, int float_capacity, int count,
 int nemsis_sample_elemental_impact(float *out, int float_capacity, int count,
                                    double progress, int style);
 
+/* Elemental area motion: normalized x, y, opacity, size. style 0..9:
+ * flame wave, tide, ice field, storm, fault, Aetherfall, Umbra vortex,
+ * Mecha salvo, Prism sweep, Grave eruption. progress 0..1. */
+int nemsis_sample_elemental_area(float *out, int float_capacity, int count,
+                                 double progress, int style);
+
 #ifdef __cplusplus
 }
 #endif

@@ -439,3 +439,54 @@ int nemsis_sample_elemental_impact(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+int nemsis_sample_elemental_area(float *out, int capacity, int count,
+                                 double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 9) return 0;
+    const double pi = 3.14159265358979323846;
+    const double envelope = sin(pi * progress);
+    for (int i = 0; i < count; ++i) {
+        const double seed = (double)i / (count - 1);
+        const double life = fmod(progress * 1.15 + seed * 0.87, 1.0);
+        const double angle = seed * 2.0 * pi;
+        double x, y;
+        if (style == 0) {
+            x = -0.9 + progress * 1.8 - life * 0.3;
+            y = 0.5 - life * 0.8 + 0.08 * sin(angle * 3.0 + progress * 8.0);
+        } else if (style == 1) {
+            x = -0.9 + progress * 1.8 - life * 0.25;
+            y = 0.4 - sin(life * pi) * 0.45 + sin(angle * 2.0) * 0.08;
+        } else if (style == 2) {
+            x = (seed - 0.5) * 1.7;
+            y = 0.5 - life * (0.45 + 0.12 * (i % 3));
+        } else if (style == 3) {
+            x = (seed - 0.5) * 1.6 + sin(progress * 24.0 + i) * 0.03;
+            y = -0.7 + life * 1.4;
+        } else if (style == 4) {
+            x = (seed - 0.5) * 1.7;
+            y = 0.45 - sin(pi * life) * (0.25 + (i % 3) * 0.08);
+        } else if (style == 5) {
+            x = (seed - 0.5) * 1.5 + life * 0.3;
+            y = -0.85 + life * 1.5;
+        } else if (style == 6) {
+            double a = angle + progress * 4.0;
+            double r = 0.2 + 0.7 * (1.0 - life);
+            x = cos(a) * r;
+            y = sin(a) * r * 0.55;
+        } else if (style == 7) {
+            x = (seed - 0.5) * 1.4 + life * 0.12;
+            y = -0.85 + life * 1.55;
+        } else if (style == 8) {
+            x = -0.85 + progress * 1.7 + sin(angle * 2.0) * 0.08;
+            y = (seed - 0.5) * 1.1;
+        } else {
+            x = (seed - 0.5) * 1.5 + sin(progress * 4.0 + i) * 0.04;
+            y = 0.5 - life * 0.95;
+        }
+        out[4*i] = (float)x; out[4*i+1] = (float)y;
+        out[4*i+2] = (float)(envelope * sin(pi * life));
+        out[4*i+3] = (float)(0.70 + 0.15 * (i % 3));
+    }
+    return count * 4;
+}

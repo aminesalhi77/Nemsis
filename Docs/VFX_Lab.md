@@ -35,7 +35,7 @@ progress and cancellation studies do not change breeding or grant larvae.
 Hover, press, confirmation, tab selection, panel arrival and dismissal are
 isolated UI studies using mock controls. Ten elemental impact studies sample
 motion natively or use the fallback, with distinct procedural primary shapes.
-These are experimental, not
+Ten area/ultimate studies use a separate native sampler and fallback. These are experimental, not
 combat integration or finished assets. An older extension will use the fallback until rebuilt. See
 `Docs/VFX_Library_Roadmap.md` for the proposed whole-game library.
 
