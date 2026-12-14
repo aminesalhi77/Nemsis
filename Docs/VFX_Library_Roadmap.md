@@ -20,7 +20,8 @@ and dismissal, unavailable action, tooltip, item pickup and placement have UI
 interaction studies. Level-up, unlock, common, rare, epic, boss-victory and daily offer reveal
 have progression studies; common/rare/epic use existing inventory colors.
 Ten elemental-impact studies cover
-fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound.
+fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound;
+each now has an additional element-specific follow-through layer awaiting review.
 Ten corresponding area/ultimate studies explore waves, fields and sweeps.
 Ten ambient/transition concepts are lab-only; even ambient loops are currently
 finite replay studies. The shared grey-ash defeat and gameplay portal are not

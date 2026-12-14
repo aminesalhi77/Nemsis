@@ -4,7 +4,7 @@ Open `Scenes/UI/VFXLab.tscn` in Godot and use **Run Current Scene** (F6).
 The lab itself does not modify campaign, combat, breeding or inventory, but
 project autoloads still start: SaveManager loads and autosaves, including on
 focus loss. **Back up your save first**, or test in a separate Godot user-data
-profile. Choose an effect in the dropdown, press **REPLAY** for one-shots,
+profile. Search effects by name to filter the dropdown, choose an effect, press **REPLAY** for one-shots,
 and use **Force GDScript fallback** to compare paths. Escape exits the running
 scene. The native status probes individual methods; `missing` means the class
 or method is unavailable. Shader and Godot drawing are not C++ rendering.
@@ -38,7 +38,7 @@ Hover, press, confirmation, tab selection, panel arrival and dismissal are
 isolated UI studies using mock controls; unavailable, tooltip, pickup and
 placement are additional visual-only UI studies. Seven progression/reward studies
 include existing common, rare and epic colors, plus a neutral mock daily offer, and grant nothing. Ten elemental impact studies sample
-motion natively or use the fallback, with distinct procedural primary shapes.
+motion natively or use the fallback, with distinct procedural primary shapes and a second pass of element-specific follow-through. These additions have not yet been visually reviewed.
 Ten area/ultimate studies and ten ambient/transition concepts use separate
 native samplers and fallbacks. Ambient concepts are finite lab replays, not yet
 production loops. The shared grey-ash defeat and portals are unchanged. These are experimental, not

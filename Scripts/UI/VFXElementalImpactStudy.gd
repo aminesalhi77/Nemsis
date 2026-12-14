@@ -111,6 +111,7 @@ func _draw() -> void:
 			for i in range(4):
 				var a := float(i) * PI * 0.5 + t
 				draw_arc(center + Vector2(0, -t * 22.0 * unit), radius * (0.2 + travel * 0.5), a, a + 0.65, 20, Color(tint, fade * 0.65), 2.0 * unit, true)
+	_draw_secondary(center, radius, unit, t, fade, travel, tint)
 	for i in range(COUNT):
 		var j := 4 * i
 		var point := center + Vector2(points[j], points[j + 1]) * radius
@@ -132,6 +133,78 @@ func _draw() -> void:
 	var flash := maxf(0.0, 1.0 - t * 12.0)
 	if style != 6 and style != 9:
 		draw_circle(center, 12.0 * unit * flash, Color(1.0, 0.96, 0.8, flash * 0.7))
+
+# Secondary motion is local and short-lived; these are still review prototypes.
+func _draw_secondary(center: Vector2, radius: float, unit: float, t: float, fade: float, travel: float, tint: Color) -> void:
+	match style:
+		0:
+			# Cinders rise at unequal speeds after the main flame tongues.
+			for i in range(7):
+				var dx := sin(float(i) * 7.0 + t * 3.0) * (0.08 + 0.03 * float(i % 3))
+				var pos := center + Vector2(dx, -0.12 - t * (0.35 + 0.07 * float(i % 4))) * radius
+				draw_line(pos, pos + Vector2(0, (4.0 + float(i % 3) * 2.0) * unit), Color(1.0, 0.47, 0.12, fade * 0.7), 1.5 * unit, true)
+		1:
+			# Concentric low ripples lag the upward splash.
+			draw_set_transform(center + Vector2(0, radius * 0.12), 0.0, Vector2(1.0, 0.22))
+			for ring in range(2):
+				var phase := clampf((t - float(ring) * 0.14) / 0.86, 0.0, 1.0)
+				if phase > 0.0:
+					draw_arc(Vector2.ZERO, radius * (0.16 + 0.72 * phase), 0.0, TAU, 48, Color(tint, (1.0 - phase) * 0.55), 2.0 * unit, true)
+			draw_set_transform(Vector2.ZERO)
+		2:
+			# Fine cracks extend in staggered, angular segments.
+			for i in range(5):
+				var dir := Vector2.from_angle(float(i) * TAU / 5.0 + 0.2)
+				var mid := center + dir * radius * travel * 0.35
+				var end := center + dir * radius * travel * 0.65 + dir.orthogonal() * 8.0 * unit
+				draw_line(center, mid, Color(0.83, 0.98, 1.0, fade * 0.7), 1.2 * unit, true)
+				draw_line(mid, end, Color(tint, fade * 0.6), 1.2 * unit, true)
+		3:
+			# Brief perpendicular branches, fading earlier than the body.
+			var branch_fade := pow(maxf(0.0, 1.0 - t * 2.5), 2.0)
+			for i in range(4):
+				var dir := Vector2.from_angle(float(i) * PI * 0.5 + 0.25)
+				var joint := center + dir * radius * travel * 0.43
+				draw_line(joint, joint + (dir + dir.orthogonal() * 0.8) * radius * travel * 0.25, Color(0.9, 0.87, 1.0, branch_fade), 1.5 * unit, true)
+		4:
+			# Settling dust is deliberately dimmer than the raised earth.
+			for i in range(6):
+				var side := -1.0 if i % 2 == 0 else 1.0
+				var pos := center + Vector2(side * (0.16 + travel * (0.25 + float(i % 3) * 0.1)), -sin(PI * t) * (0.08 + float(i % 3) * 0.04)) * radius
+				draw_circle(pos, (4.0 + float(i % 3) * 2.0) * unit * (0.7 + t), Color(0.48, 0.35, 0.25, fade * 0.22))
+		5:
+			# Aether pinpricks orbit in the opposite direction to the halos.
+			for i in range(5):
+				var dir := Vector2.from_angle(float(i) * TAU / 5.0 - t * 2.0)
+				var pos := center + dir * radius * (0.25 + travel * 0.48)
+				draw_line(pos - Vector2(3, 0) * unit, pos + Vector2(3, 0) * unit, Color(1.0, 0.94, 1.0, fade * 0.8), unit, true)
+				draw_line(pos - Vector2(0, 3) * unit, pos + Vector2(0, 3) * unit, Color(1.0, 0.94, 1.0, fade * 0.8), unit, true)
+		6:
+			# Short spiralling filaments are drawn inward, not outward.
+			for i in range(4):
+				var angle := float(i) * TAU / 4.0 - t * 3.2
+				var outer := center + Vector2.from_angle(angle) * radius * (0.85 - 0.55 * travel)
+				var inner := center + Vector2.from_angle(angle - 0.35) * radius * (0.48 - 0.35 * travel)
+				draw_line(outer, inner, Color(tint, fade * 0.5), 2.0 * unit, true)
+		7:
+			# Mechanical corner brackets retract as the impact clears.
+			var extent := radius * (0.3 + travel * 0.45)
+			for side in [-1.0, 1.0]:
+				for vertical in [-1.0, 1.0]:
+					var corner := center + Vector2(side, vertical) * extent * 0.65
+					draw_line(corner, corner - Vector2(side * 10.0, 0) * unit, Color(tint, fade * 0.7), 2.0 * unit, true)
+					draw_line(corner, corner - Vector2(0, vertical * 10.0) * unit, Color(tint, fade * 0.7), 2.0 * unit, true)
+		8:
+			# Separated glints refract along the perimeter.
+			for i in range(6):
+				var dir := Vector2.from_angle(float(i) * TAU / 6.0 + t * 0.7)
+				var pos := center + dir * radius * (0.28 + travel * 0.55)
+				draw_line(pos - dir.orthogonal() * 5.0 * unit, pos + dir.orthogonal() * 5.0 * unit, Color(0.88, 1.0, 1.0, fade * 0.65), 1.3 * unit, true)
+		9:
+			# Ghostly small arcs drift upward at different rates.
+			for i in range(5):
+				var pos := center + Vector2(sin(float(i) * 4.0 + t * 2.0) * 0.24, -0.1 - t * (0.24 + float(i % 3) * 0.1)) * radius
+				draw_arc(pos, (4.0 + float(i % 3) * 2.0) * unit, t * 2.0, t * 2.0 + PI, 16, Color(tint, fade * 0.5), 1.4 * unit, true)
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()

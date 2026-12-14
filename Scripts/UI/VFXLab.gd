@@ -24,6 +24,8 @@ const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst
 var _stage: Control
 var _effect: Node
 var _selector: OptionButton
+var _search: LineEdit
+var _last_effect_id := 0
 var _fallback: CheckButton
 var _ability_selector: OptionButton
 var _native_status: Label
@@ -67,12 +69,17 @@ func _build_ui() -> void:
 	controls.add_theme_constant_override("h_separation", 10)
 	controls.add_theme_constant_override("v_separation", 8)
 	column.add_child(controls)
+	_search = LineEdit.new()
+	_search.placeholder_text = "Search effects"
+	_search.custom_minimum_size = Vector2(175, 44)
+	controls.add_child(_search)
 	_selector = OptionButton.new()
 	_selector.custom_minimum_size = Vector2(260, 44)
-	for name in NAMES:
-		_selector.add_item(name)
+	for i in range(NAMES.size()):
+		_selector.add_item(NAMES[i], i)
 	_selector.item_selected.connect(func(_index: int) -> void: _show_effect())
 	controls.add_child(_selector)
+	_search.text_changed.connect(_filter_effects)
 	_ability_selector = OptionButton.new()
 	_ability_selector.custom_minimum_size = Vector2(155, 44)
 	for ability in ["Fury", "Second Wind", "Rekindle"]:
@@ -113,6 +120,23 @@ func _build_ui() -> void:
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_info)
 
+func _filter_effects(query: String) -> void:
+	# IDs remain the original effect IDs, even when the dropdown is filtered.
+	var filter := query.strip_edges().to_lower()
+	_selector.clear()
+	var selected_index := -1
+	for i in range(NAMES.size()):
+		if filter.is_empty() or filter in String(NAMES[i]).to_lower():
+			_selector.add_item(NAMES[i], i)
+			if i == _last_effect_id:
+				selected_index = _selector.item_count - 1
+	_selector.disabled = _selector.item_count == 0
+	if _selector.disabled:
+		_info.text = "No matching effects. Clear or change the search; the previous preview remains visible."
+		return
+	_selector.select(selected_index if selected_index >= 0 else 0)
+	_show_effect()
+
 func _probe_method(method: String, args: Array, expected: int) -> bool:
 	if not _probe or not _probe.has_method(method):
 		return false
@@ -120,7 +144,7 @@ func _probe_method(method: String, args: Array, expected: int) -> bool:
 	return value is PackedFloat32Array and value.size() == expected
 
 func _show_effect() -> void:
-	if not is_instance_valid(_stage):
+	if not is_instance_valid(_stage) or _selector.get_selected_id() < 0:
 		return
 	if _reveal_tween and _reveal_tween.is_valid():
 		_reveal_tween.kill()
@@ -148,7 +172,10 @@ func _show_effect() -> void:
 	method_status += " | melee %s | reward %s | building %s | breeding %s | UI %s" % ["OK" if melee_ok else "missing", "OK" if reward_ok else "missing", "OK" if building_ok else "missing", "OK" if breeding_ok else "missing", "OK" if ui_ok else "missing"]
 	method_status += " | elemental %s | area %s | ambient %s" % ["OK" if elemental_ok else "missing", "OK" if area_ok else "missing", "OK" if ambient_ok else "missing"]
 	_native_status.text += "   ·   " + method_status
-	var index := _selector.selected
+	var index := _selector.get_selected_id()
+	if index < 0:
+		return
+	_last_effect_id = index
 	_ability_selector.visible = index == 3
 	var fallback := _fallback.button_pressed
 	var native_ok := false
@@ -451,9 +478,9 @@ func _show_effect() -> void:
 func _on_stage_resized() -> void:
 	if not is_instance_valid(_effect):
 		return
-	if _selector.selected == 3 and _effect is Node2D:
+	if _last_effect_id == 3 and _effect is Node2D:
 		(_effect as Node2D).position = _stage.size * 0.5
-	elif _selector.selected == 4:
+	elif _last_effect_id == 4:
 		_effect.set("preview_size", _stage.size)
 		(_effect as CanvasItem).queue_redraw()
 
