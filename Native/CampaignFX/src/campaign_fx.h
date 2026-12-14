@@ -18,6 +18,23 @@ public:
                                           double power, int count) const;
     PackedFloat32Array sample_fire_plumes(double width, double height, double phase,
                                            double strength, int count) const;
+    PackedFloat32Array sample_impact_fragments(double radius, double progress,
+                                               double power, int count) const;
+    PackedFloat32Array sample_projectile_trail(double progress, int style, int count) const;
+    PackedFloat32Array sample_status_motes(double progress, int style, int count) const;
+    PackedFloat32Array sample_status_details(double progress, int style, int count) const;
+    PackedFloat32Array sample_melee_path(double progress, int style, int stroke, int count) const;
+    PackedFloat32Array sample_reward_motes(double progress, int style, int count) const;
+    PackedFloat32Array sample_reward_details(double progress, int style, int count) const;
+    PackedFloat32Array sample_building_motes(double progress, int style, int count) const;
+    PackedFloat32Array sample_breeding_motes(double progress, int style, int count) const;
+    PackedFloat32Array sample_breeding_details(double progress, int style, int count) const;
+    PackedFloat32Array sample_ui_motes(double progress, int style, int count) const;
+    PackedFloat32Array sample_ui_details(double progress, int style, int count) const;
+    PackedFloat32Array sample_elemental_impact(double progress, int style, int count) const;
+    PackedFloat32Array sample_elemental_area(double progress, int style, int count) const;
+    PackedFloat32Array sample_ambient_details(double progress, int style, int count) const;
+    PackedFloat32Array sample_ambient_motes(double progress, int style, int count) const;
 };
 }
 #endif

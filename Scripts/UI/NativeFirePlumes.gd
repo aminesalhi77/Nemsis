@@ -1,9 +1,7 @@
 extends Control
-## Prototype for the VFX lab. C calculates the plume rectangles when the
-## optional extension supports it. Godot draws original fire art additively;
-## this is not yet the game's Fight transition.
-const FLAME = preload("res://Assets/VFX/Campaign/fire_plume_source.png")
-const ADDITIVE = preload("res://Scripts/Shaders/VFXAdditive.gdshader")
+## Lab prototype: native code samples plume envelopes; a procedural shader
+## continuously creates the flame shape and colors without a fire image.
+const FIRE_SHADER = preload("res://Scripts/Shaders/ProceduralFire.gdshader")
 const COUNT := 15
 var force_fallback := false
 var intensity := 0.85
@@ -16,7 +14,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	var mat := ShaderMaterial.new()
-	mat.shader = ADDITIVE
+	mat.shader = FIRE_SHADER
 	material = mat
 	if not force_fallback and ClassDB.class_exists("NemsisCampaignFX"):
 		var candidate := ClassDB.instantiate("NemsisCampaignFX") as RefCounted
@@ -48,7 +46,8 @@ func _draw() -> void:
 	for i in range(COUNT):
 		var j := i * 5
 		var rect := Rect2(values[j], values[j + 1], values[j + 2], values[j + 3])
-		draw_texture_rect(FLAME, rect, false, Color(1.0, 1.0, 1.0, values[j + 4]))
+		# Red carries a unique seed to the shader, not a visible tint.
+		draw_rect(rect, Color((float(i) + 1.0) / float(COUNT), 1.0, 1.0, values[j + 4]))
 
 func _fallback(phase: float, power: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
