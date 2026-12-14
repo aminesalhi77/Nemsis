@@ -21,7 +21,7 @@ The attack impact timing study is a separate procedural drawing prototype: it
 has a 0.30-second windup, a brief contact peak and a 0.60-second decay. It is
 not connected to combat. C samples fragment positions, lengths and opacity;
 Godot draws those fragments and the other shapes. Toggle forced fallback to
-compare. The fire, water and lightning projectile studies use a native trail
+compare. The fire, water, lightning, frost, earth and Aether projectile studies use a native trail
 sampler with a GDScript fallback, and distinct procedural drawing for each
 style. Healing, shield formation, shield break, damage buff, defense buff and
 poison, burning, freeze and stun use a native status-mote sampler with fallback. Four melee studies

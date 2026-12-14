@@ -92,7 +92,7 @@ PackedFloat32Array NemsisCampaignFX::sample_impact_fragments(double radius, doub
 
 PackedFloat32Array NemsisCampaignFX::sample_projectile_trail(double progress, int style, int count) const {
     PackedFloat32Array result;
-    if (count < 2 || count > 64 || style < 0 || style > 2 || !std::isfinite(progress) ||
+    if (count < 2 || count > 64 || style < 0 || style > 5 || !std::isfinite(progress) ||
         progress < 0.0 || progress > 1.0) return result;
     result.resize(count * 4);
     if (nemsis_sample_projectile_trail(result.ptrw(), count * 4, count, progress, style) != count * 4)
