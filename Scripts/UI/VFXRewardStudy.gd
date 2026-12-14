@@ -1,6 +1,7 @@
 extends Control
 ## Lab-only reward motion studies. Native sampling; Godot procedural drawing.
 ## Does not award gold, DNA or XP and does not write game state.
+const RewardDetails = preload("res://Scripts/UI/VFXRewardDetails.gd")
 const COUNT := 20
 const DURATION := 1.35
 var style := 0 # gold, DNA, XP
@@ -48,6 +49,8 @@ func _draw() -> void:
 		for ring in range(2):
 			var r := (35.0 + float(ring) * 22.0 + progress * 48.0) * unit
 			draw_arc(center, r, progress * 2.0 + float(ring), progress * 2.0 + float(ring) + 2.0, 32, Color(0.3, 0.65, 1.0, glow * 0.5), 2.0 * unit, true)
+	var detail_tint: Color = [Color("ffc45a"), Color("7df4d0"), Color("8ccfff")][clampi(style, 0, 2)]
+	RewardDetails.draw_accents(self, _native, progress, style, center, extent, unit, detail_tint)
 	for i in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j], motes[j + 1]) * extent

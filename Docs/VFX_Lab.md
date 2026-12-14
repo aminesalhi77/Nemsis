@@ -32,7 +32,9 @@ armored punch, spinning sweep and falling strike)
 use native stroke-path sampling with fallback. A second pass gives each a distinct
 windup and adjusts contact accents; these are approximate lab timings, not
 synchronized gameplay hit events. Gold, DNA and XP reward studies
-use native-sampled motion and do not grant rewards. Construction, upgrade and
+use native-sampled motion and do not grant rewards. All ten reward/progression
+studies now share an additional C-sampled accent layer with a fallback; the lab
+reports its availability. The rendering and appearance are unreviewed. Construction, upgrade and
 repair studies animate around a neutral building silhouette without changing the
 world; seven further building activity studies share that isolation. All ten
 now include distinct secondary activity cues, including a moving mine drill;

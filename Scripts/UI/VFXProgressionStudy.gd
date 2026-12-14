@@ -1,6 +1,7 @@
 extends Control
 ## Lab-only level-up, unlock, common/rare/epic and boss victory studies.
 ## Rarity colors match InventoryScreen; no reward is granted or saved.
+const RewardDetails = preload("res://Scripts/UI/VFXRewardDetails.gd")
 const COUNT := 20
 const DURATION := 1.4
 const TINTS := [Color("f3d57f"), Color("83e4ce"), Color("4ca9ff"), Color("ff9e36"), Color("c46cff"), Color("ffbd58"), Color("f3dca0")]
@@ -85,6 +86,7 @@ func _draw() -> void:
 				var line_alpha := fade * (open - 0.7) / 0.3
 				draw_line(center + Vector2(-30, 26) * unit, center + Vector2(30, 26) * unit, Color(tint, line_alpha * 0.7), 2.0 * unit, true)
 				draw_arc(center + Vector2(0, -16) * unit, 18.0 * unit, -PI * 0.5, -PI * 0.5 + TAU * clampf((p - 0.2) / 0.35, 0.0, 1.0), 32, Color(tint, line_alpha), 2.0 * unit, true)
+	RewardDetails.draw_accents(self, _native, p, style + 3, center, radius, unit, tint)
 	for i in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j], motes[j + 1]) * radius

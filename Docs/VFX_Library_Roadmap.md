@@ -23,6 +23,8 @@ All ten include native-sampled secondary accents and fallbacks awaiting visual r
 and dismissal, unavailable action, tooltip, item pickup and placement have UI
 interaction studies. Level-up, unlock, common, rare, epic, boss-victory and daily offer reveal
 have progression studies; common/rare/epic use existing inventory colors.
+All ten reward and progression studies include a new native-sampled accent layer,
+still awaiting visual review.
 Ten elemental-impact studies cover
 fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound;
 each now has an additional element-specific follow-through layer awaiting review.

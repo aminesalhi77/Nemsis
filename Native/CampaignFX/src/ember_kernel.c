@@ -306,6 +306,45 @@ int nemsis_sample_reward_motes(float *out, int capacity, int count,
     return count * 4;
 }
 
+/* Secondary reward accents: normalized x, y, opacity, size; visual only. */
+int nemsis_sample_reward_details(float *out, int capacity, int count,
+                                 double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 9) return 0;
+    const double pi = 3.14159265358979323846;
+    for (int i = 0; i < count; ++i) {
+        const double seed = (double)i / (count - 1);
+        const double life = fmod(progress * 0.82 + seed * 0.91, 1.0);
+        const double angle = seed * 2.0 * pi;
+        const double side = i % 2 ? 1.0 : -1.0;
+        double x, y;
+        switch (style) {
+        case 0: x = cos(angle) * 0.35 * (1.0 - life) + 0.7 * life * life;
+                y = sin(angle) * 0.35 * (1.0 - life) - 0.6 * life * life; break;
+        case 1: x = side * 0.25 * sin(angle * 2.0 + progress * 4.0);
+                y = 0.48 - seed * 0.96 - life * 0.15; break;
+        case 2: x = cos(angle + progress * 2.0) * (0.25 + 0.35 * life);
+                y = sin(angle + progress * 2.0) * (0.25 + 0.35 * life) * 0.6 - life * 0.25; break;
+        case 3: x = (seed - 0.5) * 0.90; y = 0.55 - life * 1.12; break;
+        case 4: x = side * (0.25 + life * 0.46); y = (seed - 0.5) * 0.85; break;
+        case 5: x = cos(angle + progress) * (0.22 + life * 0.3);
+                y = sin(angle + progress) * (0.22 + life * 0.3); break;
+        case 6: x = cos(angle) * (0.18 + life * 0.65);
+                y = sin(angle) * (0.18 + life * 0.65) * 0.75; break;
+        case 7: x = cos(angle * 2.0 + progress * 3.0) * (0.52 - 0.15 * life);
+                y = 0.50 - life * 1.0; break;
+        case 8: x = (seed - 0.5) * 1.1 + sin(progress * 4.0 + i) * 0.04;
+                y = -0.55 + life * 1.05; break;
+        default: x = side * (0.4 + 0.28 * life);
+                 y = (seed - 0.5) * 0.86 - 0.15 * life; break;
+        }
+        out[4*i] = (float)x; out[4*i+1] = (float)y;
+        out[4*i+2] = (float)(sin(pi * progress) * sin(pi * life));
+        out[4*i+3] = (float)(0.7 + 0.12 * (i % 3));
+    }
+    return count * 4;
+}
+
 int nemsis_sample_building_motes(float *out, int capacity, int count,
                                  double progress, int style) {
     if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||

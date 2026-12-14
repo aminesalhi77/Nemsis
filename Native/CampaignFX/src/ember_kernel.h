@@ -48,6 +48,11 @@ int nemsis_sample_melee_path(float *out, int float_capacity, int count,
 int nemsis_sample_reward_motes(float *out, int float_capacity, int count,
                                double progress, int style);
 
+/* Secondary reward accents: x, y, opacity, scale; style 0..9 matches
+ * reward studies. progress 0..1, count 2..64; does not grant rewards. */
+int nemsis_sample_reward_details(float *out, int float_capacity, int count,
+                                 double progress, int style);
+
 /* Building motes: normalized x, y, opacity, size. styles 0..9: construction,
  * upgrade, repair, town signal, mine, vault deposit, vault full, habitat,
  * resource ready, builder dispatch. progress 0..1, deterministic. */
