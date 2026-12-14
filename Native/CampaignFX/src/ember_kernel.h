@@ -46,14 +46,15 @@ int nemsis_sample_melee_path(float *out, int float_capacity, int count,
 int nemsis_sample_reward_motes(float *out, int float_capacity, int count,
                                double progress, int style);
 
-/* Building motes: normalized x, y, opacity, size. style 0 construction,
- * 1 upgrade, 2 repair. progress is 0..1; output is deterministic. */
+/* Building motes: normalized x, y, opacity, size. styles 0..9: construction,
+ * upgrade, repair, town signal, mine, vault deposit, vault full, habitat,
+ * resource ready, builder dispatch. progress 0..1, deterministic. */
 int nemsis_sample_building_motes(float *out, int float_capacity, int count,
                                  double progress, int style);
 
 /* Breeding motes: normalized x, y, opacity, size. style 0 parent transfer,
- * 1 gene mixing, 2 incubation pulse, 3 activation, 4 progress, 5 cancellation.
- * progress 0..1; no gameplay effects. */
+ * 1 gene mixing, 2 incubation pulse, 3 activation, 4 progress, 5 cancellation,
+ * 6 larva arrival, 7 hatch light, 8 rarity reveal. progress 0..1; visual only. */
 int nemsis_sample_breeding_motes(float *out, int float_capacity, int count,
                                  double progress, int style);
 

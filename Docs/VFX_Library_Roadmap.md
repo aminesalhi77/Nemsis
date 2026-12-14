@@ -12,15 +12,16 @@ buff, defense buff, poison, burning, freeze and stun. Claw rake, blade crescent,
 cross-cut and piercing thrust, heavy blow, ground stomp and armor deflection have lab-only native-path
 studies. Gold, DNA and
 XP reward studies have native-sampled motion. Construction, upgrade and repair
-have lab-only native-sampled building studies. Parent energy transfer, gene
-mixing, incubation pulse, activation, progress and cancellation have isolated
-breeding studies. Hover, press, confirmation, tab selection, panel arrival
+have lab-only native-sampled building studies, along with town signal, mine
+extraction, vault deposit, vault full, habitat activity, resource ready and
+builder dispatch. Parent transfer, mixing, incubation, activation, progress,
+cancellation, larva arrival, hatch light and rarity reveal have breeding studies. Hover, press, confirmation, tab selection, panel arrival
 and dismissal have UI interaction studies. Ten elemental-impact studies cover
 fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound.
 Ten corresponding area/ultimate studies explore waves, fields and sweeps.
-**Progress: 63 of 100 candidate slots have experimental studies** (7 melee,
-9 projectile, 10 elemental impact, 10 area, 9 status, 3 reward, 3 building,
-6 breeding, 6 UI). The lab
+**Progress: 73 of 100 candidate slots have experimental studies** (7 melee,
+9 projectile, 10 elemental impact, 10 area, 9 status, 3 reward, 10 building,
+9 breeding, 6 UI). The lab
 also has a generic impact timing study and a separate fire-plume prototype;
 they are not counted as additional completed roadmap slots. All are early
 procedural prototypes, not finished effects, visually approved art or

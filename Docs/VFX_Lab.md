@@ -30,8 +30,9 @@ poison, burning, freeze and stun use a native status-mote sampler with fallback.
 use native stroke-path sampling with fallback. Gold, DNA and XP reward studies
 use native-sampled motion and do not grant rewards. Construction, upgrade and
 repair studies animate around a neutral building silhouette without changing the
-world. Parent energy transfer, gene mixing, incubation pulse, activation,
-progress and cancellation studies do not change breeding or grant larvae.
+world; seven further building activity studies share that isolation. Breeding
+and reveal studies do not change breeding or grant larvae; the rarity study is
+neutral and does not choose or change the game's rarity colors.
 Hover, press, confirmation, tab selection, panel arrival and dismissal are
 isolated UI studies using mock controls. Ten elemental impact studies sample
 motion natively or use the fallback, with distinct procedural primary shapes.

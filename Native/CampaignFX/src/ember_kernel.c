@@ -270,7 +270,7 @@ int nemsis_sample_reward_motes(float *out, int capacity, int count,
 int nemsis_sample_building_motes(float *out, int capacity, int count,
                                  double progress, int style) {
     if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
-        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 2) return 0;
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 9) return 0;
     const double pi = 3.14159265358979323846;
     const double fade = sin(pi * progress);
     for (int i = 0; i < count; ++i) {
@@ -284,11 +284,36 @@ int nemsis_sample_building_motes(float *out, int capacity, int count,
             double angle = seed * 4.0 * pi + progress * 4.0;
             x = cos(angle) * (0.60 - 0.15 * life);
             y = 0.7 - life * 1.4 + sin(angle) * 0.12;
-        } else {
+        } else if (style == 2) {
             double angle = i * 2.399963229728653;
             double reach = 0.1 + life * (0.35 + 0.08 * (i % 4));
             x = cos(angle) * reach;
             y = sin(angle) * reach + 0.25 * life * life;
+        } else if (style == 3) {
+            x = sin(seed * 2.0 * pi + progress * 2.0) * 0.18 * life;
+            y = -0.55 - life * 0.55;
+        } else if (style == 4) {
+            x = (seed - 0.5) * 0.75 + sin(progress * 7.0 + i) * 0.04;
+            y = 0.30 - life * 0.8 + 0.25 * life * life;
+        } else if (style == 5) {
+            double angle = seed * 2.0 * pi + progress * 1.2;
+            x = cos(angle) * 0.75 * (1.0 - life);
+            y = sin(angle) * 0.55 * (1.0 - life);
+        } else if (style == 6) {
+            double angle = seed * 2.0 * pi + progress * 1.5;
+            x = cos(angle) * (0.62 + 0.06 * sin(progress * 9.0));
+            y = sin(angle) * 0.55;
+        } else if (style == 7) {
+            double angle = seed * 2.0 * pi + progress * 2.6;
+            x = cos(angle) * (0.55 + 0.1 * sin(progress * 4.0));
+            y = sin(angle) * 0.38 - life * 0.18;
+        } else if (style == 8) {
+            double angle = seed * 2.0 * pi + progress * 1.5;
+            x = cos(angle) * 0.32 * (0.5 + life);
+            y = -0.55 - life * 0.35 + sin(angle) * 0.1;
+        } else {
+            x = -0.45 + life * 1.2;
+            y = 0.48 + sin(progress * 6.0 + i) * 0.04 - 0.12 * life;
         }
         out[4*i] = (float)x; out[4*i+1] = (float)y;
         out[4*i+2] = (float)(fade * sin(pi * life));
@@ -300,7 +325,7 @@ int nemsis_sample_building_motes(float *out, int capacity, int count,
 int nemsis_sample_breeding_motes(float *out, int capacity, int count,
                                  double progress, int style) {
     if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
-        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 5) return 0;
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 8) return 0;
     const double pi = 3.14159265358979323846;
     const double envelope = sin(pi * progress);
     for (int i = 0; i < count; ++i) {
@@ -328,14 +353,28 @@ int nemsis_sample_breeding_motes(float *out, int capacity, int count,
             double angle = seed * 2.0 * pi + progress * 3.0;
             x = cos(angle) * 0.68;
             y = sin(angle) * 0.45;
-        } else {
+        } else if (style == 5) {
             double angle = seed * 2.0 * pi + progress * 0.8;
             double r = 0.18 + progress * 0.7;
             x = cos(angle) * r;
             y = sin(angle) * r * 0.65 + progress * progress * 0.18;
+        } else if (style == 6) {
+            double angle = seed * 2.0 * pi + progress * 2.0;
+            double r = 0.7 - 0.4 * life;
+            x = cos(angle) * r;
+            y = sin(angle) * r * 0.6 + 0.35 - 0.7 * life;
+        } else if (style == 7) {
+            double angle = seed * 2.0 * pi;
+            double r = 0.15 + 0.7 * progress;
+            x = cos(angle) * r;
+            y = sin(angle) * r * 0.8 + progress * progress * 0.25;
+        } else {
+            double angle = seed * 4.0 * pi + progress * 3.0;
+            x = cos(angle) * (0.38 + 0.1 * sin(progress * pi));
+            y = 0.55 - life * 1.1 + sin(angle) * 0.1;
         }
         out[4*i] = (float)x; out[4*i+1] = (float)y;
-        out[4*i+2] = (float)(envelope * (style == 4 || style == 5 ? 1.0 : sin(pi * life)));
+        out[4*i+2] = (float)(envelope * (style == 4 || style == 5 || style == 7 ? 1.0 : sin(pi * life)));
         out[4*i+3] = (float)(0.75 + 0.15 * (i % 3));
     }
     return count * 4;

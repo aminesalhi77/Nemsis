@@ -71,12 +71,31 @@ func _draw() -> void:
 		draw_arc(center, radius * 0.56, -PI * 0.5, -PI * 0.5 + TAU * t, 64, Color(0.4, 0.92, 1.0, envelope * 0.85), 4.0 * unit, true)
 		var a := -PI * 0.5 - t * TAU
 		draw_arc(center, radius * 0.43, a, a + PI * 0.35, 24, Color(0.88, 0.73, 1.0, envelope * 0.7), 2.0 * unit, true)
-	else:
+	elif style == 5:
 		# Cancellation disperses outward and dims, without suggesting a hatch.
 		var r := radius * (0.25 + t * 0.55)
 		for arc in range(4):
 			var angle := TAU * float(arc) / 4.0 + t * 0.4
 			draw_arc(center, r, angle, angle + 0.7, 18, Color(0.7, 0.64, 0.85, envelope * 0.45), 2.0 * unit, true)
+	elif style == 6:
+		# Arrival: descending arcs fold around a neutral empty center.
+		for arc in range(3):
+			var angle := TAU * float(arc) / 3.0 + t * 2.0
+			draw_arc(center, radius * (0.65 - t * 0.25), angle, angle + 1.0, 24, Color(0.65, 0.95, 1.0, envelope * 0.75), 3.0 * unit, true)
+	elif style == 7:
+		# Hatch light and splitting outline only: no placeholder larva artwork.
+		var opening := 0.12 * radius * t
+		for side in [-1.0, 1.0]:
+			var c := center + Vector2(side * opening, 0)
+			var start := -PI * 0.5 if side > 0 else PI * 0.5
+			draw_set_transform(c, 0.0, Vector2(0.72, 1.0))
+			draw_arc(Vector2.ZERO, radius * 0.36, start, start + PI, 32, Color(0.7, 0.95, 1.0, envelope), 3.0 * unit, true)
+			draw_set_transform(Vector2.ZERO)
+	else:
+		# Neutral reveal rays; real rarity colors remain gameplay-defined.
+		for i in range(8):
+			var dir := Vector2.from_angle(TAU * float(i) / 8.0 + t * 0.3)
+			draw_line(center + dir * radius * 0.25, center + dir * radius * (0.35 + 0.25 * envelope), Color(0.88, 0.86, 1.0, envelope * 0.7), 2.0 * unit, true)
 	for i in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j], motes[j + 1]) * radius
@@ -98,8 +117,17 @@ func _draw() -> void:
 		elif style == 4:
 			var tangent := (point - center).normalized().orthogonal()
 			draw_line(point - tangent * r, point + tangent * r, Color(0.75, 0.9, 1.0, alpha), 2.0 * unit, true)
-		else:
+		elif style == 5:
 			draw_circle(point, r * (1.0 - 0.55 * t), Color(0.72, 0.66, 0.83, alpha * 0.65))
+		elif style == 6:
+			draw_circle(point, r * 0.7, Color(0.65, 0.95, 1.0, alpha))
+		elif style == 7:
+			var axis := Vector2.from_angle(TAU * float(i) / COUNT + t * 2.0) * r
+			var side := axis.orthogonal() * 0.5
+			draw_colored_polygon(PackedVector2Array([point + axis * 1.4, point + side, point - axis, point - side]), Color(0.8, 0.96, 1.0, alpha))
+		else:
+			draw_line(point - Vector2(r, 0), point + Vector2(r, 0), Color(0.9, 0.85, 1.0, alpha), 1.6 * unit, true)
+			draw_line(point - Vector2(0, r), point + Vector2(0, r), Color(0.9, 0.85, 1.0, alpha), 1.6 * unit, true)
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
@@ -123,10 +151,21 @@ func _fallback(t: float) -> PackedFloat32Array:
 		elif style == 4:
 			var angle := seed * TAU + t * 3.0
 			point = Vector2(cos(angle) * 0.68, sin(angle) * 0.45)
-		else:
+		elif style == 5:
 			var angle := seed * TAU + t * 0.8
 			var r := 0.18 + t * 0.7
 			point = Vector2(cos(angle) * r, sin(angle) * r * 0.65 + t * t * 0.18)
-		var life_fade := 1.0 if style == 4 or style == 5 else sin(PI * life)
+		elif style == 6:
+			var angle := seed * TAU + t * 2.0
+			var r := 0.7 - 0.4 * life
+			point = Vector2(cos(angle) * r, sin(angle) * r * 0.6 + 0.35 - 0.7 * life)
+		elif style == 7:
+			var angle := seed * TAU
+			var r := 0.15 + 0.7 * t
+			point = Vector2(cos(angle) * r, sin(angle) * r * 0.8 + t * t * 0.25)
+		else:
+			var angle := seed * 4.0 * PI + t * 3.0
+			point = Vector2(cos(angle) * (0.38 + 0.1 * sin(t * PI)), 0.55 - life * 1.1 + sin(angle) * 0.1)
+		var life_fade := 1.0 if style in [4, 5, 7] else sin(PI * life)
 		result.append_array(PackedFloat32Array([point.x, point.y, sin(PI * t) * life_fade, 0.75 + 0.15 * float(i % 3)]))
 	return result

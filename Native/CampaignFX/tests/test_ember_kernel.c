@@ -135,13 +135,13 @@ int main(void) {
     assert(nemsis_sample_reward_motes(a, 112, 1, 0.5, 0) == 0);
     assert(nemsis_sample_reward_motes(a, 112, 20, NAN, 0) == 0);
     assert(nemsis_sample_reward_motes(a, 112, 20, 0.5, 3) == 0);
-    for (int style = 0; style < 3; ++style) {
+    for (int style = 0; style < 10; ++style) {
         for (int step = 0; step <= 100; ++step) {
             assert(nemsis_sample_building_motes(a, 112, 24, step / 100.0, style) == 96);
             assert(nemsis_sample_building_motes(b, 112, 24, step / 100.0, style) == 96);
             for (int i = 0; i < 24; ++i) {
                 for (int k = 0; k < 4; ++k) assert(isfinite(a[4*i+k]) && a[4*i+k] == b[4*i+k]);
-                assert(fabsf(a[4*i]) < 1.0f && fabsf(a[4*i+1]) < 1.0f);
+                assert(fabsf(a[4*i]) < 1.0f && fabsf(a[4*i+1]) < 1.2f);
                 assert(a[4*i+2] >= 0.0f && a[4*i+2] <= 1.0f);
                 assert(a[4*i+3] >= 0.74f && a[4*i+3] <= 1.06f);
             }
@@ -151,8 +151,8 @@ int main(void) {
     assert(nemsis_sample_building_motes(a, 95, 24, 0.5, 0) == 0);
     assert(nemsis_sample_building_motes(a, 112, 1, 0.5, 0) == 0);
     assert(nemsis_sample_building_motes(a, 112, 24, NAN, 0) == 0);
-    assert(nemsis_sample_building_motes(a, 112, 24, 0.5, 3) == 0);
-    for (int style = 0; style < 6; ++style) {
+    assert(nemsis_sample_building_motes(a, 112, 24, 0.5, 10) == 0);
+    for (int style = 0; style < 9; ++style) {
         for (int step = 0; step <= 100; ++step) {
             assert(nemsis_sample_breeding_motes(a, 112, 24, step / 100.0, style) == 96);
             assert(nemsis_sample_breeding_motes(b, 112, 24, step / 100.0, style) == 96);
@@ -168,7 +168,7 @@ int main(void) {
     assert(nemsis_sample_breeding_motes(a, 95, 24, 0.5, 0) == 0);
     assert(nemsis_sample_breeding_motes(a, 112, 1, 0.5, 0) == 0);
     assert(nemsis_sample_breeding_motes(a, 112, 24, NAN, 0) == 0);
-    assert(nemsis_sample_breeding_motes(a, 112, 24, 0.5, 6) == 0);
+    assert(nemsis_sample_breeding_motes(a, 112, 24, 0.5, 9) == 0);
     for (int style = 0; style < 6; ++style) {
         for (int step = 0; step <= 100; ++step) {
             assert(nemsis_sample_ui_motes(a, 112, 12, step / 100.0, style) == 48);
