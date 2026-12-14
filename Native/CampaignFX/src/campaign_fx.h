@@ -21,6 +21,7 @@ public:
     PackedFloat32Array sample_impact_fragments(double radius, double progress,
                                                double power, int count) const;
     PackedFloat32Array sample_projectile_trail(double progress, int style, int count) const;
+    PackedFloat32Array sample_status_motes(double progress, int style, int count) const;
 };
 }
 #endif

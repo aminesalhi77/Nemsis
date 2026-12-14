@@ -28,6 +28,11 @@ int nemsis_sample_impact_fragments(float *out, int float_capacity, int count,
 int nemsis_sample_projectile_trail(float *out, int float_capacity, int count,
                                    double progress, int style);
 
+/* Status motes: local normalized x, y, opacity, size. style: 0 healing,
+ * 1 shield formation, 2 shield break. progress is 0..1. */
+int nemsis_sample_status_motes(float *out, int float_capacity, int count,
+                               double progress, int style);
+
 #ifdef __cplusplus
 }
 #endif

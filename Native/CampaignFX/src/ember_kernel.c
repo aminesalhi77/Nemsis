@@ -119,3 +119,34 @@ int nemsis_sample_projectile_trail(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+int nemsis_sample_status_motes(float *out, int capacity, int count,
+                               double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 2) return 0;
+    const double pi = 3.14159265358979323846;
+    const double fade = sin(pi * progress);
+    for (int i = 0; i < count; ++i) {
+        double angle = 2.0 * pi * i / count;
+        double x, y;
+        if (style == 0) {
+            double phase = angle + progress * 5.0;
+            x = cos(phase) * (0.34 + 0.10 * sin(i * 3.0));
+            y = 0.8 - progress * 1.6 + sin(phase) * 0.17;
+        } else if (style == 1) {
+            angle += progress * 1.4;
+            double r = 1.0 - 0.42 * progress;
+            x = cos(angle) * r;
+            y = sin(angle) * r * 0.75;
+        } else {
+            double r = 0.55 + 0.85 * (1.0 - (1.0 - progress) * (1.0 - progress));
+            x = cos(angle) * r;
+            y = sin(angle) * r * 0.75 + 0.32 * progress * progress;
+        }
+        out[4 * i] = (float)x;
+        out[4 * i + 1] = (float)y;
+        out[4 * i + 2] = (float)(fade < 0.0 ? 0.0 : fade);
+        out[4 * i + 3] = (float)(0.7 + (i % 3) * 0.2);
+    }
+    return count * 4;
+}
