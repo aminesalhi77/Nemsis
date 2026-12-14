@@ -1,0 +1,95 @@
+extends Control
+## Isolated visual studies; no breeding, larva, inventory or save mutation.
+## 0 parent transfer, 1 gene mixing, 2 incubation pulse.
+const COUNT := 24
+const DURATION := 1.8
+var style := 0
+var force_fallback := false
+var elapsed := 0.0
+var _native: RefCounted
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not force_fallback and ClassDB.class_exists("NemsisCampaignFX"):
+		var candidate := ClassDB.instantiate("NemsisCampaignFX") as RefCounted
+		if candidate and candidate.has_method("sample_breeding_motes"):
+			_native = candidate
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	if elapsed < DURATION:
+		elapsed = minf(elapsed + maxf(delta, 0.0), DURATION)
+		queue_redraw()
+
+func _draw() -> void:
+	var unit := minf(size.x, size.y) / 500.0
+	if unit <= 0.0 or elapsed >= DURATION:
+		return
+	var t := clampf(elapsed / DURATION, 0.0, 1.0)
+	var envelope := maxf(0.0, sin(PI * t))
+	var center := size * Vector2(0.5, 0.51)
+	var radius := 155.0 * unit
+	var motes := PackedFloat32Array()
+	if _native:
+		motes = _native.call("sample_breeding_motes", t, style, COUNT)
+	if motes.size() != COUNT * 4:
+		motes = _fallback(t)
+	if style == 0:
+		# Two parent streams converge, each with its own curved trail.
+		for side in [-1.0, 1.0]:
+			var previous := center + Vector2(side * radius * 0.9, 0.0)
+			for segment in range(1, 25):
+				var u := float(segment) / 24.0
+				var p := center + Vector2(side * (1.0 - u) * 0.9, -0.20 * sin(PI * u)) * radius
+				var tint := Color(0.35, 0.85, 1.0, envelope * 0.4) if side < 0 else Color(0.95, 0.48, 0.95, envelope * 0.4)
+				draw_line(previous, p, tint, 2.0 * unit, true)
+				previous = p
+	elif style == 1:
+		# Counter-rotating arcs tighten during mixing.
+		for ring in range(3):
+			var r := radius * (0.26 + 0.12 * float(ring))
+			var angle := t * (3.0 if ring % 2 == 0 else -3.0) + float(ring)
+			draw_arc(center, r, angle, angle + PI * 0.8, 48, Color(0.6, 0.75, 1.0, envelope * 0.55), 2.5 * unit, true)
+	else:
+		# A breathing chamber halo: intentionally not a larva image.
+		var pulse := 0.46 + 0.045 * sin(t * TAU * 2.0)
+		draw_set_transform(center, 0.0, Vector2(0.8, 1.0))
+		draw_circle(Vector2.ZERO, radius * pulse, Color(0.3, 0.75, 0.95, envelope * 0.08))
+		draw_arc(Vector2.ZERO, radius * pulse, 0.0, TAU, 64, Color(0.45, 0.92, 1.0, envelope * 0.7), 3.0 * unit, true)
+		draw_set_transform(Vector2.ZERO)
+	for i in range(COUNT):
+		var j := i * 4
+		var point := center + Vector2(motes[j], motes[j + 1]) * radius
+		var alpha := motes[j + 2]
+		var r := 4.0 * unit * motes[j + 3]
+		if style == 0:
+			var tint := Color(0.55, 0.95, 1.0, alpha) if i % 2 == 0 else Color(1.0, 0.65, 0.95, alpha)
+			draw_circle(point, r, tint)
+		elif style == 1:
+			var axis := Vector2.from_angle(t * 4.0 + float(i)) * r
+			var side := axis.orthogonal() * 0.6
+			var diamond := PackedVector2Array([point + axis, point + side, point - axis, point - side])
+			var tint := Color(0.45, 0.88, 1.0, alpha) if i % 2 == 0 else Color(1.0, 0.55, 0.9, alpha)
+			draw_colored_polygon(diamond, tint)
+		else:
+			draw_arc(point, r * (1.0 + 0.25 * sin(t * 9.0 + i)), 0.0, TAU, 16, Color(0.65, 0.95, 1.0, alpha), 1.5 * unit, true)
+
+func _fallback(t: float) -> PackedFloat32Array:
+	var result := PackedFloat32Array()
+	for i in range(COUNT):
+		var seed := float(i) / float(COUNT - 1)
+		var life := fposmod(t * 1.1 + seed * 0.9, 1.0)
+		var side := 1.0 if i % 2 != 0 else -1.0
+		var point := Vector2.ZERO
+		if style == 0:
+			point = Vector2(side * (1.0 - life) * 0.9, -0.20 * sin(PI * life) + (seed - 0.5) * 0.18)
+		elif style == 1:
+			var angle := seed * 4.0 * PI + t * 4.5 + float(i % 2) * PI
+			var r := 0.58 - 0.30 * life
+			point = Vector2(cos(angle) * r, sin(angle) * r * 0.6 + 0.45 - life * 0.9)
+		else:
+			var angle := seed * TAU + t * 1.5
+			var r := 0.35 + 0.38 * life
+			point = Vector2(cos(angle) * r, sin(angle) * r * 0.8)
+		result.append_array(PackedFloat32Array([point.x, point.y, sin(PI * t) * sin(PI * life), 0.75 + 0.15 * float(i % 3)]))
+	return result

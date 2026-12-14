@@ -25,6 +25,8 @@ void NemsisCampaignFX::_bind_methods() {
                          &NemsisCampaignFX::sample_reward_motes);
     ClassDB::bind_method(D_METHOD("sample_building_motes", "progress", "style", "count"),
                          &NemsisCampaignFX::sample_building_motes);
+    ClassDB::bind_method(D_METHOD("sample_breeding_motes", "progress", "style", "count"),
+                         &NemsisCampaignFX::sample_breeding_motes);
 }
 
 PackedFloat32Array NemsisCampaignFX::sample_embers(double width, double height,
@@ -134,6 +136,16 @@ PackedFloat32Array NemsisCampaignFX::sample_building_motes(double progress, int 
         progress < 0.0 || progress > 1.0) return result;
     result.resize(count * 4);
     if (nemsis_sample_building_motes(result.ptrw(), count * 4, count, progress, style) != count * 4)
+        result.clear();
+    return result;
+}
+
+PackedFloat32Array NemsisCampaignFX::sample_breeding_motes(double progress, int style, int count) const {
+    PackedFloat32Array result;
+    if (count < 2 || count > 64 || style < 0 || style > 2 || !std::isfinite(progress) ||
+        progress < 0.0 || progress > 1.0) return result;
+    result.resize(count * 4);
+    if (nemsis_sample_breeding_motes(result.ptrw(), count * 4, count, progress, style) != count * 4)
         result.clear();
     return result;
 }

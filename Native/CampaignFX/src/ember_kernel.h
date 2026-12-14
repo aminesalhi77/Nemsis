@@ -49,6 +49,11 @@ int nemsis_sample_reward_motes(float *out, int float_capacity, int count,
 int nemsis_sample_building_motes(float *out, int float_capacity, int count,
                                  double progress, int style);
 
+/* Breeding motes: normalized x, y, opacity, size. style 0 parent transfer,
+ * 1 gene mixing, 2 incubation pulse. progress 0..1; no gameplay effects. */
+int nemsis_sample_breeding_motes(float *out, int float_capacity, int count,
+                                 double progress, int style);
+
 #ifdef __cplusplus
 }
 #endif

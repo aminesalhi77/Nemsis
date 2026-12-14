@@ -277,3 +277,35 @@ int nemsis_sample_building_motes(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+int nemsis_sample_breeding_motes(float *out, int capacity, int count,
+                                 double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 2) return 0;
+    const double pi = 3.14159265358979323846;
+    const double envelope = sin(pi * progress);
+    for (int i = 0; i < count; ++i) {
+        const double seed = (double)i / (double)(count - 1);
+        const double life = fmod(progress * 1.1 + seed * 0.9, 1.0);
+        const double side = (i % 2) ? 1.0 : -1.0;
+        double x, y;
+        if (style == 0) {
+            x = side * (1.0 - life) * 0.9;
+            y = -0.20 * sin(pi * life) + (seed - 0.5) * 0.18;
+        } else if (style == 1) {
+            double angle = seed * 4.0 * pi + progress * 4.5 + (i % 2) * pi;
+            double r = 0.58 - 0.30 * life;
+            x = cos(angle) * r;
+            y = sin(angle) * r * 0.6 + 0.45 - life * 0.9;
+        } else {
+            double angle = seed * 2.0 * pi + progress * 1.5;
+            double r = 0.35 + 0.38 * life;
+            x = cos(angle) * r;
+            y = sin(angle) * r * 0.8;
+        }
+        out[4*i] = (float)x; out[4*i+1] = (float)y;
+        out[4*i+2] = (float)(envelope * sin(pi * life));
+        out[4*i+3] = (float)(0.75 + 0.15 * (i % 3));
+    }
+    return count * 4;
+}

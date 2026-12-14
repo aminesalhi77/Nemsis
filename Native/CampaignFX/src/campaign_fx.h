@@ -25,6 +25,7 @@ public:
     PackedFloat32Array sample_melee_path(double progress, int style, int stroke, int count) const;
     PackedFloat32Array sample_reward_motes(double progress, int style, int count) const;
     PackedFloat32Array sample_building_motes(double progress, int style, int count) const;
+    PackedFloat32Array sample_breeding_motes(double progress, int style, int count) const;
 };
 }
 #endif

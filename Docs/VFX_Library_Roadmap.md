@@ -11,9 +11,10 @@ break studies use native status-mote sampling with a fallback, as do damage
 buff, defense buff, poison, burning, freeze and stun. Claw rake, blade crescent,
 cross-cut and piercing thrust have lab-only native-path studies. Gold, DNA and
 XP reward studies have native-sampled motion. Construction, upgrade and repair
-have lab-only native-sampled building studies. **Progress: 22 of the 100
-candidate slots have experimental studies** (4 melee, 3 projectile, 9 status,
-3 reward, 3 building). The lab
+have lab-only native-sampled building studies. Parent energy transfer, gene
+mixing and incubation pulse have isolated breeding studies. **Progress: 25 of
+100 candidate slots have experimental studies** (4 melee, 3 projectile, 9 status,
+3 reward, 3 building, 3 breeding). The lab
 also has a generic impact timing study and a separate fire-plume prototype;
 they are not counted as additional completed roadmap slots. All are early
 procedural prototypes, not finished effects, visually approved art or
