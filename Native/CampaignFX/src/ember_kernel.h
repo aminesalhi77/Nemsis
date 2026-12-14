@@ -55,6 +55,11 @@ int nemsis_sample_building_motes(float *out, int float_capacity, int count,
 int nemsis_sample_breeding_motes(float *out, int float_capacity, int count,
                                  double progress, int style);
 
+/* UI interaction motes: normalized x, y, opacity, size. style 0 hover,
+ * 1 press, 2 confirm; progress 0..1. No engine or UI state access. */
+int nemsis_sample_ui_motes(float *out, int float_capacity, int count,
+                           double progress, int style);
+
 #ifdef __cplusplus
 }
 #endif

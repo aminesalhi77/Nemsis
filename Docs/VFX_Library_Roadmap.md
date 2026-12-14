@@ -12,9 +12,10 @@ buff, defense buff, poison, burning, freeze and stun. Claw rake, blade crescent,
 cross-cut and piercing thrust have lab-only native-path studies. Gold, DNA and
 XP reward studies have native-sampled motion. Construction, upgrade and repair
 have lab-only native-sampled building studies. Parent energy transfer, gene
-mixing and incubation pulse have isolated breeding studies. **Progress: 31 of
-100 candidate slots have experimental studies** (4 melee, 9 projectile, 9 status,
-3 reward, 3 building, 3 breeding). The lab
+mixing and incubation pulse have isolated breeding studies. Hover, press and
+confirmation have UI interaction studies. **Progress: 34 of 100 candidate slots
+have experimental studies** (4 melee, 9 projectile, 9 status, 3 reward,
+3 building, 3 breeding, 3 UI). The lab
 also has a generic impact timing study and a separate fire-plume prototype;
 they are not counted as additional completed roadmap slots. All are early
 procedural prototypes, not finished effects, visually approved art or

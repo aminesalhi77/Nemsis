@@ -169,6 +169,23 @@ int main(void) {
     assert(nemsis_sample_breeding_motes(a, 112, 1, 0.5, 0) == 0);
     assert(nemsis_sample_breeding_motes(a, 112, 24, NAN, 0) == 0);
     assert(nemsis_sample_breeding_motes(a, 112, 24, 0.5, 3) == 0);
-    puts("Campaign, combat, reward, building and breeding C kernel checks passed.");
+    for (int style = 0; style < 3; ++style) {
+        for (int step = 0; step <= 100; ++step) {
+            assert(nemsis_sample_ui_motes(a, 112, 12, step / 100.0, style) == 48);
+            assert(nemsis_sample_ui_motes(b, 112, 12, step / 100.0, style) == 48);
+            for (int i = 0; i < 12; ++i) {
+                for (int k = 0; k < 4; ++k) assert(isfinite(a[4*i+k]) && a[4*i+k] == b[4*i+k]);
+                assert(fabsf(a[4*i]) < 1.1f && fabsf(a[4*i+1]) < 1.0f);
+                assert(a[4*i+2] >= 0.0f && a[4*i+2] <= 1.0f);
+                assert(a[4*i+3] >= 0.69f && a[4*i+3] <= 1.11f);
+            }
+        }
+    }
+    assert(nemsis_sample_ui_motes(NULL, 48, 12, 0.5, 0) == 0);
+    assert(nemsis_sample_ui_motes(a, 47, 12, 0.5, 0) == 0);
+    assert(nemsis_sample_ui_motes(a, 112, 1, 0.5, 0) == 0);
+    assert(nemsis_sample_ui_motes(a, 112, 12, NAN, 0) == 0);
+    assert(nemsis_sample_ui_motes(a, 112, 12, 0.5, 3) == 0);
+    puts("Campaign, combat, reward, building, breeding and UI C kernel checks passed.");
     return 0;
 }

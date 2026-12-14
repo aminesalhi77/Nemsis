@@ -12,8 +12,9 @@ const MeleeStudy = preload("res://Scripts/UI/VFXMeleeStudy.gd")
 const RewardStudy = preload("res://Scripts/UI/VFXRewardStudy.gd")
 const BuildingStudy = preload("res://Scripts/UI/VFXBuildingStudy.gd")
 const BreedingStudy = preload("res://Scripts/UI/VFXBreedingStudy.gd")
+const InteractionStudy = preload("res://Scripts/UI/VFXInteractionStudy.gd")
 const MAP = preload("res://Assets/UI/Campaign/ArenaI/Map.png")
-const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study", "Damage buff study", "Defense buff study", "Poison study", "Gold reward study", "DNA reward study", "XP reward study", "Burning status study", "Freeze status study", "Stun status study", "Construction study", "Building upgrade study", "Building repair study", "Parent energy transfer study", "Gene mixing study", "Incubation pulse study", "Frost projectile study", "Earth boulder study", "Aether comet study", "Umbra tendril study", "Mecha plasma study", "Prism splinter study"]
+const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study", "Damage buff study", "Defense buff study", "Poison study", "Gold reward study", "DNA reward study", "XP reward study", "Burning status study", "Freeze status study", "Stun status study", "Construction study", "Building upgrade study", "Building repair study", "Parent energy transfer study", "Gene mixing study", "Incubation pulse study", "Frost projectile study", "Earth boulder study", "Aether comet study", "Umbra tendril study", "Mecha plasma study", "Prism splinter study", "Button hover study", "Button press study", "Confirmation study"]
 var _stage: Control
 var _effect: Node
 var _selector: OptionButton
@@ -132,9 +133,10 @@ func _show_effect() -> void:
 	var reward_ok := _probe_method("sample_reward_motes", [0.5, 0, 3], 12)
 	var building_ok := _probe_method("sample_building_motes", [0.5, 0, 3], 12)
 	var breeding_ok := _probe_method("sample_breeding_motes", [0.5, 0, 3], 12)
+	var ui_ok := _probe_method("sample_ui_motes", [0.5, 0, 3], 12)
 	_native_status.text = "NATIVE LIBRARY: " + ("LOADED" if _probe else "NOT LOADED — FALLBACK ACTIVE")
 	var method_status := "ember %s | ring %s | burst %s | fire %s | impact %s | projectile %s | status %s" % ["OK" if embers_ok else "missing", "OK" if ring_ok else "missing", "OK" if boss_ok else "missing", "OK" if fire_ok else "missing", "OK" if impact_ok else "missing", "OK" if projectile_ok else "missing", "OK" if status_ok else "missing"]
-	method_status += " | melee %s | reward %s | building %s | breeding %s" % ["OK" if melee_ok else "missing", "OK" if reward_ok else "missing", "OK" if building_ok else "missing", "OK" if breeding_ok else "missing"]
+	method_status += " | melee %s | reward %s | building %s | breeding %s | UI %s" % ["OK" if melee_ok else "missing", "OK" if reward_ok else "missing", "OK" if building_ok else "missing", "OK" if breeding_ok else "missing", "OK" if ui_ok else "missing"]
 	_native_status.text += "   ·   " + method_status
 	var index := _selector.selected
 	_ability_selector.visible = index == 3
@@ -298,6 +300,15 @@ func _show_effect() -> void:
 			_effect = fx
 			native_ok = _probe_method("sample_projectile_trail", [0.5, index - 31, 3], 12)
 			detail = "Projectile study: C samples motion; Godot draws animated shapes. Not connected to combat."
+		40, 41, 42:
+			var fx := InteractionStudy.new()
+			fx.style = index - 40
+			fx.force_fallback = fallback
+			_stage.add_child(fx)
+			fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_effect = fx
+			native_ok = ui_ok
+			detail = "UI study: native motion with procedural drawing. Sample button is visual only; REPLAY repeats it."
 	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index == 7 else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
 	_info.text = detail if not detail.is_empty() else "Choose an effect and toggle the fallback to compare. Project autoloads can still autosave; back up your save first."
 
