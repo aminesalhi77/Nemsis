@@ -1884,12 +1884,17 @@ func _on_leaderboard_pressed() -> void:
 		lb.show_leaderboard()
 
 func _on_inventory_nav_pressed() -> void:
+	open_inventory()
+
+func open_inventory(category: String = "ALL", larva_machine: Node = null) -> void:
 	var existing: Node = get_node_or_null("BreedDnaInventory")
 	if existing:
 		return
 	var panel := Control.new()
 	panel.name = "BreedDnaInventory"
 	panel.set_script(load("res://Scripts/UI/InventoryScreen.gd"))
+	panel.set("initial_category", category)
+	panel.set("target_larva_machine", larva_machine)
 	add_child(panel)
 
 func _setup_attack_and_pvp_ui() -> void:

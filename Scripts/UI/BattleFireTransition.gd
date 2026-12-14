@@ -3,6 +3,7 @@ extends Control
 ## The caller switches the underlying
 ## menu at progress 0.5, when the fire curtain covers the entire viewport.
 const FIRE = preload("res://Scripts/Shaders/BattleFireReveal.gdshader")
+const FLAME_TEXTURE = preload("res://Assets/VFX/Campaign/fire_plume_source.png")
 var progress: float = 0.0:
 	set(value):
 		progress = clampf(value, 0.0, 1.0)
@@ -17,6 +18,7 @@ func _ready() -> void:
 	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_material = ShaderMaterial.new()
 	_material.shader = FIRE
+	_material.set_shader_parameter("flame_texture", FLAME_TEXTURE)
 	curtain.material = _material
 	add_child(curtain)
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

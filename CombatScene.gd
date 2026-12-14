@@ -2457,16 +2457,8 @@ func _set_attack_presentation(active: bool, attacker: CharacterStats = null, def
 		var is_contact: bool = delivery in ["melee", "leap"]
 		var zoom_factor: float = 1.22 if is_contact else 1.08
 		zoom_target = _attack_camera_home_zoom * zoom_factor
-		var source: CombatSpriteAnimator = visual_controller.get_animator_for(attacker) if visual_controller and attacker else null
-		var target: CombatSpriteAnimator = visual_controller.get_animator_for(defender) if visual_controller and defender else null
-		if source and target:
-			var from: Vector2 = source.global_position + Vector2(0, -source.get_world_visual_height() * .35)
-			var to: Vector2 = target.global_position + Vector2(0, -target.get_world_visual_height() * .35)
-			focus = from.lerp(to, .68 if is_contact else .5)
-			# Keep the camera inside the viewport's neutral framing at this zoom.
-			var margin: Vector2 = _viewport_size * .5 * (1.0 - 1.0 / zoom_factor)
-			var center: Vector2 = _viewport_size * .5
-			focus = focus.clamp(center - margin, center + margin)
+		# Zoom in place; don't pan the floor and make the mutants appear to jump.
+		# The attacker moves via its own choreography, not via the camera.
 	_attack_camera_tween = create_tween().set_parallel(true)
 	_attack_camera_tween.tween_property(combat_camera, "zoom", zoom_target, 0.30 / _presentation_scale()).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_attack_camera_tween.tween_property(combat_camera, "position", focus, 0.30 / _presentation_scale()).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

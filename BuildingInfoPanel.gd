@@ -39,6 +39,7 @@ var _action_sources: VBoxContainer
 var _details_open := false
 var _layout_size := Vector2(1920, 1080)
 var _layout_nav_height := 80.0
+var _dock_tween: Tween
 
 
 func _ready() -> void:
@@ -71,9 +72,8 @@ func _ready() -> void:
 		_build_larva_controls(vb)
 		_build_action_dock(vb)
 	if close_button:
-		UIManagerScript.style_close_button(close_button, Vector2(36, 36))
-		close_button.tooltip_text = "Close Building Info"
-		close_button.pressed.connect(close_panel)
+		# Tapping the world outside the actions closes the dock.
+		close_button.hide()
 	if collect_button:
 		collect_button.pressed.connect(_on_collect_button_pressed)
 		_style_accent_button(collect_button, Color("1d6b38"), Color("278c4a"), Color("ffd86b"))
@@ -139,6 +139,7 @@ func _build_action_dock(vb: VBoxContainer) -> void:
 	_details_panel.hide()
 	var scroll := ScrollContainer.new()
 	scroll.name = "ActionsScroller"
+	scroll.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	scroll.custom_minimum_size = Vector2(0, 148)
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(scroll)
@@ -154,7 +155,7 @@ func _build_action_dock(vb: VBoxContainer) -> void:
 	(info.get_node("Diamond") as TextureButton).pressed.connect(_toggle_details)
 	grid.add_child(info)
 	_manage_tile = _new_action_tile("Manage", "Manage")
-	(_manage_tile.get_node("Diamond") as TextureButton).pressed.connect(_toggle_details)
+	(_manage_tile.get_node("Diamond") as TextureButton).pressed.connect(_on_manage_pressed)
 	grid.add_child(_manage_tile)
 	var icons := ["CollectGold", "Breeding", "Upgrade", "FinishNow", "Move", "Remove"]
 	for i in range(sources.size()):
@@ -228,7 +229,7 @@ func _sync_action_tiles() -> void:
 		var larva: bool = current_building.has_method("try_add_larva")
 		var manage_icon: TextureRect = _manage_tile.get_node("Diamond/Icon") as TextureRect
 		manage_icon.texture = load("res://Assets/UI/BuildingActions/%s.png" % ("Incubate" if larva else "Manage")) as Texture2D
-		(_manage_tile.get_node("ActionLabel") as Label).text = "Incubate" if larva else "Manage mutants"
+		(_manage_tile.get_node("ActionLabel") as Label).text = "Add larva" if larva else "Manage mutants"
 	for source in _action_tiles:
 		var tile: VBoxContainer = _action_tiles[source]
 		var button: TextureButton = tile.get_node("Diamond") as TextureButton
@@ -245,6 +246,12 @@ func _sync_action_tiles() -> void:
 			label.text = "Breed" if breeding else "Splice DNA"
 			var icon: TextureRect = button.get_node("Icon") as TextureRect
 			icon.texture = load("res://Assets/UI/BuildingActions/%s.png" % ("Breeding" if breeding else "Splicer")) as Texture2D
+
+func _on_manage_pressed() -> void:
+	if is_instance_valid(current_building) and current_building.has_method("try_add_larva"):
+		_on_larva_add_pressed()
+	else:
+		_toggle_details()
 
 func _toggle_details() -> void:
 	_details_open = not _details_open
@@ -296,7 +303,7 @@ func open_panel(building_node: Building) -> void:
 	_details_panel.hide()
 	_refresh_ui()
 	_layout_dock()
-	show()
+	_show_dock()
 
 func open_obstacle_panel(obstacle_node: Obstacle) -> void:
 	if not obstacle_node:
@@ -308,7 +315,17 @@ func open_obstacle_panel(obstacle_node: Obstacle) -> void:
 	_details_panel.hide()
 	_refresh_obstacle_ui()
 	_layout_dock()
+	_show_dock()
+
+func _show_dock() -> void:
+	if _dock_tween and _dock_tween.is_valid():
+		_dock_tween.kill()
 	show()
+	modulate.a = 1.0
+	if SettingsManager.menu_fx:
+		modulate.a = 0.0
+		_dock_tween = create_tween()
+		_dock_tween.tween_property(self, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func close_panel() -> void:
 	if AudioManager and visible:
@@ -316,7 +333,14 @@ func close_panel() -> void:
 	_disconnect_current_building()
 	current_building = null
 	current_obstacle = null
-	hide()
+	if _dock_tween and _dock_tween.is_valid():
+		_dock_tween.kill()
+	if visible and SettingsManager.menu_fx:
+		_dock_tween = create_tween()
+		_dock_tween.tween_property(self, "modulate:a", 0.0, 0.14)
+		_dock_tween.tween_callback(hide)
+	else:
+		hide()
 
 func _disconnect_current_building() -> void:
 	if current_building and is_instance_valid(current_building):
@@ -689,6 +713,7 @@ func _build_larva_controls(container: VBoxContainer) -> void:
 	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_larva_scroller.add_child(controls)
 	_larva_choice = OptionButton.new()
+	_larva_choice.visible = false
 	controls.add_child(_larva_choice)
 	_larva_add = Button.new()
 	_larva_add.text = "Add larva"
@@ -757,11 +782,11 @@ func _larva_result(result: Dictionary) -> void:
 	_refresh_ui()
 
 func _on_larva_add_pressed() -> void:
-	if not current_building or not current_building.has_method("try_add_larva") or _larva_choice.selected < 0:
+	if not is_instance_valid(current_building) or not current_building.has_method("try_add_larva"):
 		return
-	var identity := str(_larva_choice.get_item_metadata(_larva_choice.selected))
-	if not identity.is_empty():
-		_larva_result(current_building.call("try_add_larva", identity))
+	var ui := get_parent()
+	if ui and ui.has_method("open_inventory"):
+		ui.call("open_inventory", "LARVAE", current_building)
 
 func _on_larva_collect_pressed(index: int) -> void:
 	if current_building and current_building.has_method("try_collect_larva"):

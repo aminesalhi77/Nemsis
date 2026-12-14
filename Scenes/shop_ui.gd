@@ -887,15 +887,21 @@ func _action_button(text: String, kind: String, disabled: bool, action: Callable
 
 # --------------------------------------------------------------------------- building card
 
-func _new_card(rarity: String, title: String, subtitle: String, art: String = ""):
+func _new_card(rarity: String, title: String, subtitle: String, art: String = "", show_rarity: bool = false):
 	var card = CARD_SCENE.instantiate()
 	card.configure(rarity, title, subtitle, art)
+	if not show_rarity:
+		card.rarity_label.text = title
+		card.rarity_label.add_theme_font_size_override("font_size", 15)
+		card.rarity_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		card.rarity_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		card.rarity_label.tooltip_text = title
+		card.title_label.visible = false
 	return card
 
 
 func _make_city_path_card() -> Control:
 	var card = _new_card("Common", "City Path", "Place tiles together to create walkways. Occupies one cell.", "res://Assets/Decor/CityPath.png")
-	card.rarity_label.visible = false
 	card.use_gold_action()
 	card.slot_left.text = "1 × 1 · DECOR"
 	card.slot_right.text = "FREE · PROVISIONAL"
@@ -921,7 +927,6 @@ func _make_building_card(entry: Dictionary, purchase_level: int = 1) -> Control:
 		card_art = ShopDataScript.building_art(str(entry["art"]))
 	var title: String = "%s Lv.%d" % [str(entry["name"]), purchase_level] if is_habitat else str(entry["name"])
 	var card = _new_card("Common", title, str(entry["blurb"]), card_art)
-	card.rarity_label.visible = false
 	card.use_gold_action()
 	card.slot_left.text = "%dx%d · %d SLOTS" % [purchase_level + 2, purchase_level + 2, purchase_level + 1] if is_habitat else str(entry["size"])
 	var limit: int = GameManager.get_shop_building_limit(scene_name, th_level)
@@ -972,7 +977,7 @@ func _explain_upgrade(building_name: String) -> void:
 
 func _make_mutant_card(entry: Dictionary) -> Control:
 	var identity := str(entry["name"])
-	var card = _new_card(str(entry.get("visual_rarity", entry["rarity"])), identity, str(entry["family"]))
+	var card = _new_card(str(entry.get("visual_rarity", entry["rarity"])), identity, str(entry["family"]), "", true)
 	var rig := _make_rig_preview(identity, entry.get("accent", ShopThemeScript.GOLD))
 	if rig != null:
 		card.art_region.add_child(rig)
@@ -1091,9 +1096,12 @@ func _buy_larva(entry: Dictionary) -> void:
 		func() -> void:
 			var result: Dictionary = GameManager.purchase_mutant_larva(mutant_id, price)
 			if not result.get("ok", false):
+				_blurb_label.text = "Larva not purchased: %s. No gems were charged." % str(result.get("reason", "unavailable"))
 				GameManager.purchase_failed.emit("Larva purchase failed: %s" % str(result.get("reason", "unavailable")))
-			elif not result.get("primary_written", false):
-				GameManager.purchase_failed.emit("Warning: primary save failed; purchase saved in backup only.")
+			else:
+				_blurb_label.text = "%s larva saved to INVENTORY → LARVAE (owned: %d)." % [str(entry.get("name", mutant_id)), GameManager.get_inventory_count("larva:" + mutant_id)]
+				if not result.get("primary_written", false):
+					_blurb_label.text += " Saved to backup; primary save needs attention."
 			_schedule_refresh()
 	)
 
@@ -1111,7 +1119,6 @@ func _make_booster_card(entry: Dictionary) -> Control:
 	if not dna_info.is_empty():
 		art_path = str(dna_info.icon)
 	var card = _new_card("Common", str(entry["name"]), str(entry["blurb"]), art_path)
-	card.rarity_label.visible = false
 	card.use_gem_action()
 	card.slot_left.text = "OWNED %d" % GameManager.get_inventory_count(str(entry["item"]))
 	var price: int = int(entry["gems"])
@@ -1158,7 +1165,6 @@ func _make_restocking_card() -> Control:
 	var art_name: String = "Art_Decor.png" if _current_section == ShopDataScript.SECTION_DECOR else "Art_Armory.png"
 	var art_path: String = "res://Assets/UI/ShopKit/" + art_name
 	var card = _new_card("Common", ShopDataScript.section_label(_current_section), "Restocking — new stock arrives soon.", art_path)
-	card.rarity_label.visible = false
 	card.action_label.text = "COMING SOON"
 	card.action.disabled = true
 	return card
