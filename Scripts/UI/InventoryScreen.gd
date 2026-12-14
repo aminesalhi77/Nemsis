@@ -9,6 +9,8 @@ const CardFX = preload("res://Scripts/UI/InventoryCardFX.gd")
 const BACKGROUND = preload("res://Assets/UI/Inventory/LarvaPortraitBackground.png")
 const PORTRAIT_SHADER = preload("res://Scripts/Shaders/BlackKeyAlpha.gdshader")
 const BUTTON_ART = preload("res://Assets/UI/Inventory/filter_button.png")
+const OUTER_FRAME = preload("res://Assets/UI/Inventory/inventory_outer_frame.png")
+const GENE_SOCKET = preload("res://Assets/UI/Inventory/Cards/gene_socket.png")
 const FRAMES := {
 	"Common": preload("res://Assets/UI/Inventory/Cards/card_frame_common.png"),
 	"Rare": preload("res://Assets/UI/Inventory/Cards/card_frame_rare.png"),
@@ -72,6 +74,16 @@ func _label(text: String, font_size := 16, color := Color("e6e4df")) -> Label:
 	result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return result
 
+func _inventory_frame_style() -> StyleBoxTexture:
+	var style := StyleBoxTexture.new()
+	style.texture = OUTER_FRAME
+	style.set_texture_margin(SIDE_LEFT, 55.0)
+	style.set_texture_margin(SIDE_RIGHT, 55.0)
+	style.set_texture_margin(SIDE_TOP, 52.0)
+	style.set_texture_margin(SIDE_BOTTOM, 52.0)
+	style.set_content_margin_all(32.0)
+	return style
+
 func _button_style(tint: Color) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
 	style.texture = BUTTON_ART
@@ -116,7 +128,7 @@ func _build() -> void:
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		margin.add_theme_constant_override(side, 16)
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", _style(Color("9d7c4b"), Color("101828"), 12))
+	frame.add_theme_stylebox_override("panel", _inventory_frame_style())
 	margin.add_child(frame)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
@@ -224,7 +236,26 @@ func _name(id: String) -> String:
 		return str(dna.get("name", id))
 	return id.replace("building:", "").replace("decoration:", "").replace("_", " ").capitalize()
 
+func _building_icon(scene_name: String) -> Texture2D:
+	if scene_name == "CityPath" and ResourceLoader.exists("res://Assets/Decor/CityPath.png"):
+		return load("res://Assets/Decor/CityPath.png") as Texture2D
+	for entry in Shop.BUILDING_CARDS:
+		if str(entry.get("scene", "")) == scene_name:
+			var art := Shop.building_art(str(entry.get("art", "")))
+			if ResourceLoader.exists(art):
+				return load(art) as Texture2D
+	var fallback := "res://Assets/UI/ShopKit/Building_%s.png" % scene_name
+	if ResourceLoader.exists(fallback):
+		return load(fallback) as Texture2D
+	return load("res://Assets/UI/Icons/Icon_Build_Hammer.png") as Texture2D
+
 func _icon_for(id: String) -> Texture2D:
+	if id.begins_with("stored:"):
+		var entry := _stored_entry(id)
+		var record: Dictionary = entry.get("building", {})
+		return _building_icon(str(record.get("building_name", "")))
+	if id.begins_with("building:"):
+		return _building_icon(id.trim_prefix("building:"))
 	var info: Dictionary = DNA.item_data(id)
 	if not info.is_empty():
 		var dna_path := str(info.get("icon", ""))
@@ -349,6 +380,12 @@ func _show_stored(id: String) -> void:
 		return
 	var state: Dictionary = entry.building
 	_detail.add_child(_label(_name(id), 22, Color("f3d49a")))
+	var artwork := TextureRect.new()
+	artwork.texture = _building_icon(str(state.get("building_name", "")))
+	artwork.custom_minimum_size = Vector2(0, 140)
+	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_detail.add_child(artwork)
 	_detail.add_child(_label("Decoration" if entry.get("is_decoration", false) else "Building"))
 	_detail.add_child(_label("Footprint: %d × %d  ·  Stored gold: %d" % [int(state.get("size_x", 0)), int(state.get("size_y", 0)), int(state.get("stored_gold", 0))]))
 	var place := _button("PLACE ON MAP")
@@ -432,18 +469,25 @@ func _show_larva(identity: String) -> void:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		_detail.add_child(row)
 		for gene in genes:
-			var circle := PanelContainer.new()
+			var circle := Control.new()
+			circle.custom_minimum_size = Vector2(46, 46)
 			circle.tooltip_text = str(gene)
-			var circle_style := _style(tint, Color("182337"), 4)
-			circle_style.set_corner_radius_all(24)
-			circle.add_theme_stylebox_override("panel", circle_style)
 			row.add_child(circle)
 			var icon := TextureRect.new()
 			icon.texture = GeneArt.GLYPHS.get(str(gene))
-			icon.custom_minimum_size = Vector2(32, 32)
 			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon.position = Vector2(9, 9)
+			icon.size = Vector2(28, 28)
 			circle.add_child(icon)
+			var ring := TextureRect.new()
+			ring.texture = GENE_SOCKET
+			ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ring.size = Vector2(46, 46)
+			circle.add_child(ring)
 	_detail.add_child(_label("Owned: %d · Incubates in the larva machine" % GameManager.get_inventory_count("larva:" + identity), 15))
 	var place := _button("PLACE IN BREEDER")
 	place.pressed.connect(_place_larva.bind(identity))

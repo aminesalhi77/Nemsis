@@ -3,7 +3,7 @@ extends RefCounted
 ## A success here does NOT mutate the world or persist anything. Callers must
 ## recheck immediately before committing a single save-safe transaction.
 const PurchaseLimits = preload("res://Scripts/World/BuildingPurchaseLimits.gd")
-const NEVER_STORE := ["townhall", "breeder", "breedingstation", "larvamachine", "builderhut"]
+const NEVER_STORE := ["townhall", "breeder", "breedingstation", "larvamachine"]
 
 static func check(record: Dictionary, is_ghost: bool, moving_or_placing: bool, habitat_read_only: bool = false) -> Dictionary:
 	if moving_or_placing or is_ghost:

@@ -440,6 +440,9 @@ func storage_preflight(building: Building) -> Dictionary:
 		return {"ok": false, "reason": "Saving is currently unavailable."}
 	if not GameManager.stored_buildings is Array:
 		return {"ok": false, "reason": "Stored building data needs review."}
+	if building.building_name.to_lower().replace(" ", "") == "builderhut":
+		if GameManager.builders_total <= 1 or GameManager.get_builders_available() <= 0:
+			return {"ok": false, "reason": "An idle builder is required to store this hut."}
 	var identity_read_only := false
 	if building.has_method("try_assign_mutant"):
 		identity_read_only = not building.has_method("has_usable_habitat_identity") or not bool(building.call("has_usable_habitat_identity"))
@@ -481,10 +484,14 @@ func store_building(building: Building) -> Dictionary:
 			return {"ok": false, "reason": "Storage identity collision; try again."}
 	var previous: Array = GameManager.stored_buildings.duplicate(true)
 	var original: Dictionary = building.serialize_building()
+	var previous_builders: int = GameManager.builders_total
+	if building.building_name.to_lower().replace(" ", "") == "builderhut":
+		GameManager.builders_total -= 1
 	GameManager.stored_buildings.append({"storage_id": identity, "building": original, "is_decoration": building.is_decoration or building.building_name == "CityPath", "world_layout": GameManager.world_layout})
 	building.set_ghost_mode(true, false)
 	if not SaveManager.save_game():
 		GameManager.stored_buildings = previous
+		GameManager.builders_total = previous_builders
 		building.set_ghost_mode(false)
 		GameManager.sync_placed_buildings_snapshot()
 		return {"ok": false, "reason": "Save failed; the building remains on the map."}
@@ -557,7 +564,13 @@ func _commit_stored_placement(ghost: Building) -> bool:
 	if ghost.scene_path_override != str(record.get("scene_path", "")) or ghost.building_name != str(record.get("building_name", "")):
 		return false
 	var preview: Dictionary = ghost.serialize_building()
-	for key in ["current_level", "stored_gold", "max_storage", "upgrade_cost", "is_upgrading", "habitat_id", "habitat_gene", "habitat_slots", "fine_footprint_factor"]:
+	var expected_size := Vector2i(int(record.size_x), int(record.size_y))
+	var turn_delta := posmod(ghost.rotation_steps - int(record.rotation_steps), 4)
+	if turn_delta % 2 == 1:
+		expected_size = Vector2i(expected_size.y, expected_size.x)
+	if ghost.grid_size != expected_size:
+		return false
+	for key in ["current_level", "stored_gold", "max_storage", "income", "upgrade_cost", "is_upgrading", "habitat_id", "habitat_gene", "habitat_slots", "fine_footprint_factor"]:
 		if record.has(key) != preview.has(key) or (record.has(key) and record[key] != preview[key]):
 			return false
 	if ghost.has_method("try_assign_mutant"):
@@ -567,10 +580,16 @@ func _commit_stored_placement(ghost: Building) -> bool:
 			if i != index and GameManager.stored_buildings[i].building.get("habitat_id") == record.get("habitat_id"):
 				return false
 	var previous: Array = GameManager.stored_buildings.duplicate(true)
+	var previous_builders: int = GameManager.builders_total
+	if ghost.building_name.to_lower().replace(" ", "") == "builderhut":
+		if previous_builders >= 1000000:
+			return false
+		GameManager.builders_total += 1
 	GameManager.stored_buildings.remove_at(index)
 	ghost.set_ghost_mode(false)
 	if not SaveManager.save_game():
 		GameManager.stored_buildings = previous
+		GameManager.builders_total = previous_builders
 		ghost.set_ghost_mode(true, true)
 		GameManager.sync_placed_buildings_snapshot()
 		return false
