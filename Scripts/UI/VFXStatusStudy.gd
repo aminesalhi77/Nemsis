@@ -1,9 +1,10 @@
 extends Control
-## Lab-only healing, shields, buffs and poison studies. No game state.
+## Healing and status motion studies; presentation only, no game state.
 const COUNT := 16
 const DETAIL_COUNT := 10
 const DURATION := 1.15
 var style := 0
+var playback_speed: float = 1.0
 var force_fallback := false
 var elapsed := 0.0
 var _native: RefCounted
@@ -18,7 +19,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if elapsed < DURATION:
-		elapsed = minf(elapsed + maxf(delta, 0.0), DURATION)
+		elapsed = minf(elapsed + maxf(delta, 0.0) * clampf(playback_speed, 0.5, 2.0), DURATION)
 		queue_redraw()
 
 func _draw() -> void:

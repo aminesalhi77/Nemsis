@@ -1,6 +1,6 @@
 extends Control
-## Ten lab-only elemental contact studies. Native motion, Godot drawing.
-## No gameplay, damage, hit timing, audio, sprite images or save mutation.
+## Ten elemental contact studies, also sampled by the combat VFX adapter.
+## Native motion, Godot drawing; no damage, timing, targeting or save mutation.
 const COUNT := 24
 const DURATION := 0.8
 const COLORS := [Color("ff6422"), Color("39c9f0"), Color("a1efff"), Color("c4b0ff"), Color("bd8b52"), Color("e0c0ff"), Color("ad59c9"), Color("ff9b46"), Color("70f5e3"), Color("88e6b2")]

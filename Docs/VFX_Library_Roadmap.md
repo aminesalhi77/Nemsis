@@ -143,3 +143,53 @@ only under the existing requirement.
 These are design references, not permission to copy artwork or assets. No
 performance, renderer portability, animation quality or gameplay compatibility
 claim is established until tested on the user's devices.
+
+## Integration pass (PC verification pending)
+
+Lab visual approval has been given by the user, but actual game placement,
+scale, appearance, cleanup, performance and native/fallback behavior have not
+been tested in Godot. The following are wired as additional presentation only:
+
+- 21–30: gene/explicit-style impact accents at authored combat contact; ice,
+  lightning and Gravebound variants require their specific mappings.
+- 52, 55, 56, 59, 60: mine collect, new construction, completed upgrade,
+  full production storage and upgrade-start dispatch respectively.
+- 62, 63, 66–69: successful breeder start, committed-result mixing and arrival
+  reveal, successful larva-machine hatch/collection, neutral rarity reveal,
+  and successful cancellation.
+
+These entries are **integration candidates**, not in-context approvals. All
+other prototype slots remain unintegrated unless the existing game already had
+separate effects for those events (including the preserved grey-ash defeat).
+Do not attach absent mechanics or mock artwork to arbitrary actions just to fill
+the list. Some studies require adaptation from fixed lab coordinates, reference
+art, duration, or finite previews before they can work at the real event.
+
+### Additional UI / result integration candidates
+
+- 71, 72, 75, 76: hover, press, tab selection and arrival on the inventory UI.
+- 81, 82: campaign gold only after a successful positive claim; Breed DNA after
+  a successful saved item transaction in the targeted DNA menus.
+- 94, 95, 97, 98: campaign node/boss selection accents and normal combat result
+  victory/defeat accents. These are finite overlays, not new transitions or
+  campaign progression rules.
+
+All other slots retain the prior status. In particular, XP, boss victory and
+other reward previews are not inferred from a generic victory or reward preview.
+
+### Selected projectile integration candidates
+
+- 11, 12, 16, 19, 20: Pyro, Aqua, Aether, Prism and Gravebound explicitly
+  authored ranged moves use their corresponding lab projectile as an additional
+  release-to-contact layer. All need real in-game visual/performance testing.
+- Other projectile and area concepts are still not integrated. A gene alone is
+  not sufficient evidence that an authored beam, dragon, howl or summon should
+  be replaced or overlaid with a generic bolt.
+
+### Status integration candidates
+
+- 41, 44, 46, 47, 48: boss healing and attack-up passive, plus poison, burn and
+  freeze on their existing turn-trigger signals. These are one-shot accents,
+  not ongoing state indicators, and require in-context PC testing.
+- 42, 43, 45 and 49 have no identified matching live event and stay lab-only;
+  50 continues to use the existing shared grey-ash defeat.

@@ -372,6 +372,7 @@ func _try_place_building() -> void:
 				GameManager.purchase_failed.emit("Placed on the backup save; the primary save needs attention.")
 		elif was_new_placement:
 			GameManager.notify_building_placed(placed_ref)
+			placed_ref.play_library_construction()
 		elif SaveManager:
 			SaveManager.save_game()
 		_set_placement_controls(false)

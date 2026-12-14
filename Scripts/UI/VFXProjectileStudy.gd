@@ -1,11 +1,14 @@
 extends Control
-## Lab-only procedural elemental projectiles; native code samples their paths.
+## Procedural elemental projectiles; native code samples their paths.
 ## No gameplay state, sprite sheets, textures or audio.
 const COUNT := 22
 const WINDUP := 0.22
 const TRAVEL := 0.52
 const RELEASE := 0.48
 var style := 0 # fire, water, lightning, frost, earth, Aether, Umbra, Mecha, Prism, Gravebound
+# Gameplay adapter suppresses the preview-only charge/impact and ensures that
+# curved trails start/end on the authored socket and target.
+var delivery_only := false
 var force_fallback := false
 var elapsed := 0.0
 var _native: RefCounted
@@ -31,6 +34,8 @@ func _draw() -> void:
 	var finish := size * Vector2(0.85, 0.53)
 	var tint: Color = [Color("ff681d"), Color("37c9ef"), Color("ad9aff"), Color("a8f2ff"), Color("bd894f"), Color("cda8ff"), Color("9b4bc9"), Color("ff9544"), Color("63f4e4"), Color("92e1bf")][clampi(style, 0, 9)]
 	if elapsed < WINDUP:
+		if delivery_only:
+			return
 		var charge := elapsed / WINDUP
 		_draw_charge(start, unit, charge, tint)
 		return
@@ -44,7 +49,11 @@ func _draw() -> void:
 		var positions: Array[Vector2] = []
 		for i: int in range(COUNT):
 			var j := i * 4
-			positions.append(start.lerp(finish, trail[j]) + Vector2(0.0, trail[j + 1] * size.y))
+			var x: float = trail[j]
+			var height: float = trail[j + 1]
+			if delivery_only:
+				height -= lerpf(_trail_height(0.0), _trail_height(1.0), clampf(x, 0.0, 1.0))
+			positions.append(start.lerp(finish, x) + Vector2(0.0, height * size.y))
 		# Different silhouettes and secondary motion per element, not just a tint.
 		if style == 2:
 			for i: int in range(COUNT - 1):
@@ -145,6 +154,8 @@ func _draw() -> void:
 						draw_circle(positions[i] + Vector2(-3.0, sin(elapsed * 12.0 + i) * 12.0) * unit, 2.5 * unit, Color(0.7, 0.95, 1.0, alpha))
 		if style < 3:
 			draw_circle(positions[0], 8.0 * unit, Color(1.0, 0.94, 0.75, 0.95) if style == 0 else Color(0.85, 0.98, 1.0, 0.9))
+		return
+	if delivery_only:
 		return
 	# Use the trail endpoint as the impact origin; several trajectories arc off
 	# the nominal baseline. This mirrors the bounded sampler, including fallback.

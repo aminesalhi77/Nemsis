@@ -141,6 +141,8 @@ func _on_start(first: String, second: String) -> void:
 	if not is_instance_valid(_station):
 		return
 	var result: Dictionary = _station.call("start_breeding", first, second)
+	if result.get("ok", false):
+		_view.play_breeding_accent(3)
 	_last_message = "Could not start: %s" % str(result.get("reason", "unknown")) if not result.get("ok", false) else ""
 	if result.get("ok", false) and not result.get("primary_written", false):
 		_last_message = "Warning: only the backup save was written."
@@ -154,6 +156,8 @@ func _on_cancel() -> void:
 	if not is_instance_valid(_station):
 		return
 	var result: Dictionary = _station.call("cancel_breeding")
+	if result.get("ok", false):
+		_view.play_breeding_accent(5)
 	_last_message = "Could not cancel: %s" % str(result.get("reason", "unknown")) if not result.get("ok", false) else "Cancelled; parents retain %d%% DNA." % int(result.get("remaining", 0))
 	_refresh()
 

@@ -1,0 +1,36 @@
+extends RefCounted
+## Maps approved lab impact studies to existing attacks. Visual selection only.
+## Unknown genes/styles and Rift Bellower intentionally retain existing effects.
+
+static func style_for(spec: Dictionary, identity: String) -> int:
+	if identity == "RiftBellower" or str(spec.get("vfx_style", "")).begins_with("rift_"):
+		return -1
+	var authored_style: String = str(spec.get("vfx_style", ""))
+	match authored_style:
+		"ranged_fire": return 0
+		"ranged_ice": return 2
+		"ranged_lightning": return 3
+		"ranged_earth": return 4
+	var gene: String = str(spec.get("gene", ""))
+	if identity == "Gravebound" and gene == "Umbra":
+		return 9
+	match gene:
+		"Pyro": return 0
+		"Aqua": return 1
+		"Terra": return 4
+		"Aether": return 5
+		"Umbra": return 6
+		"Mecha": return 7
+		"Prism": return 8
+	return -1
+
+static func contact_age(spec: Dictionary, seconds: float) -> float:
+	if not spec.has("impact") or not spec.has("fps"):
+		return -1.0
+	var fps: float = float(spec["fps"])
+	if not is_finite(fps) or fps <= 0.0 or not is_finite(seconds):
+		return -1.0
+	var impact: float = float(spec["impact"])
+	if not is_finite(impact) or impact < 0.0:
+		return -1.0
+	return seconds - impact / fps

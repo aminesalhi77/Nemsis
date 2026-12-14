@@ -16,6 +16,18 @@ func check(ok: bool, message: String) -> void:
 		push_error("FAIL: " + message)
 
 func _run() -> void:
+	var impact_mapping = preload("res://Scripts/Mutants/CombatImpactMapping.gd")
+	var expected := {"Pyro": 0, "Aqua": 1, "Terra": 4, "Aether": 5, "Umbra": 6, "Mecha": 7, "Prism": 8}
+	for gene: String in expected:
+		check(impact_mapping.style_for({"gene": gene}, "Other") == expected[gene], "element impact mapping: " + gene)
+	check(impact_mapping.style_for({"vfx_style": "ranged_ice"}, "Other") == 2, "ice requires explicit style")
+	check(impact_mapping.style_for({"vfx_style": "ranged_lightning"}, "Other") == 3, "lightning requires explicit style")
+	check(impact_mapping.style_for({"gene": "Umbra"}, "Gravebound") == 9, "grave impact requires Gravebound Umbra")
+	check(impact_mapping.style_for({"gene": "Pyro"}, "RiftBellower") == -1, "Rift Bellower retains authored effects")
+	check(impact_mapping.style_for({"gene": "unknown"}, "Other") == -1, "unknown gene retains authored effects")
+	check(impact_mapping.contact_age({"impact": 12, "fps": 24}, 0.49) < 0.0, "impact clock stays hidden before contact")
+	check(is_zero_approx(impact_mapping.contact_age({"impact": 12, "fps": 24}, 0.5)), "impact clock begins at contact")
+	check(impact_mapping.contact_age({"impact": 12, "fps": 0}, 1.0) < 0.0, "invalid clock is disabled")
 	for name in AttackVFXLayer.TEXTURES:
 		var texture: Texture2D = AttackVFXLayer.TEXTURES[name]
 		var image: Image = texture.get_image()
@@ -80,6 +92,15 @@ func _run() -> void:
 			for command in effect.commands:
 				before_contact = before_contact and command["role"] != "impact"
 			check(before_contact,"sub-frame contact boundary remains clean: " + str(key))
+			var library_style: int = impact_mapping.style_for(director.spec, actor.sheet_prefix)
+			var library_impact: Control = effect.get_node_or_null("LightAndFilaments/LibraryImpact") as Control
+			if library_style >= 0:
+				check(is_instance_valid(library_impact) and not library_impact.visible, "library impact is hidden before contact: " + str(key))
+				director.sample(contact)
+				check(is_instance_valid(library_impact) and library_impact.visible and is_zero_approx(float(library_impact.get("elapsed"))), "library impact begins at authored contact: " + str(key))
+				if is_instance_valid(library_impact):
+					var impact_center: Vector2 = library_impact.position + library_impact.size * Vector2(0.5, 0.53)
+					check(impact_center.is_equal_approx(effect.to_local(effect.target_world)), "library impact centered on target: " + str(key))
 			director.sample(contact + 0.08)
 			var packet: Array[Dictionary] = effect.commands.duplicate(true)
 			var signature: int = hash(packet)
@@ -95,6 +116,8 @@ func _run() -> void:
 			effect.effects_enabled = false
 			effect.sample(effect.time)
 			check(not effect.visible and effect.commands.is_empty() and effect.get_child(0).commands.is_empty() and effect.get_child(1).commands.is_empty(),"VFX off clears both light/material batches without moving actor: " + str(key))
+			if is_instance_valid(library_impact):
+				check(not library_impact.visible, "VFX off hides library impact: " + str(key))
 			effect.effects_enabled = true
 			effect.sample(contact + 0.08)
 			check(packet == effect.commands,"VFX on reconstructs exactly the same presentation: " + str(key))

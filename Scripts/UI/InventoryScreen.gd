@@ -1,6 +1,7 @@
 extends Control
 ## Inventory presentation and store/placement entry points. Engine and
 ## disposable-save verification are still required before release.
+const LibraryVFX = preload("res://Scripts/UI/VFXOneShot.gd")
 const DNA = preload("res://Scripts/World/BreedDnaItems.gd")
 const Shop = preload("res://Scripts/UI/ShopData.gd")
 const Visuals = preload("res://Scripts/Mutants/MutantVisuals.gd")
@@ -38,6 +39,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
+	LibraryVFX.screen_accent(self, "panel", 1)
 	get_viewport().size_changed.connect(_update_layout)
 	_update_layout()
 	GameManager.inventory_changed.connect(_inventory_changed)
@@ -159,7 +161,8 @@ func _build() -> void:
 		button.icon = load(icons[category]) as Texture2D
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width", 26)
-		button.pressed.connect(_set_filter.bind(category))
+		button.mouse_entered.connect(_filter_hover.bind(button))
+		button.pressed.connect(_filter_pressed.bind(category, button))
 		_filters.add_child(button)
 	_split = BoxContainer.new()
 	_split.add_theme_constant_override("separation", 12)
@@ -188,6 +191,14 @@ func _build() -> void:
 	detail_scroll.add_child(_detail)
 	_status = _label("Select an item to see its details.", 14, Color("b9cee1"))
 	body.add_child(_status)
+
+func _filter_hover(button: Button) -> void:
+	LibraryVFX.button_accent(button, "interaction", 0)
+
+func _filter_pressed(category: String, button: Button) -> void:
+	_set_filter(category)
+	LibraryVFX.button_accent(button, "interaction", 1)
+	LibraryVFX.button_accent(button, "tab", 0)
 
 func _set_filter(category: String) -> void:
 	_filter = category

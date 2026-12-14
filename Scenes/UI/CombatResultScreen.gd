@@ -58,6 +58,9 @@ func _fit_results_panel() -> void:
 
 func configure_result(victory: bool, summary_text: String) -> void:
 	is_victory = victory
+	var dimmer: Control = get_node_or_null("Dimmer") as Control
+	if dimmer:
+		preload("res://Scripts/UI/VFXOneShot.gd").screen_accent(dimmer, "result", 6 if victory else 7)
 	if title_label:
 		title_label.text = "VICTORY" if victory else "DEFEAT"
 		title_label.add_theme_color_override("font_color", Color("ffd86b") if victory else Color("ff6b6b"))

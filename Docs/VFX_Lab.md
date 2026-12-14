@@ -87,3 +87,99 @@ uses a process material and can render textured particles; the
 describes local coordinates, materials and additive blending for black-backed
 art. This lab currently uses canvas drawing and shaders, not GPUParticles2D.
 None of this demonstrates a performance improvement without device profiling.
+
+## First in-game integration: elemental contact accents
+
+The combat attack director now samples the elemental-impact studies as a small
+additional target-side accent, at the authored impact frame. Pyro, Aqua, Terra,
+Aether, Umbra, Mecha and Prism select their corresponding impact; explicit
+`ranged_ice` and `ranged_lightning` styles select ice and lightning; Gravebound
+Umbra selects the grave impact. Unknown styles keep the original effects, and
+Rift Bellower is deliberately excluded. Existing delivery, attack effects,
+damage and ash defeat are unchanged. The accent stops with the attack director,
+so a short recovery may truncate it. Native sampling is optional; the existing
+GDScript fallback is used when unavailable.
+
+This is the first batch, not whole-game integration. Lab approval does not
+establish in-game scale, layering, timing, performance or native compatibility.
+Please test representative melee and ranged attacks on both sides, VFX off/on,
+cancelled attacks and native/fallback builds in Godot before considering it
+visually approved. Other lab categories remain lab-only.
+
+## In-game integration: world and breeding accents
+
+These one-shot visuals use the studies' native capability checks and fallback;
+there is at most one active accent per owner/channel, it is freed after its
+bounded duration, and it is also freed with its owner. The reference building
+silhouette remains in the lab but is disabled on real buildings.
+
+- Construction: a new non-decoration building is successfully placed (not a
+  move or inventory restoration). Builder dispatch: an upgrade starts.
+  Upgrade rings: an upgrade succeeds. Mine extraction: gold is collected from
+  a gold mine. Resource-ready: a producing building reaches full storage.
+- Breeder activation and cancellation run only after their transactions succeed,
+  over the station in the breeder menu. The committed result's reveal uses gene
+  mixing, larva-arrival and neutral rarity accents at its presentation beats.
+  The hatch accent runs after a successful larva-machine collection and save.
+
+These are not proof of good in-context visuals. Check placement, clipping,
+stacking with the original effects, cancellation, failure paths, scene closure
+and overlapping interactions in Godot, with and without the native extension.
+Many other concepts still have no game hook. In particular, a preview of a
+status, ultimate, repair, deposit or transition must not be treated as proof
+that the game implements that mechanic or event.
+
+## In-game integration: UI and result accents
+
+Inventory filter buttons now use the hover, press and tab-selection studies,
+and opening that inventory shows the panel-arrival accent. The studies suppress
+their mock button/panel artwork in game. Successful, saved Breed DNA item use
+shows the DNA gain accent in either targeted DNA interface. Campaign map node
+selection shows its activation accent or a boss warning, attached after the map
+rebuilds its selected button. Arena I's result only shows gold reward motion
+when the victory claim succeeded and its returned gold amount is positive.
+Normal combat victory/defeat result screens use their respective transition
+accents behind the result card; the ash defeat animation is unchanged.
+
+Each accent is input-transparent, bounded and owned by the relevant interface;
+its native sampling is optional. These uses still need PC checks at narrow and
+wide UI sizes, including mouse/touch, disabled controls, quick repeated clicks,
+failed claims, replay/defeat, scene closure and missing native extensions. No
+engine execution or in-game visual approval has been performed here.
+
+## In-game integration: selected projectile deliveries
+
+Five projectile studies are now additional, restrained layers on explicitly
+matched authored moves: Pyro Cinder Cast, Aqua Tidal Surge, Aether Celestial
+Gale, Prism Spectrum Fracture and Gravebound Grasp. Each starts at that move's
+release socket, aims toward its real target from either side, and advances on
+the authored release-to-contact interval. The lab's own charge and impact are
+suppressed in this adapter; the existing character VFX and separate contact
+accent continue to own those phases. A correction makes the curved native and
+fallback trails meet the launch and target baselines. Effects are children of
+the existing attack director, stop at contact and disappear on cancellation,
+completion or VFX-off. No attack signal or gameplay rule is changed.
+
+These five matches need Godot testing for direction, alignment, opacity and
+whether they complement rather than obscure each unique authored move. A
+Godot-side nonvisual smoke test is in
+`Scripts/tests/test_combat_projectile_library.gd`; it has not been run here.
+Ice, lightning and other projectile concepts are not claimed as connected:
+their current matching attack styles are absent or would require a separate
+character-specific decision. Crow Reactor, Ember Serpent, Rift Bellower and
+other bespoke attacks were deliberately not assigned a generic projectile.
+
+## In-game integration: triggered status effects
+
+The combat scene now adds the poison, burn and freeze studies on the matching
+start-of-turn status triggers. Actual positive boss healing uses the healing
+study, and an actual boss `attack_up` passive uses the damage-buff study. Each
+fighter/status pair has at most one short-lived accent; simultaneous different
+statuses can coexist. The existing status rules, damage, boss passives and ash
+defeat remain unchanged. The visuals use the existing native capability checks
+and fallback and follow the selected presentation speed.
+
+These are not general status-application or continuous-status effects. They
+need Godot checks for simultaneous triggers, defeated fighters, fast combat,
+native/fallback parity, cleanup and readability. Shield, defense buff and stun
+are still lab-only until a corresponding live event is established.

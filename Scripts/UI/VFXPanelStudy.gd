@@ -1,10 +1,11 @@
 extends Control
-## Lab-only tab selection and panel arrival/dismissal. Mock shapes only.
+## Tab selection and panel motion. Optional reference art stays in the lab.
 ## Does not navigate, open game panels, purchase anything or write saves.
 const UIDetails = preload("res://Scripts/UI/VFXInteractionDetails.gd")
 const COUNT := 16
 const DURATION := 0.8
 var style := 0 # 0 tab, 1 panel arrival, 2 panel dismissal
+var show_reference := true
 var force_fallback := false
 var elapsed := 0.0
 var _native: RefCounted
@@ -31,10 +32,11 @@ func _draw() -> void:
 	var ease := 1.0 - pow(1.0 - t, 3.0)
 	if style == 0:
 		# Neutral tab shapes, with a short traveling selection underline.
-		for i: int in range(3):
-			var position := center + Vector2((float(i) - 1.0) * 100.0 - 45.0, -22.0) * unit
-			draw_rect(Rect2(position, Vector2(90, 44) * unit), Color("293449"))
-			draw_rect(Rect2(position, Vector2(90, 44) * unit), Color("617080"), false, 1.5 * unit, true)
+		if show_reference:
+			for i: int in range(3):
+				var position := center + Vector2((float(i) - 1.0) * 100.0 - 45.0, -22.0) * unit
+				draw_rect(Rect2(position, Vector2(90, 44) * unit), Color("293449"))
+				draw_rect(Rect2(position, Vector2(90, 44) * unit), Color("617080"), false, 1.5 * unit, true)
 		var x := lerpf(-145.0, -45.0, ease) * unit
 		draw_line(center + Vector2(x, 25.0 * unit), center + Vector2(x + 90.0 * unit, 25.0 * unit), Color(1.0, 0.72, 0.3, 1.0), 3.0 * unit, true)
 	else:
@@ -44,11 +46,12 @@ func _draw() -> void:
 		var panel_center := center + Vector2(0, offset)
 		var size_px := Vector2(230, 155) * unit
 		var rect := Rect2(panel_center - size_px * 0.5, size_px)
-		draw_rect(rect, Color(0.11, 0.15, 0.22, visible_amount * 0.95))
-		draw_rect(rect, Color(0.78, 0.56, 0.3, visible_amount), false, 2.0 * unit, true)
-		for row: int in range(3):
-			var top := rect.position + Vector2(22, 35 + row * 32) * unit
-			draw_line(top, top + Vector2(175, 0) * unit, Color(0.58, 0.68, 0.76, visible_amount * 0.35), 3.0 * unit, true)
+		if show_reference:
+			draw_rect(rect, Color(0.11, 0.15, 0.22, visible_amount * 0.95))
+			draw_rect(rect, Color(0.78, 0.56, 0.3, visible_amount), false, 2.0 * unit, true)
+			for row: int in range(3):
+				var top := rect.position + Vector2(22, 35 + row * 32) * unit
+				draw_line(top, top + Vector2(175, 0) * unit, Color(0.58, 0.68, 0.76, visible_amount * 0.35), 3.0 * unit, true)
 	if elapsed >= DURATION:
 		return
 	var motes := PackedFloat32Array()

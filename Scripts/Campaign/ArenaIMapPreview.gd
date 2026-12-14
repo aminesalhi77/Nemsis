@@ -310,6 +310,12 @@ func _refresh() -> void:
 func _select(number: int) -> void:
 	_selected = number
 	_refresh()
+	# _refresh rebuilds nodes, so attach to the new selected button, never the
+	# button that was just removed. Boss warnings are purely informational.
+	var selected_button: Button = _nodes.get_node_or_null("Level%d" % number) as Button
+	if selected_button and number > 0 and number <= _data.levels.size():
+		var selected_data: Dictionary = _data.levels[number - 1]
+		preload("res://Scripts/UI/VFXOneShot.gd").button_accent(selected_button, "node", 4 if bool(selected_data.get("boss", false)) else 3)
 
 func _layout_ash() -> void:
 	if not _stage or not _ash:

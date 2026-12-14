@@ -181,6 +181,16 @@ func _refresh(force: bool) -> void:
 	var tick: int = int(floor(_elapsed / CYCLE_INTERVAL)) if stage == 0 else -1
 	if not force and stage == _stage and tick == _last_tick:
 		return
+	if stage != _stage:
+		# These are presentation beats of the already-committed outcome, never
+		# new rolls or a second hatch/claim. A skip only shows its final beat.
+		match stage:
+			0: preload("res://Scripts/UI/VFXOneShot.gd").breeding_stage(self, 1)
+			2: preload("res://Scripts/UI/VFXOneShot.gd").breeding_stage(self, 6)
+			3: preload("res://Scripts/UI/VFXOneShot.gd").breeding_stage(self, 8)
+		var accent: Node = get_node_or_null("LibraryBreedingAccent")
+		if accent and is_instance_valid(_fx):
+			move_child(accent, _fx.get_index() + 1) # Under labels and portraits.
 	_stage = stage
 	if _fx:
 		_fx.set_rarity(str(_outcome.get("rarity", "Common")))
