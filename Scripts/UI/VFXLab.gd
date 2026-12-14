@@ -5,8 +5,9 @@ const BossFX = preload("res://Scripts/UI/CampaignBossBurst.gd")
 const BreederFX = preload("res://Scripts/World/BreederAbsorptionFX.gd")
 const TransitionFX = preload("res://Scripts/UI/BattleFireTransition.gd")
 const FirePrototype = preload("res://Scripts/UI/NativeFirePlumes.gd")
+const ImpactStudy = preload("res://Scripts/UI/VFXImpactStudy.gd")
 const MAP = preload("res://Assets/UI/Campaign/ArenaI/Map.png")
-const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint"]
+const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study"]
 var _stage: Control
 var _effect: Node
 var _selector: OptionButton
@@ -193,7 +194,13 @@ func _show_effect() -> void:
 			_effect = fx
 			native_ok = fire_ok
 			detail = "Procedural animated fire: no flame pictures. GPU shader creates turbulent flames; C samples plume motion. Not in gameplay yet."
-	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index == 7 else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
+		8:
+			var fx := ImpactStudy.new()
+			_stage.add_child(fx)
+			fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_effect = fx
+			detail = "Procedural attack impact timing study, not connected to combat. REPLAY to repeat; no native sampler."
+	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index in [7, 8] else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
 	_info.text = detail if not detail.is_empty() else "Choose an effect and toggle the fallback to compare. Project autoloads can still autosave; back up your save first."
 
 func _on_stage_resized() -> void:

@@ -17,6 +17,10 @@ reshapes and colors turbulent flames while the native sampler moves their
 plumes. It is **not installed in the Fight menu**: it is for the player to
 review first. The other entries are existing effects, not redesigned animations. The Fight curtain uses a GPU shader; only its spark
 sampling uses the optional native backend. The glint is GDScript drawing.
+The attack impact timing study is a separate procedural drawing prototype: it
+has a 0.30-second windup, a brief contact peak and a 0.60-second decay. It is
+not connected to combat and does not use the native sampler. See
+`Docs/VFX_Library_Roadmap.md` for the proposed whole-game library.
 
 ## Rebuild after updating code (fish shell, Linux x86-64)
 
