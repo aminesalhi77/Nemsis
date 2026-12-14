@@ -186,7 +186,7 @@ int nemsis_sample_melee_path(float *out, int capacity, int count,
                              double progress, int style, int stroke) {
     if (!out || capacity < 0 || count < 2 || count > 128 || capacity / 4 < count ||
         !isfinite(progress) || progress < 0.0 || progress > 1.0 ||
-        style < 0 || style > 3 || stroke < 0 || stroke > 2) return 0;
+        style < 0 || style > 6 || stroke < 0 || stroke > 2) return 0;
     double start = style == 2 ? stroke * 0.13 : 0.0;
     double phase = (progress - start) / (1.0 - start);
     if (phase < 0.0) phase = 0.0;
@@ -207,9 +207,22 @@ int nemsis_sample_melee_path(float *out, int capacity, int count,
         } else if (style == 2) {
             x = (u - 0.5) * 1.3;
             y = (u - 0.5) * (stroke == 1 ? -1.1 : 1.1);
-        } else {
+        } else if (style == 3) {
             x = (u - 0.5) * 1.6;
             y = (stroke - 1) * 0.12 * (1.0 - u) + sin(u * 3.141592653589793) * 0.04;
+        } else if (style == 4) {
+            x = (stroke - 1) * 0.13 + sin(u * 3.141592653589793) * 0.16;
+            y = (u - 0.5) * 1.3;
+        } else if (style == 5) {
+            double angle = u * 2.0 * 3.141592653589793;
+            double r = 0.32 + 0.12 * stroke + 0.25 * phase;
+            x = cos(angle) * r;
+            y = 0.40 + sin(angle) * r * 0.28;
+        } else {
+            double angle = -1.1 + u * 2.2;
+            double r = 0.42 + stroke * 0.09;
+            x = cos(angle) * r - 0.2;
+            y = sin(angle) * r;
         }
         double visible = (phase > 0.0 && u <= tip) ? fade : 0.0;
         out[4*i] = (float)x; out[4*i+1] = (float)y;
