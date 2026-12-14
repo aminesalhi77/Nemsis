@@ -14,7 +14,7 @@ const BuildingStudy = preload("res://Scripts/UI/VFXBuildingStudy.gd")
 const BreedingStudy = preload("res://Scripts/UI/VFXBreedingStudy.gd")
 const InteractionStudy = preload("res://Scripts/UI/VFXInteractionStudy.gd")
 const MAP = preload("res://Assets/UI/Campaign/ArenaI/Map.png")
-const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study", "Damage buff study", "Defense buff study", "Poison study", "Gold reward study", "DNA reward study", "XP reward study", "Burning status study", "Freeze status study", "Stun status study", "Construction study", "Building upgrade study", "Building repair study", "Parent energy transfer study", "Gene mixing study", "Incubation pulse study", "Frost projectile study", "Earth boulder study", "Aether comet study", "Umbra tendril study", "Mecha plasma study", "Prism splinter study", "Button hover study", "Button press study", "Confirmation study"]
+const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study", "Damage buff study", "Defense buff study", "Poison study", "Gold reward study", "DNA reward study", "XP reward study", "Burning status study", "Freeze status study", "Stun status study", "Construction study", "Building upgrade study", "Building repair study", "Parent energy transfer study", "Gene mixing study", "Incubation pulse study", "Frost projectile study", "Earth boulder study", "Aether comet study", "Umbra tendril study", "Mecha plasma study", "Prism splinter study", "Button hover study", "Button press study", "Confirmation study", "Breeder activation study", "Breeding progress study", "Breeding cancellation study"]
 var _stage: Control
 var _effect: Node
 var _selector: OptionButton
@@ -309,6 +309,15 @@ func _show_effect() -> void:
 			_effect = fx
 			native_ok = ui_ok
 			detail = "UI study: native motion with procedural drawing. Sample button is visual only; REPLAY repeats it."
+		43, 44, 45:
+			var fx := BreedingStudy.new()
+			fx.style = index - 40
+			fx.force_fallback = fallback
+			_stage.add_child(fx)
+			fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_effect = fx
+			native_ok = _probe_method("sample_breeding_motes", [0.5, index - 40, 3], 12)
+			detail = "Breeding study: C samples motion; Godot draws procedural shapes. Does not start or cancel breeding."
 	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index == 7 else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
 	_info.text = detail if not detail.is_empty() else "Choose an effect and toggle the fallback to compare. Project autoloads can still autosave; back up your save first."
 

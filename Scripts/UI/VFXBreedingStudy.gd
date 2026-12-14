@@ -1,6 +1,6 @@
 extends Control
 ## Isolated visual studies; no breeding, larva, inventory or save mutation.
-## 0 parent transfer, 1 gene mixing, 2 incubation pulse.
+## 0 transfer, 1 mixing, 2 incubation, 3 activation, 4 progress, 5 cancel.
 const COUNT := 24
 const DURATION := 1.8
 var style := 0
@@ -50,13 +50,33 @@ func _draw() -> void:
 			var r := radius * (0.26 + 0.12 * float(ring))
 			var angle := t * (3.0 if ring % 2 == 0 else -3.0) + float(ring)
 			draw_arc(center, r, angle, angle + PI * 0.8, 48, Color(0.6, 0.75, 1.0, envelope * 0.55), 2.5 * unit, true)
-	else:
+	elif style == 2:
 		# A breathing chamber halo: intentionally not a larva image.
 		var pulse := 0.46 + 0.045 * sin(t * TAU * 2.0)
 		draw_set_transform(center, 0.0, Vector2(0.8, 1.0))
 		draw_circle(Vector2.ZERO, radius * pulse, Color(0.3, 0.75, 0.95, envelope * 0.08))
 		draw_arc(Vector2.ZERO, radius * pulse, 0.0, TAU, 64, Color(0.45, 0.92, 1.0, envelope * 0.7), 3.0 * unit, true)
 		draw_set_transform(Vector2.ZERO)
+	elif style == 3:
+		# A low energy ring lights the chamber before a rising column.
+		draw_set_transform(center + Vector2(0.0, 0.55 * radius), 0.0, Vector2(1.0, 0.27))
+		draw_arc(Vector2.ZERO, radius * (0.25 + 0.5 * t), 0.0, TAU, 48, Color(0.4, 0.86, 1.0, envelope * 0.75), 3.0 * unit, true)
+		draw_set_transform(Vector2.ZERO)
+		for lane in range(5):
+			var x := (float(lane) - 2.0) * 0.15 * radius
+			var top := 0.55 - minf(t * 1.8, 1.0) * 1.1
+			draw_line(center + Vector2(x, 0.55 * radius), center + Vector2(x, top * radius), Color(0.35, 0.8, 1.0, envelope * 0.3), (5.0 - float(lane % 2)) * unit, true)
+	elif style == 4:
+		# A sequential progress arc and counter-rotating inner tick.
+		draw_arc(center, radius * 0.56, -PI * 0.5, -PI * 0.5 + TAU * t, 64, Color(0.4, 0.92, 1.0, envelope * 0.85), 4.0 * unit, true)
+		var a := -PI * 0.5 - t * TAU
+		draw_arc(center, radius * 0.43, a, a + PI * 0.35, 24, Color(0.88, 0.73, 1.0, envelope * 0.7), 2.0 * unit, true)
+	else:
+		# Cancellation disperses outward and dims, without suggesting a hatch.
+		var r := radius * (0.25 + t * 0.55)
+		for arc in range(4):
+			var angle := TAU * float(arc) / 4.0 + t * 0.4
+			draw_arc(center, r, angle, angle + 0.7, 18, Color(0.7, 0.64, 0.85, envelope * 0.45), 2.0 * unit, true)
 	for i in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j], motes[j + 1]) * radius
@@ -71,8 +91,15 @@ func _draw() -> void:
 			var diamond := PackedVector2Array([point + axis, point + side, point - axis, point - side])
 			var tint := Color(0.45, 0.88, 1.0, alpha) if i % 2 == 0 else Color(1.0, 0.55, 0.9, alpha)
 			draw_colored_polygon(diamond, tint)
-		else:
+		elif style == 2:
 			draw_arc(point, r * (1.0 + 0.25 * sin(t * 9.0 + i)), 0.0, TAU, 16, Color(0.65, 0.95, 1.0, alpha), 1.5 * unit, true)
+		elif style == 3:
+			draw_line(point + Vector2(0, r), point - Vector2(0, r * 2.0), Color(0.62, 0.96, 1.0, alpha), 2.0 * unit, true)
+		elif style == 4:
+			var tangent := (point - center).normalized().orthogonal()
+			draw_line(point - tangent * r, point + tangent * r, Color(0.75, 0.9, 1.0, alpha), 2.0 * unit, true)
+		else:
+			draw_circle(point, r * (1.0 - 0.55 * t), Color(0.72, 0.66, 0.83, alpha * 0.65))
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
@@ -87,9 +114,19 @@ func _fallback(t: float) -> PackedFloat32Array:
 			var angle := seed * 4.0 * PI + t * 4.5 + float(i % 2) * PI
 			var r := 0.58 - 0.30 * life
 			point = Vector2(cos(angle) * r, sin(angle) * r * 0.6 + 0.45 - life * 0.9)
-		else:
+		elif style == 2:
 			var angle := seed * TAU + t * 1.5
 			var r := 0.35 + 0.38 * life
 			point = Vector2(cos(angle) * r, sin(angle) * r * 0.8)
-		result.append_array(PackedFloat32Array([point.x, point.y, sin(PI * t) * sin(PI * life), 0.75 + 0.15 * float(i % 3)]))
+		elif style == 3:
+			point = Vector2((float(i % 6) - 2.5) * 0.19 + sin(t * 4.0 + float(i)) * 0.025, 0.65 - life * 1.2)
+		elif style == 4:
+			var angle := seed * TAU + t * 3.0
+			point = Vector2(cos(angle) * 0.68, sin(angle) * 0.45)
+		else:
+			var angle := seed * TAU + t * 0.8
+			var r := 0.18 + t * 0.7
+			point = Vector2(cos(angle) * r, sin(angle) * r * 0.65 + t * t * 0.18)
+		var life_fade := 1.0 if style == 4 or style == 5 else sin(PI * life)
+		result.append_array(PackedFloat32Array([point.x, point.y, sin(PI * t) * life_fade, 0.75 + 0.15 * float(i % 3)]))
 	return result
