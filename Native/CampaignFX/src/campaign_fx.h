@@ -1,0 +1,21 @@
+#ifndef NEMSIS_CAMPAIGN_FX_H
+#define NEMSIS_CAMPAIGN_FX_H
+
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+
+namespace godot {
+class NemsisCampaignFX : public RefCounted {
+    GDCLASS(NemsisCampaignFX, RefCounted)
+protected:
+    static void _bind_methods();
+public:
+    PackedFloat32Array sample_embers(double width, double height, double phase,
+                                      double power, int count) const;
+    PackedFloat32Array sample_ring(double width, double height, double phase,
+                                    double power, int count, bool boss) const;
+    PackedFloat32Array sample_boss_burst(double radius, double progress,
+                                          double power, int count) const;
+};
+}
+#endif

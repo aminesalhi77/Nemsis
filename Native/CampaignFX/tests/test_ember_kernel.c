@@ -1,0 +1,40 @@
+#include "../src/ember_kernel.h"
+#include <assert.h>
+#include <math.h>
+#include <stdio.h>
+
+int main(void) {
+    float a[28 * 4], b[28 * 4];
+    assert(nemsis_sample_embers(a, 112, 28, 1280.0, 720.0, 2.0, 0.45) == 112);
+    assert(nemsis_sample_embers(b, 112, 28, 1280.0, 720.0, 2.0, 0.45) == 112);
+    for (int i = 0; i < 112; ++i) assert(isfinite(a[i]) && a[i] == b[i]);
+    for (int i = 0; i < 28; ++i) {
+        assert(a[i * 4 + 2] >= 0.0f && a[i * 4 + 2] <= 0.271f);
+        assert(a[i * 4 + 3] >= 0.899f && a[i * 4 + 3] <= 1.801f);
+    }
+    assert(nemsis_sample_embers(NULL, 112, 28, 1, 1, 0, 1) == 0);
+    assert(nemsis_sample_embers(a, 111, 28, 1, 1, 0, 1) == 0);
+    assert(nemsis_sample_embers(a, 112, 257, 1, 1, 0, 1) == 0);
+    assert(nemsis_sample_embers(a, 112, 28, NAN, 1, 0, 1) == 0);
+    assert(nemsis_sample_ring(a, 112, 12, 100, 80, 1.0, 0.8, 1) == 48);
+    for (int i = 0; i < 12; ++i) {
+        assert(isfinite(a[i * 4]) && isfinite(a[i * 4 + 1]));
+        assert(a[i * 4 + 2] >= 0.0f && a[i * 4 + 2] <= 0.441f);
+        assert(fabsf(a[i * 4 + 3] - 1.2f) < 0.0001f);
+    }
+    assert(nemsis_sample_ring(a, 112, 0, 100, 80, 0, 1, 0) == 0);
+    assert(nemsis_sample_ring(a, 112, 12, 100, 80, 0, 1, 2) == 0);
+    assert(nemsis_sample_boss_burst(a, 112, 28, 115, 0.5, 0.85) == 112);
+    assert(nemsis_sample_boss_burst(b, 112, 28, 115, 0.5, 0.85) == 112);
+    for (int i = 0; i < 28; ++i) {
+        for (int k = 0; k < 4; ++k) assert(isfinite(a[4 * i + k]) && a[4 * i + k] == b[4 * i + k]);
+        assert(a[4 * i + 2] >= 0.0f && a[4 * i + 2] <= 0.85f);
+        assert(a[4 * i + 3] >= 1.19f && a[4 * i + 3] <= 2.21f);
+    }
+    assert(nemsis_sample_boss_burst(a, 111, 28, 115, 0.5, 0.85) == 0);
+    assert(nemsis_sample_boss_burst(a, 112, 28, 115, -0.1, 0.85) == 0);
+    assert(nemsis_sample_boss_burst(a, 112, 28, 4097, 0.5, 0.85) == 0);
+    assert(nemsis_sample_boss_burst(a, 112, 28, 115, NAN, 0.85) == 0);
+    puts("Campaign ember and boss burst C kernel checks passed.");
+    return 0;
+}

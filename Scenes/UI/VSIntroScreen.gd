@@ -122,7 +122,7 @@ func play_vs_intro(p_team: Array[CharacterStats], e_team: Array[CharacterStats],
 			has_boss = true
 			break
 	if subtitle_label:
-		subtitle_label.text = "WARNING: OVERLORD BOSS CHALLENGER APPROACHING!" if has_boss else "NEMSIS COLOSSEUM — 3v3 CLASH"
+		subtitle_label.text = "WARNING: OVERLORD BOSS CHALLENGER APPROACHING!" if has_boss else "NEMSIS COLOSSEUM — %dv%d CLASH" % [p_team.size(), e_team.size()]
 		subtitle_label.add_theme_color_override("font_color", Color("ff5c74") if has_boss else Color("63f2ff"))
 
 	root_control.modulate.a = 0.0
@@ -212,7 +212,7 @@ func _populate_side(container: Control, team: Array[CharacterStats], flip_x: boo
 	var side_nodes: Array[Control] = []
 	var shown: Array[CharacterStats] = []
 	for fighter in team:
-		if fighter:
+		if fighter and fighter.is_alive():
 			shown.append(fighter)
 	if shown.is_empty():
 		return

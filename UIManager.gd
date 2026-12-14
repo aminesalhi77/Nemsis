@@ -193,7 +193,9 @@ var _corner_shop_button: Button
 var _corner_arena_button: Button
 var _corner_menu_panel: PanelContainer
 var _fire_transition: Control
+var _battle_ambient_fx: Control
 var _battle_transition_active := false
+var _battle_transition_tween: Tween
 var _bottom_fade_tween: Tween
 var _build_pulse: Tween
 var _placement_cancel_button: Button
@@ -1717,6 +1719,14 @@ func _on_fight_pressed() -> void:
 	if main_node and main_node.has_method("go_to_combat"):
 		main_node.go_to_combat()
 
+func _on_arena_i_pressed() -> void:
+	if attack_menu_popup:
+		attack_menu_popup.hide()
+	_exit_pvp_scouting()
+	var main_node: Node = get_node_or_null("/root/Main")
+	if main_node and main_node.has_method("go_to_arena_i"):
+		main_node.call("go_to_arena_i")
+
 # --- TASK 4: FACTION SELECTOR HUD HANDLER ---
 func _on_faction_changed(new_faction: String) -> void:
 	if faction_button:
@@ -1907,9 +1917,11 @@ func _setup_attack_and_pvp_ui() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var embers: Control = load("res://Scripts/UI/NavigationFireFX.gd").new()
-	stage.add_child(embers)
-	embers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_battle_ambient_fx = load("res://Scripts/UI/CampaignArenaFX.gd").new()
+	_battle_ambient_fx.set("effect", 0)
+	_battle_ambient_fx.set("intensity", 0.65)
+	stage.add_child(_battle_ambient_fx)
+	_battle_ambient_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margins := MarginContainer.new()
 	margins.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
@@ -1930,23 +1942,29 @@ func _setup_attack_and_pvp_ui() -> void:
 	header.add_child(title)
 	var close := Button.new()
 	style_close_button(close, Vector2(46, 46), "×")
-	close.pressed.connect(func(): attack_menu_popup.hide())
+	close.pressed.connect(_close_battle_menu)
 	header.add_child(close)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
 	var cards := HBoxContainer.new()
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cards.add_theme_constant_override("separation", 16)
-	content.add_child(cards)
-	cards.add_child(_make_battle_card("ARENA FIGHT", "Lead your mutants into 3v3 combat.", "ENTER ARENA", false, _on_fight_pressed))
-	cards.add_child(_make_battle_card("BASE FIGHT", "Attack and defend rival bases.", "COMING SOON", true, Callable()))
-	_fire_transition = load("res://Scripts/UI/NavigationFireFX.gd").new()
+	scroll.add_child(cards)
+	var arena_card := _make_battle_card("ARENA", "Campaign encounters or classic mutant battles.", "ARENA I CAMPAIGN", false, _on_arena_i_pressed, "CLASSIC ARENA", _on_fight_pressed)
+	var raid_card := _make_battle_card("BASE RAID", "Attack and defend rival bases.", "COMING SOON", true, Callable())
+	cards.add_child(arena_card)
+	cards.add_child(raid_card)
+	_fire_transition = load("res://Scripts/UI/BattleFireTransition.gd").new()
 	_fire_transition.name = "FireTransition"
-	_fire_transition.set("transition", true)
 	_fire_transition.visible = false
 	_fire_transition.z_index = 100
 	_ensure_hud_root().add_child(_fire_transition)
 	_fire_transition.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fire_transition.mouse_filter = Control.MOUSE_FILTER_STOP
+	SettingsManager.changed.connect(_on_battle_fx_settings_changed)
 
 	# Scout Base Banner UI (Task 17)
 	pvp_scout_banner = PanelContainer.new()
@@ -2000,11 +2018,11 @@ func _setup_attack_and_pvp_ui() -> void:
 	home_btn.pressed.connect(_exit_pvp_scouting)
 	shb.add_child(home_btn)
 
-func _make_battle_card(title_text: String, description: String, action_text: String, locked: bool, action: Callable) -> PanelContainer:
+func _make_battle_card(title_text: String, description: String, action_text: String, locked: bool, action: Callable, second_text: String = "", second_action: Callable = Callable()) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	panel.custom_minimum_size = Vector2(0, 185)
+	panel.custom_minimum_size = Vector2(250, 185)
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.045, 0.055, 0.085, 0.92)
 	box.border_color = Color("6f6c70") if locked else Color("d8a452")
@@ -2044,31 +2062,63 @@ func _make_battle_card(title_text: String, description: String, action_text: Str
 	if action.is_valid():
 		button.pressed.connect(action)
 	col.add_child(button)
+	if second_action.is_valid():
+		var second := Button.new()
+		second.text = second_text
+		second.custom_minimum_size.y = 48
+		second.pressed.connect(second_action)
+		col.add_child(second)
 	return panel
+
+func _on_battle_fx_settings_changed() -> void:
+	if is_instance_valid(_battle_ambient_fx):
+		_battle_ambient_fx.visible = SettingsManager.menu_fx
+	# If effects are disabled while opening, complete immediately rather than
+	# leaving the curtain or its input blocker active.
+	if _battle_transition_active and not SettingsManager.menu_fx:
+		if _battle_transition_tween and _battle_transition_tween.is_valid():
+			_battle_transition_tween.kill()
+		_battle_transition_active = false
+		if is_instance_valid(_fire_transition):
+			_fire_transition.hide()
+		if is_instance_valid(attack_menu_popup):
+			attack_menu_popup.show()
+
+func _close_battle_menu() -> void:
+	if _battle_transition_tween and _battle_transition_tween.is_valid():
+		_battle_transition_tween.kill()
+	_battle_transition_active = false
+	if is_instance_valid(_fire_transition):
+		_fire_transition.hide()
+	if is_instance_valid(attack_menu_popup):
+		attack_menu_popup.hide()
 
 func _on_attack_menu_pressed() -> void:
 	if _battle_transition_active or not is_instance_valid(attack_menu_popup):
 		return
 	if attack_menu_popup.visible:
-		attack_menu_popup.hide()
+		_close_battle_menu()
 		return
 	if is_instance_valid(_hud_details):
 		_hud_details.hide()
 	if is_instance_valid(_corner_menu_panel):
 		_corner_menu_panel.hide()
-	_battle_transition_active = true
-	_fire_transition.visible = true
-	_fire_transition.set("intensity", 0.0)
-	var tw := create_tween()
-	tw.tween_property(_fire_transition, "intensity", 1.0, 0.25)
-	tw.tween_callback(func():
-		attack_menu_popup.modulate.a = 0.4
+	_battle_ambient_fx.visible = SettingsManager.menu_fx
+	if not SettingsManager.menu_fx:
 		attack_menu_popup.show()
-		var reveal := create_tween()
-		reveal.tween_property(attack_menu_popup, "modulate:a", 1.0, 0.4)
-	)
-	tw.tween_property(_fire_transition, "intensity", 0.0, 0.30)
-	tw.tween_callback(func():
+		return
+	_battle_transition_active = true
+	_fire_transition.set("progress", 0.0)
+	var viewport_rect := get_viewport().get_visible_rect()
+	if is_instance_valid(_corner_arena_button) and viewport_rect.size.x > 0.0 and viewport_rect.size.y > 0.0:
+		var button_center := _corner_arena_button.get_global_rect().get_center() - viewport_rect.position
+		_fire_transition.call("set_origin_uv", button_center / viewport_rect.size)
+	_fire_transition.show()
+	_battle_transition_tween = create_tween()
+	_battle_transition_tween.tween_property(_fire_transition, "progress", 0.5, 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_battle_transition_tween.tween_callback(func(): attack_menu_popup.show())
+	_battle_transition_tween.tween_property(_fire_transition, "progress", 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_battle_transition_tween.tween_callback(func():
 		_fire_transition.hide()
 		_battle_transition_active = false
 	)
@@ -2334,8 +2384,8 @@ func _tune_hud_button(button: Button, pad_h: float, pad_v: float) -> void:
 		button.add_theme_stylebox_override(state, plate)
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and is_instance_valid(attack_menu_popup) and attack_menu_popup.visible:
-		attack_menu_popup.hide()
+	if event.is_action_pressed("ui_cancel") and is_instance_valid(attack_menu_popup) and (attack_menu_popup.visible or _battle_transition_active):
+		_close_battle_menu()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel") and is_instance_valid(_corner_menu_panel) and _corner_menu_panel.visible:
 		_corner_menu_panel.hide()

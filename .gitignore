@@ -20,3 +20,11 @@ __pycache__/
 
 # Offline rig review sheets (preview_rig_poses.py output), not game assets
 *_ClipReview.png
+
+# Optional locally built campaign GDExtension and external godot-cpp checkout.
+Native/CampaignFX/bin/
+Native/CampaignFX/vendor/
+Native/CampaignFX/campaign_fx.gdextension
+Native/CampaignFX/.sconsign.dblite
+Native/CampaignFX/src/*.os
+Native/CampaignFX/src/*.o

@@ -3,6 +3,7 @@ class_name BuildingManager
 
 const HabitatPurchaseRules = preload("res://Scripts/World/HabitatPurchaseRules.gd")
 const HabitatBuildingScript = preload("res://Scripts/World/MutantHabitatBuilding.gd")
+const StorageRules = preload("res://Scripts/World/BuildingStorageRules.gd")
 
 signal grid_entities_changed()
 
@@ -341,9 +342,13 @@ func _try_place_building() -> void:
 	if can_place_building(target_grid, b_size):
 		var placed_ref: Building = current_ghost
 		var was_new_placement: bool = is_placing
-		var repeat_path: bool = was_new_placement and placed_ref.building_name == "CityPath"
+		var restoring: bool = was_new_placement and placed_ref.has_meta("stored_identity")
+		var repeat_path: bool = was_new_placement and not restoring and placed_ref.building_name == "CityPath"
 		# No purchase or inventory mutation occurs for an invalid location,
 		# cancellation, or moving a building that is already on the map.
+		if restoring and not _commit_stored_placement(placed_ref):
+			GameManager.purchase_failed.emit("Could not save placement; the building remains in inventory.")
+			return
 		if was_new_placement and placed_ref.has_meta("purchase_scene"):
 			if not _finalize_build_purchase(placed_ref):
 				return
@@ -358,7 +363,14 @@ func _try_place_building() -> void:
 			world_map.clear_placement_footprint_preview()
 		if AudioManager:
 			AudioManager.play_building_place()
-		if was_new_placement:
+		if restoring:
+			GameManager.recalculate_vault_capacity()
+			GameManager.notify_builder_state_changed()
+			GameManager.inventory_changed.emit()
+			GameManager.buildings_updated.emit()
+			if not SaveManager._last_primary_write_ok:
+				GameManager.purchase_failed.emit("Placed on the backup save; the primary save needs attention.")
+		elif was_new_placement:
 			GameManager.notify_building_placed(placed_ref)
 		elif SaveManager:
 			SaveManager.save_game()
@@ -401,7 +413,7 @@ func _finalize_build_purchase(ghost: Building) -> bool:
 		GameManager.purchase_failed.emit("This building level is unavailable.")
 		return false
 	# Recheck shared habitat and per-type limits immediately before payment.
-	var built: int = GameManager.get_shop_building_count(scene_name)
+	var built: int = GameManager.get_shop_owned_building_count(scene_name)
 	var limit: int = GameManager.get_shop_building_limit(scene_name)
 	if built >= limit:
 		GameManager.purchase_failed.emit("Building limit reached for this Town Hall level.")
@@ -417,6 +429,169 @@ func _finalize_build_purchase(ghost: Building) -> bool:
 			GameManager.purchase_failed.emit("This stored building is no longer available.")
 			return false
 	elif cost > 0 and not GameManager.spend_gold(cost):
+		return false
+	return true
+
+## Validate twice: once for the action affordance, again just before commit.
+func storage_preflight(building: Building) -> Dictionary:
+	if not is_instance_valid(building) or building.is_queued_for_deletion() or not is_instance_valid(buildings_container) or building.get_parent() != buildings_container:
+		return {"ok": false, "reason": "Building is unavailable."}
+	if not SaveManager or SaveManager._island_transition_in_progress or SaveManager._save_recovery_blocked or SaveManager._fine_grid_reload_pending:
+		return {"ok": false, "reason": "Saving is currently unavailable."}
+	if not GameManager.stored_buildings is Array:
+		return {"ok": false, "reason": "Stored building data needs review."}
+	if building.building_name.to_lower().replace(" ", "") == "builderhut":
+		if GameManager.builders_total <= 1 or GameManager.get_builders_available() <= 0:
+			return {"ok": false, "reason": "An idle builder is required to store this hut."}
+	var identity_read_only := false
+	if building.has_method("try_assign_mutant"):
+		identity_read_only = not building.has_method("has_usable_habitat_identity") or not bool(building.call("has_usable_habitat_identity"))
+	if building.grid_size.x <= 0 or building.grid_size.y <= 0:
+		return {"ok": false, "reason": "Invalid building footprint."}
+	var state: Dictionary = building.serialize_building()
+	var result: Dictionary = StorageRules.check(state, building.is_ghost, is_placing or is_moving, identity_read_only)
+	if not result.get("ok", false):
+		return result
+	if not ResourceLoader.exists(str(state.get("scene_path", ""))):
+		return {"ok": false, "reason": "Building scene is unavailable."}
+	for x in range(building.grid_position.x, building.grid_position.x + building.grid_size.x):
+		for y in range(building.grid_position.y, building.grid_position.y + building.grid_size.y):
+			if placed_buildings.get(Vector2i(x, y)) != building:
+				return {"ok": false, "reason": "Building footprint needs review."}
+	var stored_ids := {}
+	for entry in GameManager.stored_buildings:
+		if not entry is Dictionary or not entry.get("storage_id") is String or entry.storage_id.is_empty() or not entry.get("building") is Dictionary:
+			return {"ok": false, "reason": "Stored building data needs review."}
+		if stored_ids.has(entry.storage_id):
+			return {"ok": false, "reason": "Duplicate storage identity needs review."}
+		stored_ids[entry.storage_id] = true
+		if building.has_method("try_assign_mutant") and state.get("habitat_id") == entry.building.get("habitat_id"):
+			return {"ok": false, "reason": "Habitat identity is already stored."}
+	return {"ok": true}
+
+## The save commits the snapshot and stored record together. Occupancy is not
+## touched until at least one save copy succeeds; total failure rolls back.
+func store_building(building: Building) -> Dictionary:
+	var checked: Dictionary = storage_preflight(building)
+	if not checked.get("ok", false):
+		return checked
+	var token := Crypto.new().generate_random_bytes(16)
+	if token.size() != 16:
+		return {"ok": false, "reason": "Could not create a storage identity."}
+	var identity := token.hex_encode()
+	for entry in GameManager.stored_buildings:
+		if entry.storage_id == identity:
+			return {"ok": false, "reason": "Storage identity collision; try again."}
+	var previous: Array = GameManager.stored_buildings.duplicate(true)
+	var original: Dictionary = building.serialize_building()
+	var previous_builders: int = GameManager.builders_total
+	if building.building_name.to_lower().replace(" ", "") == "builderhut":
+		GameManager.builders_total -= 1
+	GameManager.stored_buildings.append({"storage_id": identity, "building": original, "is_decoration": building.is_decoration or building.building_name == "CityPath", "world_layout": GameManager.world_layout})
+	building.set_ghost_mode(true, false)
+	if not SaveManager.save_game():
+		GameManager.stored_buildings = previous
+		GameManager.builders_total = previous_builders
+		building.set_ghost_mode(false)
+		GameManager.sync_placed_buildings_snapshot()
+		return {"ok": false, "reason": "Save failed; the building remains on the map."}
+	_clear_footprint(building.grid_position, building.grid_size, building)
+	building.queue_free()
+	GameManager.recalculate_vault_capacity()
+	GameManager.notify_builder_state_changed()
+	GameManager.inventory_changed.emit()
+	grid_entities_changed.emit()
+	return {"ok": true, "primary_written": SaveManager._last_primary_write_ok}
+
+func _stored_entry_index(identity: String) -> int:
+	if identity.is_empty() or not GameManager.stored_buildings is Array:
+		return -1
+	var index := -1
+	for i in range(GameManager.stored_buildings.size()):
+		var entry: Variant = GameManager.stored_buildings[i]
+		if not entry is Dictionary or not entry.get("storage_id") is String or not entry.get("building") is Dictionary:
+			return -1
+		if entry.storage_id == identity:
+			if index >= 0:
+				return -1
+			index = i
+	return index
+
+## Preview never consumes the record. Cancel and invalid positions are harmless.
+func start_stored_placement(identity: String) -> bool:
+	if is_placing or is_moving or not SaveManager or SaveManager._island_transition_in_progress or SaveManager._save_recovery_blocked or SaveManager._fine_grid_reload_pending:
+		return false
+	var index := _stored_entry_index(identity)
+	if index < 0:
+		return false
+	var entry: Dictionary = GameManager.stored_buildings[index]
+	if str(entry.get("world_layout", "")) != GameManager.world_layout:
+		GameManager.purchase_failed.emit("Stored building belongs to a different map layout.")
+		return false
+	var record: Dictionary = entry.building
+	if not StorageRules.check(record, false, false).get("ok", false):
+		return false
+	var scene_path := str(record.get("scene_path", ""))
+	if not ResourceLoader.exists(scene_path):
+		return false
+	var packed := load(scene_path) as PackedScene
+	if not packed:
+		return false
+	start_placement(packed)
+	if not current_ghost:
+		return false
+	current_ghost.apply_saved_state(record)
+	current_ghost._apply_rotation_visuals()
+	if current_ghost.building_name != str(record.get("building_name", "")):
+		cancel_placement()
+		return false
+	if current_ghost.has_method("try_assign_mutant") and not bool(current_ghost.call("has_usable_habitat_identity")):
+		cancel_placement()
+		return false
+	current_ghost.set_meta("stored_identity", identity)
+	_update_ghost_position(last_hovered_grid)
+	return true
+
+func _commit_stored_placement(ghost: Building) -> bool:
+	var identity := str(ghost.get_meta("stored_identity", ""))
+	var index := _stored_entry_index(identity)
+	if index < 0 or not SaveManager or SaveManager._island_transition_in_progress:
+		return false
+	var entry: Dictionary = GameManager.stored_buildings[index]
+	var record: Dictionary = entry.building
+	if str(entry.get("world_layout", "")) != GameManager.world_layout or not StorageRules.check(record, false, false).get("ok", false):
+		return false
+	if ghost.scene_path_override != str(record.get("scene_path", "")) or ghost.building_name != str(record.get("building_name", "")):
+		return false
+	var preview: Dictionary = ghost.serialize_building()
+	var expected_size := Vector2i(int(record.size_x), int(record.size_y))
+	var turn_delta := posmod(ghost.rotation_steps - int(record.rotation_steps), 4)
+	if turn_delta % 2 == 1:
+		expected_size = Vector2i(expected_size.y, expected_size.x)
+	if ghost.grid_size != expected_size:
+		return false
+	for key in ["current_level", "stored_gold", "max_storage", "income", "upgrade_cost", "is_upgrading", "habitat_id", "habitat_gene", "habitat_slots", "fine_footprint_factor"]:
+		if record.has(key) != preview.has(key) or (record.has(key) and record[key] != preview[key]):
+			return false
+	if ghost.has_method("try_assign_mutant"):
+		if not bool(ghost.call("has_usable_habitat_identity")):
+			return false
+		for i in range(GameManager.stored_buildings.size()):
+			if i != index and GameManager.stored_buildings[i].building.get("habitat_id") == record.get("habitat_id"):
+				return false
+	var previous: Array = GameManager.stored_buildings.duplicate(true)
+	var previous_builders: int = GameManager.builders_total
+	if ghost.building_name.to_lower().replace(" ", "") == "builderhut":
+		if previous_builders >= 1000000:
+			return false
+		GameManager.builders_total += 1
+	GameManager.stored_buildings.remove_at(index)
+	ghost.set_ghost_mode(false)
+	if not SaveManager.save_game():
+		GameManager.stored_buildings = previous
+		GameManager.builders_total = previous_builders
+		ghost.set_ghost_mode(true, true)
+		GameManager.sync_placed_buildings_snapshot()
 		return false
 	return true
 

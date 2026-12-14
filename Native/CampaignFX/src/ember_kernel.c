@@ -1,0 +1,58 @@
+#include "ember_kernel.h"
+#include <math.h>
+
+int nemsis_sample_embers(float *out, int capacity, int count,
+                         double width, double height, double phase, double power) {
+    if (!out || capacity < 0 || count < 0 || count > 256 || capacity / 4 < count ||
+        !isfinite(width) || !isfinite(height) || !isfinite(phase) || !isfinite(power) ||
+        width < 0.0 || height < 0.0 || power < 0.0 || power > 1.0) return 0;
+    const double base = width < height ? width : height;
+    const double pi = 3.14159265358979323846;
+    for (int i = 0; i < count; ++i) {
+        const double seed = fmod((double)(i * 157 + 31), 991.0) / 991.0;
+        double progress = fmod((double)i * 0.193 + phase * (0.025 + (double)(i % 5) * 0.006), 1.0);
+        if (progress < 0.0) progress += 1.0;
+        out[4 * i] = (float)(width * (0.04 + seed * 0.92) + sin(phase * 0.75 + i) * base * 0.009);
+        out[4 * i + 1] = (float)(height * (0.97 - progress * 0.9));
+        out[4 * i + 2] = (float)(sin(progress * pi) * power * 0.60);
+        out[4 * i + 3] = (float)(0.9 + (double)(i % 3) * 0.45);
+    }
+    return count * 4;
+}
+
+int nemsis_sample_ring(float *out, int capacity, int count,
+                       double width, double height, double phase, double power, int boss) {
+    if (!out || capacity < 0 || count <= 0 || count > 256 || capacity / 4 < count ||
+        !isfinite(width) || !isfinite(height) || !isfinite(phase) || !isfinite(power) ||
+        width < 0.0 || height < 0.0 || power < 0.0 || power > 1.0 || (boss != 0 && boss != 1)) return 0;
+    const double tau = 6.28318530717958647692;
+    const double radius = (width < height ? width : height) * 0.36;
+    for (int i = 0; i < count; ++i) {
+        const double angle = (double)i * tau / count + phase * (boss ? 0.27 : 0.18);
+        const double offset = radius + 3.0 + sin(phase * 1.3 + i) * 2.0;
+        out[4 * i] = (float)(width * 0.5 + cos(angle) * offset);
+        out[4 * i + 1] = (float)(height * 0.5 + sin(angle) * offset);
+        out[4 * i + 2] = (float)(power * (0.30 + 0.25 * sin(phase * 1.8 + i)));
+        out[4 * i + 3] = boss ? 1.2f : 0.9f;
+    }
+    return count * 4;
+}
+
+int nemsis_sample_boss_burst(float *out, int capacity, int count,
+                             double radius, double progress, double power) {
+    if (!out || capacity < 0 || count <= 0 || count > 256 || capacity / 4 < count ||
+        !isfinite(radius) || !isfinite(progress) || !isfinite(power) ||
+        radius < 0.0 || radius > 4096.0 || progress < 0.0 || progress > 1.0 ||
+        power < 0.0 || power > 1.0) return 0;
+    const double tau = 6.28318530717958647692;
+    const double fade = sin(progress * 3.14159265358979323846) * power;
+    for (int i = 0; i < count; ++i) {
+        const double angle = (double)i * tau / count + (double)(i % 3) * 0.11;
+        const double travel = radius * (0.20 + 0.80 * progress) * (0.68 + (double)(i % 5) * 0.08);
+        out[4 * i] = (float)(cos(angle) * travel);
+        out[4 * i + 1] = (float)(sin(angle) * travel * 0.55 - radius * progress * 0.38);
+        out[4 * i + 2] = (float)(fade * (0.45 + (double)(i % 4) * 0.12));
+        out[4 * i + 3] = (float)(1.2 + (double)(i % 3) * 0.5);
+    }
+    return count * 4;
+}

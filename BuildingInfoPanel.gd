@@ -33,6 +33,7 @@ var _larva_refresh_elapsed := 0.0
 var _detail_scroller: ScrollContainer
 var _details_panel: PanelContainer
 var _manage_tile: VBoxContainer
+var _store_tile: VBoxContainer
 var _action_tiles: Dictionary = {}
 var _action_sources: VBoxContainer
 var _details_open := false
@@ -146,7 +147,7 @@ func _build_action_dock(vb: VBoxContainer) -> void:
 	scroll.add_child(center)
 	var grid := GridContainer.new()
 	grid.name = "ActionGrid"
-	grid.columns = 8
+	grid.columns = 9
 	grid.add_theme_constant_override("h_separation", 10)
 	center.add_child(grid)
 	var info := _new_action_tile("Info", "Info")
@@ -164,6 +165,11 @@ func _build_action_dock(vb: VBoxContainer) -> void:
 		(tile.get_node("Diamond") as TextureButton).pressed.connect(_activate_action.bind(source))
 		grid.add_child(tile)
 		_action_tiles[source] = tile
+	_store_tile = _new_action_tile("Store", "Move")
+	var store_icon := _store_tile.get_node("Diamond/Icon") as TextureRect
+	store_icon.texture = load("res://Assets/UI/Navigation/Inventory.svg") as Texture2D
+	(_store_tile.get_node("Diamond") as TextureButton).pressed.connect(_on_store_pressed)
+	grid.add_child(_store_tile)
 
 func _new_action_tile(label: String, icon_name: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
@@ -207,6 +213,15 @@ func _activate_action(source: Button) -> void:
 		source.pressed.emit()
 
 func _sync_action_tiles() -> void:
+	if _store_tile:
+		_store_tile.visible = is_instance_valid(current_building)
+		if _store_tile.visible:
+			var manager := _get_building_manager()
+			var result: Dictionary = manager.storage_preflight(current_building) if manager else {"ok": false, "reason": "Storage unavailable."}
+			var store_button := _store_tile.get_node("Diamond") as TextureButton
+			store_button.disabled = not result.get("ok", false)
+			store_button.modulate = Color.WHITE if not store_button.disabled else Color(0.55, 0.55, 0.55, 0.8)
+			store_button.tooltip_text = "Store in inventory" if not store_button.disabled else str(result.get("reason", "Unavailable"))
 	var can_manage: bool = current_building != null and (current_building.has_method("try_assign_mutant") or current_building.has_method("try_add_larva"))
 	_manage_tile.visible = can_manage
 	if can_manage:
@@ -751,3 +766,16 @@ func _on_larva_add_pressed() -> void:
 func _on_larva_collect_pressed(index: int) -> void:
 	if current_building and current_building.has_method("try_collect_larva"):
 		_larva_result(current_building.call("try_collect_larva", index))
+
+func _on_store_pressed() -> void:
+	var manager := _get_building_manager()
+	if not manager or not is_instance_valid(current_building):
+		return
+	var result: Dictionary = manager.store_building(current_building)
+	if result.get("ok", false):
+		close_panel()
+		if not result.get("primary_written", false):
+			GameManager.purchase_failed.emit("Stored on the backup save; the primary save needs attention.")
+	else:
+		GameManager.purchase_failed.emit(str(result.get("reason", "Could not store building.")))
+		_refresh_ui()

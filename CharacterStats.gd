@@ -49,6 +49,10 @@ var trait_name: String:
 var trait_applied: bool = false
 var rarity_applied: bool = false
 var is_boss: bool = false
+# Only campaign encounters set a passive; normal arena bosses remain unchanged.
+var campaign_boss_passive: String = ""
+var campaign_boss_turns: int = 0
+var campaign_boss_triggered: bool = false
 
 # Task 7: Combat Status Effects (Turns Remaining)
 var burn_turns: int = 0   # 5 dmg / turn

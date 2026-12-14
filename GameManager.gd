@@ -36,6 +36,7 @@ signal inventory_changed()
 signal mailbox_updated()
 signal daily_deal_updated()
 signal arena_league_changed(wins: int, league: Dictionary)
+signal arena_i_progress_changed(highest_cleared: int)
 signal daily_login_available(streak_day: int, reward_gold: int, reward_gems: int)
 
 @export_group("Economy")
@@ -51,6 +52,10 @@ var max_gold_capacity: int = BASE_GOLD_CAPACITY
 var selected_faction: String = "Pyro"
 
 # Task 16: Consumable & Booster Inventory System
+# Serialized individually: upgrades and contents must never collapse into a count.
+# Variant preserves unexpected future/corrupt data rather than overwriting it.
+var stored_buildings: Variant = []
+
 var inventory: Dictionary = {
 	"speed_potion": 2,
 	"gold_booster": 1,
@@ -82,6 +87,14 @@ var gold_generation_multiplier: float = 1.0
 
 # Arena Leagues
 var arena_wins: int = 0
+# Preserve malformed/future values on load instead of silently resetting them.
+var arena_i_highest_cleared: Variant = 0
+
+func get_arena_i_progress() -> Dictionary:
+	var value: Variant = arena_i_highest_cleared
+	if not (value is int or value is float) or not is_finite(float(value)) or float(value) != floor(float(value)) or float(value) < 0 or float(value) > 100:
+		return {"ok": false, "reason": "invalid_campaign_progress"}
+	return {"ok": true, "highest_cleared": int(value)}
 
 # Trophy / Achievement Tracking
 var total_battles_won: int:
@@ -291,10 +304,12 @@ func apply_loaded_save_data(data: Dictionary) -> void:
 	current_gold = int(data.get("current_gold", starting_gold))
 	premium_gems = int(data.get("premium_gems", starting_gems))
 	arena_wins = int(data.get("arena_wins", 0))
+	arena_i_highest_cleared = data.get("arena_i_highest_cleared", 0)
 	builders_total = maxi(1, int(data.get("builders_total", 1)))
 	_hybrid_counter = int(data.get("hybrid_counter", 0))
 	_mutant_instance_counter = int(data.get("instance_counter", _mutant_instance_counter))
 
+	stored_buildings = data.get("stored_buildings", []).duplicate(true) if data.get("stored_buildings", []) is Array or data.get("stored_buildings", []) is Dictionary else data.get("stored_buildings", [])
 	if data.has("inventory") and data["inventory"] is Dictionary:
 		inventory = (data["inventory"] as Dictionary).duplicate(true)
 	if data.has("daily_deal_state") and data["daily_deal_state"] is Dictionary:
@@ -1503,6 +1518,24 @@ func get_shop_building_count(scene_name: String) -> int:
 	var count: int = 0
 	for building in placed_buildings:
 		if is_instance_valid(building) and not building.is_ghost and BuildingPurchaseLimits.is_habitat(building.building_name):
+			count += 1
+	return count
+
+# Includes stored instances in ownership caps without changing the existing
+# placed-only helper used by upgrade and unlock logic.
+func get_shop_owned_building_count(scene_name: String) -> int:
+	var count: int = get_shop_building_count(scene_name)
+	if not stored_buildings is Array:
+		return 1000000000 # Fail closed; preserve malformed saved data.
+	var habitat: bool = BuildingPurchaseLimits.is_habitat(scene_name)
+	for entry in stored_buildings:
+		if not entry is Dictionary or not entry.get("building") is Dictionary or not entry.get("storage_id") is String:
+			return 1000000000
+		var record: Dictionary = entry.building
+		if not record.get("building_name") is String:
+			return 1000000000
+		var name: String = record.building_name
+		if (habitat and BuildingPurchaseLimits.is_habitat(name)) or (not habitat and BuildingPurchaseLimits.key(name) == BuildingPurchaseLimits.key(scene_name)):
 			count += 1
 	return count
 
