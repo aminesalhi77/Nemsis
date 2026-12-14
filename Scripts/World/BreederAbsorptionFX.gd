@@ -8,6 +8,14 @@ const PAD_CENTERS := {
 }
 var _elapsed := 0.0
 var _redraw_elapsed := 0.0
+var _native_fx: RefCounted
+
+func _ready() -> void:
+	if ClassDB.class_exists("NemsisCampaignFX"):
+		var candidate := ClassDB.instantiate("NemsisCampaignFX") as RefCounted
+		if candidate and candidate.has_method("sample_embers"):
+			_native_fx = candidate
+
 @onready var _sprite: Sprite2D = get_parent() as Sprite2D
 @onready var _building: Building = _sprite.get_parent() as Building if _sprite else null
 
@@ -33,12 +41,37 @@ func _draw() -> void:
 		return
 	var pads: Array = PAD_CENTERS[_building.current_level]
 	for side in range(pads.size()):
-		for i in range(6):
-			var t: float = fposmod(_elapsed / 2.4 + float(i) / 6.0 + float(side) * 0.17, 1.0)
-			var fade: float = smoothstep(0.0, 0.17, t) * (1.0 - smoothstep(0.80, 1.0, t))
-			var x: float = sin(float(i) * 2.4 + _elapsed * 0.9) * 9.0
-			# Y increases toward the ground pad: DNA is being absorbed downwards.
-			var p: Vector2 = pads[side] + Vector2(x, -43.0 + 43.0 * t)
-			var radius: float = 2.5 + float(i % 3) * 0.8
-			draw_circle(p, radius, Color(0.30, 1.0, 0.38, 0.13 * fade))
-			draw_arc(p, radius, 0.0, TAU, 12, Color(0.54, 1.0, 0.52, 0.38 * fade), 1.0, true)
+		var center: Vector2 = pads[side]
+		var pulse := 0.5 + 0.5 * sin(_elapsed * 1.7 + float(side))
+		# A low, elliptical receiver glow remains under the animated bubbles.
+		draw_set_transform(center, 0.0, Vector2(1.0, 0.32))
+		for layer in range(3, 0, -1):
+			draw_circle(Vector2.ZERO, 36.0 + float(layer) * 10.0, Color(0.18, 1.0, 0.43, 0.018 + pulse * 0.009))
+		draw_arc(Vector2.ZERO, 36.0 + pulse * 6.0, 0.0, TAU, 40, Color(0.48, 1.0, 0.65, 0.32), 2.5, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var points := PackedFloat32Array()
+		var phase := _elapsed + float(side) * 3.0
+		if _native_fx:
+			points = _native_fx.call("sample_embers", 100.0, 200.0, phase, 0.9, 10)
+		if points.size() != 40:
+			points = _sample_fallback(phase)
+		for i in range(10):
+			var p := center + Vector2(points[i * 4] - 50.0, -points[i * 4 + 1])
+			var alpha := clampf(points[i * 4 + 2] * 1.4, 0.0, 0.75)
+			var radius := points[i * 4 + 3] * 8.0
+			draw_circle(p, radius * 1.5, Color(0.14, 1.0, 0.40, alpha * 0.10))
+			draw_circle(p, radius, Color(0.18, 0.95, 0.46, alpha * 0.20))
+			draw_arc(p, radius, 0.0, TAU, 24, Color(0.55, 1.0, 0.72, alpha * 0.8), 2.2, true)
+			draw_circle(p + Vector2(-radius * 0.3, -radius * 0.32), radius * 0.17, Color(0.9, 1.0, 0.92, alpha))
+
+func _sample_fallback(phase: float) -> PackedFloat32Array:
+	var result := PackedFloat32Array()
+	result.resize(40)
+	for i in range(10):
+		var seed := fposmod(float(i * 157 + 31), 991.0) / 991.0
+		var progress := fposmod(float(i) * 0.193 + phase * (0.025 + float(i % 5) * 0.006), 1.0)
+		result[i * 4] = 100.0 * (0.04 + seed * 0.92) + sin(phase * 0.75 + float(i)) * 0.9
+		result[i * 4 + 1] = 200.0 * (0.97 - progress * 0.9)
+		result[i * 4 + 2] = sin(progress * PI) * 0.9 * 0.60
+		result[i * 4 + 3] = 0.9 + float(i % 3) * 0.45
+	return result

@@ -190,8 +190,10 @@ func _setup_floating_islands() -> void:
 	var portal := Sprite2D.new()
 	portal.name = "AnimatedIslandPortal"
 	portal.texture = PORTAL_TEXTURE
-	portal.position = (Vector2(949, 111) - ISLAND_ART_SIZE * 0.5) * ISLAND_SCALE
-	portal.scale = Vector2(0.25, 0.29) * ISLAND_SCALE
+	# Fit the vortex more closely to the painted arch; this affects only the
+	# overlay, never the island, grid, camera or stored building coordinates.
+	portal.position = (Vector2(949, 107) - ISLAND_ART_SIZE * 0.5) * ISLAND_SCALE
+	portal.scale = Vector2(0.295, 0.325) * ISLAND_SCALE
 	portal.z_index = -49
 	portal.z_as_relative = false
 	var mat := ShaderMaterial.new()

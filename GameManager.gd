@@ -1400,7 +1400,7 @@ func _roll_new_daily_deal(now_unix: int) -> void:
 			"type": "mutant_egg",
 			"mutant_id": pick_id,
 			"title": "Daily Mutant Egg: %s [%s]" % [str(tpl.get("name", "Mystery Mutant")), str(tpl.get("rarity", "Rare"))],
-			"desc": "Hatch a guaranteed %s (%s • %s) straight into your Roster!" % [
+			"desc": "A guaranteed %s larva (%s • %s) goes to your Inventory for incubation." % [
 				str(tpl.get("name", "Mutant")),
 				str(tpl.get("family", "Pyroclast")),
 				str(tpl.get("element", "Pyro"))
@@ -1430,6 +1430,10 @@ func _roll_new_daily_deal(now_unix: int) -> void:
 
 func get_daily_deal() -> Dictionary:
 	_ensure_daily_deal_fresh()
+	if str(daily_deal_state.get("type", "")) == "mutant_egg":
+		var template: Dictionary = mutant_catalog.get(str(daily_deal_state.get("mutant_id", "")), {})
+		if not template.is_empty():
+			daily_deal_state["desc"] = "A guaranteed %s larva (%s • %s) goes to your Inventory for incubation." % [str(template.get("name", "Mutant")), str(template.get("family", "Pyroclast")), str(template.get("element", "Pyro"))]
 	return daily_deal_state
 
 func get_current_daily_deal() -> Dictionary:
@@ -1562,27 +1566,53 @@ func purchase_daily_deal() -> Dictionary:
 		purchase_failed.emit("Today's Daily Deal was already claimed! Check back after refresh.")
 		return {"ok": false}
 	var cost: int = int(daily_deal_state.get("gem_cost", 10))
+	if str(daily_deal_state.get("type", "")) == "mutant_egg":
+		return _purchase_daily_larva(cost)
 	if not spend_gems(cost):
 		return {"ok": false}
 
 	daily_deal_state["purchased"] = true
 	var result: Dictionary = daily_deal_state.duplicate(true)
 	result["ok"] = true
-	if str(result.get("type", "")) == "mutant_egg":
-		var m_id: String = str(result.get("mutant_id", ""))
-		var tpl: Dictionary = mutant_catalog.get(m_id, {})
-		if not tpl.is_empty():
-			var hatched: Dictionary = _create_mutant_instance(tpl)
-			owned_mutants.append(hatched)
-			mutants_inventory_changed.emit()
-			result["hatched_mutant"] = hatched
-	else:
-		result["spawn_scene"] = str(result.get("scene", ""))
-		add_inventory_item("gold_booster", 1)
+	result["spawn_scene"] = str(result.get("scene", ""))
+	add_inventory_item("gold_booster", 1)
 
 	daily_deal_updated.emit()
 	if SaveManager:
 		SaveManager.save_game()
+	return result
+
+## A daily egg is stored as a larva, not silently hatched into the roster.
+## Commit gems, item count and deal state in the same save revision.
+func _purchase_daily_larva(cost: int) -> Dictionary:
+	var m_id := str(daily_deal_state.get("mutant_id", ""))
+	var item_id := "larva:" + m_id
+	var count: Variant = inventory.get(item_id, 0)
+	if not SaveManager or cost <= 0 or premium_gems < cost or not mutant_catalog.has(m_id) or not mutant_catalog[m_id] is Dictionary or not (count is int or count is float):
+		purchase_failed.emit("Daily larva is unavailable or you do not have enough gems.")
+		return {"ok": false, "reason": "unavailable"}
+	var numeric := float(count)
+	if not is_finite(numeric) or numeric < 0 or numeric >= 1000000000000 or numeric != floor(numeric):
+		return {"ok": false, "reason": "invalid_inventory"}
+	var previous_inventory := inventory.duplicate(true)
+	var previous_deal := daily_deal_state.duplicate(true)
+	var previous_gems := premium_gems
+	premium_gems -= cost
+	inventory[item_id] = int(numeric) + 1
+	daily_deal_state["purchased"] = true
+	if not SaveManager.save_game():
+		premium_gems = previous_gems
+		inventory = previous_inventory
+		daily_deal_state = previous_deal
+		purchase_failed.emit("Daily larva could not be saved. No gems were charged.")
+		return {"ok": false, "reason": "save_failed"}
+	gems_changed.emit(premium_gems)
+	inventory_changed.emit()
+	daily_deal_updated.emit()
+	var result := daily_deal_state.duplicate(true)
+	result["ok"] = true
+	result["item_id"] = item_id
+	result["primary_written"] = SaveManager._last_primary_write_ok
 	return result
 
 # --- TASK 15: NOTIFICATION MAILBOX SYSTEM ---

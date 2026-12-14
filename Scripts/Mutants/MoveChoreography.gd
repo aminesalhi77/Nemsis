@@ -28,17 +28,16 @@ static func position_at(actor: CombatSpriteAnimator, target: Vector2, home: Vect
 	var socket: Vector2 = actor.rig.socket_at(actor.rig.state, contact / fps, str(spec["socket"]), _vec(spec["tip"]))
 	var offset: Vector2 = actor.rig.global_transform.basis_xform(socket)
 	var destination: Vector2 = target - offset
+	# Keep the world-space slot on its own floor row. Rig animation may still
+	# express a leap, but weapon socket height must not lift the entire fighter.
+	destination.y = home.y
 	var start: float = float(spec.get("travel_start", 0))
 	var advance: float = clampf((frame - start) / maxf(1, contact - start), 0, 1)
 	var retreat: float = smoothstep(recover, end, frame)
-	var point: Vector2 = home.lerp(destination, advance * advance * advance).lerp(home, retreat)
-	if delivery == "leap":
-		var apex: float = float(spec.get("apex", (start + contact) * 0.5))
-		var air: float = smoothstep(start, apex, frame) if frame < apex else 1.0 - smoothstep(apex, contact, frame)
-		# Lateral travel starts on takeoff, not only in the last diving frames.
-		point = home.lerp(destination, smoothstep(start, contact, frame)).lerp(home, retreat)
-		point.y -= actor.get_world_visual_height() * 1.1 * air
-	return point
+	# Smooth travel begins at takeoff rather than snapping most of the distance
+	# in the last few frames. The character's own rig supplies its acting.
+	var eased := advance * advance * (3.0 - 2.0 * advance)
+	return home.lerp(destination, eased).lerp(home, retreat)
 
 static func _vec(value: Array) -> Vector2:
 	return Vector2(float(value[0]), float(value[1]))

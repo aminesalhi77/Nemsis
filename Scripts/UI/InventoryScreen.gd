@@ -19,6 +19,9 @@ const FRAMES := {
 }
 const COLORS := {"Common": Color("4ca9ff"), "Rare": Color("ff9e36"), "Epic": Color("c46cff"), "Legendary": Color("ff4545")}
 const SAFE_ITEMS := ["speed_potion", "gold_booster", "xp_tome", "gem_pouch"]
+var initial_category := "ALL"
+var target_larva_machine: Node
+var _targeted_larva_machine := false
 var _filter := "ALL"
 var _selected := ""
 var _list: GridContainer
@@ -31,13 +34,14 @@ var _larva_visual: TextureRect
 var _clock := 0.0
 
 func _ready() -> void:
+	_targeted_larva_machine = target_larva_machine != null
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 	get_viewport().size_changed.connect(_update_layout)
 	_update_layout()
 	GameManager.inventory_changed.connect(_inventory_changed)
-	_set_filter("ALL")
+	_set_filter(initial_category if initial_category in ["ALL", "LARVAE", "BUILDINGS", "DECORATIONS", "ITEMS"] else "ALL")
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
 
@@ -296,7 +300,7 @@ func _refresh_list() -> void:
 		shown += 1
 		var button := _button("%s   × %d" % [_name(id), int(raw)])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 72
+		button.custom_minimum_size = Vector2(180, 72)
 		button.clip_text = true
 		button.tooltip_text = _name(id)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -308,7 +312,9 @@ func _refresh_list() -> void:
 		button.pressed.connect(_select.bind(id))
 		_list.add_child(button)
 	if shown == 0:
-		_list.add_child(_label("No items in this category yet.", 16, Color("9cabb9")))
+		var empty := _label("No items in this category yet.", 16, Color("9cabb9"))
+		empty.custom_minimum_size.x = 220
+		_list.add_child(empty)
 	if not _selected.is_empty() and _count(_selected) <= 0:
 		_selected = ""
 	_refresh_detail()
@@ -489,15 +495,19 @@ func _show_larva(identity: String) -> void:
 			ring.size = Vector2(46, 46)
 			circle.add_child(ring)
 	_detail.add_child(_label("Owned: %d · Incubates in the larva machine" % GameManager.get_inventory_count("larva:" + identity), 15))
-	var place := _button("PLACE IN BREEDER")
+	var place := _button("ADD TO LARVA MACHINE")
 	place.pressed.connect(_place_larva.bind(identity))
 	_detail.add_child(place)
 
 func _place_larva(identity: String) -> void:
 	var machines: Array = []
-	for building in GameManager.placed_buildings:
-		if is_instance_valid(building) and not building.is_ghost and building.has_method("try_add_larva"):
-			machines.append(building)
+	if _targeted_larva_machine:
+		if is_instance_valid(target_larva_machine) and target_larva_machine in GameManager.placed_buildings and not bool(target_larva_machine.get("is_ghost")) and target_larva_machine.has_method("try_add_larva"):
+			machines.append(target_larva_machine)
+	else:
+		for building in GameManager.placed_buildings:
+			if is_instance_valid(building) and not building.is_ghost and building.has_method("try_add_larva"):
+				machines.append(building)
 	if machines.size() != 1:
 		_status.text = "A single placed larva machine is required."
 		return

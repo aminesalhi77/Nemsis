@@ -6,6 +6,7 @@ uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 origin = vec2(0.92, 0.9);
 uniform float aspect_ratio = 1.7778;
 uniform float reach = 2.5;
+uniform sampler2D flame_texture : source_color, filter_linear;
 
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -41,7 +42,14 @@ void fragment() {
     float hot = burn_edge * (0.55 + 0.45 * fine);
     vec3 smoke = mix(vec3(0.018, 0.007, 0.012), vec3(0.19, 0.025, 0.008), broad * 0.75);
     vec3 ember = mix(vec3(0.82, 0.07, 0.008), vec3(1.0, 0.47, 0.045), fine);
-    vec3 color = mix(smoke, ember, clamp(hot, 0.0, 1.0));
-    color += vec3(0.45, 0.24, 0.07) * pow(hot, 3.0);
+    vec3 color = mix(smoke, ember, clamp(hot * 0.58, 0.0, 1.0));
+    // Layer original high-detail fire over the irregular front. Sampling is
+    // smooth and additive over dark smoke, not enlarged pixel triangles.
+    vec2 fire_uv = vec2(fract(UV.x * 3.5 + broad * 0.18), fract(UV.y * 1.4 + t * 0.19));
+    vec2 fire_uv2 = vec2(fract(UV.x * 4.3 + 0.31 - fine * 0.08), fract(UV.y * 1.7 + t * 0.27 + 0.38));
+    vec3 plume = max(texture(flame_texture, fire_uv).rgb, texture(flame_texture, fire_uv2).rgb * 0.72);
+    float front_glow = max(1.0 - smoothstep(0.0, 0.36, abs(front_in)), 1.0 - smoothstep(0.0, 0.36, abs(front_out)));
+    color += plume * front_glow * 1.35;
+    color += vec3(0.35, 0.16, 0.025) * pow(hot, 3.0);
     COLOR = vec4(color, cover);
 }

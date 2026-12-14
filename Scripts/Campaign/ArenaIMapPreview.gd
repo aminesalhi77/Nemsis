@@ -86,7 +86,9 @@ func _build() -> void:
 		var progress_row := HBoxContainer.new()
 		progress_row.add_theme_constant_override("separation", 10)
 		root.add_child(progress_row)
-		progress_row.add_child(_label("CAMPAIGN PROGRESS", 13, Color("e8c995")))
+		var progress_caption := _label("CAMPAIGN PROGRESS", 13, Color("e8c995"))
+		progress_caption.autowrap_mode = TextServer.AUTOWRAP_OFF
+		progress_row.add_child(progress_caption)
 		var progress := ProgressBar.new()
 		progress.max_value = 100
 		progress.value = _highest_cleared
@@ -104,7 +106,9 @@ func _build() -> void:
 		fill_style.set_corner_radius_all(4)
 		progress.add_theme_stylebox_override("fill", fill_style)
 		progress_row.add_child(progress)
-		progress_row.add_child(_label("%d / 100" % _highest_cleared if not _blocked else "UNAVAILABLE", 13, Color("e8c995")))
+		var progress_count := _label("%d / 100" % _highest_cleared if not _blocked else "UNAVAILABLE", 13, Color("e8c995"))
+		progress_count.autowrap_mode = TextServer.AUTOWRAP_OFF
+		progress_row.add_child(progress_count)
 	_sections = BoxContainer.new()
 	_sections.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_sections.add_theme_constant_override("separation", 12)
