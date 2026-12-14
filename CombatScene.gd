@@ -2757,6 +2757,10 @@ func _on_status_effect_triggered(combatant: CharacterStats, status_name: String,
 	if visual_controller and combatant:
 		var anim: CombatSpriteAnimator = visual_controller.get_animator_for(combatant)
 		if anim and is_instance_valid(anim):
+			var status_style: int = {"Burn": 6, "Poison": 5, "Freeze": 7}.get(status_name, -1)
+			if status_style >= 0:
+				visual_controller._ensure_fx_layer()
+				preload("res://Scripts/UI/VFXOneShot.gd").combat_status(visual_controller._fx_layer, anim, status_style, _presentation_scale())
 			if skipped_turn:
 				_spawn_status_callout(anim.global_position + Vector2(0.0, -70.0), "FROZEN!", Color("7FE8FF"))
 			elif damage > 0:
@@ -2776,6 +2780,10 @@ func _on_campaign_boss_ability(combatant: CharacterStats, ability: Dictionary) -
 				visual_controller._fx_layer.add_child(burst)
 				burst.global_position = anim.global_position + Vector2(0.0, -52.0)
 			var text := str(ability.get("name", "BOSS"))
+			if int(ability.get("healed", 0)) > 0:
+				preload("res://Scripts/UI/VFXOneShot.gd").combat_status(visual_controller._fx_layer, anim, 0, _presentation_scale())
+			elif bool(ability.get("attack_up", false)):
+				preload("res://Scripts/UI/VFXOneShot.gd").combat_status(visual_controller._fx_layer, anim, 3, _presentation_scale())
 			if int(ability.get("healed", 0)) > 0:
 				text += " +%d HP" % int(ability.healed)
 			_spawn_status_callout(anim.global_position + Vector2(0.0, -80.0), text, Color("ffbf65"))

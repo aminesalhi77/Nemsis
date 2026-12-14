@@ -1,6 +1,7 @@
 extends Node2D
 class_name Building
 
+const LibraryVFX = preload("res://Scripts/UI/VFXOneShot.gd")
 const LevelUpVFXScript = preload("res://Scripts/Managers/LevelUpVFX.gd")
 const GroundShadowScript = preload("res://Scripts/Managers/BuildingGroundShadow.gd")
 const IslandLightMaterial: ShaderMaterial = preload("res://Assets/Materials/BuildingIslandLight.tres")
@@ -94,6 +95,10 @@ func _ready() -> void:
 	if GameManager and not GameManager.faction_changed.is_connected(_on_faction_changed):
 		GameManager.faction_changed.connect(_on_faction_changed)
 	GameManager.register_building(self)
+
+func play_library_construction() -> void:
+	if not is_ghost and not is_decoration:
+		LibraryVFX.world_building(self, 0)
 
 func _setup_ground_shadow() -> void:
 	_ground_shadow = GroundShadowScript.new()
@@ -234,7 +239,10 @@ func accumulate_tick_income(style_multiplier: float = 1.0) -> void:
 		return
 
 	var generated: int = maxi(1, int(round(float(base_inc) * style_multiplier)))
+	var was_ready: bool = stored_gold >= max_storage
 	stored_gold = mini(max_storage, stored_gold + generated)
+	if not was_ready and stored_gold >= max_storage:
+		LibraryVFX.world_building(self, 8) # Resource-ready transition, not every tick.
 	_update_overhead_badges()
 	storage_changed.emit(stored_gold, max_storage)
 
@@ -260,6 +268,8 @@ func collect_stored_gold() -> int:
 	if AudioManager:
 		AudioManager.play_sfx("gold_collect")
 	_play_collect_pop_effect(added)
+	if building_name.to_lower().replace(" ", "") == "goldmine":
+		LibraryVFX.world_building(self, 4)
 	return added
 
 # Presentation only: preserve the building's own scale on repeated taps.
@@ -403,6 +413,7 @@ func start_timed_upgrade() -> bool:
 	_update_overhead_badges()
 	GameManager.notify_builder_state_changed()
 	upgrade_started.emit(self, upgrade_time_remaining)
+	LibraryVFX.world_building(self, 9) # Builder dispatch on successful start.
 	if AudioManager:
 		AudioManager.play_building_place()
 	if SaveManager:
@@ -462,6 +473,8 @@ func upgrade_building() -> bool:
 		LevelUpVFXScript.spawn_world_burst(get_parent(), position)
 	storage_changed.emit(stored_gold, max_storage)
 	upgraded.emit(self, current_level)
+	if not is_ghost:
+		LibraryVFX.world_building(self, 1)
 	return true
 
 func _apply_level_visuals() -> void:

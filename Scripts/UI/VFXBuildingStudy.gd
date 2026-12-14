@@ -1,9 +1,10 @@
 extends Control
-## Lab-only building and resource studies; the dark building shape
-## is a scale reference, not a game building. Never modifies world/game state.
+## Building and resource motion; the optional reference shape is lab-only.
+## Never modifies world/game state.
 const COUNT := 24
 const DURATION := 1.6
 var style := 0
+var show_reference := true
 var force_fallback := false
 var elapsed := 0.0
 var _native: RefCounted
@@ -27,12 +28,13 @@ func _draw() -> void:
 		return
 	var center := size * Vector2(0.5, 0.51)
 	var radius := 120.0 * unit
-	# Neutral stand-in so the effect can be judged against a building silhouette.
-	var building := PackedVector2Array([center + Vector2(-0.52, 0.58) * radius, center + Vector2(-0.52, -0.25) * radius, center + Vector2(0.0, -0.65) * radius, center + Vector2(0.52, -0.25) * radius, center + Vector2(0.52, 0.58) * radius])
-	draw_colored_polygon(building, Color("243142"))
-	var outline := building.duplicate()
-	outline.append(building[0])
-	draw_polyline(outline, Color("52687a"), 2.0 * unit, true)
+	if show_reference:
+		# Neutral stand-in so the effect can be judged against a building silhouette.
+		var building := PackedVector2Array([center + Vector2(-0.52, 0.58) * radius, center + Vector2(-0.52, -0.25) * radius, center + Vector2(0.0, -0.65) * radius, center + Vector2(0.52, -0.25) * radius, center + Vector2(0.52, 0.58) * radius])
+		draw_colored_polygon(building, Color("243142"))
+		var outline := building.duplicate()
+		outline.append(building[0])
+		draw_polyline(outline, Color("52687a"), 2.0 * unit, true)
 	if elapsed >= DURATION:
 		return
 	var t := clampf(elapsed / DURATION, 0.0, 1.0)

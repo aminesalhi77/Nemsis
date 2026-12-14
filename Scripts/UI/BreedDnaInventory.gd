@@ -111,6 +111,7 @@ func _on_use() -> void:
 	_refresh()
 	if result.get("ok", false):
 		_status.text = "Breed DNA is now %d%%." % int(result.dna)
+		preload("res://Scripts/UI/VFXOneShot.gd").screen_accent(self, "reward", 1)
 		if not result.get("primary_written", false):
 			_status.text += " Warning: primary save failed; backup written."
 	else:

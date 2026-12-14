@@ -163,6 +163,7 @@ func try_collect_larva(index: int) -> Dictionary:
 		return {"ok": false, "reason": "save failed"}
 	GameManager.mutants_inventory_changed.emit()
 	_refresh_larva_display()
+	preload("res://Scripts/UI/VFXOneShot.gd").world_breeding(self, 7)
 	return {"ok": true, "primary_written": SaveManager._last_primary_write_ok}
 
 func _apply_level_visuals() -> void:

@@ -1,10 +1,11 @@
 extends Control
-## Lab-only hover, press and confirm animation studies. The drawn button is a
-## neutral reference and never triggers actions, purchases, or save writes.
+## UI animation studies. Optional reference art stays in the lab; no action or
+## purchase is triggered by the visual.
 const UIDetails = preload("res://Scripts/UI/VFXInteractionDetails.gd")
 const COUNT := 12
 const DURATION := 0.9
 var style := 0
+var show_reference := true
 var force_fallback := false
 var elapsed := 0.0
 var _native: RefCounted
@@ -32,14 +33,15 @@ func _draw() -> void:
 	var press_scale := 1.0 - (0.07 * sin(PI * minf(t * 2.0, 1.0)) if style == 1 else 0.0)
 	var box_size := Vector2(220, 68) * unit * press_scale
 	var rect := Rect2(center - box_size * 0.5, box_size)
-	draw_rect(rect, Color("30251e"))
-	draw_rect(rect, Color(0.76, 0.48, 0.22, 0.9), false, 2.0 * unit, true)
-	var font := get_theme_default_font()
-	if font:
-		var font_size := maxi(10, roundi(19.0 * unit))
-		var text := "CONFIRM"
-		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-		draw_string(font, center + Vector2(-text_size.x * 0.5, text_size.y * 0.32), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("f4e3c0"))
+	if show_reference:
+		draw_rect(rect, Color("30251e"))
+		draw_rect(rect, Color(0.76, 0.48, 0.22, 0.9), false, 2.0 * unit, true)
+		var font := get_theme_default_font()
+		if font:
+			var font_size := maxi(10, roundi(19.0 * unit))
+			var text := "CONFIRM"
+			var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+			draw_string(font, center + Vector2(-text_size.x * 0.5, text_size.y * 0.32), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("f4e3c0"))
 	if elapsed >= DURATION:
 		return
 	var motes := PackedFloat32Array()

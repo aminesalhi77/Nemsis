@@ -140,6 +140,7 @@ func _use_item(id: String) -> void:
 		if not result.get("primary_written", false):
 			message += " Primary save failed; backup written."
 		_refresh(message)
+		preload("res://Scripts/UI/VFXOneShot.gd").screen_accent(self, "reward", 1)
 	else:
 		_refresh("Could not use item: %s" % str(result.get("reason", "unavailable")))
 

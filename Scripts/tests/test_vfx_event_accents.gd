@@ -1,0 +1,50 @@
+extends SceneTree
+## Optional Godot-side integration smoke test. Does not mutate game state.
+const FX = preload("res://Scripts/UI/VFXOneShot.gd")
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	var owner := Control.new()
+	root.add_child(owner)
+	var button := Button.new()
+	owner.add_child(button)
+	FX.button_accent(button, "interaction", 0)
+	var first: Node = button.get_node_or_null("LibraryButtonAccent_interaction")
+	assert(first != null and first.get("show_reference") == false)
+	assert((first as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	var weak: WeakRef = weakref(first)
+	FX.button_accent(button, "interaction", 1)
+	assert(weak.get_ref() == null)
+	FX.button_accent(button, "tab", 0)
+	assert(button.get_node_or_null("LibraryButtonAccent_tab") != null)
+	button.disabled = true
+	FX.button_accent(button, "node", 3)
+	assert(button.get_node_or_null("LibraryButtonAccent_node") == null)
+	var screen: Control = FX.screen_accent(owner, "panel", 1)
+	assert(screen != null and screen.get("show_reference") == false)
+	weak = weakref(screen)
+	assert(FX.screen_accent(owner, "reward", 1) != null)
+	assert(weak.get_ref() == null)
+	assert(FX.screen_accent(owner, "result", 5) == null)
+	weak = weakref(button.get_node("LibraryButtonAccent_tab"))
+	owner.free()
+	assert(weak.get_ref() == null)
+	var layer := Node2D.new()
+	root.add_child(layer)
+	var fighter := CombatSpriteAnimator.new()
+	root.add_child(fighter)
+	FX.combat_status(layer, fighter, 5, 1.0)
+	FX.combat_status(layer, fighter, 6, 1.5)
+	assert(layer.get_child_count() == 2) # Simultaneous poison/burn do not replace each other.
+	var poison: Node = layer.get_node("LibraryStatus_%d_5" % fighter.get_instance_id())
+	weak = weakref(poison)
+	FX.combat_status(layer, fighter, 5, 1.0)
+	assert(weak.get_ref() == null and layer.get_child_count() == 2)
+	FX.combat_status(layer, fighter, 8, 1.0) # No fabricated stun event.
+	assert(layer.get_child_count() == 2)
+	layer.free()
+	fighter.free()
+	print("VFX event accent smoke tests passed")
+	quit(0)
