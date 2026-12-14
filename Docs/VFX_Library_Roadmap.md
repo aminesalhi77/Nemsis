@@ -9,7 +9,7 @@ Nine studies explore fire, water, lightning, frost, earth, Aether, Umbra,
 Mecha and Prism projectile motion with a native trail sampler and fallback. Healing, shield formation and shield
 break studies use native status-mote sampling with a fallback, as do damage
 buff, defense buff, poison, burning, freeze and stun. Claw rake, blade crescent,
-cross-cut and piercing thrust, heavy blow, ground stomp and armor deflection have lab-only native-path
+cross-cut and piercing thrust, heavy blow, ground stomp, armor deflection, armored punch, spinning sweep and falling strike have lab-only native-path
 studies. Gold, DNA and
 XP reward studies have native-sampled motion. Construction, upgrade and repair
 have lab-only native-sampled building studies, along with town signal, mine
@@ -24,8 +24,8 @@ fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound.
 Ten corresponding area/ultimate studies explore waves, fields and sweeps.
 Ten ambient/transition concepts are lab-only; even ambient loops are currently
 finite replay studies. The shared grey-ash defeat and gameplay portal are not
-replaced. **Progress: 93 of 100 candidate slots have experimental studies**
-(7 melee, 9 projectile, 10 elemental impact, 10 area, 9 status, 9 reward,
+replaced. **Progress: 96 of 100 candidate slots have experimental studies**
+(10 melee, 9 projectile, 10 elemental impact, 10 area, 9 status, 9 reward,
 10 building, 9 breeding, 10 UI, 10 ambient/transition). The lab
 also has a generic impact timing study and a separate fire-plume prototype;
 they are not counted as additional completed roadmap slots. All are early

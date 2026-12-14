@@ -3,7 +3,7 @@ extends Control
 const COUNT := 40
 const WINDUP := 0.18
 const DURATION := 0.76
-var style := 0 # claw, crescent, cross-cut, thrust, heavy, stomp, deflection
+var style := 0 # claw, crescent, cross-cut, thrust, heavy, stomp, deflection, punch, sweep, falling
 var force_fallback := false
 var elapsed := 0.0
 var _native: RefCounted
@@ -57,6 +57,14 @@ func _draw() -> void:
 			elif style == 6:
 				glow = Color(0.25, 0.65, 1.0, opacity * 0.2)
 				core = Color(0.75, 0.92, 1.0, opacity * 0.9)
+			elif style == 7:
+				thickness *= 1.25
+				core = Color(1.0, 0.68, 0.3, opacity * 0.9)
+			elif style == 8:
+				core = Color(0.85, 0.95, 1.0, opacity * 0.8)
+			elif style == 9:
+				thickness *= 1.4
+				core = Color(1.0, 0.85, 0.52, opacity * 0.9)
 			draw_line(a, b, glow, thickness * 2.7, true)
 			draw_line(a, b, core, thickness, true)
 	var flash := maxf(0.0, 1.0 - t * 9.0)
@@ -81,6 +89,21 @@ func _draw() -> void:
 			var direction := Vector2.from_angle(-1.5 + float(i) * 0.5)
 			var p := center + direction * (18.0 + 70.0 * t) * unit
 			draw_line(p, p + direction * 11.0 * unit, Color(0.85, 0.96, 1.0, fade), 2.0 * unit, true)
+	elif style == 7:
+		var fade := pow(1.0 - t, 2.0)
+		for i in range(6):
+			var y := (float(i) - 2.5) * 8.0 * unit
+			var x := (25.0 + 65.0 * t) * unit
+			draw_line(center + Vector2(x - 20.0 * unit, y), center + Vector2(x, y), Color(1.0, 0.58, 0.2, fade), 2.0 * unit, true)
+	elif style == 8:
+		draw_set_transform(center, t * 1.4, Vector2(1.0, 0.6))
+		draw_arc(Vector2.ZERO, (65.0 + 25.0 * t) * unit, -PI, PI * 0.6, 48, Color(0.75, 0.9, 1.0, pow(1.0 - t, 2.0)), 3.0 * unit, true)
+		draw_set_transform(Vector2.ZERO)
+	elif style == 9:
+		var ground := center + Vector2(0, radius * 0.5)
+		draw_set_transform(ground, 0.0, Vector2(1.0, 0.25))
+		draw_arc(Vector2.ZERO, (10.0 + t * 115.0) * unit, 0.0, TAU, 48, Color(1.0, 0.72, 0.35, pow(1.0 - t, 2.0)), 4.0 * unit, true)
+		draw_set_transform(Vector2.ZERO)
 
 func _fallback(t: float, stroke: int) -> PackedFloat32Array:
 	var output := PackedFloat32Array()
@@ -106,9 +129,17 @@ func _fallback(t: float, stroke: int) -> PackedFloat32Array:
 			var angle := u * TAU
 			var r := 0.32 + 0.12 * float(stroke) + 0.25 * phase
 			p = Vector2(cos(angle) * r, 0.40 + sin(angle) * r * 0.28)
-		else:
+		elif style == 6:
 			var angle := -1.1 + u * 2.2
 			var r := 0.42 + float(stroke) * 0.09
 			p = Vector2(cos(angle) * r - 0.2, sin(angle) * r)
+		elif style == 7:
+			p = Vector2((u - 0.5) * 1.1, float(stroke - 1) * 0.14 + sin(u * PI) * 0.09)
+		elif style == 8:
+			var angle := u * TAU + phase * 1.4
+			var r := 0.42 + float(stroke) * 0.1
+			p = Vector2(cos(angle) * r, sin(angle) * r * 0.6)
+		else:
+			p = Vector2(float(stroke - 1) * 0.13 + sin(u * PI) * 0.08, -0.9 + 1.4 * u)
 		output.append_array(PackedFloat32Array([p.x, p.y, fade if phase > 0.0 and u <= tip else 0.0, 0.3 + 0.7 * sin(u * PI)]))
 	return output

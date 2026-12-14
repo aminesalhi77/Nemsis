@@ -99,7 +99,7 @@ int main(void) {
     assert(nemsis_sample_status_motes(a, 112, 1, 0.5, 0) == 0);
     assert(nemsis_sample_status_motes(a, 112, 16, NAN, 0) == 0);
     assert(nemsis_sample_status_motes(a, 112, 16, 0.5, 9) == 0);
-    for (int style = 0; style < 7; ++style) {
+    for (int style = 0; style < 10; ++style) {
         for (int stroke = 0; stroke < 3; ++stroke) {
             for (int step = 0; step <= 100; ++step) {
                 assert(nemsis_sample_melee_path(a, 112, 28, step / 100.0, style, stroke) == 112);
@@ -116,7 +116,7 @@ int main(void) {
     assert(nemsis_sample_melee_path(NULL, 112, 28, 0.5, 0, 0) == 0);
     assert(nemsis_sample_melee_path(a, 111, 28, 0.5, 0, 0) == 0);
     assert(nemsis_sample_melee_path(a, 112, 28, NAN, 0, 0) == 0);
-    assert(nemsis_sample_melee_path(a, 112, 28, 0.5, 7, 0) == 0);
+    assert(nemsis_sample_melee_path(a, 112, 28, 0.5, 10, 0) == 0);
     assert(nemsis_sample_melee_path(a, 112, 28, 0.5, 0, 3) == 0);
     for (int style = 0; style < 9; ++style) {
         for (int step = 0; step <= 100; ++step) {

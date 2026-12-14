@@ -25,7 +25,7 @@ compare. The fire, water, lightning, frost, earth, Aether, Umbra, Mecha and
 Prism projectile studies use a native trail
 sampler with a GDScript fallback, and distinct procedural drawing for each
 style. Healing, shield formation, shield break, damage buff, defense buff and
-poison, burning, freeze and stun use a native status-mote sampler with fallback. Seven melee studies
+poison, burning, freeze and stun use a native status-mote sampler with fallback. Ten melee studies
 (claw, crescent, cross-cut, thrust, heavy blow, ground stomp and deflection)
 use native stroke-path sampling with fallback. Gold, DNA and XP reward studies
 use native-sampled motion and do not grant rewards. Construction, upgrade and

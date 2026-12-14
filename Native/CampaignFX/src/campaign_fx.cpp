@@ -120,7 +120,7 @@ PackedFloat32Array NemsisCampaignFX::sample_status_motes(double progress, int st
 
 PackedFloat32Array NemsisCampaignFX::sample_melee_path(double progress, int style, int stroke, int count) const {
     PackedFloat32Array result;
-    if (count < 2 || count > 128 || style < 0 || style > 6 || stroke < 0 || stroke > 2 ||
+    if (count < 2 || count > 128 || style < 0 || style > 9 || stroke < 0 || stroke > 2 ||
         !std::isfinite(progress) || progress < 0.0 || progress > 1.0) return result;
     result.resize(count * 4);
     if (nemsis_sample_melee_path(result.ptrw(), count * 4, count, progress, style, stroke) != count * 4)
