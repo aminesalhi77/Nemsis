@@ -99,6 +99,10 @@ int nemsis_sample_elemental_area(float *out, int float_capacity, int count,
 int nemsis_sample_ambient_motes(float *out, int float_capacity, int count,
                                 double progress, int style);
 
+/* Secondary ambient accents, x/y/opacity/size, styles 0..9; finite playback. */
+int nemsis_sample_ambient_details(float *out, int float_capacity, int count,
+                                  double progress, int style);
+
 #ifdef __cplusplus
 }
 #endif

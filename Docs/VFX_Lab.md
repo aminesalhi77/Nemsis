@@ -54,7 +54,8 @@ Ten area/ultimate studies and ten ambient/transition concepts use separate
 native samplers and fallbacks. Area studies have element-specific secondary
 motion drawn by Godot and staggered lightning strikes; appearance and timing
 remain unreviewed. Ambient concepts are finite lab replays, not yet
-production loops. The shared grey-ash defeat and portals are unchanged. These are experimental, not
+production loops. All ten have a second native-sampled accent layer with a
+fallback; appearance, timing and real loop behavior remain unreviewed. The shared grey-ash defeat and portals are unchanged. These are experimental, not
 combat integration or finished assets. An older extension will use the fallback until rebuilt. See
 `Docs/VFX_Library_Roadmap.md` for the proposed whole-game library.
 

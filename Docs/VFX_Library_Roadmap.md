@@ -32,8 +32,9 @@ each now has an additional element-specific follow-through layer awaiting review
 Ten corresponding area/ultimate studies explore waves, fields and sweeps, with
 element-specific secondary motion; lightning strikes are staggered in the lab.
 These additions also await visual review.
-Ten ambient/transition concepts are lab-only; even ambient loops are currently
-finite replay studies. The shared grey-ash defeat and gameplay portal are not
+Ten ambient/transition concepts are lab-only and have secondary native-sampled
+accents awaiting visual review; even ambient loops are currently finite replay
+studies. The shared grey-ash defeat and gameplay portal are not
 replaced. **Progress: 99 of 100 candidate slots have experimental studies**
 (10 melee, 10 projectile, 10 elemental impact, 10 area, 9 status, 10 reward,
 10 building, 10 breeding, 10 UI, 10 ambient/transition). The lab

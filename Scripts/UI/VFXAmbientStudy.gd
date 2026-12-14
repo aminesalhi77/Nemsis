@@ -2,6 +2,7 @@ extends Control
 ## Lab-only ambient and transition studies. No portals, combat, scene switches,
 ## rewards, saves or shared grey-ash defeat behavior are modified.
 const COUNT := 32
+const DETAIL_COUNT := 12
 const DURATION := 2.0
 const COLORS := [Color("ff9b43"), Color("b6d6ff"), Color("a6e6ff"), Color("f6cc76"), Color("ff5a50"), Color("ff953d"), Color("f6d275"), Color("a1a8b4"), Color("9ad9ff"), Color("c6b2ff")]
 var style := 0
@@ -88,6 +89,12 @@ func _draw() -> void:
 			for i in range(3):
 				var a := TAU * float(i) / 3.0 + t * 2.0
 				draw_arc(center, (95.0 - 45.0 * t) * unit, a, a + 0.9, 24, Color(tint, envelope * 0.75), 3.0 * unit, true)
+	var details := PackedFloat32Array()
+	if _native and _native.has_method("sample_ambient_details"):
+		details = _native.call("sample_ambient_details", t, style, DETAIL_COUNT)
+	if details.size() != DETAIL_COUNT * 4:
+		details = _fallback_details(t)
+	_draw_details(center, extent, unit, t, tint, details)
 	for i in range(COUNT):
 		var j := 4 * i
 		var point := center + Vector2(motes[j], motes[j + 1]) * extent
@@ -102,6 +109,65 @@ func _draw() -> void:
 			draw_rect(Rect2(point - Vector2.ONE * r * 0.4, Vector2.ONE * r * 0.8), Color(tint, a * 0.7))
 		else:
 			draw_circle(point, r * 0.6, Color(tint, a * 0.85))
+
+# Secondary shapes use native motion where available; Godot draws the accents.
+func _draw_details(center: Vector2, extent: float, unit: float, t: float, tint: Color, details: PackedFloat32Array) -> void:
+	for i in range(DETAIL_COUNT):
+		var j := i * 4
+		var p := center + Vector2(details[j], details[j + 1]) * extent
+		var a := details[j + 2] * 0.45
+		var r := (2.0 + details[j + 3] * 2.5) * unit
+		var c := Color(tint, a)
+		match style:
+			0: # warm drifting cinders
+				draw_line(p + Vector2(0, r), p - Vector2(0, r), c, 1.3 * unit, true)
+			1: # subtle rotating stardust glints
+				var axis := Vector2.from_angle(t + float(i)) * r
+				draw_line(p - axis, p + axis, c, 1.1 * unit, true)
+			2: # selection markers orbit the neutral reference
+				draw_arc(p, r, t, t + PI, 12, c, 1.2 * unit, true)
+			3: # activation glints radiate outward
+				var dir := (p - center).normalized()
+				draw_line(p - dir * r, p + dir * r, c, 1.3 * unit, true)
+			4: # warning bracket ticks, without repeated screen flashes
+				var dir := (p - center).normalized()
+				draw_line(p, p + dir * r * 1.5, c, 1.6 * unit, true)
+			5: # finite fight-wipe study, not the gameplay transition
+				var side := 1.0 if i % 2 != 0 else -1.0
+				draw_line(p, p + Vector2(side * r * 2.0, 0), c, 1.5 * unit, true)
+			6: # upward victory glints
+				draw_line(p - Vector2(r, 0), p + Vector2(r, 0), c, 1.2 * unit, true)
+				draw_line(p - Vector2(0, r), p + Vector2(0, r), c, 1.2 * unit, true)
+			7: # quiet falling fragments; shared ash defeat is untouched
+				draw_rect(Rect2(p - Vector2.ONE * r * 0.3, Vector2.ONE * r * 0.6), c)
+			8: # loading study: counter-orbiting dashes (finite preview only)
+				var tangent := (p - center).normalized().orthogonal()
+				draw_line(p - tangent * r, p + tangent * r, c, 1.3 * unit, true)
+			9: # arrival glints converge without implying a portal
+				var dir := (center - p).normalized()
+				draw_line(p - dir * r, p + dir * r, c, 1.3 * unit, true)
+
+func _fallback_details(progress: float) -> PackedFloat32Array:
+	var values := PackedFloat32Array()
+	for i in range(DETAIL_COUNT):
+		var seed := float(i) / float(DETAIL_COUNT - 1)
+		var life := fposmod(progress * 0.8 + seed * 0.87, 1.0)
+		var angle := seed * TAU
+		var side := 1.0 if i % 2 != 0 else -1.0
+		var p := Vector2.ZERO
+		match style:
+			0: p = Vector2((seed - 0.5) * 1.7 + sin(progress * 3.0 + float(i)) * 0.06, 0.7 - life * 1.25)
+			1: p = Vector2((seed - 0.5) * 1.5 + sin(progress * 1.5 + float(i)) * 0.03, sin(float(i) * 2.399963229728653) * 0.55 + cos(progress * 1.5 + float(i)) * 0.03)
+			2: p = Vector2(cos(angle + progress * 1.4) * 0.52, sin(angle + progress * 1.4) * 0.72)
+			3: p = Vector2(cos(angle) * (0.14 + 0.65 * life), sin(angle) * (0.14 + 0.65 * life))
+			4: p = Vector2(cos(angle + progress * 0.4) * (0.56 + 0.03 * sin(progress * 9.0)), sin(angle + progress * 0.4) * (0.56 + 0.03 * sin(progress * 9.0)))
+			5: p = Vector2(side * (0.96 - 0.72 * life), (seed - 0.5) * 1.3)
+			6: p = Vector2(side * (0.45 + 0.12 * sin(angle)), 0.55 - 0.95 * life)
+			7: p = Vector2((seed - 0.5) * 1.3 + sin(progress * 1.8 + float(i)) * 0.05, -0.45 + life * 0.9)
+			8: p = Vector2(cos(angle - progress * 3.0) * 0.38, sin(angle - progress * 3.0) * 0.38)
+			9: p = Vector2(cos(angle + progress * 2.0) * (0.8 - 0.55 * life), sin(angle + progress * 2.0) * (0.8 - 0.55 * life) * 0.7)
+		values.append_array(PackedFloat32Array([p.x, p.y, sin(PI * progress) * sin(PI * life), 0.7 + 0.12 * float(i % 3)]))
+	return values
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()

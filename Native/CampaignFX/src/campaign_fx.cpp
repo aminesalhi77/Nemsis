@@ -39,6 +39,8 @@ void NemsisCampaignFX::_bind_methods() {
                          &NemsisCampaignFX::sample_elemental_impact);
     ClassDB::bind_method(D_METHOD("sample_elemental_area", "progress", "style", "count"),
                          &NemsisCampaignFX::sample_elemental_area);
+    ClassDB::bind_method(D_METHOD("sample_ambient_details", "progress", "style", "count"),
+                         &NemsisCampaignFX::sample_ambient_details);
     ClassDB::bind_method(D_METHOD("sample_ambient_motes", "progress", "style", "count"),
                          &NemsisCampaignFX::sample_ambient_motes);
 }
@@ -220,6 +222,16 @@ PackedFloat32Array NemsisCampaignFX::sample_elemental_area(double progress, int 
         progress < 0.0 || progress > 1.0) return result;
     result.resize(count * 4);
     if (nemsis_sample_elemental_area(result.ptrw(), count * 4, count, progress, style) != count * 4)
+        result.clear();
+    return result;
+}
+
+PackedFloat32Array NemsisCampaignFX::sample_ambient_details(double progress, int style, int count) const {
+    PackedFloat32Array result;
+    if (count < 2 || count > 64 || style < 0 || style > 9 || !std::isfinite(progress) ||
+        progress < 0.0 || progress > 1.0) return result;
+    result.resize(count * 4);
+    if (nemsis_sample_ambient_details(result.ptrw(), count * 4, count, progress, style) != count * 4)
         result.clear();
     return result;
 }

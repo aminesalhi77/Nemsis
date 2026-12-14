@@ -764,3 +764,42 @@ int nemsis_sample_ambient_motes(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+/* Secondary ambient and transition accents, finite lab playback only. */
+int nemsis_sample_ambient_details(float *out, int capacity, int count,
+                                  double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 9) return 0;
+    const double pi = 3.14159265358979323846;
+    for (int i = 0; i < count; ++i) {
+        const double seed = (double)i / (count - 1);
+        const double life = fmod(progress * 0.8 + seed * 0.87, 1.0);
+        const double angle = seed * 2.0 * pi;
+        const double side = i % 2 ? 1.0 : -1.0;
+        double x, y;
+        switch (style) {
+        case 0: x = (seed - 0.5) * 1.7 + sin(progress * 3.0 + i) * 0.06;
+                y = 0.7 - life * 1.25; break;
+        case 1: x = (seed - 0.5) * 1.5 + sin(progress * 1.5 + i) * 0.03;
+                y = sin(i * 2.399963229728653) * 0.55 + cos(progress * 1.5 + i) * 0.03; break;
+        case 2: x = cos(angle + progress * 1.4) * 0.52;
+                y = sin(angle + progress * 1.4) * 0.72; break;
+        case 3: x = cos(angle) * (0.14 + 0.65 * life);
+                y = sin(angle) * (0.14 + 0.65 * life); break;
+        case 4: x = cos(angle + progress * 0.4) * (0.56 + 0.03 * sin(progress * 9.0));
+                y = sin(angle + progress * 0.4) * (0.56 + 0.03 * sin(progress * 9.0)); break;
+        case 5: x = side * (0.96 - 0.72 * life); y = (seed - 0.5) * 1.3; break;
+        case 6: x = side * (0.45 + 0.12 * sin(angle)); y = 0.55 - 0.95 * life; break;
+        case 7: x = (seed - 0.5) * 1.3 + sin(progress * 1.8 + i) * 0.05;
+                y = -0.45 + life * 0.9; break;
+        case 8: x = cos(angle - progress * 3.0) * 0.38;
+                y = sin(angle - progress * 3.0) * 0.38; break;
+        default: x = cos(angle + progress * 2.0) * (0.8 - 0.55 * life);
+                 y = sin(angle + progress * 2.0) * (0.8 - 0.55 * life) * 0.7; break;
+        }
+        out[4*i] = (float)x; out[4*i+1] = (float)y;
+        out[4*i+2] = (float)(sin(pi * progress) * sin(pi * life));
+        out[4*i+3] = (float)(0.7 + 0.12 * (i % 3));
+    }
+    return count * 4;
+}
