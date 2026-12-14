@@ -2,8 +2,10 @@
 
 **Status: roadmap, not a claim of 100 completed effects.** The existing VFX lab
 contains a procedural-fire prototype and an isolated attack-impact timing study.
-The impact study's fragment motion has a native C sampler and GDScript fallback;
-neither prototype is visually approved or connected to combat/gameplay. Existing effects
+The impact study's fragment motion has a native C sampler and GDScript fallback.
+Three additional studies explore fire, water and lightning projectile motion
+with a native trail sampler and fallback. These are early procedural prototypes,
+not finished effects, visually approved art or combat/gameplay integration. Existing effects
 elsewhere in the game are separate and have not been re-evaluated here. Names
 below are design slots, not promises that recolors count as separate effects.
 Each needs its own motion, staging, timing and in-context review.

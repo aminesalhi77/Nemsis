@@ -15,6 +15,8 @@ void NemsisCampaignFX::_bind_methods() {
                          &NemsisCampaignFX::sample_fire_plumes);
     ClassDB::bind_method(D_METHOD("sample_impact_fragments", "radius", "progress", "power", "count"),
                          &NemsisCampaignFX::sample_impact_fragments);
+    ClassDB::bind_method(D_METHOD("sample_projectile_trail", "progress", "style", "count"),
+                         &NemsisCampaignFX::sample_projectile_trail);
 }
 
 PackedFloat32Array NemsisCampaignFX::sample_embers(double width, double height,
@@ -74,6 +76,16 @@ PackedFloat32Array NemsisCampaignFX::sample_impact_fragments(double radius, doub
         progress < 0.0 || progress > 1.0 || power < 0.0 || power > 1.0) return result;
     result.resize(count * 4);
     if (nemsis_sample_impact_fragments(result.ptrw(), count * 4, count, radius, progress, power) != count * 4)
+        result.clear();
+    return result;
+}
+
+PackedFloat32Array NemsisCampaignFX::sample_projectile_trail(double progress, int style, int count) const {
+    PackedFloat32Array result;
+    if (count < 2 || count > 64 || style < 0 || style > 2 || !std::isfinite(progress) ||
+        progress < 0.0 || progress > 1.0) return result;
+    result.resize(count * 4);
+    if (nemsis_sample_projectile_trail(result.ptrw(), count * 4, count, progress, style) != count * 4)
         result.clear();
     return result;
 }

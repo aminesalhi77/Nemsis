@@ -64,6 +64,24 @@ int main(void) {
     assert(nemsis_sample_impact_fragments(a, 112, 12, NAN, 0.5, 1) == 0);
     assert(nemsis_sample_impact_fragments(a, 112, 12, 110, -0.1, 1) == 0);
     assert(nemsis_sample_impact_fragments(a, 112, 12, 110, 0.5, 1.1) == 0);
-    puts("Campaign and impact C kernel checks passed.");
+    for (int style = 0; style < 3; ++style) {
+        for (int step = 0; step <= 100; ++step) {
+            assert(nemsis_sample_projectile_trail(a, 112, 22, step / 100.0, style) == 88);
+            assert(nemsis_sample_projectile_trail(b, 112, 22, step / 100.0, style) == 88);
+            for (int i = 0; i < 22; ++i) {
+                for (int k = 0; k < 4; ++k) assert(isfinite(a[4*i+k]) && a[4*i+k] == b[4*i+k]);
+                assert(a[4*i] >= 0.0f && a[4*i] <= 1.0f);
+                assert(fabsf(a[4*i+1]) <= 0.06f);
+                assert(a[4*i+2] >= 0.0f && a[4*i+2] <= 1.0f);
+                assert(a[4*i+3] >= 0.25f && a[4*i+3] <= 1.0f);
+            }
+        }
+    }
+    assert(nemsis_sample_projectile_trail(NULL, 88, 22, 0.5, 0) == 0);
+    assert(nemsis_sample_projectile_trail(a, 87, 22, 0.5, 0) == 0);
+    assert(nemsis_sample_projectile_trail(a, 112, 1, 0.5, 0) == 0);
+    assert(nemsis_sample_projectile_trail(a, 112, 22, NAN, 0) == 0);
+    assert(nemsis_sample_projectile_trail(a, 112, 22, 0.5, 3) == 0);
+    puts("Campaign, impact and projectile C kernel checks passed.");
     return 0;
 }
