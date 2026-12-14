@@ -67,12 +67,14 @@ func _draw() -> void:
 		3:
 			# Repeated zigzag bolts strike from above, not a whole-screen flash.
 			for i in range(4):
+				var strike := clampf((t - (0.06 + float(i) * 0.18)) / 0.22, 0.0, 1.0)
+				var strike_alpha := sin(PI * strike) * alpha
 				var x := (float(i) - 1.5) * 0.38 * radius
 				var start := center + Vector2(x, -0.7 * radius)
 				var mid := center + Vector2(x + sin(t * 24.0 + i) * 12.0 * unit, -0.1 * radius)
 				var end := center + Vector2(x + 8.0 * unit, 0.5 * radius)
-				draw_line(start, mid, Color(tint, alpha * 0.75), 3.0 * unit, true)
-				draw_line(mid, end, Color(0.95, 0.92, 1.0, alpha), 2.0 * unit, true)
+				draw_line(start, mid, Color(tint, strike_alpha * 0.75), 3.0 * unit, true)
+				draw_line(mid, end, Color(0.95, 0.92, 1.0, strike_alpha), 2.0 * unit, true)
 		4:
 			# A crack travels across the ground with offset branches.
 			var left := center + Vector2(-0.9, 0.48) * radius
@@ -122,6 +124,7 @@ func _draw() -> void:
 				for finger in range(3):
 					var dir := Vector2((float(finger) - 1.0) * 7.0, -10.0) * unit
 					draw_line(tip, tip + dir, Color(0.75, 1.0, 0.85, alpha * 0.75), 2.0 * unit, true)
+	_draw_follow_through(center, radius, unit, t, alpha, tint)
 	for i in range(COUNT):
 		var j := i * 4
 		var p := center + Vector2(motes[j], motes[j + 1]) * radius
@@ -137,6 +140,83 @@ func _draw() -> void:
 			draw_arc(p, r, 0.0, TAU, 12, Color(tint, a * 0.75), 1.5 * unit, true)
 		else:
 			draw_circle(p, r * 0.65, Color(tint, a * 0.75))
+
+# Element-specific release details; Godot draws these on top of native motion.
+func _draw_follow_through(center: Vector2, radius: float, unit: float, t: float, alpha: float, tint: Color) -> void:
+	match style:
+		0:
+			# Cinders rise behind the rolling front.
+			for i in range(8):
+				var life := fposmod(t * 1.2 + float(i) * 0.17, 1.0)
+				var pos := center + Vector2(-0.9 + t * 1.8 - 0.12 - life * (0.3 + float(i % 3) * 0.06), 0.48 - life * (0.5 + float(i % 2) * 0.1)) * radius
+				draw_line(pos, pos + Vector2(0, 6.0 * unit), Color(1.0, 0.60, 0.18, alpha * sin(PI * life) * 0.75), 1.6 * unit, true)
+		1:
+			# Foam curls fall away behind the crest.
+			for i in range(5):
+				var life := fposmod(t * 1.1 + float(i) * 0.21, 1.0)
+				var pos := center + Vector2(-0.9 + t * 1.8 - 0.18 - life * 0.38, 0.36 - sin(PI * life) * 0.25 + life * life * 0.1) * radius
+				draw_arc(pos, (3.0 + life * 4.0) * unit, PI, TAU, 16, Color(0.8, 1.0, 1.0, alpha * sin(PI * life) * 0.65), 1.5 * unit, true)
+		2:
+			# Staggered short cracks form under the ice field.
+			for i in range(5):
+				var growth := clampf((t - float(i) * 0.07) * 2.2, 0.0, 1.0)
+				var origin := center + Vector2((float(i) - 2.0) * 0.27, 0.5) * radius
+				var end := origin + Vector2((12.0 + float(i % 2) * 7.0) * growth, 5.0 * growth) * unit
+				draw_line(origin, end, Color(0.85, 0.99, 1.0, alpha * 0.65), 1.5 * unit, true)
+		3:
+			# Each brief bolt leaves a low expanding contact ring.
+			for i in range(4):
+				var phase := clampf((t - (0.10 + float(i) * 0.18)) / 0.30, 0.0, 1.0)
+				if phase > 0.0 and phase < 1.0:
+					var pos := center + Vector2((float(i) - 1.5) * 0.38 * radius + 8.0 * unit, 0.5 * radius)
+					draw_set_transform(pos, 0.0, Vector2(1.0, 0.25))
+					draw_arc(Vector2.ZERO, (4.0 + phase * 27.0) * unit, 0.0, TAU, 24, Color(tint, (1.0 - phase) * alpha * 0.65), 2.0 * unit, true)
+					draw_set_transform(Vector2.ZERO)
+		4:
+			# Rock fragments lift then settle after the fault reaches them.
+			for i in range(7):
+				var phase := clampf((t - float(i) * 0.1) / 0.4, 0.0, 1.0)
+				var pos := center + Vector2(-0.75 + float(i) * 0.25, 0.48 - sin(PI * phase) * (0.10 + float(i % 3) * 0.03)) * radius
+				var edge := (3.0 + float(i % 3) * 1.5) * unit
+				draw_rect(Rect2(pos - Vector2.ONE * edge * 0.5, Vector2.ONE * edge), Color(0.62, 0.43, 0.28, alpha * sin(PI * phase) * 0.8))
+		5:
+			# Landing glints correspond to the timed falling streaks.
+			for i in range(4):
+				var life := fposmod(t * 1.3 + float(i) * 0.23, 1.0)
+				var landing := clampf((life - 0.76) / 0.24, 0.0, 1.0)
+				if landing > 0.0:
+					var pos := center + Vector2((float(i) - 1.5) * 0.35 + 0.18, 0.6) * radius
+					draw_arc(pos, (3.0 + landing * 14.0) * unit, 0.0, TAU, 24, Color(tint, alpha * sin(PI * landing) * 0.75), 1.5 * unit, true)
+		6:
+			# Dim curved-direction filaments pull toward the core.
+			for i in range(6):
+				var angle := float(i) * TAU / 6.0 + t * 3.0
+				var outer := Vector2(cos(angle), sin(angle) * 0.55) * radius * 0.68
+				var inner := Vector2(cos(angle - 0.45), sin(angle - 0.45) * 0.55) * radius * 0.25
+				draw_line(center + outer, center + inner, Color(tint, alpha * 0.28), 1.5 * unit, true)
+		7:
+			# Angular blast marks are timed to the tracer endpoints.
+			for i in range(5):
+				var life := fposmod(t * 1.4 + float(i) * 0.19, 1.0)
+				var hit := clampf((life - 0.78) / 0.22, 0.0, 1.0)
+				if hit > 0.0:
+					var pos := center + Vector2((float(i) - 2.0) * 0.28, 0.6) * radius
+					var width := (4.0 + hit * 18.0) * unit
+					draw_line(pos + Vector2(-width, 0), pos + Vector2(0, -4.0 * unit), Color(tint, alpha * sin(PI * hit) * 0.8), 2.0 * unit, true)
+					draw_line(pos + Vector2(0, -4.0 * unit), pos + Vector2(width, 0), Color(tint, alpha * sin(PI * hit) * 0.8), 2.0 * unit, true)
+		8:
+			# Small glints peel away from the sweeping beam.
+			for i in range(5):
+				var life := fposmod(t * 1.2 + float(i) * 0.23, 1.0)
+				var pos := center + Vector2(-0.85 + t * 1.7 - life * 0.24, -0.5 + float(i) * 0.25) * radius
+				var width := (3.0 + life * 5.0) * unit
+				draw_line(pos - Vector2(width, 0), pos + Vector2(width, 0), Color(0.86, 1.0, 0.98, alpha * sin(PI * life) * 0.7), 1.3 * unit, true)
+		9:
+			# Wisps rise from the ground around the spectral hands.
+			for i in range(5):
+				var life := fposmod(t * 0.85 + float(i) * 0.19, 1.0)
+				var pos := center + Vector2((float(i) - 2.0) * 0.28 + sin(t * 4.0 + i) * 0.04, 0.43 - life * 0.6) * radius
+				draw_arc(pos, (3.0 + life * 6.0) * unit, t * 2.0, t * 2.0 + PI * 1.2, 16, Color(tint, alpha * sin(PI * life) * 0.55), 1.5 * unit, true)
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()

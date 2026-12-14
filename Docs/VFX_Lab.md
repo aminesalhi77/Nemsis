@@ -40,7 +40,9 @@ placement are additional visual-only UI studies. Seven progression/reward studie
 include existing common, rare and epic colors, plus a neutral mock daily offer, and grant nothing. Ten elemental impact studies sample
 motion natively or use the fallback, with distinct procedural primary shapes and a second pass of element-specific follow-through. These additions have not yet been visually reviewed.
 Ten area/ultimate studies and ten ambient/transition concepts use separate
-native samplers and fallbacks. Ambient concepts are finite lab replays, not yet
+native samplers and fallbacks. Area studies have element-specific secondary
+motion drawn by Godot and staggered lightning strikes; appearance and timing
+remain unreviewed. Ambient concepts are finite lab replays, not yet
 production loops. The shared grey-ash defeat and portals are unchanged. These are experimental, not
 combat integration or finished assets. An older extension will use the fallback until rebuilt. See
 `Docs/VFX_Library_Roadmap.md` for the proposed whole-game library.

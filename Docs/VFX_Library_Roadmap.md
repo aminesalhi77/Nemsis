@@ -22,7 +22,9 @@ have progression studies; common/rare/epic use existing inventory colors.
 Ten elemental-impact studies cover
 fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound;
 each now has an additional element-specific follow-through layer awaiting review.
-Ten corresponding area/ultimate studies explore waves, fields and sweeps.
+Ten corresponding area/ultimate studies explore waves, fields and sweeps, with
+element-specific secondary motion; lightning strikes are staggered in the lab.
+These additions also await visual review.
 Ten ambient/transition concepts are lab-only; even ambient loops are currently
 finite replay studies. The shared grey-ash defeat and gameplay portal are not
 replaced. **Progress: 99 of 100 candidate slots have experimental studies**
