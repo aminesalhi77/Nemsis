@@ -38,7 +38,9 @@ isolated UI studies using mock controls; unavailable, tooltip, pickup and
 placement are additional visual-only UI studies. Six progression/reward studies
 include existing common, rare and epic colors and grant nothing. Ten elemental impact studies sample
 motion natively or use the fallback, with distinct procedural primary shapes.
-Ten area/ultimate studies use a separate native sampler and fallback. These are experimental, not
+Ten area/ultimate studies and ten ambient/transition concepts use separate
+native samplers and fallbacks. Ambient concepts are finite lab replays, not yet
+production loops. The shared grey-ash defeat and portals are unchanged. These are experimental, not
 combat integration or finished assets. An older extension will use the fallback until rebuilt. See
 `Docs/VFX_Library_Roadmap.md` for the proposed whole-game library.
 

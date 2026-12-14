@@ -22,9 +22,11 @@ have progression studies; common/rare/epic use existing inventory colors.
 Ten elemental-impact studies cover
 fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound.
 Ten corresponding area/ultimate studies explore waves, fields and sweeps.
-**Progress: 83 of 100 candidate slots have experimental studies** (7 melee,
-9 projectile, 10 elemental impact, 10 area, 9 status, 9 reward, 10 building,
-9 breeding, 10 UI). The lab
+Ten ambient/transition concepts are lab-only; even ambient loops are currently
+finite replay studies. The shared grey-ash defeat and gameplay portal are not
+replaced. **Progress: 93 of 100 candidate slots have experimental studies**
+(7 melee, 9 projectile, 10 elemental impact, 10 area, 9 status, 9 reward,
+10 building, 9 breeding, 10 UI, 10 ambient/transition). The lab
 also has a generic impact timing study and a separate fire-plume prototype;
 they are not counted as additional completed roadmap slots. All are early
 procedural prototypes, not finished effects, visually approved art or

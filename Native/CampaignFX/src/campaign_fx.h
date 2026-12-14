@@ -29,6 +29,7 @@ public:
     PackedFloat32Array sample_ui_motes(double progress, int style, int count) const;
     PackedFloat32Array sample_elemental_impact(double progress, int style, int count) const;
     PackedFloat32Array sample_elemental_area(double progress, int style, int count) const;
+    PackedFloat32Array sample_ambient_motes(double progress, int style, int count) const;
 };
 }
 #endif

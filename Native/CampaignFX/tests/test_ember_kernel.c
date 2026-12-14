@@ -220,6 +220,23 @@ int main(void) {
     assert(nemsis_sample_elemental_area(a, 112, 1, 0.5, 0) == 0);
     assert(nemsis_sample_elemental_area(a, 112, 24, NAN, 0) == 0);
     assert(nemsis_sample_elemental_area(a, 112, 24, 0.5, 10) == 0);
-    puts("Campaign, combat, reward, building, breeding and UI C kernel checks passed.");
+    for (int style = 0; style < 10; ++style) {
+        for (int step = 0; step <= 100; ++step) {
+            assert(nemsis_sample_ambient_motes(a, 112, 24, step / 100.0, style) == 96);
+            assert(nemsis_sample_ambient_motes(b, 112, 24, step / 100.0, style) == 96);
+            for (int i = 0; i < 24; ++i) {
+                for (int k = 0; k < 4; ++k) assert(isfinite(a[4*i+k]) && a[4*i+k] == b[4*i+k]);
+                assert(fabsf(a[4*i]) < 1.0f && fabsf(a[4*i+1]) < 1.0f);
+                assert(a[4*i+2] >= 0.0f && a[4*i+2] <= 1.0f);
+                assert(a[4*i+3] >= 0.69f && a[4*i+3] <= 1.01f);
+            }
+        }
+    }
+    assert(nemsis_sample_ambient_motes(NULL, 96, 24, 0.5, 0) == 0);
+    assert(nemsis_sample_ambient_motes(a, 95, 24, 0.5, 0) == 0);
+    assert(nemsis_sample_ambient_motes(a, 112, 1, 0.5, 0) == 0);
+    assert(nemsis_sample_ambient_motes(a, 112, 24, NAN, 0) == 0);
+    assert(nemsis_sample_ambient_motes(a, 112, 24, 0.5, 10) == 0);
+    puts("Campaign, combat, reward, building, breeding, UI and ambient C checks passed.");
     return 0;
 }

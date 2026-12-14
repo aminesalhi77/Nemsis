@@ -77,6 +77,12 @@ int nemsis_sample_elemental_impact(float *out, int float_capacity, int count,
 int nemsis_sample_elemental_area(float *out, int float_capacity, int count,
                                  double progress, int style);
 
+/* Ambient/transition motes: normalized x, y, alpha, size. Styles 0..9:
+ * embers, stardust, selection, node, boss warning, fight, victory, defeat,
+ * loading, arrival. progress 0..1; visual-only deterministic sampling. */
+int nemsis_sample_ambient_motes(float *out, int float_capacity, int count,
+                                double progress, int style);
+
 #ifdef __cplusplus
 }
 #endif
