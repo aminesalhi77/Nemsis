@@ -1,6 +1,7 @@
 extends Control
 ## Lab-only tab selection and panel arrival/dismissal. Mock shapes only.
 ## Does not navigate, open game panels, purchase anything or write saves.
+const UIDetails = preload("res://Scripts/UI/VFXInteractionDetails.gd")
 const COUNT := 16
 const DURATION := 0.8
 var style := 0 # 0 tab, 1 panel arrival, 2 panel dismissal
@@ -55,6 +56,7 @@ func _draw() -> void:
 		motes = _native.call("sample_ui_motes", t, style + 3, COUNT)
 	if motes.size() != COUNT * 4:
 		motes = _fallback(t)
+	UIDetails.draw_accents(self, _native, t, style + 3, center, unit)
 	for i in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j] * 130.0, motes[j + 1] * 100.0) * unit

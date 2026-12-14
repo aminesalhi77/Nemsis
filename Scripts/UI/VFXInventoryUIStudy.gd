@@ -1,6 +1,7 @@
 extends Control
 ## Isolated unavailable, tooltip, pickup, placement interaction studies.
 ## Mock shapes only: no item is consumed, granted, moved or saved.
+const UIDetails = preload("res://Scripts/UI/VFXInteractionDetails.gd")
 const COUNT := 16
 const DURATION := 0.85
 var style := 0
@@ -62,6 +63,7 @@ func _draw() -> void:
 		motes = _native.call("sample_ui_motes", t, style + 6, COUNT)
 	if motes.size() != COUNT * 4:
 		motes = _fallback(t)
+	UIDetails.draw_accents(self, _native, t, style + 6, center, unit)
 	for i in range(COUNT):
 		var j := 4 * i
 		var p := center + Vector2(motes[j] * 130.0, motes[j + 1] * 100.0) * unit

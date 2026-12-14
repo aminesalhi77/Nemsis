@@ -21,7 +21,8 @@ which still requires visual review. Parent transfer, mixing, incubation, activat
 cancellation, larva arrival, hatch light, rarity reveal and completion indicator have breeding studies.
 All ten include native-sampled secondary accents and fallbacks awaiting visual review. Hover, press, confirmation, tab selection, panel arrival
 and dismissal, unavailable action, tooltip, item pickup and placement have UI
-interaction studies. Level-up, unlock, common, rare, epic, boss-victory and daily offer reveal
+interaction studies. All ten include a second native-sampled accent layer,
+awaiting visual review; no actual UI actions are performed. Level-up, unlock, common, rare, epic, boss-victory and daily offer reveal
 have progression studies; common/rare/epic use existing inventory colors.
 All ten reward and progression studies include a new native-sampled accent layer,
 still awaiting visual review.

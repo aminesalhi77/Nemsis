@@ -76,6 +76,11 @@ int nemsis_sample_breeding_details(float *out, int float_capacity, int count,
 int nemsis_sample_ui_motes(float *out, int float_capacity, int count,
                            double progress, int style);
 
+/* Secondary UI accents: x, y, opacity, scale; style 0..9 matches lab UI
+ * studies. progress 0..1, count 2..64; no input or game state. */
+int nemsis_sample_ui_details(float *out, int float_capacity, int count,
+                             double progress, int style);
+
 /* Elemental impact fragments: local normalized x, y, opacity, size.
  * styles 0..9: fire, water, ice, lightning, earth, Aether, Umbra,
  * Mecha, Prism, Gravebound. progress 0..1; deterministic and allocation-free. */

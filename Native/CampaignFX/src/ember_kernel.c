@@ -570,6 +570,41 @@ int nemsis_sample_ui_motes(float *out, int capacity, int count,
     return count * 4;
 }
 
+/* Additional, bounded UI interaction accents. Pure visual sampling. */
+int nemsis_sample_ui_details(float *out, int capacity, int count,
+                             double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 9) return 0;
+    const double pi = 3.14159265358979323846;
+    for (int i = 0; i < count; ++i) {
+        const double seed = (double)i / (count - 1);
+        const double life = fmod(progress * 0.85 + seed * 0.88, 1.0);
+        const double angle = seed * 2.0 * pi;
+        const double side = (i % 2) ? 1.0 : -1.0;
+        double x, y;
+        switch (style) {
+        case 0: x = -0.9 + life * 1.8; y = -0.37 + side * 0.04; break;
+        case 1: x = side * (0.95 - life * 0.3); y = (seed - 0.5) * 0.55; break;
+        case 2: x = cos(angle) * (0.20 + life * 0.55);
+                y = -0.65 + sin(angle) * (0.20 + life * 0.55) * 0.7; break;
+        case 3: x = -1.1 + life * 0.8; y = 0.28 + side * 0.035; break;
+        case 4: x = side * (1.02 - life * 0.10); y = 0.80 - life * 1.50; break;
+        case 5: x = side * (0.92 + life * 0.13); y = -0.65 + life * 1.40; break;
+        case 6: x = cos(angle) * 0.65 + sin(progress * 24.0) * 0.08 * (1.0 - progress);
+                y = sin(angle) * 0.52; break;
+        case 7: x = 0.5 + seed * 0.9; y = -0.60 - life * 0.35; break;
+        case 8: x = cos(angle) * (0.50 - life * 0.30);
+                y = sin(angle) * (0.50 - life * 0.30) * 0.65 - life * 0.45; break;
+        default: x = cos(angle) * (0.16 + life * 0.5);
+                 y = sin(angle) * (0.16 + life * 0.5) * 0.5 + life * 0.12; break;
+        }
+        out[4*i] = (float)x; out[4*i+1] = (float)y;
+        out[4*i+2] = (float)(sin(pi * progress) * sin(pi * life));
+        out[4*i+3] = (float)(0.7 + 0.12 * (i % 3));
+    }
+    return count * 4;
+}
+
 int nemsis_sample_elemental_impact(float *out, int capacity, int count,
                                    double progress, int style) {
     if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||

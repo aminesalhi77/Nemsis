@@ -166,13 +166,14 @@ func _show_effect() -> void:
 	var breeding_ok := _probe_method("sample_breeding_motes", [0.5, 0, 3], 12)
 	var breeding_details_ok := _probe_method("sample_breeding_details", [0.5, 0, 3], 12)
 	var ui_ok := _probe_method("sample_ui_motes", [0.5, 0, 3], 12)
+	var ui_details_ok := _probe_method("sample_ui_details", [0.5, 0, 3], 12)
 	var elemental_ok := _probe_method("sample_elemental_impact", [0.5, 0, 3], 12)
 	var area_ok := _probe_method("sample_elemental_area", [0.5, 0, 3], 12)
 	var ambient_ok := _probe_method("sample_ambient_motes", [0.5, 0, 3], 12)
 	_native_status.text = "NATIVE LIBRARY: " + ("LOADED" if _probe else "NOT LOADED — FALLBACK ACTIVE")
 	var method_status := "ember %s | ring %s | burst %s | fire %s | impact %s | projectile %s | status %s" % ["OK" if embers_ok else "missing", "OK" if ring_ok else "missing", "OK" if boss_ok else "missing", "OK" if fire_ok else "missing", "OK" if impact_ok else "missing", "OK" if projectile_ok else "missing", "OK" if status_ok else "missing"]
 	method_status += " | melee %s | reward %s | building %s | breeding %s | UI %s" % ["OK" if melee_ok else "missing", "OK" if reward_ok else "missing", "OK" if building_ok else "missing", "OK" if breeding_ok else "missing", "OK" if ui_ok else "missing"]
-	method_status += " | breeding detail %s | reward detail %s" % ["OK" if breeding_details_ok else "missing", "OK" if reward_details_ok else "missing"]
+	method_status += " | breeding detail %s | reward detail %s | UI detail %s" % ["OK" if breeding_details_ok else "missing", "OK" if reward_details_ok else "missing", "OK" if ui_details_ok else "missing"]
 	method_status += " | elemental %s | area %s | ambient %s" % ["OK" if elemental_ok else "missing", "OK" if area_ok else "missing", "OK" if ambient_ok else "missing"]
 	_native_status.text += "   ·   " + method_status
 	var index := _selector.get_selected_id()
@@ -484,6 +485,14 @@ func _show_effect() -> void:
 		if _effect is ProgressionStudy:
 			detail_style += 3
 		var detail_ok := _probe_method("sample_reward_details", [0.5, detail_style, 3], 12)
+		detail += " Secondary layer: " + ("forced GDScript fallback." if fallback else ("native C sampler available." if detail_ok and native_ok else "GDScript fallback (native sampler unavailable)."))
+	if _effect is InteractionStudy or _effect is PanelStudy or _effect is InventoryUIStudy:
+		var detail_style: int = _effect.get("style")
+		if _effect is PanelStudy:
+			detail_style += 3
+		elif _effect is InventoryUIStudy:
+			detail_style += 6
+		var detail_ok := _probe_method("sample_ui_details", [0.5, detail_style, 3], 12)
 		detail += " Secondary layer: " + ("forced GDScript fallback." if fallback else ("native C sampler available." if detail_ok and native_ok else "GDScript fallback (native sampler unavailable)."))
 	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index == 7 else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
 	_info.text = detail if not detail.is_empty() else "Choose an effect and toggle the fallback to compare. Project autoloads can still autosave; back up your save first."

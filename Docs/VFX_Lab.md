@@ -45,7 +45,9 @@ a second native-sampled accent layer with its own GDScript fallback; the lab
 reports whether that newer sampler is available. These remain visual prototypes.
 Hover, press, confirmation, tab selection, panel arrival and dismissal are
 isolated UI studies using mock controls; unavailable, tooltip, pickup and
-placement are additional visual-only UI studies. Seven progression/reward studies
+placement are additional visual-only UI studies. All ten UI studies now have
+a secondary C-sampled accent layer with a GDScript fallback; it is mock-only and
+not visually reviewed. Seven progression/reward studies
 include existing common, rare and epic colors, plus a neutral mock daily offer, and grant nothing. Ten elemental impact studies sample
 motion natively or use the fallback, with distinct procedural primary shapes and a second pass of element-specific follow-through. These additions have not yet been visually reviewed.
 Ten area/ultimate studies and ten ambient/transition concepts use separate
