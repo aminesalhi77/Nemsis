@@ -16,12 +16,15 @@ have lab-only native-sampled building studies, along with town signal, mine
 extraction, vault deposit, vault full, habitat activity, resource ready and
 builder dispatch. Parent transfer, mixing, incubation, activation, progress,
 cancellation, larva arrival, hatch light and rarity reveal have breeding studies. Hover, press, confirmation, tab selection, panel arrival
-and dismissal have UI interaction studies. Ten elemental-impact studies cover
+and dismissal, unavailable action, tooltip, item pickup and placement have UI
+interaction studies. Level-up, unlock, common, rare, epic and boss-victory
+have progression studies; common/rare/epic use existing inventory colors.
+Ten elemental-impact studies cover
 fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound.
 Ten corresponding area/ultimate studies explore waves, fields and sweeps.
-**Progress: 73 of 100 candidate slots have experimental studies** (7 melee,
-9 projectile, 10 elemental impact, 10 area, 9 status, 3 reward, 10 building,
-9 breeding, 6 UI). The lab
+**Progress: 83 of 100 candidate slots have experimental studies** (7 melee,
+9 projectile, 10 elemental impact, 10 area, 9 status, 9 reward, 10 building,
+9 breeding, 10 UI). The lab
 also has a generic impact timing study and a separate fire-plume prototype;
 they are not counted as additional completed roadmap slots. All are early
 procedural prototypes, not finished effects, visually approved art or

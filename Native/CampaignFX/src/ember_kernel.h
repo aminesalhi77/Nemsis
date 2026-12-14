@@ -41,8 +41,9 @@ int nemsis_sample_status_motes(float *out, int float_capacity, int count,
 int nemsis_sample_melee_path(float *out, int float_capacity, int count,
                              double progress, int style, int stroke);
 
-/* Reward motes: normalized x, y, opacity, size; style 0 gold, 1 DNA,
- * 2 XP. progress is 0..1. Deterministic, allocation-free and engine-agnostic. */
+/* Reward motes: normalized x, y, opacity, size; 0 gold, 1 DNA, 2 XP,
+ * 3 level-up, 4 unlock, 5 common, 6 rare, 7 epic, 8 boss victory.
+ * progress 0..1. Deterministic, allocation-free and engine-agnostic. */
 int nemsis_sample_reward_motes(float *out, int float_capacity, int count,
                                double progress, int style);
 
@@ -59,8 +60,8 @@ int nemsis_sample_breeding_motes(float *out, int float_capacity, int count,
                                  double progress, int style);
 
 /* UI interaction motes: normalized x, y, opacity, size. style 0 hover,
- * 1 press, 2 confirm, 3 tab selection, 4 panel arrival, 5 panel dismissal;
- * progress 0..1. No engine or UI state access. */
+ * 1 press, 2 confirm, 3 tab selection, 4 panel arrival, 5 panel dismissal,
+ * 6 unavailable, 7 tooltip, 8 pickup, 9 placement; progress 0..1. */
 int nemsis_sample_ui_motes(float *out, int float_capacity, int count,
                            double progress, int style);
 

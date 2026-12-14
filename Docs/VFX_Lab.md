@@ -34,7 +34,9 @@ world; seven further building activity studies share that isolation. Breeding
 and reveal studies do not change breeding or grant larvae; the rarity study is
 neutral and does not choose or change the game's rarity colors.
 Hover, press, confirmation, tab selection, panel arrival and dismissal are
-isolated UI studies using mock controls. Ten elemental impact studies sample
+isolated UI studies using mock controls; unavailable, tooltip, pickup and
+placement are additional visual-only UI studies. Six progression/reward studies
+include existing common, rare and epic colors and grant nothing. Ten elemental impact studies sample
 motion natively or use the fallback, with distinct procedural primary shapes.
 Ten area/ultimate studies use a separate native sampler and fallback. These are experimental, not
 combat integration or finished assets. An older extension will use the fallback until rebuilt. See
