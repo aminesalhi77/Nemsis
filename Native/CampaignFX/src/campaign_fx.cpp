@@ -1,0 +1,24 @@
+#include "campaign_fx.h"
+#include "ember_kernel.h"
+#include <godot_cpp/core/class_db.hpp>
+#include <cmath>
+
+namespace godot {
+void NemsisCampaignFX::_bind_methods() {
+    ClassDB::bind_method(D_METHOD("sample_embers", "width", "height", "phase", "power", "count"),
+                         &NemsisCampaignFX::sample_embers);
+}
+
+PackedFloat32Array NemsisCampaignFX::sample_embers(double width, double height,
+                                                    double phase, double power, int count) const {
+    PackedFloat32Array result;
+    if (count < 0 || count > 256 || !std::isfinite(width) || !std::isfinite(height) ||
+        !std::isfinite(phase) || !std::isfinite(power) || width < 0.0 || height < 0.0 ||
+        power < 0.0 || power > 1.0) return result;
+    if (count == 0) return result;
+    result.resize(count * 4);
+    if (nemsis_sample_embers(result.ptrw(), count * 4, count, width, height, phase, power) != count * 4)
+        result.clear();
+    return result;
+}
+}

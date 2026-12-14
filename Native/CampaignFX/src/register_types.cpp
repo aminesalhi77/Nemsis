@@ -1,0 +1,24 @@
+#include "campaign_fx.h"
+#include <godot_cpp/godot.hpp>
+#include <godot_cpp/core/class_db.hpp>
+
+using namespace godot;
+
+static void initialize_campaign_fx(ModuleInitializationLevel level) {
+    if (level == MODULE_INITIALIZATION_LEVEL_SCENE) ClassDB::register_class<NemsisCampaignFX>();
+}
+
+static void uninitialize_campaign_fx(ModuleInitializationLevel level) {
+    (void)level;
+}
+
+extern "C" GDExtensionBool GDE_EXPORT nemsis_campaign_fx_init(
+    GDExtensionInterfaceGetProcAddress get_proc_address,
+    GDExtensionClassLibraryPtr library,
+    GDExtensionInitialization *initialization) {
+    GDExtensionBinding::InitObject init(get_proc_address, library, initialization);
+    init.register_initializer(initialize_campaign_fx);
+    init.register_terminator(uninitialize_campaign_fx);
+    init.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SCENE);
+    return init.init();
+}

@@ -1,11 +1,11 @@
-# Arena I — reusable UI effects
+# Arena I — UI effects
 
-`Scripts/UI/CampaignArenaFX.gd` is a presentation-only transparent `Control`. It is not yet connected to a campaign screen or combat/progression.
+`Scripts/UI/CampaignArenaFX.gd` is a presentation-only transparent `Control`. The campaign map uses ambient embers, selected-level/boss rings and a fight-button glint. The effect ignores mouse input and never changes gameplay or progression.
 
-Set the effect property to Ambient (map embers and edge warmth), Level (selected node ring), Boss (stronger ring and sparks), or Fight (edge glow and glint). Add it as a child of the relevant card/button/map overlay, use full-rect anchors, and configure its color and intensity. It ignores mouse input and clips drawing to its own area. A boss can use a red-orange tint, while a normal node uses amber. Keep labels in their own UI controls. Activate node or button layers only for appropriate unlocked/selected states; effects do not determine gameplay state.
+The map also has a subtle GPU canvas shader (`Scripts/Shaders/CampaignEmberHaze.gdshader`) and a low-count CPU ash particle scene from the MIT-licensed Godot VFX Library. The copied scene, upstream revision, copyright notice and license are in `Assets/VFX/ThirdParty/GodotVFXLibrary/`. Only the self-contained ash scene was imported, not the editor plugin or upstream art assets.
 
-`reduced_motion` freezes animation with fewer decorative particles; wire it to an actual game accessibility preference when such a preference exists. No global lights, other scenes or textures are altered. The effect redraws at approximately 30 Hz while visible and creates no particle nodes per frame.
+An **optional** C/C++ GDExtension can compute ember positions. It is not active without a locally built binary and installed descriptor; otherwise the same effect falls back to GDScript. Build instructions and platform restrictions are in `Native/CampaignFX/README.md`. This is not a demonstrated performance improvement; profile it on the actual device before expanding native code.
 
-For later PC review, open `Scenes/UI/CampaignFXPreview.tscn` as a standalone scene. It is a visual-only arrangement of the four effects, not an actual campaign map. After reviewing, integrate the effects with the real campaign controls, ensure text and lock states are visible, and adjust intensity for the chosen artwork and screen size.
+`reduced_motion` on the effects control freezes the effect and reduces the number of procedural embers. The shader uses a zero motion speed when that option is set before the control enters the tree. There is no wired global reduced-motion setting yet; the third-party ash layer is not yet tied to such a setting.
 
-The script and preview have only been statically parsed; Godot, visual playback, input and performance have not been tested. The previously generated map, icons and art brief remain concept assets, not imported gameplay assets.
+`Scenes/UI/CampaignFXPreview.tscn` is a standalone visual review. The changes have been statically checked, and the optional extension has compiled on Linux without starting Godot. Shader compilation, native extension loading, appearance, input, accessibility and performance have **not** been tested in Godot.

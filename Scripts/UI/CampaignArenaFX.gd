@@ -4,15 +4,32 @@ extends Control
 ## Still images under this layer remain still: the animated light is separate.
 @export_enum("Ambient", "Level", "Boss", "Fight") var effect: int = 0
 @export var reduced_motion := false
+@export var enable_heat_shader := false
 @export_range(0.0, 1.0, 0.05) var intensity := 0.8
 @export var ember_color := Color("ff8a32")
 @export var highlight_color := Color("ffe1a0")
 var _elapsed := 0.0
 var _redraw_elapsed := 0.0
+var _native_fx: RefCounted
+const HEAT_SHADER = preload("res://Scripts/Shaders/CampaignEmberHaze.gdshader")
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
+	# The optional GDExtension is installed separately. Missing binaries must not
+	# prevent the game from loading or affect combat, progression or input.
+	if effect == 0 and ClassDB.class_exists("NemsisCampaignFX"):
+		_native_fx = ClassDB.instantiate("NemsisCampaignFX") as RefCounted
+	if effect == 0 and enable_heat_shader:
+		var haze := ColorRect.new()
+		haze.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var material := ShaderMaterial.new()
+		material.shader = HEAT_SHADER
+		material.set_shader_parameter("strength", 0.12 * clampf(intensity, 0.0, 1.0))
+		material.set_shader_parameter("motion_speed", 0.0 if reduced_motion else 0.35)
+		haze.material = material
+		add_child(haze)
+		haze.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -62,6 +79,12 @@ func _draw_ambient(power: float) -> void:
 	_glow(Vector2(size.x * 0.09, size.y * 0.9), base * 0.10, power * (0.30 + pulse * 0.12))
 	_glow(Vector2(size.x * 0.92, size.y * 0.86), base * 0.09, power * (0.28 + pulse * 0.1))
 	var count := 7 if reduced_motion else 28
+	if _native_fx:
+		var points: PackedFloat32Array = _native_fx.call("sample_embers", size.x, size.y, phase, power, count)
+		if points.size() == count * 4:
+			for i in range(count):
+				_spark(Vector2(points[i * 4], points[i * 4 + 1]), points[i * 4 + 3], points[i * 4 + 2])
+			return
 	for i in range(count):
 		var x_seed := fposmod(float(i * 157 + 31), 991.0) / 991.0
 		var progress := fposmod(float(i) * 0.193 + phase * (0.025 + float(i % 5) * 0.006), 1.0)

@@ -6,6 +6,7 @@ const Catalog = preload("res://Scripts/Campaign/ArenaICatalog.gd")
 const FX = preload("res://Scripts/UI/CampaignArenaFX.gd")
 const Road = preload("res://Scripts/Campaign/ArenaIMapPath.gd")
 const BossRules = preload("res://Scripts/Campaign/ArenaIBossRules.gd")
+const ASH = preload("res://Assets/VFX/ThirdParty/GodotVFXLibrary/AshParticles.tscn")
 const MAP = preload("res://Assets/UI/Campaign/ArenaI/Map.png")
 const NODE = preload("res://Assets/UI/Campaign/ArenaI/Node.png")
 const BOSS = preload("res://Assets/UI/Campaign/ArenaI/BossNode.png")
@@ -13,6 +14,7 @@ var _data: Dictionary = {}
 var _page := 0
 var _selected := 1
 var _stage: Control
+var _ash: CPUParticles2D
 var _nodes: Control
 var _info: VBoxContainer
 var _page_label: Label
@@ -107,8 +109,17 @@ func _build() -> void:
 	var ambient := FX.new()
 	ambient.effect = 0
 	ambient.intensity = 0.45
+	ambient.enable_heat_shader = true
 	_stage.add_child(ambient)
 	ambient.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# MIT-licensed Godot VFX Library ash, constrained to the map layer.
+	_ash = ASH.instantiate() as CPUParticles2D
+	_ash.amount = 12
+	_ash.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_ash.modulate = Color(1.0, 0.72, 0.46, 0.38)
+	_stage.add_child(_ash)
+	_stage.resized.connect(_layout_ash)
+	_layout_ash()
 	var road := Road.new()
 	_stage.add_child(road)
 	road.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -267,6 +278,12 @@ func _refresh() -> void:
 func _select(number: int) -> void:
 	_selected = number
 	_refresh()
+
+func _layout_ash() -> void:
+	if not _stage or not _ash:
+		return
+	_ash.position = Vector2(_stage.size.x * 0.5, _stage.size.y * 0.93)
+	_ash.emission_rect_extents = Vector2(maxf(1.0, _stage.size.x * 0.44), 4.0)
 
 func _place_nodes() -> void:
 	if not _nodes:

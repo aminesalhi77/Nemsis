@@ -1,0 +1,14 @@
+#!/usr/bin/env python
+# Supply GODOT_CPP as an absolute path to a godot-cpp 4.4-stable checkout.
+import os
+
+cpp = os.environ.get("GODOT_CPP", os.path.join(Dir(".").abspath, "vendor", "godot-cpp"))
+if not os.path.isfile(os.path.join(cpp, "SConstruct")):
+    print("Set GODOT_CPP to a godot-cpp 4.4-stable checkout (see README.md).")
+    Exit(1)
+env = SConscript(os.path.join(cpp, "SConstruct"))
+env.Append(CPPPATH=[Dir("src").abspath])
+sources = Glob("src/*.cpp") + Glob("src/*.c")
+library = env.SharedLibrary("bin/libnemsis_campaign_fx{}{}".format(env["suffix"], env["SHLIBSUFFIX"]), source=sources)
+env.NoCache(library)
+Default(library)
