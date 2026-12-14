@@ -11,9 +11,11 @@ or method is unavailable. Shader and Godot drawing are not C++ rendering.
 
 The lab covers ambient embers, level and boss rings, boss ability bursts
 (Fury/Second Wind/Rekindle), breeder absorption bubbles, the existing Fight
-transition, a new native-sampled fire-plume prototype, and the Fight glint.
-The new fire prototype is **not installed in the Fight menu**: it is for the
-player to review first. The Fight curtain uses a GPU shader; only its spark
+transition, a native-sampled fire-plume prototype, and the Fight glint.
+The new fire prototype uses no flame image: a procedural GPU shader continuously
+reshapes and colors turbulent flames while the native sampler moves their
+plumes. It is **not installed in the Fight menu**: it is for the player to
+review first. The other entries are existing effects, not redesigned animations. The Fight curtain uses a GPU shader; only its spark
 sampling uses the optional native backend. The glint is GDScript drawing.
 
 ## Rebuild after updating code (fish shell, Linux x86-64)

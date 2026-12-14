@@ -192,7 +192,7 @@ func _show_effect() -> void:
 			fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			_effect = fx
 			native_ok = fire_ok
-			detail = "New layered-fire prototype, not yet used in the Fight menu. Art renders on GPU; C samples plume motion."
+			detail = "Procedural animated fire: no flame pictures. GPU shader creates turbulent flames; C samples plume motion. Not in gameplay yet."
 	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index == 7 else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
 	_info.text = detail if not detail.is_empty() else "Choose an effect and toggle the fallback to compare. Project autoloads can still autosave; back up your save first."
 
