@@ -6,6 +6,8 @@ const Catalog = preload("res://Scripts/Campaign/ArenaICatalog.gd")
 const FX = preload("res://Scripts/UI/CampaignArenaFX.gd")
 const Road = preload("res://Scripts/Campaign/ArenaIMapPath.gd")
 const BossRules = preload("res://Scripts/Campaign/ArenaIBossRules.gd")
+const Widgets = preload("res://Scripts/Campaign/ArenaIWidgets.gd")
+const DNAItems = preload("res://Scripts/World/BreedDnaItems.gd")
 const ASH = preload("res://Assets/VFX/ThirdParty/GodotVFXLibrary/AshParticles.tscn")
 const MAP = preload("res://Assets/UI/Campaign/ArenaI/Map.png")
 const NODE = preload("res://Assets/UI/Campaign/ArenaI/Node.png")
@@ -50,14 +52,8 @@ func _label(text: String, font_size: int = 16, color: Color = Color("ede7dd")) -
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label
 
-func _box() -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.03, 0.05, 0.08, 0.93)
-	box.border_color = Color("b88c4c")
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(8)
-	box.set_content_margin_all(12)
-	return box
+func _box() -> StyleBoxTexture:
+	return Widgets.panel()
 
 func _build() -> void:
 	var bg := ColorRect.new()
@@ -81,10 +77,34 @@ func _build() -> void:
 		var back := Button.new()
 		back.text = "BACK"
 		back.custom_minimum_size = Vector2(90, 44)
+		Widgets.skin_button(back)
 		back.pressed.connect(func() -> void: close_requested.emit())
 		heading.add_child(back)
 	var message := _notice if not _notice.is_empty() else ("Clear levels in order. Replays award smaller repeat rewards." if _campaign_mode else "PREVIEW ONLY · Combat and rewards are not connected in this scene.")
 	root.add_child(_label(message, 14, Color("ffbd77")))
+	if _campaign_mode:
+		var progress_row := HBoxContainer.new()
+		progress_row.add_theme_constant_override("separation", 10)
+		root.add_child(progress_row)
+		progress_row.add_child(_label("CAMPAIGN PROGRESS", 13, Color("e8c995")))
+		var progress := ProgressBar.new()
+		progress.max_value = 100
+		progress.value = _highest_cleared
+		progress.show_percentage = false
+		progress.custom_minimum_size = Vector2(70, 12)
+		progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var empty_style := StyleBoxFlat.new()
+		empty_style.bg_color = Color("152333")
+		empty_style.set_corner_radius_all(4)
+		empty_style.set_border_width_all(1)
+		empty_style.border_color = Color("826440")
+		progress.add_theme_stylebox_override("background", empty_style)
+		var fill_style := StyleBoxFlat.new()
+		fill_style.bg_color = Color("d89035")
+		fill_style.set_corner_radius_all(4)
+		progress.add_theme_stylebox_override("fill", fill_style)
+		progress_row.add_child(progress)
+		progress_row.add_child(_label("%d / 100" % _highest_cleared if not _blocked else "UNAVAILABLE", 13, Color("e8c995")))
 	_sections = BoxContainer.new()
 	_sections.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_sections.add_theme_constant_override("separation", 12)
@@ -134,6 +154,7 @@ func _build() -> void:
 	var previous := Button.new()
 	previous.text = "◀ PREVIOUS"
 	previous.custom_minimum_size = Vector2(130, 44)
+	Widgets.skin_button(previous)
 	previous.pressed.connect(_change_page.bind(-1))
 	nav.add_child(previous)
 	_page_label = _label("", 16)
@@ -143,6 +164,7 @@ func _build() -> void:
 	var next := Button.new()
 	next.text = "NEXT ▶"
 	next.custom_minimum_size = Vector2(130, 44)
+	Widgets.skin_button(next)
 	next.pressed.connect(_change_page.bind(1))
 	nav.add_child(next)
 	_detail = PanelContainer.new()
@@ -243,31 +265,37 @@ func _refresh() -> void:
 		_info.add_child(_label(BossRules.description(BossRules.for_level(_selected)), 15, Color("ffb884")))
 	for i in range(selected.waves.size()):
 		var wave: Dictionary = selected.waves[i]
-		var names: Array[String] = []
-		for identity in wave.enemies:
+		_info.add_child(_label("WAVE %d · %d ENEMIES" % [i + 1, wave.enemies.size()], 14, Color("f8d592")))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 5)
+		_info.add_child(row)
+		for index in range(wave.enemies.size()):
+			var identity: String = wave.enemies[index]
 			var mutant: Dictionary = GameManager.mutant_catalog.get(identity, {})
-			names.append(str(mutant.get("name", identity)))
-		_info.add_child(_label("WAVE %d\n%s" % [i + 1, ", ".join(names)], 15))
+			row.add_child(Widgets.fighter_card(mutant, index == int(wave.boss_slot)))
 	_info.add_child(_label("FIRST-CLEAR REWARDS · PREVIEW", 15, Color("f8d592")))
 	for reward in selected.first_clear_rewards:
 		match str(reward.get("type", "")):
-			"gold": _info.add_child(_label("Gold: %d" % int(reward.amount), 15))
-			"mutant_xp": _info.add_child(_label("Mutant XP: %d" % int(reward.amount), 15))
-			"item": _info.add_child(_label("Item: %s ×%d" % [str(reward.item_id), int(reward.amount)], 15))
+			"gold": _info.add_child(Widgets.reward_row("Gold: %d" % int(reward.amount), "res://Assets/UI/Icons/Icon_Coin_Gold.png"))
+			"mutant_xp": _info.add_child(Widgets.reward_row("Mutant XP: %d" % int(reward.amount)))
+			"item":
+				var item := DNAItems.item_data(str(reward.item_id))
+				_info.add_child(Widgets.reward_row("%s ×%d" % [str(item.get("name", reward.item_id)), int(reward.amount)], str(item.get("icon", ""))))
 			"larva":
 				var mutant: Dictionary = GameManager.mutant_catalog.get(str(reward.mutant_id), {})
-				_info.add_child(_label("Larva: %s ×%d" % [str(mutant.get("name", reward.mutant_id)), int(reward.amount)], 15))
-			"building": _info.add_child(_label("Building: %s ×%d (level 1)" % [str(reward.building_id), int(reward.amount)], 15))
+				_info.add_child(Widgets.reward_row("%s larva ×%d" % [str(mutant.get("name", reward.mutant_id)), int(reward.amount)], "res://Assets/UI/Theme/Item_Larva.png"))
+			"building": _info.add_child(Widgets.reward_row("%s ×%d (level 1)" % [str(reward.building_id), int(reward.amount)], "res://Assets/UI/Icons/Icon_Build_Hammer.png"))
 	_info.add_child(_label("REPEAT REWARDS", 15, Color("f8d592")))
 	for reward in selected.repeat_rewards:
 		if reward.get("type") == "gold":
-			_info.add_child(_label("Gold: %d" % int(reward.amount), 15))
+			_info.add_child(Widgets.reward_row("Gold: %d" % int(reward.amount), "res://Assets/UI/Icons/Icon_Coin_Gold.png"))
 	var fight := Button.new()
 	fight.text = ("REPLAY" if _selected <= _highest_cleared else "FIGHT") if _campaign_mode else "COMBAT NOT CONNECTED"
 	fight.disabled = not _campaign_mode or _blocked or _selected > _highest_cleared + 1
 	if _campaign_mode:
 		fight.pressed.connect(func() -> void: fight_requested.emit(_selected))
 	fight.custom_minimum_size.y = 48
+	Widgets.skin_button(fight, true)
 	_info.add_child(fight)
 	if not fight.disabled:
 		var button_fx := FX.new()

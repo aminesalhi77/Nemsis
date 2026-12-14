@@ -18,7 +18,7 @@ func _ready() -> void:
 	clip_contents = true
 	# The optional GDExtension is installed separately. Missing binaries must not
 	# prevent the game from loading or affect combat, progression or input.
-	if effect == 0 and ClassDB.class_exists("NemsisCampaignFX"):
+	if effect in [0, 1, 2] and ClassDB.class_exists("NemsisCampaignFX"):
 		_native_fx = ClassDB.instantiate("NemsisCampaignFX") as RefCounted
 	if effect == 0 and enable_heat_shader:
 		var haze := ColorRect.new()
@@ -104,6 +104,12 @@ func _draw_node(power: float, boss: bool) -> void:
 	draw_arc(center, radius, 0.0, TAU, 48, _warm(ring_alpha), 2.0, true)
 	draw_arc(center, radius + 3.0, 0.0, TAU, 48, _warm(ring_alpha * 0.22), 2.0, true)
 	var count := 4 if reduced_motion else (12 if boss else 7)
+	if _native_fx and _native_fx.has_method("sample_ring"):
+		var points: PackedFloat32Array = _native_fx.call("sample_ring", size.x, size.y, phase, power, count, boss)
+		if points.size() == count * 4:
+			for i in range(count):
+				_spark(Vector2(points[i * 4], points[i * 4 + 1]), points[i * 4 + 3], points[i * 4 + 2])
+			return
 	for i in range(count):
 		var angle := float(i) * TAU / float(count) + phase * (0.27 if boss else 0.18)
 		var offset := radius + 3.0 + sin(phase * 1.3 + float(i)) * 2.0

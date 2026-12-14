@@ -19,3 +19,21 @@ int nemsis_sample_embers(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+int nemsis_sample_ring(float *out, int capacity, int count,
+                       double width, double height, double phase, double power, int boss) {
+    if (!out || capacity < 0 || count <= 0 || count > 256 || capacity / 4 < count ||
+        !isfinite(width) || !isfinite(height) || !isfinite(phase) || !isfinite(power) ||
+        width < 0.0 || height < 0.0 || power < 0.0 || power > 1.0 || (boss != 0 && boss != 1)) return 0;
+    const double tau = 6.28318530717958647692;
+    const double radius = (width < height ? width : height) * 0.36;
+    for (int i = 0; i < count; ++i) {
+        const double angle = (double)i * tau / count + phase * (boss ? 0.27 : 0.18);
+        const double offset = radius + 3.0 + sin(phase * 1.3 + i) * 2.0;
+        out[4 * i] = (float)(width * 0.5 + cos(angle) * offset);
+        out[4 * i + 1] = (float)(height * 0.5 + sin(angle) * offset);
+        out[4 * i + 2] = (float)(power * (0.30 + 0.25 * sin(phase * 1.8 + i)));
+        out[4 * i + 3] = boss ? 1.2f : 0.9f;
+    }
+    return count * 4;
+}

@@ -1,6 +1,6 @@
 # Optional Arena I native effects
 
-This is an **optional** Godot 4.4+ GDExtension: C computes ember positions and C++ exposes them to Godot. The Arena I map uses it only when `NemsisCampaignFX` is registered; without an installed extension it uses the original GDScript sampler. The native path does not affect save data, combat, or input. It moves only the particle-position calculation to native code, not Godot's drawing calls. No performance improvement is claimed until measured on the target device.
+This is an **optional** Godot 4.4+ GDExtension: C computes ambient ember and selected-node spark positions and C++ exposes them to Godot. The Arena I map uses it only when `NemsisCampaignFX` is registered; without an installed extension it uses the original GDScript sampler. The native path does not affect save data, combat, or input. It moves the particle-position calculations to native code, not Godot's drawing calls. No performance improvement is claimed until measured on the target device.
 
 The project does **not** track compiled binaries or the active `.gdextension` descriptor. This avoids breaking Windows, Android or other platforms with missing/incompatible native files. The provided `.gdextension.in` is intentionally not loaded by Godot. To actually use the native path, build for your operating system and target, copy the descriptor as described below, then restart Godot. Without those steps only the fallback runs. Do not ship the descriptor to a platform for which you have not built the matching library.
 
@@ -40,4 +40,4 @@ gcc -std=c11 -O2 -Wall -Wextra -Werror src/ember_kernel.c tests/test_ember_kerne
 /tmp/nemsis-ember-test
 ```
 
-Linux debug compilation and standalone C checks were performed without running Godot. Windows and Android builds, extension loading, shader compilation, visual appearance and performance still require verification on the intended machines.
+Linux debug and release compilation and standalone C checks were performed without running Godot. Windows and Android builds, extension loading, shader compilation, visual appearance and performance still require verification on the intended machines.

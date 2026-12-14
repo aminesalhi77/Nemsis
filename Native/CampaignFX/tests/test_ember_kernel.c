@@ -16,6 +16,14 @@ int main(void) {
     assert(nemsis_sample_embers(a, 111, 28, 1, 1, 0, 1) == 0);
     assert(nemsis_sample_embers(a, 112, 257, 1, 1, 0, 1) == 0);
     assert(nemsis_sample_embers(a, 112, 28, NAN, 1, 0, 1) == 0);
+    assert(nemsis_sample_ring(a, 112, 12, 100, 80, 1.0, 0.8, 1) == 48);
+    for (int i = 0; i < 12; ++i) {
+        assert(isfinite(a[i * 4]) && isfinite(a[i * 4 + 1]));
+        assert(a[i * 4 + 2] >= 0.0f && a[i * 4 + 2] <= 0.441f);
+        assert(fabsf(a[i * 4 + 3] - 1.2f) < 0.0001f);
+    }
+    assert(nemsis_sample_ring(a, 112, 0, 100, 80, 0, 1, 0) == 0);
+    assert(nemsis_sample_ring(a, 112, 12, 100, 80, 0, 1, 2) == 0);
     puts("Campaign ember C kernel checks passed.");
     return 0;
 }
