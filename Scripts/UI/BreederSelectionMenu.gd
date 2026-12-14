@@ -388,7 +388,7 @@ func _open_dna(uid: String) -> void:
 		return
 	var panel := Control.new()
 	panel.name = "BreedDnaInventory"
-	panel.set_script(load("res://Scripts/UI/BreedDnaInventory.gd"))
+	panel.set_script(load("res://Scripts/UI/MutantDnaMenu.gd"))
 	add_child(panel)
 	panel.call("select_mutant", uid)
 

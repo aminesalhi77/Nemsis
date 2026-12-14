@@ -21,6 +21,7 @@ var detail_stats_lbl: Label
 var inspector_hp_bar: TextureProgressBar
 var inspector_mana_bar: TextureProgressBar
 var level_up_btn: Button
+var dna_btn: Button
 var feed_option: OptionButton
 var feed_btn: Button
 var merge_option: OptionButton
@@ -160,6 +161,9 @@ func _build_ui() -> void:
 			inspector_hp_bar = bar
 		else:
 			inspector_mana_bar = bar
+	dna_btn = CollectionArt.button("ADD DNA")
+	dna_btn.pressed.connect(_open_selected_dna)
+	right_col.add_child(dna_btn)
 	level_up_btn = CollectionArt.button("LEVEL UP", true)
 	level_up_btn.pressed.connect(_on_level_up_pressed)
 	right_col.add_child(level_up_btn)
@@ -237,6 +241,9 @@ func close_roster() -> void:
 	hide_all()
 
 func hide_all() -> void:
+	var dna_menu := get_node_or_null("MutantDnaMenu")
+	if dna_menu:
+		dna_menu.queue_free()
 	panel.hide()
 	backdrop.hide()
 	if bg_tex != null and is_instance_valid(bg_tex):
@@ -319,6 +326,7 @@ func _rebuild_roster_list() -> void:
 
 func _refresh_inspector() -> void:
 	if GameManager.owned_mutants.is_empty():
+		dna_btn.hide()
 		detail_title.text = "No Mutants Owned"
 		if inspector_avatar:
 			inspector_avatar.texture = null
@@ -327,6 +335,12 @@ func _refresh_inspector() -> void:
 	selected_inv_index = clampi(selected_inv_index, 0, GameManager.owned_mutants.size() - 1)
 	var m: Dictionary = GameManager.owned_mutants[selected_inv_index]
 	var rarity: String = str(m.get("rarity", "Common"))
+	var dna: int = preload("res://Scripts/UI/BreederRosterRules.gd").dna(m)
+	var busy: Dictionary = GameManager.get_breeder_busy_uids()
+	var uid: String = str(m.get("uid", ""))
+	dna_btn.visible = dna >= 0 and dna < 100
+	dna_btn.disabled = uid.is_empty() or not busy.get("ok", false) or uid in busy.get("uids", [])
+	dna_btn.text = "ADD DNA · %d%%" % dna
 	var lvl: int = int(m.get("level", 1))
 	var xp: int = int(m.get("xp", 0))
 	var xp_next: int = 100 * lvl
@@ -457,5 +471,20 @@ func _on_merge_pressed() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if panel and panel.visible and event.is_action_pressed("ui_cancel"):
+		if has_node("MutantDnaMenu"):
+			return
 		close_roster()
 		get_viewport().set_input_as_handled()
+
+func _open_selected_dna() -> void:
+	if GameManager.owned_mutants.is_empty() or has_node("MutantDnaMenu"):
+		return
+	var index: int = clampi(selected_inv_index, 0, GameManager.owned_mutants.size() - 1)
+	var uid: String = str(GameManager.owned_mutants[index].get("uid", ""))
+	if uid.is_empty():
+		return
+	var menu := Control.new()
+	menu.name = "MutantDnaMenu"
+	menu.set_script(load("res://Scripts/UI/MutantDnaMenu.gd"))
+	add_child(menu)
+	menu.call("select_mutant", uid)
