@@ -11,6 +11,9 @@ signal status_effects_changed(combatant: CharacterStats)
 signal status_effect_triggered(combatant: CharacterStats, status_name: String, damage: int, skipped_turn: bool)
 signal combatant_defeated(combatant: CharacterStats, was_player_team: bool)
 signal combat_ended(player_won: bool)
+signal campaign_boss_ability_triggered(combatant: CharacterStats, ability: Dictionary)
+
+const CampaignBossRules = preload("res://Scripts/Campaign/ArenaIBossRules.gd")
 
 @export var player_team: Array[CharacterStats] = []
 @export var enemy_team: Array[CharacterStats] = []
@@ -200,6 +203,12 @@ func execute_turn(_use_special: bool = false, preferred_target: CharacterStats =
 			_advance_to_next_living_turn()
 		turn_ended_without_attack.emit(actor, "frozen_skip")
 		return
+
+	# Only campaign-drafted bosses have a passive; ordinary arena combat is unchanged.
+	if not actor_is_player and not actor.campaign_boss_passive.is_empty():
+		var ability := CampaignBossRules.on_turn(actor)
+		if not ability.is_empty():
+			campaign_boss_ability_triggered.emit(actor, ability)
 
 	# Target Resolution: Player hits manual preferred_target if alive in enemy_team; fallback to first alive
 	var opposing_team: Array[CharacterStats] = enemy_team if actor_is_player else player_team

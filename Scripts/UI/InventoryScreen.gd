@@ -345,7 +345,7 @@ func _refresh_detail() -> void:
 		_detail.add_child(icon)
 		_detail.add_child(_label("Select a mutant in the Roster or Breeder to use this DNA."))
 	elif id.begins_with("building:"):
-		_detail.add_child(_label("Level 1 item from the existing shop inventory."))
+		_detail.add_child(_label("Level 1 building item. Town Hall requirements and building limits still apply."))
 		var place := _button("PLACE ON MAP")
 		place.pressed.connect(_place_legacy_building.bind(id.trim_prefix("building:")))
 		_detail.add_child(place)

@@ -68,6 +68,7 @@ func save_game() -> bool:
 		"current_gold": GameManager.current_gold,
 		"premium_gems": GameManager.premium_gems,
 		"arena_wins": GameManager.arena_wins,
+		"arena_i_highest_cleared": GameManager.arena_i_highest_cleared,
 		"builders_total": GameManager.builders_total,
 		"inventory": GameManager.inventory.duplicate(true),
 		"stored_buildings": GameManager.stored_buildings,

@@ -1,0 +1,3504 @@
+{
+  "schema_version": 1,
+  "arena_id": "arena_i",
+  "arena_name": "Arena I: The Ember Crucible",
+  "status": "provisional_unbalanced",
+  "levels": [
+    {
+      "level": 1,
+      "boss": false,
+      "recommended_level": 1,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 120
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 25
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 24
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "boss": false,
+      "recommended_level": 1,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 140
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 30
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 28
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "boss": false,
+      "recommended_level": 2,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 160
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 35
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 32
+        }
+      ]
+    },
+    {
+      "level": 4,
+      "boss": false,
+      "recommended_level": 2,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 180
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 40
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 36
+        }
+      ]
+    },
+    {
+      "level": 5,
+      "boss": true,
+      "recommended_level": 3,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_011"
+          ],
+          "boss_slot": 1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 200
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 45
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 40
+        }
+      ]
+    },
+    {
+      "level": 6,
+      "boss": false,
+      "recommended_level": 3,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_104",
+            "mutant_107"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 220
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 50
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 44
+        }
+      ]
+    },
+    {
+      "level": 7,
+      "boss": false,
+      "recommended_level": 4,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_105",
+            "mutant_101"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 240
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 55
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 48
+        }
+      ]
+    },
+    {
+      "level": 8,
+      "boss": false,
+      "recommended_level": 4,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_102",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 260
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 60
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 52
+        }
+      ]
+    },
+    {
+      "level": 9,
+      "boss": false,
+      "recommended_level": 5,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 280
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 65
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 56
+        }
+      ]
+    },
+    {
+      "level": 10,
+      "boss": true,
+      "recommended_level": 5,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_105",
+            "mutant_011"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 300
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 70
+        },
+        {
+          "type": "item",
+          "item_id": "breed_dna_10",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 60
+        }
+      ]
+    },
+    {
+      "level": 11,
+      "boss": false,
+      "recommended_level": 6,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_101",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 320
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 75
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 64
+        }
+      ]
+    },
+    {
+      "level": 12,
+      "boss": false,
+      "recommended_level": 6,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_011",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_101",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 340
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 80
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 68
+        }
+      ]
+    },
+    {
+      "level": 13,
+      "boss": false,
+      "recommended_level": 7,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 360
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 85
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 72
+        }
+      ]
+    },
+    {
+      "level": 14,
+      "boss": false,
+      "recommended_level": 7,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_105",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 380
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 90
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 76
+        }
+      ]
+    },
+    {
+      "level": 15,
+      "boss": true,
+      "recommended_level": 8,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_108",
+            "mutant_103",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_105",
+            "mutant_108"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 400
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 95
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 80
+        }
+      ]
+    },
+    {
+      "level": 16,
+      "boss": false,
+      "recommended_level": 8,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_101",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 420
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 100
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 84
+        }
+      ]
+    },
+    {
+      "level": 17,
+      "boss": false,
+      "recommended_level": 9,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_011"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 440
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 105
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 88
+        }
+      ]
+    },
+    {
+      "level": 18,
+      "boss": false,
+      "recommended_level": 9,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_106",
+            "mutant_108"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_011",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 460
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 110
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 92
+        }
+      ]
+    },
+    {
+      "level": 19,
+      "boss": false,
+      "recommended_level": 10,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_104",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 480
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 115
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 96
+        }
+      ]
+    },
+    {
+      "level": 20,
+      "boss": true,
+      "recommended_level": 10,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_011",
+            "mutant_102",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_104",
+            "mutant_108"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 500
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 120
+        },
+        {
+          "type": "item",
+          "item_id": "breed_dna_10",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "level": 21,
+      "boss": false,
+      "recommended_level": 11,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_101"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_108",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 520
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 125
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 104
+        }
+      ]
+    },
+    {
+      "level": 22,
+      "boss": false,
+      "recommended_level": 11,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_011",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 540
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 130
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 108
+        }
+      ]
+    },
+    {
+      "level": 23,
+      "boss": false,
+      "recommended_level": 12,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_106",
+            "mutant_108"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 560
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 135
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 112
+        }
+      ]
+    },
+    {
+      "level": 24,
+      "boss": false,
+      "recommended_level": 12,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_104",
+            "mutant_107"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_106",
+            "mutant_108"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 580
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 140
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 116
+        }
+      ]
+    },
+    {
+      "level": 25,
+      "boss": true,
+      "recommended_level": 13,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_011",
+            "mutant_102",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_104",
+            "mutant_072"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 600
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 145
+        },
+        {
+          "type": "larva",
+          "mutant_id": "mutant_101",
+          "amount": 1
+        },
+        {
+          "type": "building",
+          "building_id": "GoldMine",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 120
+        }
+      ]
+    },
+    {
+      "level": 26,
+      "boss": false,
+      "recommended_level": 13,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_106",
+            "mutant_108",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 620
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 150
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 124
+        }
+      ]
+    },
+    {
+      "level": 27,
+      "boss": false,
+      "recommended_level": 14,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_104",
+            "mutant_107",
+            "mutant_101"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_106",
+            "mutant_108",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 640
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 155
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 128
+        }
+      ]
+    },
+    {
+      "level": 28,
+      "boss": false,
+      "recommended_level": 14,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_011",
+            "mutant_108"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 660
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 160
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 132
+        }
+      ]
+    },
+    {
+      "level": 29,
+      "boss": false,
+      "recommended_level": 15,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_011"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 680
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 165
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 136
+        }
+      ]
+    },
+    {
+      "level": 30,
+      "boss": true,
+      "recommended_level": 15,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_104",
+            "mutant_104",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_104",
+            "mutant_072"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 700
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 170
+        },
+        {
+          "type": "item",
+          "item_id": "breed_dna_10",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 140
+        }
+      ]
+    },
+    {
+      "level": 31,
+      "boss": false,
+      "recommended_level": 16,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_108",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 720
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 175
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 144
+        }
+      ]
+    },
+    {
+      "level": 32,
+      "boss": false,
+      "recommended_level": 16,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_011",
+            "mutant_109",
+            "mutant_101"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 740
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 180
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 148
+        }
+      ]
+    },
+    {
+      "level": 33,
+      "boss": false,
+      "recommended_level": 17,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_113",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 760
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 185
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 152
+        }
+      ]
+    },
+    {
+      "level": 34,
+      "boss": false,
+      "recommended_level": 17,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_108",
+            "mutant_110",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 780
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 190
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 156
+        }
+      ]
+    },
+    {
+      "level": 35,
+      "boss": true,
+      "recommended_level": 18,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_104",
+            "mutant_107",
+            "mutant_072"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_105",
+            "mutant_072"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 800
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 195
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 160
+        }
+      ]
+    },
+    {
+      "level": 36,
+      "boss": false,
+      "recommended_level": 18,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_109",
+            "mutant_101",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_108",
+            "mutant_110",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 820
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 200
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 164
+        }
+      ]
+    },
+    {
+      "level": 37,
+      "boss": false,
+      "recommended_level": 19,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_110",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 840
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 205
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 168
+        }
+      ]
+    },
+    {
+      "level": 38,
+      "boss": false,
+      "recommended_level": 19,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_110",
+            "mutant_102",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 860
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 210
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 172
+        }
+      ]
+    },
+    {
+      "level": 39,
+      "boss": false,
+      "recommended_level": 20,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_106",
+            "mutant_108",
+            "mutant_110"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_104",
+            "mutant_107",
+            "mutant_072"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 880
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 215
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 176
+        }
+      ]
+    },
+    {
+      "level": 40,
+      "boss": true,
+      "recommended_level": 20,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_113",
+            "mutant_103",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_109",
+            "mutant_101",
+            "mutant_109"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 900
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 220
+        },
+        {
+          "type": "item",
+          "item_id": "breed_dna_10",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 180
+        }
+      ]
+    },
+    {
+      "level": 41,
+      "boss": false,
+      "recommended_level": 21,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_072"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 920
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 225
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 184
+        }
+      ]
+    },
+    {
+      "level": 42,
+      "boss": false,
+      "recommended_level": 21,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_105",
+            "mutant_011"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_113",
+            "mutant_103",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 940
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 230
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 188
+        }
+      ]
+    },
+    {
+      "level": 43,
+      "boss": false,
+      "recommended_level": 22,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_106",
+            "mutant_110",
+            "mutant_011"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 960
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 235
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 192
+        }
+      ]
+    },
+    {
+      "level": 44,
+      "boss": false,
+      "recommended_level": 22,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_072",
+            "mutant_072"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 980
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 240
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 196
+        }
+      ]
+    },
+    {
+      "level": 45,
+      "boss": true,
+      "recommended_level": 23,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_072",
+            "mutant_113",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_011",
+            "mutant_109",
+            "mutant_109"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1000
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 245
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "level": 46,
+      "boss": false,
+      "recommended_level": 23,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_104",
+            "mutant_107",
+            "mutant_072"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1020
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 250
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 204
+        }
+      ]
+    },
+    {
+      "level": 47,
+      "boss": false,
+      "recommended_level": 24,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_109",
+            "mutant_101",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1040
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 255
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 208
+        }
+      ]
+    },
+    {
+      "level": 48,
+      "boss": false,
+      "recommended_level": 24,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_011",
+            "mutant_109"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_106",
+            "mutant_108"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1060
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 260
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 212
+        }
+      ]
+    },
+    {
+      "level": 49,
+      "boss": false,
+      "recommended_level": 25,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_113",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1080
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 265
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 216
+        }
+      ]
+    },
+    {
+      "level": 50,
+      "boss": true,
+      "recommended_level": 25,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_072",
+            "mutant_113"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_011",
+            "mutant_113"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1100
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 270
+        },
+        {
+          "type": "item",
+          "item_id": "breed_dna_50",
+          "amount": 1
+        },
+        {
+          "type": "larva",
+          "mutant_id": "mutant_011",
+          "amount": 1
+        },
+        {
+          "type": "building",
+          "building_id": "GoldVault",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 220
+        }
+      ]
+    },
+    {
+      "level": 51,
+      "boss": false,
+      "recommended_level": 26,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_104",
+            "mutant_107"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_110",
+            "mutant_102",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1120
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 275
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 224
+        }
+      ]
+    },
+    {
+      "level": 52,
+      "boss": false,
+      "recommended_level": 26,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_011",
+            "mutant_113",
+            "mutant_072"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1140
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 280
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 228
+        }
+      ]
+    },
+    {
+      "level": 53,
+      "boss": false,
+      "recommended_level": 27,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_011",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1160
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 285
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 232
+        }
+      ]
+    },
+    {
+      "level": 54,
+      "boss": false,
+      "recommended_level": 27,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_108",
+            "mutant_110",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_072",
+            "mutant_113"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1180
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 290
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 236
+        }
+      ]
+    },
+    {
+      "level": 55,
+      "boss": true,
+      "recommended_level": 28,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_106",
+            "mutant_108"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_104",
+            "mutant_113"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1200
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 295
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 240
+        }
+      ]
+    },
+    {
+      "level": 56,
+      "boss": false,
+      "recommended_level": 28,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_072",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1220
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 300
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 244
+        }
+      ]
+    },
+    {
+      "level": 57,
+      "boss": false,
+      "recommended_level": 29,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_011"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1240
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 305
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 248
+        }
+      ]
+    },
+    {
+      "level": 58,
+      "boss": false,
+      "recommended_level": 29,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_110",
+            "mutant_108",
+            "mutant_011"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1260
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 310
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 252
+        }
+      ]
+    },
+    {
+      "level": 59,
+      "boss": false,
+      "recommended_level": 30,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_106",
+            "mutant_108",
+            "mutant_110"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1280
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 315
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 256
+        }
+      ]
+    },
+    {
+      "level": 60,
+      "boss": true,
+      "recommended_level": 30,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_113",
+            "mutant_103",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_109",
+            "mutant_101",
+            "mutant_113"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1300
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 320
+        },
+        {
+          "type": "item",
+          "item_id": "breed_dna_50",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 260
+        }
+      ]
+    },
+    {
+      "level": 61,
+      "boss": false,
+      "recommended_level": 31,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_072",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1320
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 325
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 264
+        }
+      ]
+    },
+    {
+      "level": 62,
+      "boss": false,
+      "recommended_level": 31,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_101",
+            "mutant_107"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1340
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 330
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 268
+        }
+      ]
+    },
+    {
+      "level": 63,
+      "boss": false,
+      "recommended_level": 32,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_105",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_072",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1360
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 335
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 272
+        }
+      ]
+    },
+    {
+      "level": 64,
+      "boss": false,
+      "recommended_level": 32,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_104",
+            "mutant_011"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1380
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 340
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 276
+        }
+      ]
+    },
+    {
+      "level": 65,
+      "boss": true,
+      "recommended_level": 33,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_072",
+            "mutant_113",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_011",
+            "mutant_109",
+            "mutant_110"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1400
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 345
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 280
+        }
+      ]
+    },
+    {
+      "level": 66,
+      "boss": false,
+      "recommended_level": 33,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_104",
+            "mutant_107",
+            "mutant_072"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_105",
+            "mutant_011"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1420
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 350
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 284
+        }
+      ]
+    },
+    {
+      "level": 67,
+      "boss": false,
+      "recommended_level": 34,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_109",
+            "mutant_105",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1440
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 355
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 288
+        }
+      ]
+    },
+    {
+      "level": 68,
+      "boss": false,
+      "recommended_level": 34,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_011",
+            "mutant_109"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1460
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 360
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 292
+        }
+      ]
+    },
+    {
+      "level": 69,
+      "boss": false,
+      "recommended_level": 35,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_110",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_072",
+            "mutant_113"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1480
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 365
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 296
+        }
+      ]
+    },
+    {
+      "level": 70,
+      "boss": true,
+      "recommended_level": 35,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_072",
+            "mutant_113"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_011",
+            "mutant_110"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1500
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 370
+        },
+        {
+          "type": "item",
+          "item_id": "breed_dna_50",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 300
+        }
+      ]
+    },
+    {
+      "level": 71,
+      "boss": false,
+      "recommended_level": 36,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_101",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1520
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 375
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 304
+        }
+      ]
+    },
+    {
+      "level": 72,
+      "boss": false,
+      "recommended_level": 36,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_011",
+            "mutant_109",
+            "mutant_101"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_106",
+            "mutant_108",
+            "mutant_110"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1540
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 380
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 308
+        }
+      ]
+    },
+    {
+      "level": 73,
+      "boss": false,
+      "recommended_level": 37,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_108",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1560
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 385
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 312
+        }
+      ]
+    },
+    {
+      "level": 74,
+      "boss": false,
+      "recommended_level": 37,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_072",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1580
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 390
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 316
+        }
+      ]
+    },
+    {
+      "level": 75,
+      "boss": true,
+      "recommended_level": 38,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_106",
+            "mutant_108"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_101",
+            "mutant_104",
+            "mutant_111"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1600
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 395
+        },
+        {
+          "type": "larva",
+          "mutant_id": "mutant_072",
+          "amount": 1
+        },
+        {
+          "type": "building",
+          "building_id": "GoldMine",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 320
+        }
+      ]
+    },
+    {
+      "level": 76,
+      "boss": false,
+      "recommended_level": 38,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_112",
+            "mutant_102",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1620
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 400
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 324
+        }
+      ]
+    },
+    {
+      "level": 77,
+      "boss": false,
+      "recommended_level": 39,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_101"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1640
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 405
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 328
+        }
+      ]
+    },
+    {
+      "level": 78,
+      "boss": false,
+      "recommended_level": 39,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_111",
+            "mutant_101",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_108",
+            "mutant_110",
+            "mutant_112"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1660
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 410
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 332
+        }
+      ]
+    },
+    {
+      "level": 79,
+      "boss": false,
+      "recommended_level": 40,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_011",
+            "mutant_108"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1680
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 415
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 336
+        }
+      ]
+    },
+    {
+      "level": 80,
+      "boss": true,
+      "recommended_level": 40,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_110",
+            "mutant_112",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_072",
+            "mutant_111"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1700
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 420
+        },
+        {
+          "type": "item",
+          "item_id": "breed_dna_50",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 340
+        }
+      ]
+    },
+    {
+      "level": 81,
+      "boss": false,
+      "recommended_level": 41,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_111",
+            "mutant_101"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1720
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 425
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 344
+        }
+      ]
+    },
+    {
+      "level": 82,
+      "boss": false,
+      "recommended_level": 41,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_072",
+            "mutant_113",
+            "mutant_063"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1740
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 430
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 348
+        }
+      ]
+    },
+    {
+      "level": 83,
+      "boss": false,
+      "recommended_level": 42,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_072",
+            "mutant_113",
+            "mutant_110"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1760
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 435
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 352
+        }
+      ]
+    },
+    {
+      "level": 84,
+      "boss": false,
+      "recommended_level": 42,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_108",
+            "mutant_110",
+            "mutant_112"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_104",
+            "mutant_107",
+            "mutant_072"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1780
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 440
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 356
+        }
+      ]
+    },
+    {
+      "level": 85,
+      "boss": true,
+      "recommended_level": 43,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_063",
+            "mutant_103",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_109",
+            "mutant_111",
+            "mutant_112"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1800
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 445
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 360
+        }
+      ]
+    },
+    {
+      "level": 86,
+      "boss": false,
+      "recommended_level": 43,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_072",
+            "mutant_113"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1820
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 450
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 364
+        }
+      ]
+    },
+    {
+      "level": 87,
+      "boss": false,
+      "recommended_level": 44,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_101",
+            "mutant_113"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_102",
+            "mutant_112"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1840
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 455
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 368
+        }
+      ]
+    },
+    {
+      "level": 88,
+      "boss": false,
+      "recommended_level": 44,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_105",
+            "mutant_102"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1860
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 460
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 372
+        }
+      ]
+    },
+    {
+      "level": 89,
+      "boss": false,
+      "recommended_level": 45,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_110",
+            "mutant_112"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1880
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 465
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 376
+        }
+      ]
+    },
+    {
+      "level": 90,
+      "boss": true,
+      "recommended_level": 45,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_103",
+            "mutant_106",
+            "mutant_108"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_111",
+            "mutant_101",
+            "mutant_112"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1900
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 470
+        },
+        {
+          "type": "item",
+          "item_id": "breed_dna_50",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 380
+        }
+      ]
+    },
+    {
+      "level": 91,
+      "boss": false,
+      "recommended_level": 46,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_109",
+            "mutant_111",
+            "mutant_101"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1920
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 475
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 384
+        }
+      ]
+    },
+    {
+      "level": 92,
+      "boss": false,
+      "recommended_level": 46,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_106",
+            "mutant_011"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1940
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 480
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 388
+        }
+      ]
+    },
+    {
+      "level": 93,
+      "boss": false,
+      "recommended_level": 47,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_108",
+            "mutant_110"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_104",
+            "mutant_107"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1960
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 485
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 392
+        }
+      ]
+    },
+    {
+      "level": 94,
+      "boss": false,
+      "recommended_level": 47,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_063",
+            "mutant_103",
+            "mutant_106"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 1980
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 490
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 396
+        }
+      ]
+    },
+    {
+      "level": 95,
+      "boss": true,
+      "recommended_level": 48,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_107",
+            "mutant_072",
+            "mutant_113"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_102",
+            "mutant_105",
+            "mutant_112"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 2000
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 495
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 400
+        }
+      ]
+    },
+    {
+      "level": 96,
+      "boss": false,
+      "recommended_level": 48,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_109",
+            "mutant_101",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_108",
+            "mutant_108",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 2020
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 500
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 404
+        }
+      ]
+    },
+    {
+      "level": 97,
+      "boss": false,
+      "recommended_level": 49,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_105",
+            "mutant_104"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 2040
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 505
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 408
+        }
+      ]
+    },
+    {
+      "level": 98,
+      "boss": false,
+      "recommended_level": 49,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_113",
+            "mutant_063",
+            "mutant_103"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 2060
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 510
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 412
+        }
+      ]
+    },
+    {
+      "level": 99,
+      "boss": false,
+      "recommended_level": 50,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_104",
+            "mutant_107",
+            "mutant_072"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_112",
+            "mutant_102",
+            "mutant_105"
+          ],
+          "boss_slot": -1
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 2080
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 515
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 416
+        }
+      ]
+    },
+    {
+      "level": 100,
+      "boss": true,
+      "recommended_level": 50,
+      "waves": [
+        {
+          "enemies": [
+            "mutant_109",
+            "mutant_111",
+            "mutant_101"
+          ],
+          "boss_slot": -1
+        },
+        {
+          "enemies": [
+            "mutant_106",
+            "mutant_108",
+            "mutant_063"
+          ],
+          "boss_slot": 2
+        }
+      ],
+      "first_clear_rewards": [
+        {
+          "type": "gold",
+          "amount": 2100
+        },
+        {
+          "type": "mutant_xp",
+          "amount": 520
+        },
+        {
+          "type": "item",
+          "item_id": "breed_dna_50",
+          "amount": 1
+        },
+        {
+          "type": "larva",
+          "mutant_id": "mutant_112",
+          "amount": 1
+        },
+        {
+          "type": "building",
+          "building_id": "GoldVault",
+          "amount": 1
+        }
+      ],
+      "repeat_rewards": [
+        {
+          "type": "gold",
+          "amount": 420
+        }
+      ]
+    }
+  ]
+}

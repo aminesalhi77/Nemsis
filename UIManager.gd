@@ -1717,6 +1717,14 @@ func _on_fight_pressed() -> void:
 	if main_node and main_node.has_method("go_to_combat"):
 		main_node.go_to_combat()
 
+func _on_arena_i_pressed() -> void:
+	if attack_menu_popup:
+		attack_menu_popup.hide()
+	_exit_pvp_scouting()
+	var main_node: Node = get_node_or_null("/root/Main")
+	if main_node and main_node.has_method("go_to_arena_i"):
+		main_node.call("go_to_arena_i")
+
 # --- TASK 4: FACTION SELECTOR HUD HANDLER ---
 func _on_faction_changed(new_faction: String) -> void:
 	if faction_button:
@@ -1938,6 +1946,7 @@ func _setup_attack_and_pvp_ui() -> void:
 	cards.add_theme_constant_override("separation", 16)
 	content.add_child(cards)
 	cards.add_child(_make_battle_card("ARENA FIGHT", "Lead your mutants into 3v3 combat.", "ENTER ARENA", false, _on_fight_pressed))
+	cards.add_child(_make_battle_card("ARENA I CAMPAIGN", "Clear 100 levels and fight through enemy waves.", "VIEW CAMPAIGN", false, _on_arena_i_pressed))
 	cards.add_child(_make_battle_card("BASE FIGHT", "Attack and defend rival bases.", "COMING SOON", true, Callable()))
 	_fire_transition = load("res://Scripts/UI/NavigationFireFX.gd").new()
 	_fire_transition.name = "FireTransition"

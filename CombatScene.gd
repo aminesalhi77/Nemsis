@@ -1,5 +1,10 @@
 extends Node
 
+# Campaign wave results are presentation-complete and never grant arena loot.
+signal campaign_wave_finished(won: bool, player_team: Array[CharacterStats])
+var _campaign_wave_mode := false
+var _campaign_player_stats: Array[CharacterStats] = []
+
 const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
 const GAME_DATA_PATH: String = "res://Data/game_data.json"
 const BLACK_KEY_SHADER_PATH: String = "res://Scripts/Shaders/BlackKeyAlpha.gdshader"
@@ -227,6 +232,37 @@ func configure_player_squad(squad: Array[Dictionary]) -> void:
 		if not ArenaSquad.is_retired(mutant):
 			_initial_player_dicts.append(mutant.duplicate(true))
 
+## Internal campaign adapter. Caller must connect campaign_wave_finished before
+## adding this scene and retain the same CharacterStats resources between waves.
+## No save, campaign progress or reward is performed by this scene.
+func configure_campaign_wave(squad: Array[Dictionary], enemies: Array[Dictionary], carried: Array[CharacterStats] = []) -> bool:
+	if is_inside_tree() or squad.is_empty() or squad.size() > 3 or enemies.size() < 2 or enemies.size() > 3:
+		return false
+	if not carried.is_empty() and carried.size() != squad.size():
+		return false
+	var ids := {}
+	var living := 0
+	for i in range(squad.size()):
+		var uid: Variant = squad[i].get("uid")
+		if not uid is String or uid.is_empty() or ids.has(uid) or ArenaSquad.is_retired(squad[i]):
+			return false
+		ids[uid] = true
+		if not carried.is_empty():
+			if not carried[i] or carried[i].max_health < 1 or carried[i].current_health < 0 or carried[i].current_health > carried[i].max_health:
+				return false
+			if carried[i].is_alive():
+				living += 1
+	if not carried.is_empty() and living == 0:
+		return false
+	for enemy in enemies:
+		if str(enemy.get("id", "")).is_empty() or ArenaSquad.is_retired(enemy):
+			return false
+	_campaign_wave_mode = true
+	_initial_player_dicts = squad.duplicate(true)
+	_initial_enemy_dicts = enemies.duplicate(true)
+	_campaign_player_stats = carried.duplicate()
+	return true
+
 func _exit_tree() -> void:
 	# Always restore Engine.time_scale to 1.0 when leaving CombatScene
 	Engine.time_scale = 1.0
@@ -281,21 +317,24 @@ func _ready() -> void:
 	# but never instantiate those entries as combat placeholders.
 	_initial_player_dicts = _without_retired(_initial_player_dicts)
 	_initial_enemy_dicts = _without_retired(_initial_enemy_dicts)
-	if _initial_player_dicts.is_empty():
-		_initial_player_dicts = _pick_player_squad_mutants(3, rng)
-	if _initial_player_dicts.size() < 3:
-		_initial_player_dicts.append_array(_pick_league_scaled_enemies(3 - _initial_player_dicts.size(), rng, false))
-	if _initial_enemy_dicts.size() < 3:
-		_initial_enemy_dicts.append_array(_pick_league_scaled_enemies(3 - _initial_enemy_dicts.size(), rng))
+	if not _campaign_wave_mode:
+		if _initial_player_dicts.is_empty():
+			_initial_player_dicts = _pick_player_squad_mutants(3, rng)
+		if _initial_player_dicts.size() < 3:
+			_initial_player_dicts.append_array(_pick_league_scaled_enemies(3 - _initial_player_dicts.size(), rng, false))
+		if _initial_enemy_dicts.size() < 3:
+			_initial_enemy_dicts.append_array(_pick_league_scaled_enemies(3 - _initial_enemy_dicts.size(), rng))
+		# Legacy arena always used the first three entries, even in replays.
+		_initial_player_dicts.resize(3)
+		_initial_enemy_dicts.resize(3)
 
 	var p_team: Array[CharacterStats] = []
 	var e_team: Array[CharacterStats] = []
-
-	for i in range(3):
-		var p_stat: CharacterStats = _build_stats_from_mutant_dict(_initial_player_dicts[i])
+	for i in range(_initial_player_dicts.size()):
+		var p_stat: CharacterStats = _campaign_player_stats[i] if not _campaign_player_stats.is_empty() else _build_stats_from_mutant_dict(_initial_player_dicts[i])
 		p_stat.formation_slot = _slot_from_index(i)
 		p_team.append(p_stat)
-
+	for i in range(_initial_enemy_dicts.size()):
 		var e_stat: CharacterStats = _build_stats_from_mutant_dict(_initial_enemy_dicts[i])
 		e_stat.formation_slot = _slot_from_index(i)
 		e_team.append(e_stat)
@@ -367,6 +406,7 @@ func _ready() -> void:
 
 	turn_manager.status_effects_changed.connect(func(_c: CharacterStats): _refresh_all_fighter_cards())
 	turn_manager.status_effect_triggered.connect(_on_status_effect_triggered)
+	turn_manager.campaign_boss_ability_triggered.connect(_on_campaign_boss_ability)
 	turn_manager.attack_performed.connect(_on_attack_performed)
 	turn_manager.combatant_defeated.connect(_on_combatant_defeated)
 	turn_manager.combat_ended.connect(_on_combat_ended)
@@ -1271,6 +1311,8 @@ func _build_stats_from_mutant_dict(data: Dictionary) -> CharacterStats:
 		for gene in source_genes:
 			st.genes.append(str(gene))
 	st.is_boss = bool(data.get("is_boss", false))
+	if _campaign_wave_mode and st.is_boss:
+		st.campaign_boss_passive = str(data.get("campaign_boss_passive", ""))
 	return st
 
 func _parse_element(elem_name: String) -> CharacterStats.Element:
@@ -1357,7 +1399,7 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		player_positions.append(Vector2(player_center_x - columns[i] * column_step, front_y + rows[i] * row_step))
 		enemy_positions.append(Vector2(enemy_center_x + columns[i] * column_step, front_y + rows[i] * row_step))
 
-	for i in range(3):
+	for i in range(p_team.size()):
 		# --- player slot: animator feet at (0,0), wrapped in FighterSlotRoot ---
 		var p_slot_root := Node2D.new()
 		p_slot_root.name = "FighterSlotRoot_Player%d" % (i + 1)
@@ -1376,7 +1418,11 @@ func _setup_team_sprites(p_team: Array[CharacterStats], e_team: Array[CharacterS
 		_attach_floating_fighter_bar(p_slot_root, p_team[i], true)
 		_cache_fighter_portrait(p_team[i], p_anim)
 		player_animators.append(p_anim)
+		# Previously defeated allies stay absent in later campaign waves.
+		if _campaign_wave_mode and not p_team[i].is_alive():
+			p_slot_root.visible = false
 
+	for i in range(e_team.size()):
 		# --- enemy slot + clickable hitbox ---
 		var e_slot_root := Node2D.new()
 		e_slot_root.name = "FighterSlotRoot_Enemy%d" % (i + 1)
@@ -2726,6 +2772,16 @@ func _on_status_effect_triggered(combatant: CharacterStats, status_name: String,
 				_spawn_status_callout(anim.global_position + Vector2(0.0, -70.0), "%s -%d" % [status_name.to_upper(), damage], scol)
 	_refresh_all_fighter_cards()
 
+func _on_campaign_boss_ability(combatant: CharacterStats, ability: Dictionary) -> void:
+	if visual_controller and combatant:
+		var anim: CombatSpriteAnimator = visual_controller.get_animator_for(combatant)
+		if anim and is_instance_valid(anim):
+			var text := str(ability.get("name", "BOSS"))
+			if int(ability.get("healed", 0)) > 0:
+				text += " +%d HP" % int(ability.healed)
+			_spawn_status_callout(anim.global_position + Vector2(0.0, -80.0), text, Color("ffbf65"))
+	_refresh_all_fighter_cards()
+
 func _spawn_status_callout(world_pos: Vector2, text_msg: String, col: Color) -> void:
 	if not visual_controller:
 		return
@@ -2828,6 +2884,12 @@ func _show_combat_result() -> void:
 		await _play_victory_flourish()
 		if not is_inside_tree():
 			return
+
+	# Campaign has its own controller and transaction: never fall through to
+	# the normal arena victory, DNA, replay or result-screen reward paths.
+	if _campaign_wave_mode:
+		campaign_wave_finished.emit(_player_won, turn_manager.player_team.duplicate())
+		return
 
 	var summary_text: String = ""
 	if _player_won:
