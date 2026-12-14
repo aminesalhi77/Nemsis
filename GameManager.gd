@@ -51,6 +51,10 @@ var max_gold_capacity: int = BASE_GOLD_CAPACITY
 var selected_faction: String = "Pyro"
 
 # Task 16: Consumable & Booster Inventory System
+# Serialized individually: upgrades and contents must never collapse into a count.
+# Variant preserves unexpected future/corrupt data rather than overwriting it.
+var stored_buildings: Variant = []
+
 var inventory: Dictionary = {
 	"speed_potion": 2,
 	"gold_booster": 1,
@@ -295,6 +299,7 @@ func apply_loaded_save_data(data: Dictionary) -> void:
 	_hybrid_counter = int(data.get("hybrid_counter", 0))
 	_mutant_instance_counter = int(data.get("instance_counter", _mutant_instance_counter))
 
+	stored_buildings = data.get("stored_buildings", []).duplicate(true) if data.get("stored_buildings", []) is Array or data.get("stored_buildings", []) is Dictionary else data.get("stored_buildings", [])
 	if data.has("inventory") and data["inventory"] is Dictionary:
 		inventory = (data["inventory"] as Dictionary).duplicate(true)
 	if data.has("daily_deal_state") and data["daily_deal_state"] is Dictionary:
@@ -1503,6 +1508,24 @@ func get_shop_building_count(scene_name: String) -> int:
 	var count: int = 0
 	for building in placed_buildings:
 		if is_instance_valid(building) and not building.is_ghost and BuildingPurchaseLimits.is_habitat(building.building_name):
+			count += 1
+	return count
+
+# Includes stored instances in ownership caps without changing the existing
+# placed-only helper used by upgrade and unlock logic.
+func get_shop_owned_building_count(scene_name: String) -> int:
+	var count: int = get_shop_building_count(scene_name)
+	if not stored_buildings is Array:
+		return 1000000000 # Fail closed; preserve malformed saved data.
+	var habitat: bool = BuildingPurchaseLimits.is_habitat(scene_name)
+	for entry in stored_buildings:
+		if not entry is Dictionary or not entry.get("building") is Dictionary or not entry.get("storage_id") is String:
+			return 1000000000
+		var record: Dictionary = entry.building
+		if not record.get("building_name") is String:
+			return 1000000000
+		var name: String = record.building_name
+		if (habitat and BuildingPurchaseLimits.is_habitat(name)) or (not habitat and BuildingPurchaseLimits.key(name) == BuildingPurchaseLimits.key(scene_name)):
 			count += 1
 	return count
 

@@ -909,7 +909,7 @@ func _make_building_card(entry: Dictionary, purchase_level: int = 1) -> Control:
 	var scene_name: String = str(entry["scene"])
 	var th_placed: bool = GameManager.has_placed_town_hall()
 	var th_level: int = GameManager.get_town_hall_level() if th_placed else 1
-	var built: int = GameManager.get_shop_building_count(scene_name)
+	var built: int = GameManager.get_shop_owned_building_count(scene_name)
 	var stored: int = GameManager.get_inventory_count("building:" + scene_name)
 	var is_habitat: bool = HabitatPurchaseRules.is_habitat(scene_name)
 	var cost: int = HabitatPurchaseRules.price(scene_name, purchase_level) if is_habitat else int(BUILDING_COSTS.get(scene_name, 0))
@@ -1281,7 +1281,7 @@ func _begin_building_placement(scene_name: String, purchase_level: int = 1) -> v
 	if not ResourceLoader.exists(path):
 		GameManager.purchase_failed.emit("This building is unavailable.")
 		return
-	var built: int = GameManager.get_shop_building_count(scene_name)
+	var built: int = GameManager.get_shop_owned_building_count(scene_name)
 	var limit: int = GameManager.get_shop_building_limit(scene_name)
 	if built >= limit:
 		GameManager.purchase_failed.emit("Building limit reached for this Town Hall level.")

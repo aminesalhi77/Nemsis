@@ -70,6 +70,7 @@ func save_game() -> bool:
 		"arena_wins": GameManager.arena_wins,
 		"builders_total": GameManager.builders_total,
 		"inventory": GameManager.inventory.duplicate(true),
+		"stored_buildings": GameManager.stored_buildings,
 		"daily_deal_state": GameManager.daily_deal_state.duplicate(true),
 		"mailbox_messages": GameManager.mailbox_messages.duplicate(true),
 		"owned_mutants": GameManager.owned_mutants.duplicate(true),

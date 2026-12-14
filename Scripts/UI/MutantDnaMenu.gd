@@ -2,11 +2,37 @@ extends Control
 ## DNA is always applied to the mutant chosen by the caller, never an implicit target.
 const Items = preload("res://Scripts/World/BreedDnaItems.gd")
 const Rules = preload("res://Scripts/UI/BreederRosterRules.gd")
+const BUTTON_ART = preload("res://Assets/UI/Inventory/filter_button.png")
 const IDS := ["breed_dna_01", "breed_dna_10", "breed_dna_50", "breed_dna_100"]
 var _uid := ""
 var _heading: Label
 var _status: Label
 var _rows: VBoxContainer
+
+func _frame() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("101a2a")
+	box.border_color = Color("a27d4d")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(12)
+	box.set_content_margin_all(14)
+	return box
+
+func _skin_button(button: Button) -> void:
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var style := StyleBoxTexture.new()
+		style.texture = BUTTON_ART
+		style.set_texture_margin(SIDE_LEFT, 30.0)
+		style.set_texture_margin(SIDE_RIGHT, 30.0)
+		style.set_texture_margin(SIDE_TOP, 14.0)
+		style.set_texture_margin(SIDE_BOTTOM, 14.0)
+		style.set_content_margin_all(10)
+		if state == "hover":
+			style.modulate_color = Color(1.2, 1.1, 0.85)
+		elif state == "disabled":
+			style.modulate_color = Color(0.5, 0.5, 0.55, 0.65)
+		button.add_theme_stylebox_override(state, style)
+	button.add_theme_color_override("font_color", Color("f4e3be"))
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -21,18 +47,23 @@ func _ready() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		margin.add_theme_constant_override(side, 20)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _frame())
+	margin.add_child(panel)
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 10)
-	margin.add_child(outer)
+	panel.add_child(outer)
 	var top := HBoxContainer.new()
 	outer.add_child(top)
 	_heading = Label.new()
 	_heading.text = "ADD BREED DNA"
 	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_heading.add_theme_font_size_override("font_size", 24)
+	_heading.add_theme_color_override("font_color", Color("f6d69a"))
 	top.add_child(_heading)
 	var close := Button.new()
 	close.text = "CLOSE"
+	_skin_button(close)
 	close.custom_minimum_size = Vector2(100, 44)
 	close.pressed.connect(queue_free)
 	top.add_child(close)
@@ -42,6 +73,7 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	outer.add_child(scroll)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -95,6 +127,7 @@ func _refresh(message: String = "") -> void:
 		row.add_child(label)
 		var use := Button.new()
 		use.text = "USE"
+		_skin_button(use)
 		use.custom_minimum_size = Vector2(90, 48)
 		use.disabled = not eligible or count <= 0
 		use.pressed.connect(_use_item.bind(id))
