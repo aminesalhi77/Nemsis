@@ -56,3 +56,26 @@ int nemsis_sample_boss_burst(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+int nemsis_sample_fire_plumes(float *out, int capacity, int count,
+                              double width, double height, double phase, double strength) {
+    if (!out || capacity < 0 || count <= 0 || count > 96 || capacity / 5 < count ||
+        !isfinite(width) || !isfinite(height) || !isfinite(phase) || !isfinite(strength) ||
+        width <= 0.0 || height <= 0.0 || width > 16384.0 || height > 16384.0 ||
+        strength < 0.0 || strength > 1.0) return 0;
+    const double pi = 3.14159265358979323846;
+    for (int i = 0; i < count; ++i) {
+        const double lane = ((double)i + 0.5) / (double)count;
+        double life = fmod((double)i * 0.371 + phase * (0.20 + (double)(i % 5) * 0.017), 1.0);
+        if (life < 0.0) life += 1.0;
+        const double opacity = sin(life * pi) * strength * (0.45 + (double)(i % 4) * 0.10);
+        const double plume_w = width * (0.16 + (double)(i % 4) * 0.018);
+        const double plume_h = height * (0.56 + (double)(i % 5) * 0.045);
+        out[5 * i] = (float)(width * lane + sin(phase * 0.9 + (double)i * 1.7) * width * 0.014 - plume_w * 0.5);
+        out[5 * i + 1] = (float)(height * (0.83 - life * 0.27) - plume_h * 0.5);
+        out[5 * i + 2] = (float)plume_w;
+        out[5 * i + 3] = (float)plume_h;
+        out[5 * i + 4] = (float)opacity;
+    }
+    return count * 5;
+}

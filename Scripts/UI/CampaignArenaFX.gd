@@ -4,6 +4,7 @@ extends Control
 ## Still images under this layer remain still: the animated light is separate.
 @export_enum("Ambient", "Level", "Boss", "Fight") var effect: int = 0
 @export var reduced_motion := false
+@export var force_fallback := false
 @export var enable_heat_shader := false
 @export_range(0.0, 1.0, 0.05) var intensity := 0.8
 @export var ember_color := Color("ff8a32")
@@ -18,7 +19,7 @@ func _ready() -> void:
 	clip_contents = true
 	# The optional GDExtension is installed separately. Missing binaries must not
 	# prevent the game from loading or affect combat, progression or input.
-	if effect in [0, 1, 2] and ClassDB.class_exists("NemsisCampaignFX"):
+	if not force_fallback and effect in [0, 1, 2] and ClassDB.class_exists("NemsisCampaignFX"):
 		_native_fx = ClassDB.instantiate("NemsisCampaignFX") as RefCounted
 	if effect == 0 and enable_heat_shader:
 		var haze := ColorRect.new()

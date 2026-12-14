@@ -4,6 +4,7 @@ extends Node2D
 ## extensions use the matching GDScript formula.
 var ability := ""
 var playback_speed := 1.0
+var force_fallback := false
 var duration := 0.9
 var _elapsed := 0.0
 var _native: RefCounted
@@ -12,7 +13,7 @@ const RADIUS := 115.0
 const POWER := 0.85
 
 func _ready() -> void:
-	if ClassDB.class_exists("NemsisCampaignFX"):
+	if not force_fallback and ClassDB.class_exists("NemsisCampaignFX"):
 		var candidate := ClassDB.instantiate("NemsisCampaignFX") as RefCounted
 		if candidate and candidate.has_method("sample_boss_burst"):
 			_native = candidate

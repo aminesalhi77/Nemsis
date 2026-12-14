@@ -1,0 +1,44 @@
+# Nemsis VFX Lab
+
+Open `Scenes/UI/VFXLab.tscn` in Godot and use **Run Current Scene** (F6).
+The lab itself does not modify campaign, combat, breeding or inventory, but
+project autoloads still start: SaveManager loads and autosaves, including on
+focus loss. **Back up your save first**, or test in a separate Godot user-data
+profile. Choose an effect in the dropdown, press **REPLAY** for one-shots,
+and use **Force GDScript fallback** to compare paths. Escape exits the running
+scene. The native status probes individual methods; `missing` means the class
+or method is unavailable. Shader and Godot drawing are not C++ rendering.
+
+The lab covers ambient embers, level and boss rings, boss ability bursts
+(Fury/Second Wind/Rekindle), breeder absorption bubbles, the existing Fight
+transition, a new native-sampled fire-plume prototype, and the Fight glint.
+The new fire prototype is **not installed in the Fight menu**: it is for the
+player to review first. The Fight curtain uses a GPU shader; only its spark
+sampling uses the optional native backend. The glint is GDScript drawing.
+
+## Rebuild after updating code (fish shell, Linux x86-64)
+
+Close Godot first. From the repository root, with the dependencies and official
+`godot-cpp` 4.4-stable already installed as in `Native/CampaignFX/README.md`:
+
+```fish
+set -gx GODOT_CPP (pwd)/Native/CampaignFX/vendor/godot-cpp
+cd Native/CampaignFX
+scons platform=linux arch=x86_64 target=template_debug build_profile=build_profile.json -j1
+and scons platform=linux arch=x86_64 target=template_release build_profile=build_profile.json -j1
+```
+
+If both finish successfully and the descriptor is not active yet, copy
+`campaign_fx.gdextension.in` to `campaign_fx.gdextension`. If it is already
+active, no copy is necessary. Restart Godot after rebuilding. Do not activate a
+descriptor on an export platform without its matching binaries. Old native
+builds lacking `sample_fire_plumes` fall back safely, and the lab shows that
+method as missing. Linux debug/release builds and C tests passed offline;
+Windows/Android builds and extension loading have not been checked.
+
+Official background: Godot's [GPUParticles2D](https://docs.godotengine.org/en/4.4/classes/class_gpuparticles2d.html)
+uses a process material and can render textured particles; the
+[2D particles guide](https://docs.godotengine.org/en/stable/tutorials/2d/particle_systems_2d.html)
+describes local coordinates, materials and additive blending for black-backed
+art. This lab currently uses canvas drawing and shaders, not GPUParticles2D.
+None of this demonstrates a performance improvement without device profiling.

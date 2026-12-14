@@ -6,12 +6,16 @@ const PAD_CENTERS := {
 	2: [Vector2(490, 405), Vector2(922, 405)],
 	3: [Vector2(426, 407), Vector2(979, 407)],
 }
+# Preview mode is isolated from world state and is used only by the VFX lab.
+var preview_mode := false
+var preview_size := Vector2(700, 420)
+var force_fallback := false
 var _elapsed := 0.0
 var _redraw_elapsed := 0.0
 var _native_fx: RefCounted
 
 func _ready() -> void:
-	if ClassDB.class_exists("NemsisCampaignFX"):
+	if not force_fallback and ClassDB.class_exists("NemsisCampaignFX"):
 		var candidate := ClassDB.instantiate("NemsisCampaignFX") as RefCounted
 		if candidate and candidate.has_method("sample_embers"):
 			_native_fx = candidate
@@ -20,6 +24,14 @@ func _ready() -> void:
 @onready var _building: Building = _sprite.get_parent() as Building if _sprite else null
 
 func _process(delta: float) -> void:
+	if preview_mode:
+		if is_visible_in_tree():
+			_elapsed += maxf(delta, 0.0)
+			_redraw_elapsed += maxf(delta, 0.0)
+			if _redraw_elapsed >= 0.05:
+				_redraw_elapsed = fmod(_redraw_elapsed, 0.05)
+				queue_redraw()
+		return
 	if not _sprite or not _building:
 		visible = false
 		return
@@ -37,9 +49,15 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	if not visible or not _building or _building.is_ghost or not PAD_CENTERS.has(_building.current_level):
+	if not visible:
 		return
-	var pads: Array = PAD_CENTERS[_building.current_level]
+	var pads: Array = []
+	if preview_mode:
+		pads = [Vector2(preview_size.x * 0.3, preview_size.y * 0.8), Vector2(preview_size.x * 0.7, preview_size.y * 0.8)]
+	else:
+		if not _building or _building.is_ghost or not PAD_CENTERS.has(_building.current_level):
+			return
+		pads = PAD_CENTERS[_building.current_level]
 	for side in range(pads.size()):
 		var center: Vector2 = pads[side]
 		var pulse := 0.5 + 0.5 * sin(_elapsed * 1.7 + float(side))

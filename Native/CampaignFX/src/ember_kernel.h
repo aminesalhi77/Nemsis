@@ -14,6 +14,9 @@ int nemsis_sample_ring(float *out, int float_capacity, int count,
 /* One-shot boss sparks: x/y relative to center, alpha, radius. progress is 0..1. */
 int nemsis_sample_boss_burst(float *out, int float_capacity, int count,
                              double radius, double progress, double power);
+/* Fire plume: x, y, width, height, opacity per plume, deterministic. */
+int nemsis_sample_fire_plumes(float *out, int float_capacity, int count,
+                              double width, double height, double phase, double strength);
 
 #ifdef __cplusplus
 }
