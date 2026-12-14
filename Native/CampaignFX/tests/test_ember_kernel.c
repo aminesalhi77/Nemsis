@@ -47,6 +47,23 @@ int main(void) {
     assert(nemsis_sample_fire_plumes(plume_a, 75, 15, NAN, 700, 2.5, 0.85) == 0);
     assert(nemsis_sample_fire_plumes(plume_a, 75, 15, 0, 700, 2.5, 0.85) == 0);
     assert(nemsis_sample_fire_plumes(plume_a, 75, 97, 1200, 700, 2.5, 0.85) == 0);
-    puts("Campaign ember, boss burst and fire plume C kernel checks passed.");
+    for (int step = 0; step <= 100; ++step) {
+        double t = step / 100.0;
+        assert(nemsis_sample_impact_fragments(a, 112, 12, 110, t, 0.8) == 48);
+        assert(nemsis_sample_impact_fragments(b, 112, 12, 110, t, 0.8) == 48);
+        for (int i = 0; i < 12; ++i) {
+            for (int k = 0; k < 4; ++k) assert(isfinite(a[4*i+k]) && a[4*i+k] == b[4*i+k]);
+            assert(a[4*i+2] >= 0.0f && a[4*i+2] <= 18.0f);
+            assert(a[4*i+3] >= 0.0f && a[4*i+3] <= 0.80001f);
+            assert(fabsf(a[4*i]) < 200.0f && fabsf(a[4*i+1]) < 230.0f);
+        }
+    }
+    assert(nemsis_sample_impact_fragments(NULL, 48, 12, 110, 0.5, 1) == 0);
+    assert(nemsis_sample_impact_fragments(a, 47, 12, 110, 0.5, 1) == 0);
+    assert(nemsis_sample_impact_fragments(a, 112, 129, 110, 0.5, 1) == 0);
+    assert(nemsis_sample_impact_fragments(a, 112, 12, NAN, 0.5, 1) == 0);
+    assert(nemsis_sample_impact_fragments(a, 112, 12, 110, -0.1, 1) == 0);
+    assert(nemsis_sample_impact_fragments(a, 112, 12, 110, 0.5, 1.1) == 0);
+    puts("Campaign and impact C kernel checks passed.");
     return 0;
 }

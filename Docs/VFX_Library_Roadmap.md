@@ -1,8 +1,9 @@
 # Whole-game VFX library: proposed 100-effect roadmap
 
 **Status: roadmap, not a claim of 100 completed effects.** The existing VFX lab
-contains a procedural-fire prototype and an isolated attack-impact timing study;
-neither is visually approved or connected to combat/gameplay. Existing effects
+contains a procedural-fire prototype and an isolated attack-impact timing study.
+The impact study's fragment motion has a native C sampler and GDScript fallback;
+neither prototype is visually approved or connected to combat/gameplay. Existing effects
 elsewhere in the game are separate and have not been re-evaluated here. Names
 below are design slots, not promises that recolors count as separate effects.
 Each needs its own motion, staging, timing and in-context review.

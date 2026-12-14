@@ -118,8 +118,9 @@ func _show_effect() -> void:
 	var ring_ok := _probe_method("sample_ring", [100.0, 100.0, 1.0, 0.8, 3, true], 12)
 	var boss_ok := _probe_method("sample_boss_burst", [100.0, 0.5, 0.8, 3], 12)
 	var fire_ok := _probe_method("sample_fire_plumes", [100.0, 100.0, 1.0, 0.8, 3], 15)
+	var impact_ok := _probe_method("sample_impact_fragments", [100.0, 0.5, 0.8, 3], 12)
 	_native_status.text = "NATIVE LIBRARY: " + ("LOADED" if _probe else "NOT LOADED — FALLBACK ACTIVE")
-	var method_status := "ember %s  |  ring %s  |  burst %s  |  fire %s" % ["OK" if embers_ok else "missing", "OK" if ring_ok else "missing", "OK" if boss_ok else "missing", "OK" if fire_ok else "missing"]
+	var method_status := "ember %s  |  ring %s  |  burst %s  |  fire %s  |  impact %s" % ["OK" if embers_ok else "missing", "OK" if ring_ok else "missing", "OK" if boss_ok else "missing", "OK" if fire_ok else "missing", "OK" if impact_ok else "missing"]
 	_native_status.text += "   ·   " + method_status
 	var index := _selector.selected
 	_ability_selector.visible = index == 3
@@ -196,11 +197,13 @@ func _show_effect() -> void:
 			detail = "Procedural animated fire: no flame pictures. GPU shader creates turbulent flames; C samples plume motion. Not in gameplay yet."
 		8:
 			var fx := ImpactStudy.new()
+			fx.force_fallback = fallback
 			_stage.add_child(fx)
 			fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			_effect = fx
-			detail = "Procedural attack impact timing study, not connected to combat. REPLAY to repeat; no native sampler."
-	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index in [7, 8] else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
+			native_ok = impact_ok
+			detail = "Attack timing study: C samples fragments; Godot draws them and the impact rings. Not connected to combat. REPLAY to repeat."
+	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index == 7 else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
 	_info.text = detail if not detail.is_empty() else "Choose an effect and toggle the fallback to compare. Project autoloads can still autosave; back up your save first."
 
 func _on_stage_resized() -> void:

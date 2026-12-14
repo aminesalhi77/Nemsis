@@ -19,7 +19,9 @@ review first. The other entries are existing effects, not redesigned animations.
 sampling uses the optional native backend. The glint is GDScript drawing.
 The attack impact timing study is a separate procedural drawing prototype: it
 has a 0.30-second windup, a brief contact peak and a 0.60-second decay. It is
-not connected to combat and does not use the native sampler. See
+not connected to combat. C samples fragment positions, lengths and opacity;
+Godot draws those fragments and the other shapes. Toggle forced fallback to
+compare. An older extension will use the fallback until rebuilt. See
 `Docs/VFX_Library_Roadmap.md` for the proposed whole-game library.
 
 ## Rebuild after updating code (fish shell, Linux x86-64)

@@ -79,3 +79,23 @@ int nemsis_sample_fire_plumes(float *out, int capacity, int count,
     }
     return count * 5;
 }
+
+int nemsis_sample_impact_fragments(float *out, int capacity, int count,
+                                   double radius, double progress, double power) {
+    if (!out || capacity < 0 || count <= 0 || count > 128 || capacity / 4 < count ||
+        !isfinite(radius) || !isfinite(progress) || !isfinite(power) ||
+        radius < 0.0 || radius > 4096.0 || progress < 0.0 || progress > 1.0 ||
+        power < 0.0 || power > 1.0) return 0;
+    const double tau = 6.28318530717958647692;
+    const double travel = 1.0 - (1.0 - progress) * (1.0 - progress);
+    const double fade = pow(1.0 - progress, 1.8) * power;
+    for (int i = 0; i < count; ++i) {
+        const double angle = tau * i / count + 0.18 * sin(i * 9.0);
+        const double distance = radius * (20.0 + (85.0 + (i % 4) * 15.0) * travel) / 110.0;
+        out[4 * i] = (float)(cos(angle) * distance);
+        out[4 * i + 1] = (float)(sin(angle) * distance + radius * (30.0 / 110.0) * progress * progress);
+        out[4 * i + 2] = (float)(radius * (7.0 + (i % 3) * 5.0) * (1.0 - progress * 0.6) / 110.0);
+        out[4 * i + 3] = (float)fade;
+    }
+    return count * 4;
+}

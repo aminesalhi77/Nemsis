@@ -18,6 +18,8 @@ public:
                                           double power, int count) const;
     PackedFloat32Array sample_fire_plumes(double width, double height, double phase,
                                            double strength, int count) const;
+    PackedFloat32Array sample_impact_fragments(double radius, double progress,
+                                               double power, int count) const;
 };
 }
 #endif
