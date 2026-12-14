@@ -82,7 +82,7 @@ int main(void) {
     assert(nemsis_sample_projectile_trail(a, 112, 1, 0.5, 0) == 0);
     assert(nemsis_sample_projectile_trail(a, 112, 22, NAN, 0) == 0);
     assert(nemsis_sample_projectile_trail(a, 112, 22, 0.5, 3) == 0);
-    for (int style = 0; style < 3; ++style) {
+    for (int style = 0; style < 6; ++style) {
         for (int step = 0; step <= 100; ++step) {
             assert(nemsis_sample_status_motes(a, 112, 16, step / 100.0, style) == 64);
             assert(nemsis_sample_status_motes(b, 112, 16, step / 100.0, style) == 64);
@@ -98,7 +98,7 @@ int main(void) {
     assert(nemsis_sample_status_motes(a, 63, 16, 0.5, 0) == 0);
     assert(nemsis_sample_status_motes(a, 112, 1, 0.5, 0) == 0);
     assert(nemsis_sample_status_motes(a, 112, 16, NAN, 0) == 0);
-    assert(nemsis_sample_status_motes(a, 112, 16, 0.5, 3) == 0);
+    assert(nemsis_sample_status_motes(a, 112, 16, 0.5, 6) == 0);
     for (int style = 0; style < 4; ++style) {
         for (int stroke = 0; stroke < 3; ++stroke) {
             for (int step = 0; step <= 100; ++step) {

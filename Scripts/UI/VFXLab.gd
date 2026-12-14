@@ -10,7 +10,7 @@ const ProjectileStudy = preload("res://Scripts/UI/VFXProjectileStudy.gd")
 const StatusStudy = preload("res://Scripts/UI/VFXStatusStudy.gd")
 const MeleeStudy = preload("res://Scripts/UI/VFXMeleeStudy.gd")
 const MAP = preload("res://Assets/UI/Campaign/ArenaI/Map.png")
-const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study"]
+const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study", "Damage buff study", "Defense buff study", "Poison study"]
 var _stage: Control
 var _effect: Node
 var _selector: OptionButton
@@ -238,6 +238,15 @@ func _show_effect() -> void:
 			_effect = fx
 			native_ok = melee_ok
 			detail = "Melee study: C samples animated stroke paths; Godot draws them. REPLAY to repeat. Not connected to combat."
+		19, 20, 21:
+			var fx := StatusStudy.new()
+			fx.style = index - 16
+			fx.force_fallback = fallback
+			_stage.add_child(fx)
+			fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_effect = fx
+			native_ok = _probe_method("sample_status_motes", [0.5, index - 16, 3], 12)
+			detail = "Status-effect study: C samples motion; Godot draws animated shapes. REPLAY to repeat. Not connected to combat."
 	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index == 7 else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
 	_info.text = detail if not detail.is_empty() else "Choose an effect and toggle the fallback to compare. Project autoloads can still autosave; back up your save first."
 
