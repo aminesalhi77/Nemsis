@@ -34,7 +34,9 @@ windup and adjusts contact accents; these are approximate lab timings, not
 synchronized gameplay hit events. Gold, DNA and XP reward studies
 use native-sampled motion and do not grant rewards. Construction, upgrade and
 repair studies animate around a neutral building silhouette without changing the
-world; seven further building activity studies share that isolation. Breeding
+world; seven further building activity studies share that isolation. All ten
+now include distinct secondary activity cues, including a moving mine drill;
+these are unreviewed lab drawings, not building integrations. Breeding
 and reveal studies, including a completion indicator, do not change breeding or grant larvae; the rarity study is
 neutral and does not choose or change the game's rarity colors.
 Hover, press, confirmation, tab selection, panel arrival and dismissal are
