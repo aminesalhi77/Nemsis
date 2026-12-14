@@ -46,7 +46,7 @@ func _draw() -> void:
 		var box := Rect2(pos, Vector2(145, 65) * unit)
 		draw_rect(box, Color(0.11, 0.15, 0.21, slide * 0.95))
 		draw_rect(box, Color(0.75, 0.61, 0.42, slide), false, 1.5 * unit, true)
-		for row in range(2):
+		for row: int in range(2):
 			var start := pos + Vector2(12, 19 + row * 21) * unit
 			draw_line(start, start + Vector2(105 - row * 25, 0) * unit, Color(0.75, 0.82, 0.88, slide * 0.7), 2.0 * unit, true)
 	else:
@@ -64,7 +64,7 @@ func _draw() -> void:
 	if motes.size() != COUNT * 4:
 		motes = _fallback(t)
 	UIDetails.draw_accents(self, _native, t, style + 6, center, unit)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var j := 4 * i
 		var p := center + Vector2(motes[j] * 130.0, motes[j + 1] * 100.0) * unit
 		var r := 2.5 * unit * motes[j + 3]
@@ -74,7 +74,7 @@ func _draw() -> void:
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var seed := float(i) / float(COUNT)
 		var angle := seed * TAU
 		var p := Vector2.ZERO

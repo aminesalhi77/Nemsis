@@ -28,7 +28,7 @@ func _draw() -> void:
 	if elapsed < CONTACT:
 		var charge := elapsed / CONTACT
 		var radius := lerpf(95.0, 30.0, charge) * scale_factor
-		for i in range(8):
+		for i: int in range(8):
 			var angle := TAU * float(i) / 8.0 + charge * 0.45
 			var direction := Vector2.from_angle(angle)
 			draw_line(center + direction * radius, center + direction * (radius + 20.0 * scale_factor), Color(1.0, 0.42, 0.06, charge * 0.8), 2.5 * scale_factor, true)
@@ -48,7 +48,7 @@ func _draw() -> void:
 		fragments = _native.call("sample_impact_fragments", 110.0 * scale_factor, t, 1.0, 12)
 	if fragments.size() != 48:
 		fragments = _fallback_fragments(t, scale_factor)
-	for i in range(12):
+	for i: int in range(12):
 		var angle := TAU * float(i) / 12.0 + 0.18 * sin(float(i) * 9.0)
 		var direction := Vector2.from_angle(angle)
 		var point := center + Vector2(fragments[i * 4], fragments[i * 4 + 1])
@@ -57,7 +57,7 @@ func _draw() -> void:
 
 func _fallback_fragments(t: float, scale_factor: float) -> PackedFloat32Array:
 	var values := PackedFloat32Array()
-	for i in range(12):
+	for i: int in range(12):
 		var angle := TAU * float(i) / 12.0 + 0.18 * sin(float(i) * 9.0)
 		var direction := Vector2.from_angle(angle)
 		var distance := (20.0 + (85.0 + float(i % 4) * 15.0) * (1.0 - pow(1.0 - t, 2.0))) * scale_factor

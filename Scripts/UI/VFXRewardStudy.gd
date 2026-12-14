@@ -39,19 +39,19 @@ func _draw() -> void:
 		draw_circle(center, 70.0 * unit * glow, Color(1.0, 0.55, 0.05, glow * 0.08))
 	elif style == 1:
 		# Connect the independently rising strands; no static DNA image.
-		for i in range(0, COUNT - 1, 2):
+		for i: int in range(0, COUNT - 1, 2):
 			var j := i * 4
 			var a := center + Vector2(motes[j], motes[j + 1]) * extent
 			var b := center + Vector2(motes[j + 4], motes[j + 5]) * extent
 			var alpha := minf(motes[j + 2], motes[j + 6])
 			draw_line(a, b, Color(0.55, 0.95, 0.8, alpha * 0.6), 2.0 * unit, true)
 	else:
-		for ring in range(2):
+		for ring: int in range(2):
 			var r := (35.0 + float(ring) * 22.0 + progress * 48.0) * unit
 			draw_arc(center, r, progress * 2.0 + float(ring), progress * 2.0 + float(ring) + 2.0, 32, Color(0.3, 0.65, 1.0, glow * 0.5), 2.0 * unit, true)
 	var detail_tint: Color = [Color("ffc45a"), Color("7df4d0"), Color("8ccfff")][clampi(style, 0, 2)]
 	RewardDetails.draw_accents(self, _native, progress, style, center, extent, unit, detail_tint)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j], motes[j + 1]) * extent
 		var alpha := motes[j + 2]
@@ -68,7 +68,7 @@ func _draw() -> void:
 			draw_circle(point, r * 0.65, tint)
 		else:
 			var points := PackedVector2Array()
-			for corner in range(8):
+			for corner: int in range(8):
 				var angle := TAU * float(corner) / 8.0 + elapsed * 1.5
 				var length := r * (1.5 if corner % 2 == 0 else 0.45)
 				points.append(point + Vector2.from_angle(angle) * length)
@@ -76,7 +76,7 @@ func _draw() -> void:
 
 func _fallback(progress: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var offset := float(i) / float(COUNT - 1)
 		var t := clampf((progress - offset * 0.25) / 0.75, 0.0, 1.0)
 		var point := Vector2.ZERO

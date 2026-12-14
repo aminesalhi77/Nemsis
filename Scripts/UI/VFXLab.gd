@@ -56,7 +56,7 @@ func _build_ui() -> void:
 	var margin := MarginContainer.new()
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		margin.add_theme_constant_override(side, 18)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
@@ -75,14 +75,14 @@ func _build_ui() -> void:
 	controls.add_child(_search)
 	_selector = OptionButton.new()
 	_selector.custom_minimum_size = Vector2(260, 44)
-	for i in range(NAMES.size()):
+	for i: int in range(NAMES.size()):
 		_selector.add_item(NAMES[i], i)
 	_selector.item_selected.connect(func(_index: int) -> void: _show_effect())
 	controls.add_child(_selector)
 	_search.text_changed.connect(_filter_effects)
 	_ability_selector = OptionButton.new()
 	_ability_selector.custom_minimum_size = Vector2(155, 44)
-	for ability in ["Fury", "Second Wind", "Rekindle"]:
+	for ability: String in ["Fury", "Second Wind", "Rekindle"]:
 		_ability_selector.add_item(ability)
 	_ability_selector.item_selected.connect(func(_index: int) -> void: _show_effect())
 	controls.add_child(_ability_selector)
@@ -125,7 +125,7 @@ func _filter_effects(query: String) -> void:
 	var filter := query.strip_edges().to_lower()
 	_selector.clear()
 	var selected_index := -1
-	for i in range(NAMES.size()):
+	for i: int in range(NAMES.size()):
 		if filter.is_empty() or filter in String(NAMES[i]).to_lower():
 			_selector.add_item(NAMES[i], i)
 			if i == _last_effect_id:

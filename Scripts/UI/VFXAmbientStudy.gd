@@ -43,7 +43,7 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2(0, size.y * 0.75), Vector2(size.x, size.y * 0.25)), Color(0.4, 0.12, 0.02, envelope * 0.08))
 		1:
 			# Moving fine constellations; no static star picture.
-			for i in range(4):
+			for i: int in range(4):
 				var a := center + Vector2((float(i) - 1.5) * 70.0, sin(t * 2.0 + i) * 12.0) * unit
 				var b := a + Vector2(45, -22) * unit
 				draw_line(a, b, Color(tint, envelope * 0.16), 1.0 * unit, true)
@@ -54,13 +54,13 @@ func _draw() -> void:
 			draw_arc(center, 90.0 * unit, -PI * 0.5 + t * 2.0, PI * 0.8 + t * 2.0, 48, Color(tint, envelope * 0.65), 2.0 * unit, true)
 		3:
 			# Node activation is a short expanding ring.
-			for i in range(2):
+			for i: int in range(2):
 				var phase := fposmod(t + float(i) * 0.5, 1.0)
 				draw_arc(center, (15.0 + phase * 85.0) * unit, 0.0, TAU, 48, Color(tint, envelope * sin(PI * phase)), 2.5 * unit, true)
 		4:
 			# Boss warning uses segmented brackets and a restrained pulse.
 			var r := (75.0 + 8.0 * sin(t * 9.0)) * unit
-			for i in range(4):
+			for i: int in range(4):
 				var angle := TAU * float(i) / 4.0 + t * 0.4
 				draw_arc(center, r, angle, angle + 0.9, 24, Color(tint, envelope * 0.8), 4.0 * unit, true)
 		5:
@@ -72,7 +72,7 @@ func _draw() -> void:
 			draw_line(Vector2(size.x - width, 0), Vector2(size.x - width, size.y), Color(tint, envelope * 0.6), 3.0 * unit, true)
 		6:
 			# Victory accent: upward arcs and small warm glints.
-			for side in [-1.0, 1.0]:
+			for side: float in [-1.0, 1.0]:
 				var a := center + Vector2(side * 90.0, 55.0) * unit
 				var b := center + Vector2(side * 55.0, -25.0 - 20.0 * t) * unit
 				draw_line(a, b, Color(tint, envelope * 0.6), 3.0 * unit, true)
@@ -86,7 +86,7 @@ func _draw() -> void:
 			draw_arc(center, 55.0 * unit, a, a + PI * 1.2, 40, Color(tint, envelope * 0.8), 3.0 * unit, true)
 		9:
 			# Arrival focuses inward to an empty center, not a mutant image.
-			for i in range(3):
+			for i: int in range(3):
 				var a := TAU * float(i) / 3.0 + t * 2.0
 				draw_arc(center, (95.0 - 45.0 * t) * unit, a, a + 0.9, 24, Color(tint, envelope * 0.75), 3.0 * unit, true)
 	var details := PackedFloat32Array()
@@ -95,7 +95,7 @@ func _draw() -> void:
 	if details.size() != DETAIL_COUNT * 4:
 		details = _fallback_details(t)
 	_draw_details(center, extent, unit, t, tint, details)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var j := 4 * i
 		var point := center + Vector2(motes[j], motes[j + 1]) * extent
 		var a := motes[j + 2]
@@ -112,7 +112,7 @@ func _draw() -> void:
 
 # Secondary shapes use native motion where available; Godot draws the accents.
 func _draw_details(center: Vector2, extent: float, unit: float, t: float, tint: Color, details: PackedFloat32Array) -> void:
-	for i in range(DETAIL_COUNT):
+	for i: int in range(DETAIL_COUNT):
 		var j := i * 4
 		var p := center + Vector2(details[j], details[j + 1]) * extent
 		var a := details[j + 2] * 0.45
@@ -149,7 +149,7 @@ func _draw_details(center: Vector2, extent: float, unit: float, t: float, tint: 
 
 func _fallback_details(progress: float) -> PackedFloat32Array:
 	var values := PackedFloat32Array()
-	for i in range(DETAIL_COUNT):
+	for i: int in range(DETAIL_COUNT):
 		var seed := float(i) / float(DETAIL_COUNT - 1)
 		var life := fposmod(progress * 0.8 + seed * 0.87, 1.0)
 		var angle := seed * TAU
@@ -172,7 +172,7 @@ func _fallback_details(progress: float) -> PackedFloat32Array:
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
 	var envelope := sin(PI * t)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var seed := float(i) / float(COUNT - 1)
 		var angle := seed * TAU
 		var life := fposmod(t * 1.05 + seed * 0.87, 1.0)

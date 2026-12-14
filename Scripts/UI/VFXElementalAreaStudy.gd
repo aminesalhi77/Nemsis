@@ -41,7 +41,7 @@ func _draw() -> void:
 		0:
 			# A rolling flame front; each tongue changes lean and height.
 			var front := center.x + (-0.9 + t * 1.8) * radius
-			for i in range(10):
+			for i: int in range(10):
 				var x := front - float(i) * 10.0 * unit
 				var base := center.y + 0.5 * radius
 				var h := (30.0 + 24.0 * (0.5 + 0.5 * sin(t * 15.0 + i))) * unit
@@ -58,7 +58,7 @@ func _draw() -> void:
 			draw_arc(c + Vector2(-8, 10) * unit, 10.0 * unit, -PI, 0.5, 20, Color(0.8, 1.0, 1.0, alpha), 3.0 * unit, true)
 		2:
 			# Staggered spikes grow up from a common ground line.
-			for i in range(9):
+			for i: int in range(9):
 				var x := (float(i) - 4.0) * 0.18 * radius
 				var growth := clampf(t * 2.5 - float(i % 3) * 0.18, 0.0, 1.0)
 				var base := center + Vector2(x, 0.50 * radius)
@@ -66,7 +66,7 @@ func _draw() -> void:
 				draw_colored_polygon(PackedVector2Array([base + Vector2(-10.0 * unit, 0), base + Vector2(0, -h), base + Vector2(10.0 * unit, 0)]), Color(0.65, 0.9, 1.0, alpha * 0.75))
 		3:
 			# Repeated zigzag bolts strike from above, not a whole-screen flash.
-			for i in range(4):
+			for i: int in range(4):
 				var strike := clampf((t - (0.06 + float(i) * 0.18)) / 0.22, 0.0, 1.0)
 				var strike_alpha := sin(PI * strike) * alpha
 				var x := (float(i) - 1.5) * 0.38 * radius
@@ -85,7 +85,7 @@ func _draw() -> void:
 			draw_line(mid, mid + Vector2(-8, -18) * unit, Color(tint, alpha), 2.0 * unit, true)
 		5:
 			# Falling celestial streaks with short circular landing glints.
-			for i in range(4):
+			for i: int in range(4):
 				var x := (float(i) - 1.5) * 0.35 * radius
 				var p := fposmod(t * 1.3 + float(i) * 0.23, 1.0)
 				var tip := center + Vector2(x + p * 0.18 * radius, (-0.8 + p * 1.4) * radius)
@@ -93,14 +93,14 @@ func _draw() -> void:
 		6:
 			# Counter-rotating broken ellipses compress toward a dark center.
 			draw_set_transform(center, 0.0, Vector2(1.0, 0.55))
-			for i in range(3):
+			for i: int in range(3):
 				var a := t * (3.0 if i % 2 == 0 else -3.0) + float(i)
 				draw_arc(Vector2.ZERO, radius * (0.3 + 0.15 * i), a, a + PI * 0.9, 32, Color(tint, alpha * 0.7), 3.0 * unit, true)
 			draw_set_transform(Vector2.ZERO)
 			draw_circle(center, radius * 0.18, Color(0.1, 0.02, 0.14, alpha * 0.55))
 		7:
 			# Mechanical salvo: discrete descending tracers, separately phased.
-			for i in range(5):
+			for i: int in range(5):
 				var x := (float(i) - 2.0) * 0.28 * radius
 				var p := fposmod(t * 1.4 + float(i) * 0.19, 1.0)
 				var tip := center + Vector2(x, (-0.8 + p * 1.4) * radius)
@@ -116,16 +116,16 @@ func _draw() -> void:
 			draw_line(a + Vector2(8, 0) * unit, b + Vector2(8, 0) * unit, Color(0.7, 0.8, 1.0, alpha * 0.65), 1.5 * unit, true)
 		9:
 			# Spectral hands emerge and curl, rather than using a skull picture.
-			for i in range(5):
+			for i: int in range(5):
 				var base := center + Vector2((float(i) - 2.0) * 0.28, 0.5) * radius
 				var h := (0.2 + 0.25 * sin(PI * t)) * radius
 				var tip := base + Vector2(sin(t * 6.0 + i) * 8.0 * unit, -h)
 				draw_line(base, tip, Color(tint, alpha * 0.6), 4.0 * unit, true)
-				for finger in range(3):
+				for finger: int in range(3):
 					var dir := Vector2((float(finger) - 1.0) * 7.0, -10.0) * unit
 					draw_line(tip, tip + dir, Color(0.75, 1.0, 0.85, alpha * 0.75), 2.0 * unit, true)
 	_draw_follow_through(center, radius, unit, t, alpha, tint)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var j := i * 4
 		var p := center + Vector2(motes[j], motes[j + 1]) * radius
 		var a := motes[j + 2]
@@ -146,26 +146,26 @@ func _draw_follow_through(center: Vector2, radius: float, unit: float, t: float,
 	match style:
 		0:
 			# Cinders rise behind the rolling front.
-			for i in range(8):
+			for i: int in range(8):
 				var life := fposmod(t * 1.2 + float(i) * 0.17, 1.0)
 				var pos := center + Vector2(-0.9 + t * 1.8 - 0.12 - life * (0.3 + float(i % 3) * 0.06), 0.48 - life * (0.5 + float(i % 2) * 0.1)) * radius
 				draw_line(pos, pos + Vector2(0, 6.0 * unit), Color(1.0, 0.60, 0.18, alpha * sin(PI * life) * 0.75), 1.6 * unit, true)
 		1:
 			# Foam curls fall away behind the crest.
-			for i in range(5):
+			for i: int in range(5):
 				var life := fposmod(t * 1.1 + float(i) * 0.21, 1.0)
 				var pos := center + Vector2(-0.9 + t * 1.8 - 0.18 - life * 0.38, 0.36 - sin(PI * life) * 0.25 + life * life * 0.1) * radius
 				draw_arc(pos, (3.0 + life * 4.0) * unit, PI, TAU, 16, Color(0.8, 1.0, 1.0, alpha * sin(PI * life) * 0.65), 1.5 * unit, true)
 		2:
 			# Staggered short cracks form under the ice field.
-			for i in range(5):
+			for i: int in range(5):
 				var growth := clampf((t - float(i) * 0.07) * 2.2, 0.0, 1.0)
 				var origin := center + Vector2((float(i) - 2.0) * 0.27, 0.5) * radius
 				var end := origin + Vector2((12.0 + float(i % 2) * 7.0) * growth, 5.0 * growth) * unit
 				draw_line(origin, end, Color(0.85, 0.99, 1.0, alpha * 0.65), 1.5 * unit, true)
 		3:
 			# Each brief bolt leaves a low expanding contact ring.
-			for i in range(4):
+			for i: int in range(4):
 				var phase := clampf((t - (0.10 + float(i) * 0.18)) / 0.30, 0.0, 1.0)
 				if phase > 0.0 and phase < 1.0:
 					var pos := center + Vector2((float(i) - 1.5) * 0.38 * radius + 8.0 * unit, 0.5 * radius)
@@ -174,14 +174,14 @@ func _draw_follow_through(center: Vector2, radius: float, unit: float, t: float,
 					draw_set_transform(Vector2.ZERO)
 		4:
 			# Rock fragments lift then settle after the fault reaches them.
-			for i in range(7):
+			for i: int in range(7):
 				var phase := clampf((t - float(i) * 0.1) / 0.4, 0.0, 1.0)
 				var pos := center + Vector2(-0.75 + float(i) * 0.25, 0.48 - sin(PI * phase) * (0.10 + float(i % 3) * 0.03)) * radius
 				var edge := (3.0 + float(i % 3) * 1.5) * unit
 				draw_rect(Rect2(pos - Vector2.ONE * edge * 0.5, Vector2.ONE * edge), Color(0.62, 0.43, 0.28, alpha * sin(PI * phase) * 0.8))
 		5:
 			# Landing glints correspond to the timed falling streaks.
-			for i in range(4):
+			for i: int in range(4):
 				var life := fposmod(t * 1.3 + float(i) * 0.23, 1.0)
 				var landing := clampf((life - 0.76) / 0.24, 0.0, 1.0)
 				if landing > 0.0:
@@ -189,14 +189,14 @@ func _draw_follow_through(center: Vector2, radius: float, unit: float, t: float,
 					draw_arc(pos, (3.0 + landing * 14.0) * unit, 0.0, TAU, 24, Color(tint, alpha * sin(PI * landing) * 0.75), 1.5 * unit, true)
 		6:
 			# Dim curved-direction filaments pull toward the core.
-			for i in range(6):
+			for i: int in range(6):
 				var angle := float(i) * TAU / 6.0 + t * 3.0
 				var outer := Vector2(cos(angle), sin(angle) * 0.55) * radius * 0.68
 				var inner := Vector2(cos(angle - 0.45), sin(angle - 0.45) * 0.55) * radius * 0.25
 				draw_line(center + outer, center + inner, Color(tint, alpha * 0.28), 1.5 * unit, true)
 		7:
 			# Angular blast marks are timed to the tracer endpoints.
-			for i in range(5):
+			for i: int in range(5):
 				var life := fposmod(t * 1.4 + float(i) * 0.19, 1.0)
 				var hit := clampf((life - 0.78) / 0.22, 0.0, 1.0)
 				if hit > 0.0:
@@ -206,14 +206,14 @@ func _draw_follow_through(center: Vector2, radius: float, unit: float, t: float,
 					draw_line(pos + Vector2(0, -4.0 * unit), pos + Vector2(width, 0), Color(tint, alpha * sin(PI * hit) * 0.8), 2.0 * unit, true)
 		8:
 			# Small glints peel away from the sweeping beam.
-			for i in range(5):
+			for i: int in range(5):
 				var life := fposmod(t * 1.2 + float(i) * 0.23, 1.0)
 				var pos := center + Vector2(-0.85 + t * 1.7 - life * 0.24, -0.5 + float(i) * 0.25) * radius
 				var width := (3.0 + life * 5.0) * unit
 				draw_line(pos - Vector2(width, 0), pos + Vector2(width, 0), Color(0.86, 1.0, 0.98, alpha * sin(PI * life) * 0.7), 1.3 * unit, true)
 		9:
 			# Wisps rise from the ground around the spectral hands.
-			for i in range(5):
+			for i: int in range(5):
 				var life := fposmod(t * 0.85 + float(i) * 0.19, 1.0)
 				var pos := center + Vector2((float(i) - 2.0) * 0.28 + sin(t * 4.0 + i) * 0.04, 0.43 - life * 0.6) * radius
 				draw_arc(pos, (3.0 + life * 6.0) * unit, t * 2.0, t * 2.0 + PI * 1.2, 16, Color(tint, alpha * sin(PI * life) * 0.55), 1.5 * unit, true)
@@ -221,7 +221,7 @@ func _draw_follow_through(center: Vector2, radius: float, unit: float, t: float,
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
 	var envelope := sin(PI * t)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var seed := float(i) / float(COUNT - 1)
 		var life := fposmod(t * 1.15 + seed * 0.87, 1.0)
 		var angle := seed * TAU

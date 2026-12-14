@@ -42,12 +42,12 @@ func _draw() -> void:
 		if trail.size() != COUNT * 4:
 			trail = _fallback(progress)
 		var positions: Array[Vector2] = []
-		for i in range(COUNT):
+		for i: int in range(COUNT):
 			var j := i * 4
 			positions.append(start.lerp(finish, trail[j]) + Vector2(0.0, trail[j + 1] * size.y))
 		# Different silhouettes and secondary motion per element, not just a tint.
 		if style == 2:
-			for i in range(COUNT - 1):
+			for i: int in range(COUNT - 1):
 				var alpha := minf(trail[i * 4 + 2], trail[(i + 1) * 4 + 2])
 				draw_line(positions[i], positions[i + 1], Color(tint, alpha * 0.5), 7.0 * unit, true)
 				draw_line(positions[i], positions[i + 1], Color(0.92, 0.95, 1.0, alpha), 2.0 * unit, true)
@@ -55,7 +55,7 @@ func _draw() -> void:
 					var branch := Vector2(-8.0, (-1.0 if i % 2 == 0 else 1.0) * (12.0 + 5.0 * sin(elapsed * 35.0 + i))) * unit
 					draw_line(positions[i], positions[i] + branch, Color(tint, alpha * 0.7), 1.5 * unit, true)
 		elif style >= 3:
-			for i in range(COUNT - 1, 0, -1):
+			for i: int in range(COUNT - 1, 0, -1):
 				var alpha := trail[i * 4 + 2]
 				if alpha <= 0.0:
 					continue
@@ -99,7 +99,7 @@ func _draw() -> void:
 				draw_line(head + Vector2(-10, -10) * unit, head + Vector2(24, 0) * unit, Color(0.95, 1.0, 1.0, 0.9), 1.6 * unit, true)
 			elif style == 4:
 				var rock := PackedVector2Array()
-				for corner in range(7):
+				for corner: int in range(7):
 					var a := TAU * float(corner) / 7.0 + progress * 4.0
 					rock.append(head + Vector2.from_angle(a) * (16.0 + float(corner % 3) * 3.0) * unit)
 				draw_colored_polygon(rock, Color(0.45, 0.31, 0.20, 1.0))
@@ -125,7 +125,7 @@ func _draw() -> void:
 				draw_circle(skull + Vector2(7, -3) * unit, 3.2 * unit, Color(0.07, 0.24, 0.20, 0.95))
 				var jaw_y := (10.0 + 2.0 * sin(elapsed * 15.0)) * unit
 				draw_line(skull + Vector2(-8.0 * unit, jaw_y), skull + Vector2(8.0 * unit, jaw_y), Color(0.80, 0.97, 0.81, 0.85), 3.0 * unit, true)
-				for tooth in range(3):
+				for tooth: int in range(3):
 					var tx := float(tooth - 1) * 5.0 * unit
 					draw_line(skull + Vector2(tx, jaw_y - 2.0 * unit), skull + Vector2(tx, jaw_y + 2.0 * unit), Color(0.14, 0.39, 0.30, 0.8), unit, true)
 			else:
@@ -134,7 +134,7 @@ func _draw() -> void:
 				draw_line(head + Vector2(0, -13) * unit, head + Vector2(21, 0) * unit, Color(0.9, 1.0, 1.0, 0.95), 1.5 * unit, true)
 				draw_line(head + Vector2(0, 13) * unit, head + Vector2(21, 0) * unit, Color(0.9, 1.0, 1.0, 0.75), 1.5 * unit, true)
 		else:
-			for i in range(COUNT - 1, -1, -1):
+			for i: int in range(COUNT - 1, -1, -1):
 				var alpha := trail[i * 4 + 2]
 				var radius := (14.0 if style == 0 else 10.0) * unit * trail[i * 4 + 3]
 				if style == 0:
@@ -161,14 +161,14 @@ func _draw() -> void:
 		draw_circle(finish, radius * 0.45, Color(1.0, 0.18, 0.01, fade * 0.35))
 		draw_arc(finish, radius, 0.0, TAU, 48, Color(tint, fade), 3.0 * unit, true)
 	elif style == 2:
-		for i in range(8):
+		for i: int in range(8):
 			var direction := Vector2.from_angle(TAU * float(i) / 8.0 + 0.2)
 			var end := finish + direction * radius
 			var mid := finish.lerp(end, 0.5) + direction.orthogonal() * sin(float(i) * 15.0 + t * 20.0) * 10.0 * unit
 			draw_line(finish, mid, Color(tint, fade), 3.0 * unit, true)
 			draw_line(mid, end, Color(0.9, 0.9, 1.0, fade), 1.5 * unit, true)
 	elif style == 3:
-		for i in range(8):
+		for i: int in range(8):
 			var direction := Vector2.from_angle(TAU * float(i) / 8.0)
 			var tip := finish + direction * radius
 			var wing := direction.orthogonal() * radius * 0.10
@@ -177,34 +177,34 @@ func _draw() -> void:
 		draw_set_transform(finish, 0.0, Vector2(1.0, 0.30))
 		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(0.72, 0.49, 0.28, fade), 4.0 * unit, true)
 		draw_set_transform(Vector2.ZERO)
-		for i in range(9):
+		for i: int in range(9):
 			var angle := PI + PI * float(i) / 8.0
 			var point := finish + Vector2.from_angle(angle) * radius * (0.45 + float(i % 3) * 0.18) + Vector2(0, t * t * 32.0 * unit)
 			draw_circle(point, (3.0 + float(i % 3)) * unit, Color(0.5, 0.34, 0.22, fade))
 	elif style == 5:
 		draw_arc(finish, radius, 0.0, TAU, 48, Color(tint, fade * 0.7), 2.0 * unit, true)
-		for i in range(6):
+		for i: int in range(6):
 			var direction := Vector2.from_angle(TAU * float(i) / 6.0 + t)
 			draw_line(finish + direction * radius * 0.35, finish + direction * radius, Color(0.94, 0.85, 1.0, fade), 2.0 * unit, true)
 	elif style == 6:
 		var shrink := radius * (1.0 - t * 0.75)
 		draw_circle(finish, shrink * 0.5, Color(0.11, 0.025, 0.16, fade * 0.6))
-		for i in range(3):
+		for i: int in range(3):
 			var angle := TAU * float(i) / 3.0 - t * 4.0
 			draw_arc(finish, shrink, angle, angle + 1.2, 24, Color(tint, fade), 3.0 * unit, true)
 	elif style == 7:
 		draw_arc(finish, radius * 0.8, 0.0, TAU, 48, Color(1.0, 0.38, 0.08, fade), 4.0 * unit, true)
-		for i in range(10):
+		for i: int in range(10):
 			var dir := Vector2.from_angle(TAU * float(i) / 10.0)
 			draw_line(finish + dir * radius * 0.5, finish + dir * radius * (0.8 + 0.2 * float(i % 2)), Color(1.0, 0.75, 0.32, fade), 2.0 * unit, true)
 	elif style == 9:
 		# Wisps curl upward and thin out after contact.
-		for i in range(6):
+		for i: int in range(6):
 			var angle := TAU * float(i) / 6.0 + t * 2.0
 			var p := finish + Vector2.from_angle(angle) * radius * 0.55 + Vector2(0, -35.0 * t * unit)
 			draw_arc(p, (4.0 + t * 12.0) * unit, angle, angle + PI * 1.25, 20, Color(tint, fade * 0.65), 2.0 * unit, true)
 	else:
-		for i in range(7):
+		for i: int in range(7):
 			var dir := Vector2.from_angle(TAU * float(i) / 7.0 + t * 0.4)
 			var p := finish + dir * radius * (0.55 + 0.12 * float(i % 3))
 			var side := dir.orthogonal() * radius * 0.07
@@ -218,19 +218,19 @@ func _draw_charge(origin: Vector2, unit: float, charge: float, tint: Color) -> v
 	match style:
 		0:
 			# Rising, deforming tongues converge before launch.
-			for i in range(5):
+			for i: int in range(5):
 				var x := (float(i) - 2.0) * 6.0 * unit * (1.0 - charge * 0.35)
 				var h := (8.0 + 10.0 * charge + 3.0 * sin(charge * 12.0 + i)) * unit
 				var lean := sin(charge * 9.0 + i * 2.0) * 4.0 * unit
 				draw_colored_polygon(PackedVector2Array([origin + Vector2(x - 3.0 * unit, 8.0 * unit), origin + Vector2(x + lean, -h), origin + Vector2(x + 3.0 * unit, 8.0 * unit)]), Color(1.0, 0.3, 0.04, a * 0.65))
 		1:
 			# Counter-moving water arcs fold into the projectile.
-			for side in [-1.0, 1.0]:
+			for side: float in [-1.0, 1.0]:
 				var angle := charge * 2.0 * side
 				draw_arc(origin, r, angle, angle + PI * 0.75, 24, Color(tint, a), 2.0 * unit, true)
 		2:
 			# Short forks pull toward the center, no full-screen flash.
-			for i in range(4):
+			for i: int in range(4):
 				var dir := Vector2.from_angle(float(i) * PI * 0.5 + 0.3)
 				var outer := origin + dir * r
 				var mid := origin + dir * r * 0.55 + dir.orthogonal() * sin(charge * 18.0 + i) * 4.0 * unit
@@ -238,14 +238,14 @@ func _draw_charge(origin: Vector2, unit: float, charge: float, tint: Color) -> v
 				draw_line(mid, origin, Color(0.94, 0.94, 1.0, a), 1.3 * unit, true)
 		3:
 			# Ice facets assemble around an empty center.
-			for i in range(4):
+			for i: int in range(4):
 				var dir := Vector2.from_angle(float(i) * PI * 0.5 + charge * 0.4)
 				var p := origin + dir * r
 				var side := dir.orthogonal() * 3.0 * unit
 				draw_colored_polygon(PackedVector2Array([p + dir * 7.0 * unit, p + side, p - dir * 7.0 * unit, p - side]), Color(tint, a * 0.7))
 		4:
 			# Small stones spiral inward before the main boulder forms.
-			for i in range(5):
+			for i: int in range(5):
 				var dir := Vector2.from_angle(float(i) * TAU / 5.0 + charge * 2.0)
 				var p := origin + dir * r
 				draw_rect(Rect2(p - Vector2.ONE * 2.5 * unit, Vector2.ONE * 5.0 * unit), Color(0.65, 0.46, 0.29, a))
@@ -256,18 +256,18 @@ func _draw_charge(origin: Vector2, unit: float, charge: float, tint: Color) -> v
 			draw_line(origin - Vector2(0, 7) * unit, origin + Vector2(0, 7) * unit, Color(1.0, 0.93, 1.0, a), 1.4 * unit, true)
 		6:
 			# Broken Umbra arcs contract and counter-rotate.
-			for i in range(3):
+			for i: int in range(3):
 				var angle := float(i) * TAU / 3.0 - charge * 2.5
 				draw_arc(origin, r, angle, angle + 0.85, 18, Color(tint, a), 2.5 * unit, true)
 		7:
 			# Mechanical brackets close horizontally like a focusing aperture.
-			for side in [-1.0, 1.0]:
+			for side: float in [-1.0, 1.0]:
 				var p := origin + Vector2(side * r, 0)
 				draw_line(p + Vector2(0, -10) * unit, p + Vector2(0, 10) * unit, Color(tint, a), 2.5 * unit, true)
 				draw_line(p, p - Vector2(side * 7.0, 0) * unit, Color(1.0, 0.9, 0.55, a), 1.5 * unit, true)
 		8:
 			# Prism facets rotate independently as they gather.
-			for i in range(3):
+			for i: int in range(3):
 				var angle := float(i) * TAU / 3.0 + charge * 1.6
 				var p := origin + Vector2.from_angle(angle) * r
 				var axis := Vector2.from_angle(-charge * 2.0 + i) * 6.0 * unit
@@ -275,14 +275,14 @@ func _draw_charge(origin: Vector2, unit: float, charge: float, tint: Color) -> v
 				draw_colored_polygon(PackedVector2Array([p + axis, p + side, p - axis, p - side]), Color(tint, a * 0.8))
 		9:
 			# Grave wisps drift into a ring; no death/defeat effect is changed.
-			for i in range(4):
+			for i: int in range(4):
 				var angle := float(i) * PI * 0.5 + charge * 1.5
 				var p := origin + Vector2.from_angle(angle) * r
 				draw_arc(p, (4.0 + 2.0 * charge) * unit, angle, angle + PI * 1.2, 16, Color(tint, a * 0.7), 1.5 * unit, true)
 
 func _fallback(progress: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var age := float(i) / float(COUNT - 1)
 		var u := progress - age * 0.30
 		var x := maxf(0.0, u)

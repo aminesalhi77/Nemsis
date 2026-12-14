@@ -37,9 +37,9 @@ func _draw() -> void:
 		motes = _fallback(t)
 	if style == 0:
 		# Two parent streams converge, each with its own curved trail.
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			var previous := center + Vector2(side * radius * 0.9, 0.0)
-			for segment in range(1, 25):
+			for segment: int in range(1, 25):
 				var u := float(segment) / 24.0
 				var p := center + Vector2(side * (1.0 - u) * 0.9, -0.20 * sin(PI * u)) * radius
 				var tint := Color(0.35, 0.85, 1.0, envelope * 0.4) if side < 0 else Color(0.95, 0.48, 0.95, envelope * 0.4)
@@ -47,7 +47,7 @@ func _draw() -> void:
 				previous = p
 	elif style == 1:
 		# Counter-rotating arcs tighten during mixing.
-		for ring in range(3):
+		for ring: int in range(3):
 			var r := radius * (0.26 + 0.12 * float(ring))
 			var angle := t * (3.0 if ring % 2 == 0 else -3.0) + float(ring)
 			draw_arc(center, r, angle, angle + PI * 0.8, 48, Color(0.6, 0.75, 1.0, envelope * 0.55), 2.5 * unit, true)
@@ -63,7 +63,7 @@ func _draw() -> void:
 		draw_set_transform(center + Vector2(0.0, 0.55 * radius), 0.0, Vector2(1.0, 0.27))
 		draw_arc(Vector2.ZERO, radius * (0.25 + 0.5 * t), 0.0, TAU, 48, Color(0.4, 0.86, 1.0, envelope * 0.75), 3.0 * unit, true)
 		draw_set_transform(Vector2.ZERO)
-		for lane in range(5):
+		for lane: int in range(5):
 			var x := (float(lane) - 2.0) * 0.15 * radius
 			var top := 0.55 - minf(t * 1.8, 1.0) * 1.1
 			draw_line(center + Vector2(x, 0.55 * radius), center + Vector2(x, top * radius), Color(0.35, 0.8, 1.0, envelope * 0.3), (5.0 - float(lane % 2)) * unit, true)
@@ -75,18 +75,18 @@ func _draw() -> void:
 	elif style == 5:
 		# Cancellation disperses outward and dims, without suggesting a hatch.
 		var r := radius * (0.25 + t * 0.55)
-		for arc in range(4):
+		for arc: int in range(4):
 			var angle := TAU * float(arc) / 4.0 + t * 0.4
 			draw_arc(center, r, angle, angle + 0.7, 18, Color(0.7, 0.64, 0.85, envelope * 0.45), 2.0 * unit, true)
 	elif style == 6:
 		# Arrival: descending arcs fold around a neutral empty center.
-		for arc in range(3):
+		for arc: int in range(3):
 			var angle := TAU * float(arc) / 3.0 + t * 2.0
 			draw_arc(center, radius * (0.65 - t * 0.25), angle, angle + 1.0, 24, Color(0.65, 0.95, 1.0, envelope * 0.75), 3.0 * unit, true)
 	elif style == 7:
 		# Hatch light and splitting outline only: no placeholder larva artwork.
 		var opening := 0.12 * radius * t
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			var c := center + Vector2(side * opening, 0)
 			var start := -PI * 0.5 if side > 0 else PI * 0.5
 			draw_set_transform(c, 0.0, Vector2(0.72, 1.0))
@@ -106,7 +106,7 @@ func _draw() -> void:
 			draw_line(b, b.lerp(c, (check - 0.5) * 2.0), Color(0.8, 1.0, 0.9, fade), 4.0 * unit, true)
 	else:
 		# Neutral reveal rays; real rarity colors remain gameplay-defined.
-		for i in range(8):
+		for i: int in range(8):
 			var dir := Vector2.from_angle(TAU * float(i) / 8.0 + t * 0.3)
 			draw_line(center + dir * radius * 0.25, center + dir * radius * (0.35 + 0.25 * envelope), Color(0.88, 0.86, 1.0, envelope * 0.7), 2.0 * unit, true)
 	var details := PackedFloat32Array()
@@ -115,7 +115,7 @@ func _draw() -> void:
 	if details.size() != DETAIL_COUNT * 4:
 		details = _fallback_details(t)
 	_draw_details(center, radius, unit, t, details)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j], motes[j + 1]) * radius
 		var alpha := motes[j + 2]
@@ -151,7 +151,7 @@ func _draw() -> void:
 # Godot draws these marks; positions, fade and scale come from the native kernel
 # when available, or the independent GDScript fallback on older builds.
 func _draw_details(center: Vector2, radius: float, unit: float, t: float, details: PackedFloat32Array) -> void:
-	for i in range(DETAIL_COUNT):
+	for i: int in range(DETAIL_COUNT):
 		var j := i * 4
 		var p := center + Vector2(details[j], details[j + 1]) * radius
 		var a := details[j + 2] * 0.65
@@ -188,7 +188,7 @@ func _draw_details(center: Vector2, radius: float, unit: float, t: float, detail
 
 func _fallback_details(t: float) -> PackedFloat32Array:
 	var values := PackedFloat32Array()
-	for i in range(DETAIL_COUNT):
+	for i: int in range(DETAIL_COUNT):
 		var seed := float(i) / float(DETAIL_COUNT - 1)
 		var life := fposmod(t * 0.9 + seed * 0.85, 1.0)
 		var side := 1.0 if i % 2 != 0 else -1.0
@@ -210,7 +210,7 @@ func _fallback_details(t: float) -> PackedFloat32Array:
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var seed := float(i) / float(COUNT - 1)
 		var life := fposmod(t * 1.1 + seed * 0.9, 1.0)
 		var side := 1.0 if i % 2 != 0 else -1.0

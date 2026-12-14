@@ -31,7 +31,7 @@ func _draw() -> void:
 	var ease := 1.0 - pow(1.0 - t, 3.0)
 	if style == 0:
 		# Neutral tab shapes, with a short traveling selection underline.
-		for i in range(3):
+		for i: int in range(3):
 			var position := center + Vector2((float(i) - 1.0) * 100.0 - 45.0, -22.0) * unit
 			draw_rect(Rect2(position, Vector2(90, 44) * unit), Color("293449"))
 			draw_rect(Rect2(position, Vector2(90, 44) * unit), Color("617080"), false, 1.5 * unit, true)
@@ -46,7 +46,7 @@ func _draw() -> void:
 		var rect := Rect2(panel_center - size_px * 0.5, size_px)
 		draw_rect(rect, Color(0.11, 0.15, 0.22, visible_amount * 0.95))
 		draw_rect(rect, Color(0.78, 0.56, 0.3, visible_amount), false, 2.0 * unit, true)
-		for row in range(3):
+		for row: int in range(3):
 			var top := rect.position + Vector2(22, 35 + row * 32) * unit
 			draw_line(top, top + Vector2(175, 0) * unit, Color(0.58, 0.68, 0.76, visible_amount * 0.35), 3.0 * unit, true)
 	if elapsed >= DURATION:
@@ -57,7 +57,7 @@ func _draw() -> void:
 	if motes.size() != COUNT * 4:
 		motes = _fallback(t)
 	UIDetails.draw_accents(self, _native, t, style + 3, center, unit)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j] * 130.0, motes[j + 1] * 100.0) * unit
 		var alpha := motes[j + 2] * 0.8
@@ -68,7 +68,7 @@ func _draw() -> void:
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var seed := float(i) / float(COUNT)
 		var angle := seed * TAU
 		var point := Vector2.ZERO

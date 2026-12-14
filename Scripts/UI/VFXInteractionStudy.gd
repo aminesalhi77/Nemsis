@@ -65,7 +65,7 @@ func _draw() -> void:
 		draw_line(mark + Vector2(-4, 10) * unit, mark + Vector2(16, -13) * unit, color, 4.0 * unit, true)
 		draw_arc(mark, (15.0 + 35.0 * t) * unit, 0.0, TAU, 48, Color(0.45, 1.0, 0.62, envelope * 0.65), 2.0 * unit, true)
 	UIDetails.draw_accents(self, _native, t, style, center, unit)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j] * 120.0, motes[j + 1] * 100.0) * unit
 		var r := 3.0 * unit * motes[j + 3]
@@ -79,7 +79,7 @@ func _draw() -> void:
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var angle := TAU * float(i) / float(COUNT)
 		var point := Vector2.ZERO
 		if style == 0:

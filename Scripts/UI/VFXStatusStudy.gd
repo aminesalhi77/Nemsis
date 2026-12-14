@@ -46,7 +46,7 @@ func _draw() -> void:
 	elif style == 1:
 		# Arc segments assemble towards the recipient instead of a static icon.
 		var shield_radius := radius * (0.80 - 0.18 * t)
-		for i in range(3):
+		for i: int in range(3):
 			var start := float(i) * TAU / 3.0 + t * 1.4
 			draw_arc(center, shield_radius, start, start + 1.3, 28, Color(0.35, 0.8, 1.0, alpha * 0.9), 4.0 * unit, true)
 		draw_circle(center, shield_radius * 0.8, Color(0.15, 0.52, 1.0, alpha * 0.08))
@@ -56,14 +56,14 @@ func _draw() -> void:
 		draw_arc(center, radius * (0.55 + t * 0.35), 0.0, TAU, 40, Color(0.7, 0.95, 1.0, flash), 5.0 * unit, true)
 	elif style == 3:
 		# Rising blades signal increased attack.
-		for i in range(3):
+		for i: int in range(3):
 			var x := (float(i) - 1.0) * 25.0 * unit
 			var base := center + Vector2(x, (45.0 - 55.0 * t) * unit)
 			draw_line(base + Vector2(-10.0, 0) * unit, base + Vector2(0, -12.0) * unit, Color(1.0, 0.52, 0.12, alpha), 3.0 * unit, true)
 			draw_line(base + Vector2(0, -12.0) * unit, base + Vector2(10.0, 0) * unit, Color(1.0, 0.8, 0.35, alpha), 3.0 * unit, true)
 	elif style == 4:
 		# A rotating segmented barrier closes into a compact defensive ring.
-		for i in range(6):
+		for i: int in range(6):
 			var angle := TAU * float(i) / 6.0 - t * 2.5
 			draw_arc(center, radius * 0.7, angle, angle + 0.65, 12, Color(0.45, 0.75, 1.0, alpha), 5.0 * unit, true)
 	elif style == 5:
@@ -71,7 +71,7 @@ func _draw() -> void:
 		draw_circle(center + Vector2(0, 35.0 * unit), radius * (0.45 + 0.12 * sin(t * PI)), Color(0.32, 0.72, 0.08, alpha * 0.10))
 	elif style == 6:
 		# Shifting narrow flame tongues; no static fire artwork.
-		for i in range(7):
+		for i: int in range(7):
 			var x := (float(i) - 3.0) * 12.0 * unit
 			var base := center + Vector2(x, 56.0 * unit)
 			var lean := sin(t * 15.0 + float(i) * 2.4) * 10.0 * unit
@@ -80,7 +80,7 @@ func _draw() -> void:
 			draw_colored_polygon(flame, Color(1.0, 0.22 + 0.05 * float(i % 3), 0.01, alpha * 0.55))
 	elif style == 7:
 		# Crystalline shell grows outward, then dissolves.
-		for i in range(6):
+		for i: int in range(6):
 			var angle := TAU * float(i) / 6.0
 			var dir := Vector2.from_angle(angle)
 			var tip := center + dir * radius * (0.45 + 0.25 * t)
@@ -95,7 +95,7 @@ func _draw() -> void:
 	if details.size() != DETAIL_COUNT * 4:
 		details = _fallback_details(t)
 	_draw_details(center, radius, unit, t, details)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j], motes[j + 1]) * radius
 		var a := motes[j + 2]
@@ -127,14 +127,14 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([point + axis * 1.7, point + side, point - axis, point - side]), Color(0.65, 0.93, 1.0, a * 0.8))
 		elif i % 4 == 0:
 			var points := PackedVector2Array()
-			for corner in range(8):
+			for corner: int in range(8):
 				var angle := TAU * float(corner) / 8.0 + t * 2.0
 				points.append(point + Vector2.from_angle(angle) * r * (1.4 if corner % 2 == 0 else 0.4))
 			draw_colored_polygon(points, Color(1.0, 0.86, 0.3, a))
 
 # Native motion and GDScript fallback feed the same Godot-only drawing.
 func _draw_details(center: Vector2, radius: float, unit: float, t: float, details: PackedFloat32Array) -> void:
-	for i in range(DETAIL_COUNT):
+	for i: int in range(DETAIL_COUNT):
 		var j := i * 4
 		var p := center + Vector2(details[j], details[j + 1]) * radius
 		var a := details[j + 2] * 0.5
@@ -169,7 +169,7 @@ func _draw_details(center: Vector2, radius: float, unit: float, t: float, detail
 
 func _fallback_details(progress: float) -> PackedFloat32Array:
 	var values := PackedFloat32Array()
-	for i in range(DETAIL_COUNT):
+	for i: int in range(DETAIL_COUNT):
 		var seed := float(i) / float(DETAIL_COUNT - 1)
 		var life := fposmod(progress * 0.85 + seed * 0.9, 1.0)
 		var angle := seed * TAU
@@ -189,7 +189,7 @@ func _fallback_details(progress: float) -> PackedFloat32Array:
 
 func _fallback(t: float) -> PackedFloat32Array:
 	var result := PackedFloat32Array()
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var angle := TAU * float(i) / COUNT
 		var point := Vector2.ZERO
 		if style == 0:

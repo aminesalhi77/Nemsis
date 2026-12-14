@@ -33,13 +33,13 @@ func _draw() -> void:
 	var t := clampf((elapsed - WINDUP) / (DURATION - WINDUP), 0.0, 1.0)
 	var strokes := 2 if style == 2 else 3
 	var radius := 135.0 * unit
-	for stroke in range(strokes):
+	for stroke: int in range(strokes):
 		var path := PackedFloat32Array()
 		if _native:
 			path = _native.call("sample_melee_path", t, style, stroke, COUNT)
 		if path.size() != COUNT * 4:
 			path = _fallback(t, stroke)
-		for i in range(1, COUNT):
+		for i: int in range(1, COUNT):
 			var j := i * 4
 			var opacity := minf(path[j + 2], path[j - 2])
 			if opacity <= 0.0:
@@ -89,7 +89,7 @@ func _draw() -> void:
 	if style == 0:
 		# Three tapered scratches break into small drifting fragments.
 		var fade := pow(1.0 - release, 2.4)
-		for i in range(5):
+		for i: int in range(5):
 			var direction := Vector2.from_angle(-0.9 + float(i) * 0.35)
 			var p := center + direction * (18.0 + release * (35.0 + float(i % 2) * 18.0)) * unit
 			draw_line(p, p + direction * (4.0 + float(i % 3) * 2.0) * unit, Color(1.0, 0.62, 0.26, fade * 0.8), 1.6 * unit, true)
@@ -99,7 +99,7 @@ func _draw() -> void:
 		draw_arc(center + Vector2(-18, 0) * unit, (53.0 + 12.0 * release) * unit, -1.25, 1.25, 36, Color(1.0, 0.86, 0.65, fade * 0.55), 1.4 * unit, true)
 	elif style == 2:
 		# Alternating sparks reinforce the delayed second cut.
-		for i in range(4):
+		for i: int in range(4):
 			var start := 0.16 + float(i % 2) * 0.11
 			if t < start:
 				continue
@@ -110,13 +110,13 @@ func _draw() -> void:
 	elif style == 3:
 		# Compressed forward streaks and an open contact bracket imply thrust.
 		var fade := pow(1.0 - release, 2.5)
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			var p := center + Vector2((25.0 + release * 45.0) * unit, side * 15.0 * unit)
 			draw_line(p - Vector2(16.0 * unit, 0), p, Color(1.0, 0.8, 0.5, fade * 0.7), 1.7 * unit, true)
 	elif style == 4:
 		# Impact fragments launch and settle, rather than a larger recolored slash.
 		var fade := pow(1.0 - release, 2.0)
-		for i in range(8):
+		for i: int in range(8):
 			var angle := PI + PI * float(i) / 7.0
 			var p := center + Vector2.from_angle(angle) * (20.0 + 75.0 * release) * unit + Vector2(0, 45.0 * release * release) * unit
 			draw_line(p, p + Vector2.from_angle(angle) * 10.0 * unit, Color(1.0, 0.48, 0.12, fade), 3.0 * unit, true)
@@ -129,13 +129,13 @@ func _draw() -> void:
 	elif style == 6:
 		# Sharp radial sparks show a brief metallic deflection.
 		var fade := pow(1.0 - release, 3.0)
-		for i in range(7):
+		for i: int in range(7):
 			var direction := Vector2.from_angle(-1.5 + float(i) * 0.5)
 			var p := center + direction * (18.0 + 70.0 * release) * unit
 			draw_line(p, p + direction * 11.0 * unit, Color(0.85, 0.96, 1.0, fade), 2.0 * unit, true)
 	elif style == 7:
 		var fade := pow(1.0 - release, 2.0)
-		for i in range(6):
+		for i: int in range(6):
 			var y := (float(i) - 2.5) * 8.0 * unit
 			var x := (25.0 + 65.0 * release) * unit
 			draw_line(center + Vector2(x - 20.0 * unit, y), center + Vector2(x, y), Color(1.0, 0.58, 0.2, fade), 2.0 * unit, true)
@@ -161,21 +161,21 @@ func _draw_anticipation(center: Vector2, unit: float, charge: float) -> void:
 	match style:
 		0:
 			# Claw: three hooked marks gather toward the contact zone.
-			for i in range(3):
+			for i: int in range(3):
 				var offset := (float(i) - 1.0) * 12.0 * unit
 				draw_line(center + Vector2(-size_px, offset - 10.0 * unit), center + Vector2(-size_px * 0.5, offset), Color(1.0, 0.55, 0.23, opacity), 2.0 * unit, true)
 		1:
 			draw_arc(center, size_px, -1.9, -0.4, 24, Color(1.0, 0.75, 0.42, opacity), 2.0 * unit, true)
 		2:
-			for side in [-1.0, 1.0]:
+			for side: float in [-1.0, 1.0]:
 				var p := center + Vector2(-size_px, side * size_px * 0.55)
 				draw_line(p, p + Vector2(12.0, -side * 8.0) * unit, Color(1.0, 0.67, 0.32, opacity), 2.0 * unit, true)
 		3:
-			for side in [-1.0, 1.0]:
+			for side: float in [-1.0, 1.0]:
 				var p := center + Vector2(-size_px, side * 10.0 * unit)
 				draw_line(p - Vector2(14.0 * unit, 0), p, Color(1.0, 0.74, 0.4, opacity), 2.0 * unit, true)
 		4:
-			for side in [-1.0, 1.0]:
+			for side: float in [-1.0, 1.0]:
 				var p := center + Vector2(side * 18.0 * unit, -size_px)
 				draw_line(p, p + Vector2(0, 14.0 * unit), Color(1.0, 0.48, 0.2, opacity), 3.0 * unit, true)
 		5:
@@ -185,7 +185,7 @@ func _draw_anticipation(center: Vector2, unit: float, charge: float) -> void:
 		6:
 			draw_arc(center, size_px, -0.9, 0.9, 24, Color(0.55, 0.85, 1.0, opacity), 2.0 * unit, true)
 		7:
-			for i in range(3):
+			for i: int in range(3):
 				var y := (float(i) - 1.0) * 12.0 * unit
 				draw_line(center + Vector2(-size_px - 12.0 * unit, y), center + Vector2(-size_px, y), Color(1.0, 0.62, 0.28, opacity), 2.5 * unit, true)
 		8:
@@ -201,7 +201,7 @@ func _fallback(t: float, stroke: int) -> PackedFloat32Array:
 	var phase := clampf((t - start) / (1.0 - start), 0.0, 1.0)
 	var tip := minf(phase * 3.2, 1.0)
 	var fade := (1.0 - phase) * (1.0 - phase)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var u := float(i) / float(COUNT - 1)
 		var p := Vector2.ZERO
 		if style == 0:

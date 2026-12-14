@@ -8,7 +8,7 @@ static func draw_accents(canvas: Control, native: RefCounted, t: float, style: i
 		samples = native.call("sample_ui_details", t, style, COUNT)
 	if samples.size() != COUNT * 4:
 		samples = fallback(t, style)
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var j := i * 4
 		var p := center + Vector2(samples[j] * 130.0, samples[j + 1] * 100.0) * unit
 		var a := samples[j + 2] * 0.5
@@ -41,7 +41,7 @@ static func draw_accents(canvas: Control, native: RefCounted, t: float, style: i
 
 static func fallback(progress: float, style: int) -> PackedFloat32Array:
 	var values := PackedFloat32Array()
-	for i in range(COUNT):
+	for i: int in range(COUNT):
 		var seed := float(i) / float(COUNT - 1)
 		var life := fposmod(progress * 0.85 + seed * 0.88, 1.0)
 		var angle := seed * TAU
