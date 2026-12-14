@@ -5,8 +5,8 @@ Follow the permanent quality standard in `Docs/Skills/VFX_Quality_Rules.md`.
 **Status: roadmap, not a claim of 100 completed effects.** The existing VFX lab
 contains a procedural-fire prototype and an isolated attack-impact timing study.
 The impact study's fragment motion has a native C sampler and GDScript fallback.
-Nine studies explore fire, water, lightning, frost, earth, Aether, Umbra,
-Mecha and Prism projectile motion with a native trail sampler and fallback. Healing, shield formation and shield
+Ten studies explore fire, water, lightning, frost, earth, Aether, Umbra,
+Mecha, Prism and Gravebound projectile motion with a native trail sampler and fallback. Healing, shield formation and shield
 break studies use native status-mote sampling with a fallback, as do damage
 buff, defense buff, poison, burning, freeze and stun. Claw rake, blade crescent,
 cross-cut and piercing thrust, heavy blow, ground stomp, armor deflection, armored punch, spinning sweep and falling strike have lab-only native-path
@@ -24,8 +24,8 @@ fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound.
 Ten corresponding area/ultimate studies explore waves, fields and sweeps.
 Ten ambient/transition concepts are lab-only; even ambient loops are currently
 finite replay studies. The shared grey-ash defeat and gameplay portal are not
-replaced. **Progress: 96 of 100 candidate slots have experimental studies**
-(10 melee, 9 projectile, 10 elemental impact, 10 area, 9 status, 9 reward,
+replaced. **Progress: 97 of 100 candidate slots have experimental studies**
+(10 melee, 10 projectile, 10 elemental impact, 10 area, 9 status, 9 reward,
 10 building, 9 breeding, 10 UI, 10 ambient/transition). The lab
 also has a generic impact timing study and a separate fire-plume prototype;
 they are not counted as additional completed roadmap slots. All are early

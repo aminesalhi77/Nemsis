@@ -103,7 +103,7 @@ int nemsis_sample_impact_fragments(float *out, int capacity, int count,
 int nemsis_sample_projectile_trail(float *out, int capacity, int count,
                                    double progress, int style) {
     if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
-        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 8) return 0;
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 9) return 0;
     for (int i = 0; i < count; ++i) {
         const double age = (double)i / (double)(count - 1);
         const double u = progress - age * 0.30;
@@ -117,7 +117,8 @@ int nemsis_sample_projectile_trail(float *out, int capacity, int count,
         else if (style == 5) y = sin(x * 10.0) * 0.035;
         else if (style == 6) y = sin(x * 17.0) * 0.045;
         else if (style == 7) y = sin(x * 28.0) * 0.006;
-        else y = sin(x * 12.0) * sin(x * 5.0) * 0.025;
+        else if (style == 8) y = sin(x * 12.0) * sin(x * 5.0) * 0.025;
+        else y = sin(x * 9.0) * 0.035 - sin(x * 3.141592653589793) * 0.025;
         out[4 * i] = (float)x;
         out[4 * i + 1] = (float)y;
         out[4 * i + 2] = (float)(u < 0.0 ? 0.0 : (1.0 - age) * (1.0 - age));

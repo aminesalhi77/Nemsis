@@ -5,7 +5,7 @@ const COUNT := 22
 const WINDUP := 0.22
 const TRAVEL := 0.52
 const RELEASE := 0.48
-var style := 0 # fire, water, lightning, frost, earth, Aether, Umbra, Mecha, Prism
+var style := 0 # fire, water, lightning, frost, earth, Aether, Umbra, Mecha, Prism, Gravebound
 var force_fallback := false
 var elapsed := 0.0
 var _native: RefCounted
@@ -29,7 +29,7 @@ func _draw() -> void:
 		return
 	var start := size * Vector2(0.15, 0.53)
 	var finish := size * Vector2(0.85, 0.53)
-	var tint: Color = [Color("ff681d"), Color("37c9ef"), Color("ad9aff"), Color("a8f2ff"), Color("bd894f"), Color("cda8ff"), Color("9b4bc9"), Color("ff9544"), Color("63f4e4")][clampi(style, 0, 8)]
+	var tint: Color = [Color("ff681d"), Color("37c9ef"), Color("ad9aff"), Color("a8f2ff"), Color("bd894f"), Color("cda8ff"), Color("9b4bc9"), Color("ff9544"), Color("63f4e4"), Color("92e1bf")][clampi(style, 0, 9)]
 	if elapsed < WINDUP:
 		var charge := elapsed / WINDUP
 		draw_arc(start, (24.0 - 12.0 * charge) * unit, 0.0, TAU * charge, 32, Color(tint, charge * 0.75), 2.5 * unit, true)
@@ -81,6 +81,12 @@ func _draw() -> void:
 					var width := (2.0 + float(i % 3) * 1.5) * unit
 					draw_line(p, positions[i - 1], Color(1.0, 0.35, 0.06, alpha * 0.8), width * 2.5, true)
 					draw_line(p, positions[i - 1], Color(1.0, 0.9, 0.55, alpha), width, true)
+				elif style == 9:
+					# Offset, curling ribbons peel away from the moving skull.
+					var curl := Vector2(0, sin(elapsed * 10.0 - float(i) * 0.55) * (4.0 + float(i) * 0.38)) * unit
+					draw_line(p + curl, positions[i - 1] + curl * 0.75, Color(0.24, 0.60, 0.48, alpha * 0.48), r * 1.7, true)
+					if i % 4 == 0:
+						draw_arc(p - curl, r * 1.3, elapsed * 2.0, elapsed * 2.0 + PI, 16, Color(tint, alpha * 0.65), 1.4 * unit, true)
 				elif style == 8 and i % 3 == 0:
 					var rotation := elapsed * 3.0 + float(i)
 					var axis := Vector2.from_angle(rotation) * r
@@ -108,6 +114,20 @@ func _draw() -> void:
 				var bolt := PackedVector2Array([head + Vector2(22, 0) * unit, head + Vector2(3, -9) * unit, head + Vector2(-15, -7) * unit, head + Vector2(-15, 7) * unit, head + Vector2(3, 9) * unit])
 				draw_colored_polygon(bolt, Color(1.0, 0.48, 0.1, 0.95))
 				draw_line(head + Vector2(-9, 0) * unit, head + Vector2(16, 0) * unit, Color(1.0, 0.94, 0.66, 0.95), 3.0 * unit, true)
+			elif style == 9:
+				# A floating, animated skull silhouette with hollow sockets and a loose jaw.
+				var bob := sin(elapsed * 18.0) * 1.5 * unit
+				var skull := head + Vector2(0, bob)
+				draw_circle(skull, 22.0 * unit, Color(0.20, 0.65, 0.49, 0.16))
+				var bone := PackedVector2Array([skull + Vector2(-16, -8) * unit, skull + Vector2(-9, -15) * unit, skull + Vector2(7, -15) * unit, skull + Vector2(16, -8) * unit, skull + Vector2(15, 4) * unit, skull + Vector2(9, 9) * unit, skull + Vector2(-10, 9) * unit, skull + Vector2(-16, 3) * unit])
+				draw_colored_polygon(bone, Color(0.72, 0.91, 0.76, 0.90))
+				draw_circle(skull + Vector2(-7, -3) * unit, 3.2 * unit, Color(0.07, 0.24, 0.20, 0.95))
+				draw_circle(skull + Vector2(7, -3) * unit, 3.2 * unit, Color(0.07, 0.24, 0.20, 0.95))
+				var jaw_y := (10.0 + 2.0 * sin(elapsed * 15.0)) * unit
+				draw_line(skull + Vector2(-8.0 * unit, jaw_y), skull + Vector2(8.0 * unit, jaw_y), Color(0.80, 0.97, 0.81, 0.85), 3.0 * unit, true)
+				for tooth in range(3):
+					var tx := float(tooth - 1) * 5.0 * unit
+					draw_line(skull + Vector2(tx, jaw_y - 2.0 * unit), skull + Vector2(tx, jaw_y + 2.0 * unit), Color(0.14, 0.39, 0.30, 0.8), unit, true)
 			else:
 				var crystal := PackedVector2Array([head + Vector2(21, 0) * unit, head + Vector2(0, -13) * unit, head + Vector2(-16, 0) * unit, head + Vector2(0, 13) * unit])
 				draw_colored_polygon(crystal, Color(0.35, 0.88, 0.82, 0.9))
@@ -174,6 +194,12 @@ func _draw() -> void:
 		for i in range(10):
 			var dir := Vector2.from_angle(TAU * float(i) / 10.0)
 			draw_line(finish + dir * radius * 0.5, finish + dir * radius * (0.8 + 0.2 * float(i % 2)), Color(1.0, 0.75, 0.32, fade), 2.0 * unit, true)
+	elif style == 9:
+		# Wisps curl upward and thin out after contact.
+		for i in range(6):
+			var angle := TAU * float(i) / 6.0 + t * 2.0
+			var p := finish + Vector2.from_angle(angle) * radius * 0.55 + Vector2(0, -35.0 * t * unit)
+			draw_arc(p, (4.0 + t * 12.0) * unit, angle, angle + PI * 1.25, 20, Color(tint, fade * 0.65), 2.0 * unit, true)
 	else:
 		for i in range(7):
 			var dir := Vector2.from_angle(TAU * float(i) / 7.0 + t * 0.4)
@@ -203,7 +229,9 @@ func _fallback(progress: float) -> PackedFloat32Array:
 			y = sin(x * 17.0) * 0.045
 		elif style == 7:
 			y = sin(x * 28.0) * 0.006
-		else:
+		elif style == 8:
 			y = sin(x * 12.0) * sin(x * 5.0) * 0.025
+		else:
+			y = sin(x * 9.0) * 0.035 - sin(x * PI) * 0.025
 		result.append_array(PackedFloat32Array([x, y, 0.0 if u < 0.0 else (1.0 - age) * (1.0 - age), 1.0 - age * 0.75]))
 	return result
