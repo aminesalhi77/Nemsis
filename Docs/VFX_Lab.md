@@ -32,8 +32,8 @@ use native-sampled motion and do not grant rewards. Construction, upgrade and
 repair studies animate around a neutral building silhouette without changing the
 world. Parent energy transfer, gene mixing, incubation pulse, activation,
 progress and cancellation studies do not change breeding or grant larvae.
-Hover, press and confirmation are isolated UI
-studies using a visual-only button. These are experimental, not
+Hover, press, confirmation, tab selection, panel arrival and dismissal are
+isolated UI studies using mock controls. These are experimental, not
 combat integration or finished assets. An older extension will use the fallback until rebuilt. See
 `Docs/VFX_Library_Roadmap.md` for the proposed whole-game library.
 
