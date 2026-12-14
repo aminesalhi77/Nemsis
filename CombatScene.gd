@@ -2776,6 +2776,13 @@ func _on_campaign_boss_ability(combatant: CharacterStats, ability: Dictionary) -
 	if visual_controller and combatant:
 		var anim: CombatSpriteAnimator = visual_controller.get_animator_for(combatant)
 		if anim and is_instance_valid(anim):
+			visual_controller._ensure_fx_layer()
+			if is_instance_valid(visual_controller._fx_layer):
+				var burst: Node2D = load("res://Scripts/UI/CampaignBossBurst.gd").new()
+				burst.set("ability", combatant.campaign_boss_passive)
+				burst.set("playback_speed", _presentation_scale())
+				visual_controller._fx_layer.add_child(burst)
+				burst.global_position = anim.global_position + Vector2(0.0, -52.0)
 			var text := str(ability.get("name", "BOSS"))
 			if int(ability.get("healed", 0)) > 0:
 				text += " +%d HP" % int(ability.healed)

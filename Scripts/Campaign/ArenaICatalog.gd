@@ -1,5 +1,6 @@
 extends RefCounted
-## Arena I encounter data is provisional until combat and rewards are integrated.
+## Arena I encounter and reward data is integrated but remains provisional
+## until runtime verification and playtesting establish that it is balanced.
 const DATA_PATH := "res://Data/Campaign/ArenaI.json"
 const TOTAL_LEVELS := 100
 const DNA_ITEMS = preload("res://Scripts/World/BreedDnaItems.gd")

@@ -37,3 +37,22 @@ int nemsis_sample_ring(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+int nemsis_sample_boss_burst(float *out, int capacity, int count,
+                             double radius, double progress, double power) {
+    if (!out || capacity < 0 || count <= 0 || count > 256 || capacity / 4 < count ||
+        !isfinite(radius) || !isfinite(progress) || !isfinite(power) ||
+        radius < 0.0 || radius > 4096.0 || progress < 0.0 || progress > 1.0 ||
+        power < 0.0 || power > 1.0) return 0;
+    const double tau = 6.28318530717958647692;
+    const double fade = sin(progress * 3.14159265358979323846) * power;
+    for (int i = 0; i < count; ++i) {
+        const double angle = (double)i * tau / count + (double)(i % 3) * 0.11;
+        const double travel = radius * (0.20 + 0.80 * progress) * (0.68 + (double)(i % 5) * 0.08);
+        out[4 * i] = (float)(cos(angle) * travel);
+        out[4 * i + 1] = (float)(sin(angle) * travel * 0.55 - radius * progress * 0.38);
+        out[4 * i + 2] = (float)(fade * (0.45 + (double)(i % 4) * 0.12));
+        out[4 * i + 3] = (float)(1.2 + (double)(i % 3) * 0.5);
+    }
+    return count * 4;
+}

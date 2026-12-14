@@ -14,6 +14,8 @@ public:
                                       double power, int count) const;
     PackedFloat32Array sample_ring(double width, double height, double phase,
                                     double power, int count, bool boss) const;
+    PackedFloat32Array sample_boss_burst(double radius, double progress,
+                                          double power, int count) const;
 };
 }
 #endif

@@ -11,6 +11,9 @@ int nemsis_sample_embers(float *out, int float_capacity, int count,
                          double width, double height, double phase, double power);
 int nemsis_sample_ring(float *out, int float_capacity, int count,
                        double width, double height, double phase, double power, int boss);
+/* One-shot boss sparks: x/y relative to center, alpha, radius. progress is 0..1. */
+int nemsis_sample_boss_burst(float *out, int float_capacity, int count,
+                             double radius, double progress, double power);
 
 #ifdef __cplusplus
 }

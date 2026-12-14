@@ -181,4 +181,5 @@ func claim_victory() -> Dictionary:
 			if mutant is Dictionary and mutant.get("uid") == uid:
 				GameManager.mutant_leveled_up.emit(mutant, int(mutant.level))
 				break
-	return {"ok": true, "already_cleared": proposal.already_cleared, "gold": GameManager.current_gold - old_gold, "primary_written": SaveManager._last_primary_write_ok}
+	var reward_key := "repeat_rewards" if proposal.already_cleared else "first_clear_rewards"
+	return {"ok": true, "already_cleared": proposal.already_cleared, "gold": GameManager.current_gold - old_gold, "rewards": _level[reward_key].duplicate(true), "primary_written": SaveManager._last_primary_write_ok}

@@ -18,6 +18,10 @@ const MUTED := Color("91a8bc")
 const COLORS: Dictionary = {"Common":Color("98a9b7"), "Rare":Color("68c6dc"), "Epic":Color("b893ef"), "Legendary":Color("f1c76e")}
 const GENE_COLORS: Dictionary = {"Pyro":Color("f49b77"), "Aqua":Color("78cbef"), "Terra":Color("a0cf88"), "Aether":Color("b4e9f3"), "Umbra":Color("b095db"), "Mecha":Color("80d6ce"), "Prism":Color("d3a7f2")}
 
+## Campaign selects 1–3 available owned fighters, without arena loaners.
+## Set before the scene enters the tree; ordinary Arena keeps its existing rules.
+var campaign_mode := false
+var _campaign_busy_unavailable := false
 var draft: Array[String] = []
 var owned: Array[Dictionary] = []
 var filtered: Array[Dictionary] = []
@@ -65,8 +69,14 @@ var sort_picker: OptionButton
 
 func _ready() -> void:
 	layer = 30
-	owned = GameManager.get_all_owned_mutant_dicts()
-	draft = ArenaSquad.selected(owned)
+	var all_owned: Array[Dictionary] = GameManager.get_all_owned_mutant_dicts()
+	draft = ArenaSquad.selected(all_owned)
+	_update_owned(all_owned)
+	if campaign_mode:
+		var available_draft: Array[String] = []
+		for mutant in ArenaSquad.resolve(draft, owned):
+			available_draft.append(str(mutant.uid))
+		draft = available_draft
 	_build()
 	_relayout()
 	_refresh()
@@ -168,7 +178,7 @@ func _build() -> void:
 	header.add_child(identity)
 	_title = _label("SELECT SQUAD", 26)
 	identity.add_child(_title)
-	_subtitle = _label("NEON COLOSSEUM  /  3v3 ARENA", 11, MUTED)
+	_subtitle = _label("ARENA I  /  SELECT 1–3 MUTANTS" if campaign_mode else "NEON COLOSSEUM  /  3v3 ARENA", 11, MUTED)
 	identity.add_child(_subtitle)
 	_currency = _label("", 15, GOLD)
 	_currency.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -358,9 +368,13 @@ func _refresh() -> void:
 	var eligible: int = ArenaSquad.query(owned).size()
 	var required: int = mini(ArenaSquad.CAPACITY, eligible)
 	_count.text = "SELECTED  %d / 3     •     AVAILABLE  %d\nFormation order: Vanguard → Center → Flank" % [draft.size(), eligible]
-	start_button.disabled = draft.size() != required or _leaving
-	start_button.text = ("START BATTLE • LOANERS FILL EMPTY" if required < 3 else "START BATTLE") if draft.size() == required else "CHOOSE %d MORE" % (required - draft.size())
-	auto_button.disabled = draft.size() >= required
+	if campaign_mode:
+		start_button.disabled = draft.is_empty() or _leaving or _campaign_busy_unavailable
+		start_button.text = "START CAMPAIGN BATTLE" if not draft.is_empty() else "CHOOSE AT LEAST ONE"
+	else:
+		start_button.disabled = draft.size() != required or _leaving
+		start_button.text = ("START BATTLE • LOANERS FILL EMPTY" if required < 3 else "START BATTLE") if draft.size() == required else "CHOOSE %d MORE" % (required - draft.size())
+	auto_button.disabled = draft.size() >= required or _campaign_busy_unavailable
 
 func _rebuild_slots() -> void:
 	_clear_children(_slots)
@@ -478,7 +492,12 @@ func _rebuild_grid() -> void:
 			info.add_child(_label("ART PENDING", 10, MUTED))
 	_results.text = "%d MATCHES  /  %d OWNED" % [filtered.size(), owned.size()]
 	_empty.visible = filtered.is_empty()
-	_empty.text = "No owned mutants match these filters. Try RESET FILTERS." if not owned.is_empty() else "No owned mutants available. Acquire mutants through the existing game first."
+	if campaign_mode and _campaign_busy_unavailable:
+		_empty.text = "Breeding status is unavailable. Campaign selection is disabled to protect busy mutants."
+	elif campaign_mode and owned.is_empty():
+		_empty.text = "No available mutants. Breeding mutants cannot join the campaign."
+	else:
+		_empty.text = "No owned mutants match these filters. Try RESET FILTERS." if not owned.is_empty() else "No owned mutants available. Acquire mutants through the existing game first."
 	_page_label.text = "%d / %d" % [page + 1, page_count]
 	previous_button.disabled = page == 0
 	next_button.disabled = page + 1 >= page_count
@@ -530,8 +549,22 @@ func _turn_page(direction: int) -> void:
 	# Bring the roster heading back into view without moving anchored controls.
 	_scroll.ensure_control_visible(_grid)
 
+func _update_owned(all_owned: Array[Dictionary]) -> void:
+	_campaign_busy_unavailable = false
+	owned = all_owned
+	if not campaign_mode:
+		return
+	var busy: Dictionary = GameManager.get_breeder_busy_uids()
+	_campaign_busy_unavailable = not busy.get("ok", false) or not busy.get("uids") is Array
+	owned = []
+	if _campaign_busy_unavailable:
+		return
+	for mutant in all_owned:
+		if str(mutant.get("uid", "")) not in busy.uids:
+			owned.append(mutant)
+
 func _inventory_changed() -> void:
-	owned = GameManager.get_all_owned_mutant_dicts()
+	_update_owned(GameManager.get_all_owned_mutant_dicts())
 	var valid: Array[String] = []
 	for mutant in ArenaSquad.resolve(draft, owned): valid.append(str(mutant["uid"]))
 	draft = valid
@@ -543,7 +576,11 @@ func _update_currency() -> void:
 func _start() -> void:
 	if _leaving: return
 	_inventory_changed()
-	if not ArenaSquad.confirm(draft, owned): return
+	if campaign_mode:
+		if _campaign_busy_unavailable or draft.is_empty() or draft.size() > ArenaSquad.CAPACITY or ArenaSquad.resolve(draft, owned).size() != draft.size():
+			return
+	elif not ArenaSquad.confirm(draft, owned):
+		return
 	_leaving = true
 	start_button.disabled = true
 	confirmed.emit(ArenaSquad.resolve(draft, owned))

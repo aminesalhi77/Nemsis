@@ -1,12 +1,14 @@
 extends SceneTree
 ## Isolated foundation checks for a disposable local Godot project session.
 ## These do not load the game scene or write user saves.
+const Catalog = preload("res://Scripts/Campaign/ArenaICatalog.gd")
 const WaveRun = preload("res://Scripts/Campaign/ArenaIWaveRun.gd")
 const Rewards = preload("res://Scripts/Campaign/ArenaIRewards.gd")
 const Encounter = preload("res://Scripts/Campaign/ArenaIEncounter.gd")
 const BossRules = preload("res://Scripts/Campaign/ArenaIBossRules.gd")
 
 func _initialize() -> void:
+	_test_catalog()
 	_test_waves()
 	_test_rewards()
 	_test_encounter()
@@ -14,11 +16,43 @@ func _initialize() -> void:
 	print("Arena I foundation checks passed")
 	quit()
 
+func _test_catalog() -> void:
+	var loaded := Catalog.load_catalog()
+	assert(loaded.ok and loaded.data.levels.size() == 100)
+	var compositions := {}
+	var gold_before := 0
+	var xp_before := 0
+	var boss_count := 0
+	for level in loaded.data.levels:
+		if level.boss:
+			boss_count += 1
+		var composition := JSON.stringify(level.waves)
+		assert(not compositions.has(composition))
+		compositions[composition] = true
+		var first_gold := 0
+		var first_xp := 0
+		for reward in level.first_clear_rewards:
+			if reward.type == "gold":
+				first_gold += int(reward.amount)
+			elif reward.type == "mutant_xp":
+				first_xp += int(reward.amount)
+		assert(first_gold >= gold_before and first_xp >= xp_before)
+		assert(first_gold > 0 and first_xp > 0)
+		gold_before = first_gold
+		xp_before = first_xp
+	assert(boss_count == 20)
+
 func _test_waves() -> void:
 	var run := WaveRun.new()
 	var waves := [{"enemies": ["a", "b"]}, {"enemies": ["b", "c"]}]
 	var squad := {"one": {"hp": 100, "max_hp": 100}, "two": {"hp": 75, "max_hp": 75}}
+	assert(not run.begin([], squad).ok)
+	assert(not run.begin([{"enemies": ["a"]}], squad).ok)
+	assert(not run.begin(waves, {"one": {"hp": 101, "max_hp": 100}}).ok)
 	assert(run.begin(waves, squad).ok)
+	assert(not run.begin(waves, squad).ok)
+	assert(not run.finish_wave(0, true, {"one": 20}).ok)
+	assert(not run.finish_wave(0, true, {"one": 101, "two": 75}).ok)
 	waves[1].enemies[0] = "mutated"
 	var next := run.finish_wave(0, true, {"one": 33, "two": 0})
 	assert(next.ok and next.state == "next_wave")
@@ -28,6 +62,10 @@ func _test_waves() -> void:
 	assert(not run.finish_wave(1, true, {"one": 0, "two": 0}).ok)
 	assert(run.finish_wave(1, true, {"one": 1, "two": 0}).state == "victory")
 	assert(not run.finish_wave(1, true, {"one": 1, "two": 0}).ok)
+	var solo := WaveRun.new()
+	assert(solo.begin([{"enemies": ["a", "b"]}, {"enemies": ["b", "c"]}], {"one": {"hp": 10, "max_hp": 10}}).ok)
+	assert(solo.finish_wave(0, true, {"one": 3}).state == "next_wave")
+	assert(solo.finish_wave(1, true, {"one": 1}).state == "victory")
 	var loss := WaveRun.new()
 	assert(loss.begin([{"enemies": ["a", "b"]}], {"one": {"hp": 10, "max_hp": 10}}).ok)
 	assert(loss.finish_wave(0, false, {"one": 0}).state == "defeated")

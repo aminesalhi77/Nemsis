@@ -213,6 +213,7 @@ func _choose_arena_i_squad(level: int) -> void:
 	if not progress.get("ok", false) or level < 1 or level > mini(100, int(progress.highest_cleared) + 1):
 		return
 	_squad_selector = (load("res://Scenes/UI/SquadSelectUI.tscn") as PackedScene).instantiate() as SquadSelectUI
+	_squad_selector.campaign_mode = true
 	_squad_selector.confirmed.connect(func(squad: Array[Dictionary]) -> void:
 		_squad_selector = null
 		_start_arena_i_attempt(level, squad)
@@ -246,14 +247,31 @@ func _arena_i_attempt_finished(won: bool, level: int, _uids: Array, reason: Stri
 		return
 	var result: Dictionary = attempt.call("claim_victory")
 	if result.get("ok", false):
-		var text := "Level %d cleared! +%d gold and first-clear rewards saved." % [level, int(result.get("gold", 0))]
-		if result.get("already_cleared", false):
-			text = "Level %d replayed! +%d repeat gold saved." % [level, int(result.get("gold", 0))]
-		elif not result.get("primary_written", true):
-			text += "\nSaved to the backup copy; primary mirror failed."
-		_show_arena_i_result(attempt, level, text, false)
+		_show_arena_i_result(attempt, level, _arena_i_saved_reward_text(level, result), false)
 	else:
 		_show_arena_i_result(attempt, level, "Victory, but rewards could not be saved (%s). Retry before leaving." % str(result.get("reason", "unknown")), true)
+
+func _arena_i_saved_reward_text(level: int, result: Dictionary) -> String:
+	var replay := bool(result.get("already_cleared", false))
+	var lines: Array[String] = ["Level %d %s" % [level, "replayed!" if replay else "cleared!"], "+%d gold" % int(result.get("gold", 0))]
+	for reward in result.get("rewards", []):
+		if not reward is Dictionary:
+			continue
+		var amount := int(reward.get("amount", 0))
+		match str(reward.get("type", "")):
+			"mutant_xp":
+				lines.append("Up to +%d XP per squad member (level cap applies)" % amount)
+			"item":
+				var item: Dictionary = preload("res://Scripts/World/BreedDnaItems.gd").item_data(str(reward.get("item_id", "")))
+				lines.append("+%d %s" % [amount, str(item.get("name", "DNA item"))])
+			"larva":
+				var mutant: Dictionary = GameManager.mutant_catalog.get(str(reward.get("mutant_id", "")), {})
+				lines.append("+%d %s larva" % [amount, str(mutant.get("name", "mutant"))])
+			"building":
+				var building := "Gold Mine" if reward.get("building_id") == "GoldMine" else "Gold Vault"
+				lines.append("+%d %s in building inventory" % [amount, building])
+	lines.append("Rewards saved." if result.get("primary_written", true) else "Saved to backup; primary mirror failed.")
+	return "\n".join(lines)
 
 func _show_arena_i_result(attempt: Node, level: int, message: String, can_retry: bool) -> void:
 	var existing := get_node_or_null("ArenaIResult")
@@ -297,7 +315,7 @@ func _show_arena_i_result(attempt: Node, level: int, message: String, can_retry:
 			var result: Dictionary = attempt.call("claim_victory")
 			if result.get("ok", false):
 				layer.queue_free()
-				_show_arena_i_result(attempt, level, "Victory and rewards saved." if result.get("primary_written", true) else "Victory saved to backup; primary mirror failed.", false)
+				_show_arena_i_result(attempt, level, _arena_i_saved_reward_text(level, result), false)
 			else:
 				status.text = "Still unable to save (%s). You may retry or leave without rewards." % str(result.get("reason", "unknown"))
 		)
