@@ -10,8 +10,9 @@ const ProjectileStudy = preload("res://Scripts/UI/VFXProjectileStudy.gd")
 const StatusStudy = preload("res://Scripts/UI/VFXStatusStudy.gd")
 const MeleeStudy = preload("res://Scripts/UI/VFXMeleeStudy.gd")
 const RewardStudy = preload("res://Scripts/UI/VFXRewardStudy.gd")
+const BuildingStudy = preload("res://Scripts/UI/VFXBuildingStudy.gd")
 const MAP = preload("res://Assets/UI/Campaign/ArenaI/Map.png")
-const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study", "Damage buff study", "Defense buff study", "Poison study", "Gold reward study", "DNA reward study", "XP reward study", "Burning status study", "Freeze status study", "Stun status study"]
+const NAMES := ["Ambient embers", "Level ring", "Boss ring", "Boss passive burst", "Breeder absorption bubbles", "Current Fight transition", "Fire plume prototype", "Fight button glint", "Attack impact timing study", "Fire projectile study", "Water projectile study", "Lightning projectile study", "Healing study", "Shield formation study", "Shield break study", "Claw rake study", "Blade crescent study", "Cross-cut study", "Piercing thrust study", "Damage buff study", "Defense buff study", "Poison study", "Gold reward study", "DNA reward study", "XP reward study", "Burning status study", "Freeze status study", "Stun status study", "Construction study", "Building upgrade study", "Building repair study"]
 var _stage: Control
 var _effect: Node
 var _selector: OptionButton
@@ -128,9 +129,10 @@ func _show_effect() -> void:
 	var status_ok := _probe_method("sample_status_motes", [0.5, 0, 3], 12)
 	var melee_ok := _probe_method("sample_melee_path", [0.5, 0, 0, 3], 12)
 	var reward_ok := _probe_method("sample_reward_motes", [0.5, 0, 3], 12)
+	var building_ok := _probe_method("sample_building_motes", [0.5, 0, 3], 12)
 	_native_status.text = "NATIVE LIBRARY: " + ("LOADED" if _probe else "NOT LOADED — FALLBACK ACTIVE")
 	var method_status := "ember %s | ring %s | burst %s | fire %s | impact %s | projectile %s | status %s" % ["OK" if embers_ok else "missing", "OK" if ring_ok else "missing", "OK" if boss_ok else "missing", "OK" if fire_ok else "missing", "OK" if impact_ok else "missing", "OK" if projectile_ok else "missing", "OK" if status_ok else "missing"]
-	method_status += " | melee %s | reward %s" % ["OK" if melee_ok else "missing", "OK" if reward_ok else "missing"]
+	method_status += " | melee %s | reward %s | building %s" % ["OK" if melee_ok else "missing", "OK" if reward_ok else "missing", "OK" if building_ok else "missing"]
 	_native_status.text += "   ·   " + method_status
 	var index := _selector.selected
 	_ability_selector.visible = index == 3
@@ -267,6 +269,15 @@ func _show_effect() -> void:
 			_effect = fx
 			native_ok = _probe_method("sample_status_motes", [0.5, index - 19, 3], 12)
 			detail = "Status-effect study: C samples motion; Godot draws animated shapes. REPLAY to repeat. Not connected to combat."
+		28, 29, 30:
+			var fx := BuildingStudy.new()
+			fx.style = index - 28
+			fx.force_fallback = fallback
+			_stage.add_child(fx)
+			fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_effect = fx
+			native_ok = building_ok
+			detail = "Building study: C samples motion; Godot draws procedural shapes around a neutral silhouette. No gameplay changes."
 	_effect_status.text = "SAMPLER: " + ("GDSCRIPT DRAWING (no native sampler)" if index == 7 else ("GDSCRIPT FALLBACK (forced)" if fallback else ("C/C++ AVAILABLE" if native_ok else "GDSCRIPT / SHADER ONLY")))
 	_info.text = detail if not detail.is_empty() else "Choose an effect and toggle the fallback to compare. Project autoloads can still autosave; back up your save first."
 

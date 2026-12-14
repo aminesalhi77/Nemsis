@@ -44,6 +44,11 @@ int nemsis_sample_melee_path(float *out, int float_capacity, int count,
 int nemsis_sample_reward_motes(float *out, int float_capacity, int count,
                                double progress, int style);
 
+/* Building motes: normalized x, y, opacity, size. style 0 construction,
+ * 1 upgrade, 2 repair. progress is 0..1; output is deterministic. */
+int nemsis_sample_building_motes(float *out, int float_capacity, int count,
+                                 double progress, int style);
+
 #ifdef __cplusplus
 }
 #endif

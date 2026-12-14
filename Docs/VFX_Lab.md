@@ -27,7 +27,9 @@ style. Healing, shield formation, shield break, damage buff, defense buff and
 poison, burning, freeze and stun use a native status-mote sampler with fallback. Four melee studies
 (claw, crescent, cross-cut and thrust)
 use native stroke-path sampling with fallback. Gold, DNA and XP reward studies
-use native-sampled motion and do not grant rewards. These are experimental, not
+use native-sampled motion and do not grant rewards. Construction, upgrade and
+repair studies animate around a neutral building silhouette without changing the
+world. These are experimental, not
 combat integration or finished assets. An older extension will use the fallback until rebuilt. See
 `Docs/VFX_Library_Roadmap.md` for the proposed whole-game library.
 

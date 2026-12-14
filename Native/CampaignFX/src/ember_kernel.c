@@ -247,3 +247,33 @@ int nemsis_sample_reward_motes(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+int nemsis_sample_building_motes(float *out, int capacity, int count,
+                                 double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 2) return 0;
+    const double pi = 3.14159265358979323846;
+    const double fade = sin(pi * progress);
+    for (int i = 0; i < count; ++i) {
+        const double seed = (double)i / (double)(count - 1);
+        const double life = fmod(progress * 1.15 + seed * 0.85, 1.0);
+        double x, y;
+        if (style == 0) {
+            x = ((i % 2) ? 0.58 : -0.58) + sin(progress * 5.0 + i) * 0.04;
+            y = 0.7 - life * 1.4;
+        } else if (style == 1) {
+            double angle = seed * 4.0 * pi + progress * 4.0;
+            x = cos(angle) * (0.60 - 0.15 * life);
+            y = 0.7 - life * 1.4 + sin(angle) * 0.12;
+        } else {
+            double angle = i * 2.399963229728653;
+            double reach = 0.1 + life * (0.35 + 0.08 * (i % 4));
+            x = cos(angle) * reach;
+            y = sin(angle) * reach + 0.25 * life * life;
+        }
+        out[4*i] = (float)x; out[4*i+1] = (float)y;
+        out[4*i+2] = (float)(fade * sin(pi * life));
+        out[4*i+3] = (float)(0.75 + 0.15 * (i % 3));
+    }
+    return count * 4;
+}
