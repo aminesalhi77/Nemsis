@@ -63,6 +63,12 @@ int nemsis_sample_breeding_motes(float *out, int float_capacity, int count,
 int nemsis_sample_ui_motes(float *out, int float_capacity, int count,
                            double progress, int style);
 
+/* Elemental impact fragments: local normalized x, y, opacity, size.
+ * styles 0..9: fire, water, ice, lightning, earth, Aether, Umbra,
+ * Mecha, Prism, Gravebound. progress 0..1; deterministic and allocation-free. */
+int nemsis_sample_elemental_impact(float *out, int float_capacity, int count,
+                                   double progress, int style);
+
 #ifdef __cplusplus
 }
 #endif

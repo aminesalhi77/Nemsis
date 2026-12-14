@@ -381,3 +381,61 @@ int nemsis_sample_ui_motes(float *out, int capacity, int count,
     }
     return count * 4;
 }
+
+int nemsis_sample_elemental_impact(float *out, int capacity, int count,
+                                   double progress, int style) {
+    if (!out || capacity < 0 || count < 2 || count > 64 || capacity / 4 < count ||
+        !isfinite(progress) || progress < 0.0 || progress > 1.0 || style < 0 || style > 9) return 0;
+    const double pi = 3.14159265358979323846;
+    const double travel = 1.0 - (1.0 - progress) * (1.0 - progress);
+    const double fade = pow(1.0 - progress, 1.7);
+    for (int i = 0; i < count; ++i) {
+        const double seed = (double)i / count;
+        const double angle = seed * 2.0 * pi + (i % 3) * 0.07;
+        const double spread = 0.45 + 0.12 * (i % 5);
+        double x = 0.0, y = 0.0;
+        if (style == 0) {
+            x = cos(angle) * spread * travel;
+            y = sin(angle) * spread * travel - 0.38 * progress;
+        } else if (style == 1) {
+            double a = pi + pi * seed;
+            x = cos(a) * spread * travel;
+            y = sin(a) * spread * travel + 0.65 * progress * progress;
+        } else if (style == 2) {
+            x = cos(angle) * spread * travel;
+            y = sin(angle) * spread * travel * 0.8;
+        } else if (style == 3) {
+            double jag = sin(i * 17.0 + progress * 26.0) * 0.07 * (1.0 - progress);
+            x = cos(angle) * spread * travel + jag;
+            y = sin(angle) * spread * travel - jag;
+        } else if (style == 4) {
+            double a = pi + pi * seed;
+            x = cos(a) * spread * travel;
+            y = sin(a) * spread * travel + 0.80 * progress * progress;
+        } else if (style == 5) {
+            double a = angle + progress * 2.8;
+            x = cos(a) * spread * travel;
+            y = sin(a) * spread * travel - 0.18 * progress;
+        } else if (style == 6) {
+            double r = spread * (1.0 - travel);
+            double a = angle - progress * 3.2;
+            x = cos(a) * r;
+            y = sin(a) * r * 0.8;
+        } else if (style == 7) {
+            x = cos(angle) * spread * travel * 1.15;
+            y = sin(angle) * spread * travel * 0.7 + 0.30 * progress * progress;
+        } else if (style == 8) {
+            double a = angle + progress * 0.7;
+            x = cos(a) * spread * travel;
+            y = sin(a) * spread * travel * 0.85;
+        } else {
+            x = cos(angle + progress * 2.0) * spread * travel;
+            y = sin(angle + progress * 2.0) * spread * travel * 0.55 - 0.48 * progress;
+        }
+        out[4*i] = (float)x;
+        out[4*i+1] = (float)y;
+        out[4*i+2] = (float)fade;
+        out[4*i+3] = (float)((0.7 + 0.15 * (i % 3)) * (1.0 - 0.4 * progress));
+    }
+    return count * 4;
+}

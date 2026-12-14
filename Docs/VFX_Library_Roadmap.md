@@ -15,9 +15,11 @@ XP reward studies have native-sampled motion. Construction, upgrade and repair
 have lab-only native-sampled building studies. Parent energy transfer, gene
 mixing, incubation pulse, activation, progress and cancellation have isolated
 breeding studies. Hover, press, confirmation, tab selection, panel arrival
-and dismissal have UI interaction studies. **Progress: 43 of 100 candidate
-slots have experimental studies** (7 melee, 9 projectile, 9 status, 3 reward,
-3 building, 6 breeding, 6 UI). The lab
+and dismissal have UI interaction studies. Ten elemental-impact studies cover
+fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound.
+**Progress: 53 of 100 candidate slots have experimental studies** (7 melee,
+9 projectile, 10 elemental impact, 9 status, 3 reward, 3 building,
+6 breeding, 6 UI). The lab
 also has a generic impact timing study and a separate fire-plume prototype;
 they are not counted as additional completed roadmap slots. All are early
 procedural prototypes, not finished effects, visually approved art or

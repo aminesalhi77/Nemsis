@@ -27,6 +27,7 @@ public:
     PackedFloat32Array sample_building_motes(double progress, int style, int count) const;
     PackedFloat32Array sample_breeding_motes(double progress, int style, int count) const;
     PackedFloat32Array sample_ui_motes(double progress, int style, int count) const;
+    PackedFloat32Array sample_elemental_impact(double progress, int style, int count) const;
 };
 }
 #endif
