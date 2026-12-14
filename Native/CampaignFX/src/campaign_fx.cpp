@@ -130,7 +130,7 @@ PackedFloat32Array NemsisCampaignFX::sample_melee_path(double progress, int styl
 
 PackedFloat32Array NemsisCampaignFX::sample_reward_motes(double progress, int style, int count) const {
     PackedFloat32Array result;
-    if (count < 2 || count > 64 || style < 0 || style > 8 || !std::isfinite(progress) ||
+    if (count < 2 || count > 64 || style < 0 || style > 9 || !std::isfinite(progress) ||
         progress < 0.0 || progress > 1.0) return result;
     result.resize(count * 4);
     if (nemsis_sample_reward_motes(result.ptrw(), count * 4, count, progress, style) != count * 4)
@@ -150,7 +150,7 @@ PackedFloat32Array NemsisCampaignFX::sample_building_motes(double progress, int 
 
 PackedFloat32Array NemsisCampaignFX::sample_breeding_motes(double progress, int style, int count) const {
     PackedFloat32Array result;
-    if (count < 2 || count > 64 || style < 0 || style > 8 || !std::isfinite(progress) ||
+    if (count < 2 || count > 64 || style < 0 || style > 9 || !std::isfinite(progress) ||
         progress < 0.0 || progress > 1.0) return result;
     result.resize(count * 4);
     if (nemsis_sample_breeding_motes(result.ptrw(), count * 4, count, progress, style) != count * 4)

@@ -15,20 +15,22 @@ XP reward studies have native-sampled motion. Construction, upgrade and repair
 have lab-only native-sampled building studies, along with town signal, mine
 extraction, vault deposit, vault full, habitat activity, resource ready and
 builder dispatch. Parent transfer, mixing, incubation, activation, progress,
-cancellation, larva arrival, hatch light and rarity reveal have breeding studies. Hover, press, confirmation, tab selection, panel arrival
+cancellation, larva arrival, hatch light, rarity reveal and completion indicator have breeding studies. Hover, press, confirmation, tab selection, panel arrival
 and dismissal, unavailable action, tooltip, item pickup and placement have UI
-interaction studies. Level-up, unlock, common, rare, epic and boss-victory
+interaction studies. Level-up, unlock, common, rare, epic, boss-victory and daily offer reveal
 have progression studies; common/rare/epic use existing inventory colors.
 Ten elemental-impact studies cover
 fire, water, ice, lightning, earth, Aether, Umbra, Mecha, Prism and Gravebound.
 Ten corresponding area/ultimate studies explore waves, fields and sweeps.
 Ten ambient/transition concepts are lab-only; even ambient loops are currently
 finite replay studies. The shared grey-ash defeat and gameplay portal are not
-replaced. **Progress: 97 of 100 candidate slots have experimental studies**
-(10 melee, 10 projectile, 10 elemental impact, 10 area, 9 status, 9 reward,
-10 building, 9 breeding, 10 UI, 10 ambient/transition). The lab
+replaced. **Progress: 99 of 100 candidate slots have experimental studies**
+(10 melee, 10 projectile, 10 elemental impact, 10 area, 9 status, 10 reward,
+10 building, 10 breeding, 10 UI, 10 ambient/transition). The lab
 also has a generic impact timing study and a separate fire-plume prototype;
-they are not counted as additional completed roadmap slots. All are early
+they are not counted as additional completed roadmap slots. The remaining slot is
+the existing shared grey-ash defeat; it has not been replaced or counted as a
+new lab prototype. All lab studies are early
 procedural prototypes, not finished effects, visually approved art or
 combat/gameplay integration. Existing effects
 elsewhere in the game are separate and have not been re-evaluated here. Names

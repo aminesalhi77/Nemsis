@@ -43,7 +43,7 @@ int nemsis_sample_melee_path(float *out, int float_capacity, int count,
                              double progress, int style, int stroke);
 
 /* Reward motes: normalized x, y, opacity, size; 0 gold, 1 DNA, 2 XP,
- * 3 level-up, 4 unlock, 5 common, 6 rare, 7 epic, 8 boss victory.
+ * 3 level-up, 4 unlock, 5 common, 6 rare, 7 epic, 8 boss victory, 9 daily offer reveal.
  * progress 0..1. Deterministic, allocation-free and engine-agnostic. */
 int nemsis_sample_reward_motes(float *out, int float_capacity, int count,
                                double progress, int style);
@@ -56,7 +56,7 @@ int nemsis_sample_building_motes(float *out, int float_capacity, int count,
 
 /* Breeding motes: normalized x, y, opacity, size. style 0 parent transfer,
  * 1 gene mixing, 2 incubation pulse, 3 activation, 4 progress, 5 cancellation,
- * 6 larva arrival, 7 hatch light, 8 rarity reveal. progress 0..1; visual only. */
+ * 6 larva arrival, 7 hatch light, 8 rarity reveal, 9 breeding complete. progress 0..1; visual only. */
 int nemsis_sample_breeding_motes(float *out, int float_capacity, int count,
                                  double progress, int style);
 

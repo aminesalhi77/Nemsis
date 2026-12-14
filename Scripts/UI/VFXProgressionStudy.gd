@@ -3,7 +3,7 @@ extends Control
 ## Rarity colors match InventoryScreen; no reward is granted or saved.
 const COUNT := 20
 const DURATION := 1.4
-const TINTS := [Color("f3d57f"), Color("83e4ce"), Color("4ca9ff"), Color("ff9e36"), Color("c46cff"), Color("ffbd58")]
+const TINTS := [Color("f3d57f"), Color("83e4ce"), Color("4ca9ff"), Color("ff9e36"), Color("c46cff"), Color("ffbd58"), Color("f3dca0")]
 var style := 0
 var force_fallback := false
 var elapsed := 0.0
@@ -30,7 +30,7 @@ func _draw() -> void:
 	var glow := sin(PI * p)
 	var center := size * Vector2(0.5, 0.52)
 	var radius := 165.0 * unit
-	var tint: Color = TINTS[clampi(style, 0, 5)]
+	var tint: Color = TINTS[clampi(style, 0, 6)]
 	var motes := PackedFloat32Array()
 	if _native:
 		motes = _native.call("sample_reward_motes", p, style + 3, COUNT)
@@ -73,6 +73,18 @@ func _draw() -> void:
 					var a := PI * 0.55 + float(i) * PI * 0.1
 					var q := center + Vector2(side * cos(a) * radius * 0.42, sin(a) * radius * 0.42)
 					draw_line(q, q + Vector2(side * 9.0, -11.0) * unit, Color(tint, glow), 3.0 * unit, true)
+		6:
+			# A neutral offer card unfolds; decorative only, never a live shop offer.
+			var open := clampf(p / 0.32, 0.0, 1.0)
+			var fade := minf(1.0, (1.0 - p) * 4.0)
+			var half_width := (4.0 + 56.0 * (1.0 - pow(1.0 - open, 3.0))) * unit
+			var rect := Rect2(center - Vector2(half_width, 75.0 * unit), Vector2(half_width * 2.0, 150.0 * unit))
+			draw_rect(rect, Color(0.12, 0.16, 0.23, fade * 0.8), true)
+			draw_rect(rect, Color(tint, fade * 0.8), false, 2.0 * unit, true)
+			if open > 0.7:
+				var line_alpha := fade * (open - 0.7) / 0.3
+				draw_line(center + Vector2(-30, 26) * unit, center + Vector2(30, 26) * unit, Color(tint, line_alpha * 0.7), 2.0 * unit, true)
+				draw_arc(center + Vector2(0, -16) * unit, 18.0 * unit, -PI * 0.5, -PI * 0.5 + TAU * clampf((p - 0.2) / 0.35, 0.0, 1.0), 32, Color(tint, line_alpha), 2.0 * unit, true)
 	for i in range(COUNT):
 		var j := i * 4
 		var point := center + Vector2(motes[j], motes[j + 1]) * radius
@@ -109,6 +121,9 @@ func _fallback(progress: float) -> PackedFloat32Array:
 			4:
 				var a := offset * 4.0 * PI + progress * 4.0
 				point = Vector2(cos(a) * (0.58 - 0.22 * t), 0.55 - 1.1 * t + sin(a) * 0.12)
+			6:
+				var side := 1.0 if i % 2 != 0 else -1.0
+				point = Vector2(side * (0.20 + 0.55 * t) + sin(progress * 5.0 + float(i)) * 0.035, (offset - 0.5) * 0.95 - 0.20 * t)
 			_:
 				var a := float(i) * 2.399963229728653
 				var r := 0.2 + 0.65 * sin(PI * t)

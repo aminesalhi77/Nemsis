@@ -91,6 +91,18 @@ func _draw() -> void:
 			draw_set_transform(c, 0.0, Vector2(0.72, 1.0))
 			draw_arc(Vector2.ZERO, radius * 0.36, start, start + PI, 32, Color(0.7, 0.95, 1.0, envelope), 3.0 * unit, true)
 			draw_set_transform(Vector2.ZERO)
+	elif style == 9:
+		# Completion indicator: a short sequential ring resolves into a check.
+		var reveal := clampf(t / 0.4, 0.0, 1.0)
+		var fade := minf(1.0, (1.0 - t) * 4.0)
+		draw_arc(center, radius * 0.38, -PI * 0.5, -PI * 0.5 + TAU * reveal, 64, Color(0.45, 0.95, 0.8, fade * 0.85), 3.0 * unit, true)
+		var check := clampf((t - 0.25) / 0.3, 0.0, 1.0)
+		var a := center + Vector2(-22, 0) * unit
+		var b := center + Vector2(-6, 15) * unit
+		var c := center + Vector2(25, -18) * unit
+		draw_line(a, a.lerp(b, minf(check * 2.0, 1.0)), Color(0.8, 1.0, 0.9, fade), 4.0 * unit, true)
+		if check > 0.5:
+			draw_line(b, b.lerp(c, (check - 0.5) * 2.0), Color(0.8, 1.0, 0.9, fade), 4.0 * unit, true)
 	else:
 		# Neutral reveal rays; real rarity colors remain gameplay-defined.
 		for i in range(8):
@@ -163,6 +175,10 @@ func _fallback(t: float) -> PackedFloat32Array:
 			var angle := seed * TAU
 			var r := 0.15 + 0.7 * t
 			point = Vector2(cos(angle) * r, sin(angle) * r * 0.8 + t * t * 0.25)
+		elif style == 9:
+			var angle := seed * TAU + t * 1.1
+			var r := 0.27 + 0.38 * t
+			point = Vector2(cos(angle) * r, sin(angle) * r * 0.55 - t * 0.28)
 		else:
 			var angle := seed * 4.0 * PI + t * 3.0
 			point = Vector2(cos(angle) * (0.38 + 0.1 * sin(t * PI)), 0.55 - life * 1.1 + sin(angle) * 0.1)

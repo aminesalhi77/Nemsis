@@ -32,12 +32,12 @@ use native stroke-path sampling with fallback. Gold, DNA and XP reward studies
 use native-sampled motion and do not grant rewards. Construction, upgrade and
 repair studies animate around a neutral building silhouette without changing the
 world; seven further building activity studies share that isolation. Breeding
-and reveal studies do not change breeding or grant larvae; the rarity study is
+and reveal studies, including a completion indicator, do not change breeding or grant larvae; the rarity study is
 neutral and does not choose or change the game's rarity colors.
 Hover, press, confirmation, tab selection, panel arrival and dismissal are
 isolated UI studies using mock controls; unavailable, tooltip, pickup and
-placement are additional visual-only UI studies. Six progression/reward studies
-include existing common, rare and epic colors and grant nothing. Ten elemental impact studies sample
+placement are additional visual-only UI studies. Seven progression/reward studies
+include existing common, rare and epic colors, plus a neutral mock daily offer, and grant nothing. Ten elemental impact studies sample
 motion natively or use the fallback, with distinct procedural primary shapes.
 Ten area/ultimate studies and ten ambient/transition concepts use separate
 native samplers and fallbacks. Ambient concepts are finite lab replays, not yet
