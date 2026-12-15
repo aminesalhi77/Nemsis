@@ -5,7 +5,7 @@ const EclipseShader: Shader = preload("res://Assets/VFX/Shaders/KingRoyalEclipse
 const STREAM_COUNT := 36
 const SHARD_COUNT := 24
 const MOTE_COUNT := 40
-const SHARD_SHAPE := PackedVector2Array([Vector2(-1.0, -0.35), Vector2(0.9, -0.2), Vector2(0.35, 0.55), Vector2(-0.7, 0.3)])
+const SHARD_SHAPE := [Vector2(-1.0, -0.35), Vector2(0.9, -0.2), Vector2(0.35, 0.55), Vector2(-0.7, 0.3)]
 
 var _native: RefCounted
 var _axis: Node2D
