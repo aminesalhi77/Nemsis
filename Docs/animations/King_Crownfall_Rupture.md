@@ -90,3 +90,27 @@ Result: `_crownfall_front` and `_crownfall_eruption` in
 Open decision: the clip itself is still 60 frames. Lengthening it would give the
 effects more room, but it changes combat timing for this attack, so it needs a
 separate decision.
+
+## Round 3: 96 frames, full attack
+
+Decision: the clip is now 96 frames at 24 fps (4.0 s), replacing the earlier open
+question. The user asked for it, and it overrides the earlier 60-frame limit.
+Contact stays on frame 30, so the hit timing is unchanged. The whole attack now runs
+to frame 96. Crownfall is the only move that uses this Skeleton King `attack_terra`, so
+the longer clip affects only this attack. Combat time for it goes from 2.5 s to 4.0 s.
+
+Timeline (24 fps, all from the contact age):
+- 0 to 30: the front travels from home to target, with a dust band and a crackling tip.
+- 30 to 49 (age 0 to 0.8): the crowns rise and hold on one crest, with violet glow.
+- 49 to 73 (age 0.8 to 1.8): the crowns dissolve into motes that rise and fade by 2.0 s.
+- 36 to 60 (age 0.1 to 0.7): six glowing fissures run out along the ground, then cool to nothing by frame 96.
+- 36 to 96: embers lift off the cracks in a band along the fissures, each living 1.2 to 2.0 s.
+- 30 to 66: ten shards fly on a ballistic arc for 0.9 s, land, and fade by 1.9 s.
+- 30 to 42: rays flare out, arcs and the outer rings flare, then fade by about 2.0 s.
+- 30 to 96: dust and light settle at the clip end.
+
+Animation: the body is unchanged to frame 60. It then settles with a small sway at
+frames 66 and 80 and returns to rest at frame 96.
+
+Verification: `gdparse` passes. Not yet run in Godot. Known risk: the king's
+Crownfall now holds its attack lock for 4.0 s instead of 2.5 s.
