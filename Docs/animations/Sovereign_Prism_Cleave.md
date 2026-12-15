@@ -41,3 +41,19 @@ VFX toggle, actual contact, interruption, performance and appearance have not
 been verified. Test the Sovereign Studio or real combat on PC; back up saves
 because developer scenes still load project autoloads. Rebuild the native
 library after pulling. This is a prototype awaiting user visual review.
+
+## Shader-assisted cinematic revision — awaiting PC review
+The first native prototype was judged too basic. User-supplied Terraria-mod
+screenshots showed broad, luminous forms, strong local contrast and layered
+glow; they were still images, not observed motion. This revision uses two
+bounded Godot canvas shaders for a flowing prismatic sweep, soft energy and a
+local contrast pocket, plus native C/C++ impact rays and animated shards. The
+previous prototype is preserved in `Backups/SovereignCleave_PreCinematic/`.
+Only this attack is changed; all timing and gameplay remain as before.
+
+No ray tracing, screen texture or global glow is required. On platforms tagged
+mobile, the energy shader skips one noise sample; this is not a performance
+guarantee. Output is procedural and targets 2560×1440 without a low-resolution
+source texture, but actual shader compilation, timing, readability, visual
+quality, both facings and performance (including MX330 and phones) still need
+testing. No Godot runtime or screenshot was used here.

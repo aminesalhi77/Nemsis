@@ -33,6 +33,9 @@ func _run() -> void:
 		director.set_process(false)
 		var fx := director.effect.get_node_or_null("LightAndFilaments/NativeSovereignCleave") as Node2D
 		check(is_instance_valid(fx), "Native effect exists")
+		var energy := director.effect.get_node_or_null("LightAndFilaments/SovereignEnergy") as ColorRect
+		var shadow := director.effect.get_node_or_null("SmokeAndMaterials/SovereignContrast") as ColorRect
+		check(is_instance_valid(energy) and is_instance_valid(shadow), "Shader layers exist")
 		check(not is_instance_valid(director.effect.get_node_or_null("LightAndFilaments/LibraryMelee")), "Old melee layer replaced")
 		check(not is_instance_valid(director.effect.get_node_or_null("LightAndFilaments/LibraryExtraMelee")), "Old extra layer replaced")
 		if is_instance_valid(fx):
@@ -41,9 +44,16 @@ func _run() -> void:
 			check(fx.visible, "Charge visible")
 			director.sample(contact)
 			check(fx.visible, "Contact visible")
+			if is_instance_valid(energy) and is_instance_valid(shadow):
+				check(energy.visible and shadow.visible, "Shader layers visible at contact")
+				check(energy.get_global_rect().get_center().distance_to(target) < 0.1, "Shader layer anchored at target")
+				var mat := energy.material as ShaderMaterial
+				check(is_equal_approx(float(mat.get_shader_parameter("facing")), -1.0 if flipped else 1.0), "Shader mirrored")
 			director.effect.effects_enabled = false
 			director.sample(contact)
 			check(not fx.visible, "VFX toggle hides native effect")
+			if is_instance_valid(energy) and is_instance_valid(shadow):
+				check(not energy.visible and not shadow.visible, "VFX toggle hides shader layers")
 			var ref := weakref(fx)
 			director.free()
 			check(ref.get_ref() == null, "Native effect freed with director")

@@ -13,6 +13,8 @@ var time: float = 0.0
 var effects_enabled: bool = true
 var sample_count: int = 0
 var commands: Array[Dictionary] = []
+const SovereignEnergyShader: Shader = preload("res://Assets/VFX/Shaders/SovereignCleaveEnergy.gdshader")
+const SovereignShadowShader: Shader = preload("res://Assets/VFX/Shaders/SovereignCleaveShadow.gdshader")
 const Replacements = preload("res://Scripts/Mutants/CombatVFXReplacements.gd")
 const ImpactStudy = preload("res://Scripts/UI/VFXElementalImpactStudy.gd")
 const ImpactMapping = preload("res://Scripts/Mutants/CombatImpactMapping.gd")
@@ -30,6 +32,8 @@ var _projectile_study: Control
 var _melee_study: Control
 var _area_study: Control
 var _extra_studies: Dictionary = {}
+var _sovereign_energy: ColorRect
+var _sovereign_shadow: ColorRect
 var _native_sovereign_cleave: Node2D
 var _is_native_sovereign_cleave := false
 
@@ -255,12 +259,18 @@ func _socket(seconds: float, point: Vector2) -> Vector2:
 	var local: Vector2 = actor.rig.socket_at(motion_key, seconds, str(spec["socket"]), point)
 	return to_local(actor.rig.to_global(local))
 
-# The dedicated effect owns all of its drawing and phase motion in C/C++.
-# Only existing presentation time and world anchors cross the binding boundary.
+# The native effect owns crisp geometry and motion; bounded GPU shader layers
+# render flowing light. All layers share the authored contact clock.
 func _configure_native_sovereign_cleave() -> void:
 	if is_instance_valid(_native_sovereign_cleave):
 		_native_sovereign_cleave.queue_free()
 		_native_sovereign_cleave = null
+	if is_instance_valid(_sovereign_energy):
+		_sovereign_energy.queue_free()
+		_sovereign_energy = null
+	if is_instance_valid(_sovereign_shadow):
+		_sovereign_shadow.queue_free()
+		_sovereign_shadow = null
 	if not _is_native_sovereign_cleave:
 		return
 	if not ClassDB.class_exists("NemsisSovereignCleave") or not ClassDB.can_instantiate("NemsisSovereignCleave"):
@@ -270,23 +280,55 @@ func _configure_native_sovereign_cleave() -> void:
 	if not _native_sovereign_cleave:
 		push_error("Could not initialize native Sovereign's Cleave.")
 		return
+	_sovereign_shadow = _make_sovereign_shader_layer("SovereignContrast", SovereignShadowShader, _surface)
+	_sovereign_energy = _make_sovereign_shader_layer("SovereignEnergy", SovereignEnergyShader, _light)
 	_native_sovereign_cleave.name = "NativeSovereignCleave"
 	_native_sovereign_cleave.use_parent_material = true
 	_native_sovereign_cleave.hide()
 	_light.add_child(_native_sovereign_cleave)
+
+func _make_sovereign_shader_layer(layer_name: String, shader: Shader, parent: Node) -> ColorRect:
+	var layer := ColorRect.new()
+	layer.name = layer_name
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var effect_material := ShaderMaterial.new()
+	effect_material.shader = shader
+	layer.material = effect_material
+	layer.hide()
+	parent.add_child(layer)
+	return layer
 
 func _sample_native_sovereign_cleave(seconds: float) -> void:
 	if not is_instance_valid(_native_sovereign_cleave):
 		return
 	var age: float = ImpactMapping.contact_age(spec, seconds)
 	_native_sovereign_cleave.visible = visible and age >= -0.75 and age <= 0.85
+	var layers_active: bool = visible and age >= -0.27 and age <= 0.85
+	if is_instance_valid(_sovereign_energy):
+		_sovereign_energy.visible = layers_active
+	if is_instance_valid(_sovereign_shadow):
+		_sovereign_shadow.visible = layers_active
 	if not _native_sovereign_cleave.visible:
 		return
 	var tip: Array = spec.get("tip", [0.0, 0.0])
 	var sword: Vector2 = _socket(seconds, Vector2(float(tip[0]), float(tip[1])))
 	var unit: float = clampf(actor.get_world_visual_height() / 124.0, 0.2, 4.0)
 	var facing: float = -1.0 if target_world.x < home_world.x else 1.0
-	_native_sovereign_cleave.call("sample", age, sword, to_local(target_world), unit, facing)
+	var target_local: Vector2 = to_local(target_world)
+	_native_sovereign_cleave.call("sample", age, sword, target_local, unit, facing)
+	if layers_active:
+		var side: float = 520.0 * unit
+		for layer: ColorRect in [_sovereign_shadow, _sovereign_energy]:
+			if not is_instance_valid(layer):
+				continue
+			layer.size = Vector2.ONE * side
+			layer.position = target_local - layer.size * 0.5
+			var mat := layer.material as ShaderMaterial
+			mat.set_shader_parameter("attack_age", age)
+		if is_instance_valid(_sovereign_energy):
+			var energy_material := _sovereign_energy.material as ShaderMaterial
+			energy_material.set_shader_parameter("facing", facing)
+			energy_material.set_shader_parameter("detail_level", 0.0 if OS.has_feature("mobile") else 1.0)
 
 # Additional visual phases reuse the native-sampled library studies, without
 # touching the original replacement or the combat signal. They live only for
