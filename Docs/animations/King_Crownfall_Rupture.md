@@ -27,7 +27,7 @@ continuity. Restrained rotation cannot repair artwork. Review both facings,
 shoulder, elbow, grip, staff, crown, cape and hip on PC; repair if required.
 
 ## Effects and testing
-Existing ground cracks, dust, rocks, faultline and target impact remain. New crown outlines and flecks erupt together on the single contact frame (frame 30), along the whole wave line, scoped to Skeleton King and `king_crownfall_rupture` clip style; they are cosmetic. See the revision below. Home and defender ground anchors, staff-to-floor distance and
+Existing ground cracks, dust, rocks, faultline and target impact remain. Crownfall Rupture is one rebuilt attack on one clock (see the rebuild section below): a single front travels from home to the target, and every crown, rock, dust cloud, ring and flash of the eruption starts from the contact frame (frame 30). The old per-segment wave, faultline and crownfall code was removed for this clip. Home and defender ground anchors, staff-to-floor distance and
 the apparent floor plane are not visually verified. The wave is not emitted
 from the staff tip.
 
@@ -37,26 +37,32 @@ headless engine or screenshots were run. PC review must include both facings,
 wave direction/timing, floor and effect placement, seams, HUD/zoom, damage,
 interruption, return to idle, shared ash defeat and revival.
 
-## Revision: the crown eruption finishes at once
+## Rebuild: Crownfall Rupture as one finished attack
 
-Reason: the crowns used to appear one by one as the wave reached each segment.
-On PC that read as a sequence of pop-ins, not one rupture. The wave itself is
-the travelling part; the crown eruption is the finish, and it should be a single
-event.
+Reason: the earlier build placed its wave, crowns and ground pieces one segment
+at a time, so the attack read as parts arriving in turn on PC. The user asked
+for the attack rebuilt at once rather than patched, with the reason and plan
+written down, and the old version removed.
 
-Plan (same method as the Sovereign Drive revisions: state the reason, change one
-contract at a time, keep everything else fixed):
-- Every crown shares one age measured from the contact frame, so all twelve rise
-  on the same frame and fade on the same window.
-- Crowns differ in stature by a fixed hash (0.85 to 1.15). Their timing does not
-  differ, so the eruption reads as one event.
-- Flecks launch from the crown tops on the same clock as the crowns.
-- Unchanged: the travelling wave, cracks, rocks, dust, faultline, the target
-  impact and the contact frame. The release and contact timing are not moved.
+Plan:
+- A single front travels from the home anchor to the target between the release
+  (frame 18) and contact (frame 30). It is one continuous ridge with a dark
+  groove and a bright lip, not segments.
+- At contact, one age drives the whole eruption: one crest polyline with twelve
+  crowns (stature varies by a fixed hash, timing does not), twelve crown flecks,
+  sixteen rocks and ten dust clouds along the path, plus the impact flash, five
+  shock rings and eight rocks at the target. Everything ends on the same window.
+- Removed: the per-segment `_ground_wave` for this clip, the king's faultline and
+  crownfall calls, and the king's separate Terra impact. `_king_faultline` stays
+  for Dread Cavalier, and `_king_impact` stays for the other king attacks.
+- Unchanged: the motion clip, timing (release 18, contact 30), the defender's
+  target point, and every other Skeleton King or Terra attack.
 
-Result: `_king_crownfall` in `Scripts/Mutants/AttackVFXComposer.gd` is one loop
-over a single contact-based age. Static checks: the file parses with `gdparse`.
-Not verified: nothing was run in Godot. PC review: the crowns should appear
-together at frame 30, with no crown visible before the contact frame. Check
-both facings and that the eruption does not overlap the Sovereign Drive or
-the Royal Eclipse.
+Result: `_king_crownfall_rupture`, `_crownfall_front` and `_crownfall_eruption`
+in `Scripts/Mutants/AttackVFXComposer.gd`. `gdparse` passes on the file.
+
+Not verified: nothing was run in Godot. This pass is GDScript only; it has no
+native sampler and no new automated test. PC review: the front should move
+smoothly from home to the target with no pieces; no crown should exist before
+frame 30; everything should erupt together; both facings; no overlap with the
+Sovereign Drive or the Royal Eclipse.
