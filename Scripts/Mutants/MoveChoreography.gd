@@ -21,7 +21,8 @@ static func position_at(actor: CombatSpriteAnimator, target: Vector2, home: Vect
 	var frame: float = seconds * fps
 	var contact: float = float(spec["impact"])
 	var recover: float = float(spec.get("recover", contact + 5))
-	var end: float = float(spec["frames"])
+	# return_end lets a clip keep its authored return while adding afterglow frames.
+	var end: float = float(spec.get("return_end", spec["frames"]))
 	var delivery: String = str(spec.get("delivery", "melee"))
 	if delivery not in ["melee", "leap"]:
 		return home

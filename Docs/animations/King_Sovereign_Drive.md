@@ -40,3 +40,18 @@ movement/contact contracts and hierarchy, not engine playback or visuals.
 No Godot, headless engine or screenshots were run. PC review must include both
 facings, approach and sliding, staff contact, spacing, return, HUD/zoom, single
 damage, interruption, shared ash defeat and revival.
+
+## PL2 Sovereign Drive (`attack_mecha`), implementation status
+
+Approved visual plan: gathered energy at the staff tip, a gold-violet lance from staff tip to contact, a contact pulse at frame 30, retract 30–39, ember return 39–60, and a dust trail.
+
+- Clip: 120 frames at 24 fps (5.0 s). Release 18, impact 30, recover 39, travel_start 11, trail 15–34. `return_end` 60 keeps the return to home at the original timing. `MoveChoreography.position_at` uses `spec.get("return_end", frames)`, so other attacks are unchanged.
+- Generic Mecha streaks, impacts, library melee study, and composer Sovereign Drive layers are suppressed for SkeletonKing `attack_mecha` only. Backups: `Backups/SovereignDrive_PrePL2/`.
+- Native: `Native/CampaignFX/src/king_sovereign_drive.{h,c}` and `king_sovereign_drive_node.{h,cpp}`, registered as `NemsisKingSovereignDrive`. Startup probe in `Scripts/World/NativeGameRequirement.gd`.
+- Presentation: `Scripts/Mutants/KingSovereignDriveVFX.gd` and `Assets/VFX/Shaders/KingSovereignDrive.gdshader`, mounted at `SmokeAndMaterials/KingSovereignDrive`.
+
+Offline checks (no Godot run): `cc -std=c11 -Wall -Wextra -Werror -Wpedantic` on the native test passed. The C++ link test printed LINK_OK. SCons debug and release both built, and both load with `os.RTLD_NOW`. `gdparse` passed on the changed GDScript. Shader braces and parentheses balance. `git diff --check` is clean.
+
+Line count: about 576 meaningful lines in the new PL2 native, shader, and GDScript files, plus about 40 lines of `AttackVFX` integration. The standing target is 2,000 meaningful attack-specific lines, so PL2 is below the target and is not merged yet.
+
+PC review list: the lance reads as one gold-violet line from the staff tip to contact; contact pulse lands on frame 30; the return to home matches the old timing; the ember return and dust trail stay inside the 5.0 s clip; generic Mecha streaks are gone; both facing directions look correct.

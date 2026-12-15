@@ -32,6 +32,8 @@ static func probe() -> Dictionary:
 		return {"ok": false, "reason": "missing_native_diver_hadal_grasp_rebuild_library"}
 	if not ClassDB.class_exists("NemsisKingRoyalEclipse") or not ClassDB.can_instantiate("NemsisKingRoyalEclipse") or not ClassDB.class_has_method("NemsisKingRoyalEclipse", "sample") or not ClassDB.class_has_method("NemsisKingRoyalEclipse", "sample_stream") or not ClassDB.class_has_method("NemsisKingRoyalEclipse", "sample_shards") or not ClassDB.class_has_method("NemsisKingRoyalEclipse", "sample_motes"):
 		return {"ok": false, "reason": "missing_native_king_royal_eclipse_rebuild_library"}
+	if not ClassDB.class_exists("NemsisKingSovereignDrive") or not ClassDB.can_instantiate("NemsisKingSovereignDrive") or not ClassDB.class_has_method("NemsisKingSovereignDrive", "sample") or not ClassDB.class_has_method("NemsisKingSovereignDrive", "sample_lance") or not ClassDB.class_has_method("NemsisKingSovereignDrive", "sample_sparks") or not ClassDB.class_has_method("NemsisKingSovereignDrive", "sample_embers") or not ClassDB.class_has_method("NemsisKingSovereignDrive", "sample_dust"):
+		return {"ok": false, "reason": "missing_native_king_sovereign_drive_rebuild_library"}
 	if not ClassDB.class_exists("NemsisSerpentBreath") or not ClassDB.can_instantiate("NemsisSerpentBreath") or not ClassDB.class_has_method("NemsisSerpentBreath", "sample"):
 		return {"ok": false, "reason": "missing_native_serpent_breath_rebuild_library"}
 	if not ClassDB.class_exists("NemsisSerpentBlackSun") or not ClassDB.can_instantiate("NemsisSerpentBlackSun") or not ClassDB.class_has_method("NemsisSerpentBlackSun", "sample"):
