@@ -37,3 +37,22 @@ hierarchy and ground-wave/single-contact contracts, not engine behavior or
 visual quality. No Godot, headless engine or screenshots were run. PC review
 must include both facings, wave direction/timing, floor placement, seams,
 HUD/zoom, damage timing, interruption, return to idle, shared defeat and revival.
+
+## Dedicated native redesign — unmerged, awaiting PC review
+The current batch replaces this attack's old generic visuals with a separate
+`GraveboundTremorVFX.gd`, C phase sampler/C++ binding and
+`GraveboundTombstoneTremor.gdshader`. Ground sigils, a traveling fissure,
+individual rising grave markers with markings, low mist and ghostly flecks
+use the existing home and defender-ground anchors. These are not sampled from
+the claw; floor alignment remains unverified. The old controller, composer and
+impact mapping are retained in `Backups/GraveboundTremor_PreNative/`; other
+attacks including the approved Gravebound Umbra replacement are untouched.
+Release 18 and one gameplay contact at 30 are unchanged. VFX never deal damage.
+
+Native debug/release builds, eager load, C phase/linkage tests, static GDScript
+parsing and shader interface checks passed without running Godot. Shader
+compilation, actual appearance, 1440p quality, both facings, floor alignment,
+effects toggle, cancellation and performance remain unverified. One bounded
+shader pass and a lighter mobile detail path do not guarantee speed or phone
+compatibility. Rebuild the native extension and restart Godot before testing;
+back up saves and review Gravebound Studio's TERRA attack on PC.

@@ -13,6 +13,7 @@ var time: float = 0.0
 var effects_enabled: bool = true
 var sample_count: int = 0
 var commands: Array[Dictionary] = []
+const GraveboundTremorVFX = preload("res://Scripts/Mutants/GraveboundTremorVFX.gd")
 const SovereignAetherfallVFX = preload("res://Scripts/Mutants/SovereignAetherfallVFX.gd")
 const SovereignFaultbreakerVFX = preload("res://Scripts/Mutants/SovereignFaultbreakerVFX.gd")
 const SovereignVoidflameShader: Shader = preload("res://Assets/VFX/Shaders/SovereignVoidflame.gdshader")
@@ -42,6 +43,8 @@ var _is_native_sovereign_cleave := false
 var _mobile_sovereign_cleave := false
 var _is_native_sovereign_voidflame := false
 var _native_sovereign_voidflame: RefCounted
+var _is_native_gravebound_tremor := false
+var _gravebound_tremor: Node2D
 var _is_native_sovereign_aetherfall := false
 var _aetherfall: Node2D
 var _is_native_sovereign_faultbreaker := false
@@ -58,6 +61,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_replacement = Replacements.for_motion(source.sheet_prefix, motion)
 	_is_native_sovereign_cleave = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_prism"
 	_is_native_sovereign_voidflame = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_umbra"
+	_is_native_gravebound_tremor = source.sheet_prefix == "Gravebound" and motion == "attack_terra"
 	_is_native_sovereign_aetherfall = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_aether"
 	_is_native_sovereign_faultbreaker = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_terra"
 	_mobile_sovereign_cleave = OS.has_feature("mobile")
@@ -81,6 +85,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_configure_native_voidflame()
 	_configure_faultbreaker()
 	_configure_aetherfall()
+	_configure_gravebound_tremor()
 	sample(0)
 
 func sample(seconds: float) -> void:
@@ -88,7 +93,7 @@ func sample(seconds: float) -> void:
 	sample_count += 1
 	visible = effects_enabled and is_instance_valid(actor) and is_instance_valid(actor.rig) and actor.rig.state == motion_key
 	commands = []
-	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame and not _is_native_sovereign_faultbreaker and not _is_native_sovereign_aetherfall:
+	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame and not _is_native_sovereign_faultbreaker and not _is_native_sovereign_aetherfall and not _is_native_gravebound_tremor:
 		var context: Dictionary = {
 			"unit": actor.get_world_visual_height() / 124.0,
 			"identity": actor.sheet_prefix,
@@ -106,6 +111,7 @@ func sample(seconds: float) -> void:
 	_sample_native_voidflame(time)
 	_sample_faultbreaker(time)
 	_sample_aetherfall(time)
+	_sample_gravebound_tremor(time)
 	if _surface != null:
 		_surface.set_commands(commands, "mix")
 		_light.set_commands(commands, "add")
@@ -116,7 +122,7 @@ func _configure_library_impact() -> void:
 	if is_instance_valid(_impact_study):
 		_impact_study.queue_free()
 		_impact_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor:
 		return
 	var style: int = int(_replacement.get("impact", -1)) if not _replacement.is_empty() else ImpactMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -153,7 +159,7 @@ func _configure_library_projectile() -> void:
 	if is_instance_valid(_projectile_study):
 		_projectile_study.queue_free()
 		_projectile_study = null
-	if not is_instance_valid(actor) or _surface == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall:
+	if not is_instance_valid(actor) or _surface == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor:
 		return
 	var style: int = int(_replacement.get("projectile", -1)) if not _replacement.is_empty() else ProjectileMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -200,7 +206,7 @@ func _configure_library_melee() -> void:
 	if is_instance_valid(_melee_study):
 		_melee_study.queue_free()
 		_melee_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor:
 		return
 	var style: int = int(_replacement.get("melee", -1)) if not _replacement.is_empty() else MeleeMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -241,7 +247,7 @@ func _configure_library_area() -> void:
 	if is_instance_valid(_area_study):
 		_area_study.queue_free()
 		_area_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor:
 		return
 	var style: int = int(_replacement.get("area", -1)) if not _replacement.is_empty() else AreaMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -368,6 +374,26 @@ func _sample_native_sovereign_cleave(seconds: float) -> void:
 		mat.set_shader_parameter("fracture", clampf(phases[4], 0.0, 1.0))
 		mat.set_shader_parameter("shards", clampf(phases[5], 0.0, 1.0) if age >= 0.0 else 0.0)
 		_sovereign_energy.visible = true
+
+# Gravebound owns a distinct ground-wave implementation and timing sampler.
+func _configure_gravebound_tremor() -> void:
+	if is_instance_valid(_gravebound_tremor):
+		_gravebound_tremor.queue_free()
+		_gravebound_tremor = null
+	if not _is_native_gravebound_tremor:
+		return
+	_gravebound_tremor = GraveboundTremorVFX.new()
+	_gravebound_tremor.name = "GraveboundTremor"
+	_surface.add_child(_gravebound_tremor)
+	_gravebound_tremor.call("initialize")
+
+func _sample_gravebound_tremor(seconds: float) -> void:
+	if not is_instance_valid(_gravebound_tremor):
+		return
+	if not is_instance_valid(actor):
+		_gravebound_tremor.hide()
+		return
+	_gravebound_tremor.call("sample", seconds, spec, to_local(home_world), to_local(target_ground_world), actor.get_world_visual_height() / 124.0, visible)
 
 # Dedicated Aetherfall VFX receives real moving sword and ground anchors.
 func _configure_aetherfall() -> void:
