@@ -46,6 +46,36 @@ static func probe() -> Dictionary:
 	for method: String in ["sample_crystal", "sample_motes", "sample_bands", "sample_core", "sample_riders", "sample_glints", "sample_shafts", "sample_burst", "sample_rings", "sample_flares", "sample_caustic", "sample_lights"]:
 		if not ClassDB.class_has_method("NemsisPrismSpectrumFracture", method):
 			return {"ok": false, "reason": "missing_native_prism_spectrum_fracture_rebuild_library"}
+	if not ClassDB.class_exists("NemsisTerraFaultlineSlam") or not ClassDB.can_instantiate("NemsisTerraFaultlineSlam"):
+		return {"ok": false, "reason": "missing_native_terra_faultline_slam_rebuild_library"}
+	for method: String in ["sample_fissures", "sample_ridge", "sample_chunks", "sample_teeth", "sample_dust", "sample_shock", "sample_lights"]:
+		if not ClassDB.class_has_method("NemsisTerraFaultlineSlam", method):
+			return {"ok": false, "reason": "missing_native_terra_faultline_slam_rebuild_library"}
+	if not ClassDB.class_exists("NemsisAquaTidalSurge") or not ClassDB.can_instantiate("NemsisAquaTidalSurge"):
+		return {"ok": false, "reason": "missing_native_aqua_tidal_surge_rebuild_library"}
+	for method: String in ["sample_charge", "sample_orbit", "sample_body", "sample_crests", "sample_foam", "sample_droplets", "sample_bubbles", "sample_ripples", "sample_splash", "sample_rings", "sample_lights"]:
+		if not ClassDB.class_has_method("NemsisAquaTidalSurge", method):
+			return {"ok": false, "reason": "missing_native_aqua_tidal_surge_rebuild_library"}
+	if not ClassDB.class_exists("NemsisAetherCelestialGale") or not ClassDB.can_instantiate("NemsisAetherCelestialGale"):
+		return {"ok": false, "reason": "missing_native_aether_celestial_gale_rebuild_library"}
+	for method: String in ["sample_charge", "sample_motes", "sample_ribbons", "sample_stars", "sample_flares", "sample_launch", "sample_floor", "sample_arcs", "sample_burst", "sample_lights"]:
+		if not ClassDB.class_has_method("NemsisAetherCelestialGale", method):
+			return {"ok": false, "reason": "missing_native_aether_celestial_gale_rebuild_library"}
+	if not ClassDB.class_exists("NemsisUmbraAbyssalMaw") or not ClassDB.can_instantiate("NemsisUmbraAbyssalMaw"):
+		return {"ok": false, "reason": "missing_native_umbra_abyssal_maw_rebuild_library"}
+	for method: String in ["sample_charge", "sample_motes", "sample_floor", "sample_surge", "sample_jaws", "sample_maw_motes", "sample_impact_arcs", "sample_rays", "sample_lights"]:
+		if not ClassDB.class_has_method("NemsisUmbraAbyssalMaw", method):
+			return {"ok": false, "reason": "missing_native_umbra_abyssal_maw_rebuild_library"}
+	if not ClassDB.class_exists("NemsisMechaReactorBreaker") or not ClassDB.can_instantiate("NemsisMechaReactorBreaker"):
+		return {"ok": false, "reason": "missing_native_mecha_reactor_breaker_rebuild_library"}
+	for method: String in ["sample_charge", "sample_bolts", "sample_rings", "sample_trail", "sample_drive", "sample_contact_rings", "sample_diamonds", "sample_impact_arcs", "sample_sparks", "sample_lights"]:
+		if not ClassDB.class_has_method("NemsisMechaReactorBreaker", method):
+			return {"ok": false, "reason": "missing_native_mecha_reactor_breaker_rebuild_library"}
+	if not ClassDB.class_exists("NemsisPyroCinderCast") or not ClassDB.can_instantiate("NemsisPyroCinderCast"):
+		return {"ok": false, "reason": "missing_native_pyro_cinder_cast_rebuild_library"}
+	for method: String in ["sample_charge", "sample_motes", "sample_bolt", "sample_wisps", "sample_embers", "sample_smoke", "sample_launch", "sample_floor", "sample_rings", "sample_scorch", "sample_sparks", "sample_lights"]:
+		if not ClassDB.class_has_method("NemsisPyroCinderCast", method):
+			return {"ok": false, "reason": "missing_native_pyro_cinder_cast_rebuild_library"}
 	if not ClassDB.class_exists(Stardust.CLASS_NAME):
 		return {"ok": false, "reason": "missing_class"}
 	var candidate: Variant = ClassDB.instantiate(Stardust.CLASS_NAME)

@@ -15,7 +15,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 			"mecha_salvo": return 7
 	match identity:
 		"Terra":
-			if delivery == "ground_wave" and style == "terra_faultline_slam": return 4
+			# PL4: the native TerraFaultlineSlamVFX owns this attack. Restore "return 4" to roll back.
+			if delivery == "ground_wave" and style == "terra_faultline_slam": return -1
 		"Cheester":
 			if delivery == "ground_wave" and style == "cheester_rindquake": return 4
 		"CrystallineSovereign":
@@ -24,9 +25,11 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"Gravebound":
 			if delivery == "ground_wave" and style == "grave_tombstone_tremor": return 9
 		"Aqua":
-			if delivery == "ranged" and style == "aqua_tidal_surge": return 1
+			# PL5: the native NemsisAquaTidalSurge owns this attack. Restore "return 1" to roll back.
+			if delivery == "ranged" and style == "aqua_tidal_surge": return -1
 		"Umbra":
-			if delivery == "ranged" and style == "umbra_abyssal_maw": return 6
+			# PL9: the native NemsisUmbraAbyssalMaw owns this attack. Restore "return 6" to roll back.
+			if delivery == "ranged" and style == "umbra_abyssal_maw": return -1
 		"Prism":
 			# PL3: the native NemsisPrismSpectrumFracture owns this attack. Restore "return 8" to roll back.
 			if delivery == "ranged" and style == "prism_spectrum_fracture": return -1

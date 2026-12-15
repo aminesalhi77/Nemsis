@@ -61,3 +61,12 @@ Before writing any effect, confirm it is actually reached in game:
   `_configure_*` library builders. Check the builders too, or the old study still builds.
 - **Backups follow the repo convention.** Use `Backups/<Name>_PreNative/` with `.txt`
   snapshots and a README. Do not invent a new folder shape.
+- **Shared motions hide other mutants.** `attack_aqua` is used by AbyssalDiver. Before
+  you key a native gate or mapping guard on a motion name, check every sheet that uses
+  it. Gate on `sheet_prefix` plus `motion`, and on a `vfx_style` only after checking that
+  no other sheet uses that style.
+- **Dead helpers after a gate.** Removing the identity branch that called a helper left
+  it unreachable. Remove the helper too, and grep for it.
+- **Legacy motions keep identity branches alive.** An identity-scoped composer branch can still serve an inline legacy motion with no `vfx_style` (Aether's `attack`). Before you delete it, list every motion key on the sheet, not just the attack. Gate the native motion only, and keep the identity branch.
+- **Style-gated helpers die with their motion.** A branch gated on `vfx_style` plus identity is dead once the native gate skips that motion. Remove the branch and its helper, and grep for both. Keep the identity-only branches that legacy motions still use.
+- **Light roles follow the contract.** Light commands must use `windup`, `travel` or `impact`, and no `impact` tag may appear before the authored contact frame. Tag pre-contact lights `windup` even when the caller passes `impact`, and test the role of every light before contact.

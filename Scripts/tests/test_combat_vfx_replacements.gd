@@ -13,16 +13,15 @@ func check(value: bool, message: String) -> void:
 
 func _run() -> void:
 	var cases := [
-		{"id":"Aqua", "motion":"attack_aqua", "projectile":3, "impact":2},
 		{"id":"CrowReactor", "motion":"attack_mecha", "projectile":2, "impact":3, "area":7},
-		{"id":"Terra", "motion":"attack_terra", "projectile":4, "impact":4},
 		{"id":"AbyssalDiver", "motion":"attack_aqua", "area":2},
-
 	]
 	check(not Replacements.for_motion("Gravebound", "attack_umbra").is_empty(), "Previous Gravebound mapping retained for backup")
 	check(Replacements.for_motion("RiftBellower", "attack_terra").is_empty(), "Rift unchanged")
 	check(Replacements.for_motion("SkeletonKing", "attack_terra").is_empty(), "Crownfall uses the composer, not the library area replacement")
 	check(Replacements.for_motion("Aqua", "attack_other").is_empty(), "unknown motion unchanged")
+	check(Replacements.for_motion("Aqua", "attack_aqua").is_empty(), "Tidal Surge uses the native sampler, not the library")
+	check(Replacements.for_motion("Terra", "attack_terra").is_empty(), "Faultline Slam uses the native sampler, not the library")
 	for item: Dictionary in cases:
 		for flipped: bool in [false, true]:
 			var slot := Node2D.new()

@@ -18,13 +18,17 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"ranged_earth": return 4
 	match identity:
 		"Pyro":
-			if authored == "pyro_cinder_cast": return 0
+			# PL6: the native NemsisPyroCinderCast owns this attack. Restore "return 0" to roll back.
+			if authored == "pyro_cinder_cast": return -1
 		"Aqua":
-			if authored == "aqua_tidal_surge": return 1
+			# PL5: the native NemsisAquaTidalSurge owns this attack. Restore "return 1" to roll back.
+			if authored == "aqua_tidal_surge": return -1
 		"Aether":
-			if authored == "aether_celestial_gale": return 5
+			# PL7: the native NemsisAetherCelestialGale owns this attack. Restore "return 5" to roll back.
+			if authored == "aether_celestial_gale": return -1
 		"Umbra":
-			if authored == "umbra_abyssal_maw": return 6
+			# PL9: the native NemsisUmbraAbyssalMaw owns this attack. Restore "return 6" to roll back.
+			if authored == "umbra_abyssal_maw": return -1
 		"Prism":
 			# PL3: the native NemsisPrismSpectrumFracture owns this attack. Restore "return 8" to roll back.
 			if authored == "prism_spectrum_fracture": return -1
