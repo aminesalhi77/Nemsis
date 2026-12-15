@@ -8,7 +8,6 @@ const REPLACEMENTS := {
 	"CrowReactor:attack_mecha": {"projectile": 2, "impact": 3, "area": 7, "extra_projectile": 7},
 	"Terra:attack_terra": {"projectile": 4, "impact": 4},
 	"AbyssalDiver:attack_aqua": {"area": 2},
-	"SkeletonKing:attack_terra": {"area": 3},
 }
 
 static func for_motion(identity: String, motion: String) -> Dictionary:
