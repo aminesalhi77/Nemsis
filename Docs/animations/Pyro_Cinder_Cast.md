@@ -148,3 +148,8 @@ Requested: remove the canvas look, which reads as low quality.
 - The bolt flame is still the shader field from the fire enhancement. Timing, sampling, and light commands are unchanged.
 - Backups: `Backups/Pyro_PreCanvas/PyroCinderCastVFX.gd.txt` (the wrapper before this change). The fire shader backup from the fire enhancement is still in `Backups/Pyro_PreFire/`.
 - Not run in Godot. Check whether the sprite glows read as light at fight scale, and whether the scorch blobs look like a dark mark.
+
+## Stroke fix (presentation change, same sheet only)
+
+- Strokes and rings are drawn as one stretched glow per segment between consecutive points, not one round dot per point. Dots at wide point spacing read as beads. Closed rings also join the last point to the first. Widths and alphas are unchanged. The old wrapper is in the `_PreCanvas` backup folder.
+- Not run in Godot. Check that the lines look continuous at fight scale.

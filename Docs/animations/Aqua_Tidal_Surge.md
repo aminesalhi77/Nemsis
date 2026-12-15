@@ -106,3 +106,8 @@ Requested: remove the canvas look for every mutant attack except Terra.
 - The old wrapper is backed up to `Backups/Aqua_PreCanvas/AquaTidalSurgeVFX.gd.txt`.
 - The `SPRAY_SATURATION` constant was unused, so it is removed.
 - Not run in Godot. Check whether the body reads as water at fight scale and whether the strand glows are too thick or too blurred.
+
+## Stroke fix (presentation change, same sheet only)
+
+- Strokes and rings are drawn as one stretched glow per segment between consecutive points, not one round dot per point. Dots at wide point spacing read as beads. Closed rings also join the last point to the first. Widths and alphas are unchanged. The old wrapper is in the `_PreCanvas` backup folder.
+- Not run in Godot. Check that the lines look continuous at fight scale.

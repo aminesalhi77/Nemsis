@@ -107,3 +107,8 @@ Requested: remove the canvas look for every mutant attack except Terra.
 - The gale body shader field, timing, native samples and light commands are unchanged.
 - The old wrapper is backed up to `Backups/Aether_PreCanvas/AetherCelestialGaleVFX.gd.txt`.
 - Not run in Godot. Check whether the ribbons read as wind bands rather than soft smears, and whether the stars are too faint on bright backgrounds.
+
+## Stroke fix (presentation change, same sheet only)
+
+- Strokes and rings are drawn as one stretched glow per segment between consecutive points, not one round dot per point. Dots at wide point spacing read as beads. Closed rings also join the last point to the first. Widths and alphas are unchanged. The old wrapper is in the `_PreCanvas` backup folder.
+- Not run in Godot. Check that the lines look continuous at fight scale.

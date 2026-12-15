@@ -259,7 +259,7 @@ func _update_punch(seconds: float, timing: Dictionary, frame: float) -> void:
 ## Sprite placement for every layer.
 func _apply_layers() -> void:
 	for r in range(RING_COUNT):
-		_strand(_ring_pool, r * RING_POINTS, _rings, r * RING_POINTS * 4, RING_POINTS, DEEP, 1.0, 1.0)
+		_strand(_ring_pool, r * RING_POINTS, _rings, r * RING_POINTS * 4, RING_POINTS, DEEP, 1.0, 1.0, true)
 	for i in range(TRAIL_COUNT):
 		_shard(_trail_pool[i], _trail, i * 5, DEEP, 1.6)
 	for a in range(DRIVE_ARCS):
@@ -323,16 +323,6 @@ func _pool(parent: Node2D, count: int) -> Array[Sprite2D]:
 	return pool
 
 
-# Place one round glow at a point. Diameter is in pixels.
-func _place(sprite: Sprite2D, at: Vector2, diameter: float, colour: Color, alpha: float) -> void:
-	if alpha <= 0.01 or diameter <= 0.05:
-		sprite.visible = false
-		return
-	sprite.visible = true
-	sprite.position = at
-	sprite.rotation = 0.0
-	sprite.scale = Vector2.ONE * (diameter / float(GLOW_SIZE))
-	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
 
 
 # Place one stretched glow between two points, for a streak.
@@ -350,16 +340,23 @@ func _streak(sprite: Sprite2D, from: Vector2, to: Vector2, width: float, colour:
 
 
 # One sprite per point of an open strand. Packet points are (x, y, width, alpha).
-func _strand(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float) -> void:
+# A stroke from a point packet (x, y, width, alpha), drawn as one stretched glow per
+# segment between consecutive points, so the line stays continuous. Sprite i is the
+# segment from point i to point i+1. A closed loop also joins the last point to the first.
+func _strand(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float, closed: bool = false) -> void:
+	var segments := count if closed else count - 1
 	for i in range(count):
 		var sprite: Sprite2D = pool[start + i]
-		var k := offset + i * 4
-		if data.size() < k + 4:
+		var k0 := offset + i * 4
+		var k1 := offset + ((i + 1) % count) * 4
+		if i >= segments or data.size() < offset + count * 4:
 			sprite.visible = false
 			continue
-		var at := Vector2(data[k], data[k + 1]) * _unit
-		var diameter := maxf(data[k + 2] * width_scale * _unit * 5.0, 2.0)
-		_place(sprite, at, diameter, tint, data[k + 3] * alpha_scale)
+		var a := Vector2(data[k0], data[k0 + 1]) * _unit
+		var b := Vector2(data[k1], data[k1 + 1]) * _unit
+		var width := (data[k0 + 2] + data[k1 + 2]) * 0.5 * width_scale * _unit
+		var alpha := (data[k0 + 3] + data[k1 + 3]) * 0.5 * alpha_scale
+		_streak(sprite, a, b, maxf(width, 1.0), tint, alpha)
 
 
 # Shard packet (x, y, angle, length, alpha), drawn as a streak.

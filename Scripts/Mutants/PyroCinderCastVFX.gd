@@ -294,12 +294,12 @@ func _apply_layers() -> void:
 		_strand(_charge_pool, r * CHARGE_POINTS, _charge, r * CHARGE_POINTS * 4, CHARGE_POINTS, tint, 1.2)
 	# Floor rings under the Pyro's feet.
 	for r in range(FLOOR_RINGS):
-		_strand(_floor_pool, r * FLOOR_POINTS, _floor_rings, r * FLOOR_POINTS * 4, FLOOR_POINTS, FLOOR_TINT, 1.0)
+		_strand(_floor_pool, r * FLOOR_POINTS, _floor_rings, r * FLOOR_POINTS * 4, FLOOR_POINTS, FLOOR_TINT, 1.0, true)
 	# Scorch: a dark soft blob per ring point. The last point repeats the first, so skip it.
 	for i in range(SCORCH_POINTS - 1):
 		_blob(_scorch_pool[i], _scorch, i * 4, SCORCH_TINT)
 	for r in range(IMPACT_RINGS):
-		_strand(_ring_pool, r * IMPACT_POINTS, _rings, r * IMPACT_POINTS * 4, IMPACT_POINTS, HOT, 1.1)
+		_strand(_ring_pool, r * IMPACT_POINTS, _rings, r * IMPACT_POINTS * 4, IMPACT_POINTS, HOT, 1.1, true)
 	for i in range(SPARK_COUNT):
 		_shard(_spark_pool[i], _sparks, i * 5, EMBER, SPARK_WIDTH)
 
@@ -357,16 +357,23 @@ func _streak(sprite: Sprite2D, from: Vector2, to: Vector2, width: float, colour:
 
 
 # One sprite per point of a strand or closed ring. Packet points are (x, y, width, alpha).
-func _strand(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float) -> void:
+# A stroke from a point packet (x, y, width, alpha), drawn as one stretched glow per
+# segment between consecutive points, so the line stays continuous. Sprite i is the
+# segment from point i to point i+1. A closed loop also joins the last point to the first.
+func _strand(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, closed: bool = false) -> void:
+	var segments := count if closed else count - 1
 	for i in range(count):
 		var sprite: Sprite2D = pool[start + i]
-		var k := offset + i * 4
-		if data.size() < k + 4:
+		var k0 := offset + i * 4
+		var k1 := offset + ((i + 1) % count) * 4
+		if i >= segments or data.size() < offset + count * 4:
 			sprite.visible = false
 			continue
-		var at := Vector2(data[k], data[k + 1]) * _unit
-		var diameter := maxf(data[k + 2] * width_scale * _unit * 5.0, 2.0)
-		_place(sprite, at, diameter, tint, data[k + 3])
+		var a := Vector2(data[k0], data[k0 + 1]) * _unit
+		var b := Vector2(data[k1], data[k1 + 1]) * _unit
+		var width := (data[k0 + 2] + data[k1 + 2]) * 0.5 * width_scale * _unit
+		var alpha := (data[k0 + 3] + data[k1 + 3]) * 0.5
+		_streak(sprite, a, b, maxf(width, 1.0), tint, alpha)
 
 
 # Scorch point (x, y, width, alpha): a dark blob sized by its width.

@@ -104,3 +104,8 @@ Requested: remove the canvas look for every mutant attack except Terra.
 - The shock body shader field, timing, native samples and light commands are unchanged.
 - The old wrapper is backed up to `Backups/Mecha_PreCanvas/MechaReactorBreakerVFX.gd.txt`.
 - Not run in Godot. Check whether the heptagon contact rings still read as rings at fight scale, and whether the trail is too thick.
+
+## Stroke fix (presentation change, same sheet only)
+
+- Strokes and rings are drawn as one stretched glow per segment between consecutive points, not one round dot per point. Dots at wide point spacing read as beads. Closed rings also join the last point to the first. Widths and alphas are unchanged. The old wrapper is in the `_PreCanvas` backup folder.
+- Not run in Godot. Check that the lines look continuous at fight scale.

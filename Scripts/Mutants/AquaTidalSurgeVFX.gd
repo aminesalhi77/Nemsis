@@ -292,9 +292,9 @@ func _apply_layers() -> void:
 		_strand(_charge_pool, r * CHARGE_POINTS, _charge, r * CHARGE_POINTS * 4, CHARGE_POINTS, tint, 1.2, 1.0)
 	# Floor ripples under the Aqua's feet, then the impact rings and splash at the contact.
 	for r in range(RIPPLE_RINGS):
-		_strand(_ripple_pool, r * RIPPLE_POINTS, _ripples, r * RIPPLE_POINTS * 4, RIPPLE_POINTS, RIPPLE_TINT, 1.0, 1.0)
+		_strand(_ripple_pool, r * RIPPLE_POINTS, _ripples, r * RIPPLE_POINTS * 4, RIPPLE_POINTS, RIPPLE_TINT, 1.0, 1.0, true)
 	for r in range(IMPACT_RINGS):
-		_strand(_ring_pool, r * IMPACT_POINTS, _rings, r * IMPACT_POINTS * 4, IMPACT_POINTS, CORE, 1.1, 1.0)
+		_strand(_ring_pool, r * IMPACT_POINTS, _rings, r * IMPACT_POINTS * 4, IMPACT_POINTS, CORE, 1.1, 1.0, true)
 	for i in range(SPLASH_COUNT):
 		_shard(_splash_pool[i], _splash, i * 5, FOAM_TINT, 1.6)
 
@@ -373,16 +373,23 @@ func _streak(sprite: Sprite2D, from: Vector2, to: Vector2, width: float, colour:
 
 
 # One sprite per point of a strand or closed ring. Packet points are (x, y, width, alpha).
-func _strand(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float) -> void:
+# A stroke from a point packet (x, y, width, alpha), drawn as one stretched glow per
+# segment between consecutive points, so the line stays continuous. Sprite i is the
+# segment from point i to point i+1. A closed loop also joins the last point to the first.
+func _strand(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float, closed: bool = false) -> void:
+	var segments := count if closed else count - 1
 	for i in range(count):
 		var sprite: Sprite2D = pool[start + i]
-		var k := offset + i * 4
-		if data.size() < k + 4:
+		var k0 := offset + i * 4
+		var k1 := offset + ((i + 1) % count) * 4
+		if i >= segments or data.size() < offset + count * 4:
 			sprite.visible = false
 			continue
-		var at := Vector2(data[k], data[k + 1]) * _unit
-		var diameter := maxf(data[k + 2] * width_scale * _unit * 5.0, 2.0)
-		_place(sprite, at, diameter, tint, data[k + 3] * alpha_scale)
+		var a := Vector2(data[k0], data[k0 + 1]) * _unit
+		var b := Vector2(data[k1], data[k1 + 1]) * _unit
+		var width := (data[k0 + 2] + data[k1 + 2]) * 0.5 * width_scale * _unit
+		var alpha := (data[k0 + 3] + data[k1 + 3]) * 0.5 * alpha_scale
+		_streak(sprite, a, b, maxf(width, 1.0), tint, alpha)
 
 
 # Shard packet (x, y, angle, length, alpha), drawn as a streak.
