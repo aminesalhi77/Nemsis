@@ -1,5 +1,6 @@
 #include "campaign_fx.h"
 #include "island_stardust_node.h"
+#include "sovereign_cleave_node.h"
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/core/class_db.hpp>
 
@@ -9,6 +10,7 @@ static void initialize_campaign_fx(ModuleInitializationLevel level) {
     if (level == MODULE_INITIALIZATION_LEVEL_SCENE) {
         ClassDB::register_class<NemsisCampaignFX>();
         ClassDB::register_class<NemsisIslandStardust>();
+        ClassDB::register_class<NemsisSovereignCleave>();
     }
 }
 

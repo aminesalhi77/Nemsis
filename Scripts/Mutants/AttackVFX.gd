@@ -30,6 +30,8 @@ var _projectile_study: Control
 var _melee_study: Control
 var _area_study: Control
 var _extra_studies: Dictionary = {}
+var _native_sovereign_cleave: Node2D
+var _is_native_sovereign_cleave := false
 
 func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion: String, target_ground: Vector2 = Vector2(INF, INF)) -> void:
 	actor = source
@@ -38,6 +40,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	home_world = home
 	motion_key = motion
 	_replacement = Replacements.for_motion(source.sheet_prefix, motion)
+	_is_native_sovereign_cleave = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_prism"
 	spec = actor.rig.motions[motion]
 	z_index = 8
 	if _surface == null:
@@ -54,6 +57,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_configure_library_melee()
 	_configure_library_area()
 	_configure_extra_studies()
+	_configure_native_sovereign_cleave()
 	sample(0)
 
 func sample(seconds: float) -> void:
@@ -75,6 +79,7 @@ func sample(seconds: float) -> void:
 	_sample_library_melee(time)
 	_sample_library_area(time)
 	_sample_extra_studies(time)
+	_sample_native_sovereign_cleave(time)
 	if _surface != null:
 		_surface.set_commands(commands, "mix")
 		_light.set_commands(commands, "add")
@@ -169,7 +174,7 @@ func _configure_library_melee() -> void:
 	if is_instance_valid(_melee_study):
 		_melee_study.queue_free()
 		_melee_study = null
-	if not is_instance_valid(actor) or _light == null:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave:
 		return
 	var style: int = int(_replacement.get("melee", -1)) if not _replacement.is_empty() else MeleeMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -250,6 +255,39 @@ func _socket(seconds: float, point: Vector2) -> Vector2:
 	var local: Vector2 = actor.rig.socket_at(motion_key, seconds, str(spec["socket"]), point)
 	return to_local(actor.rig.to_global(local))
 
+# The dedicated effect owns all of its drawing and phase motion in C/C++.
+# Only existing presentation time and world anchors cross the binding boundary.
+func _configure_native_sovereign_cleave() -> void:
+	if is_instance_valid(_native_sovereign_cleave):
+		_native_sovereign_cleave.queue_free()
+		_native_sovereign_cleave = null
+	if not _is_native_sovereign_cleave:
+		return
+	if not ClassDB.class_exists("NemsisSovereignCleave") or not ClassDB.can_instantiate("NemsisSovereignCleave"):
+		push_error("Sovereign's Cleave requires the updated native library. Rebuild and restart Godot.")
+		return
+	_native_sovereign_cleave = ClassDB.instantiate("NemsisSovereignCleave") as Node2D
+	if not _native_sovereign_cleave:
+		push_error("Could not initialize native Sovereign's Cleave.")
+		return
+	_native_sovereign_cleave.name = "NativeSovereignCleave"
+	_native_sovereign_cleave.use_parent_material = true
+	_native_sovereign_cleave.hide()
+	_light.add_child(_native_sovereign_cleave)
+
+func _sample_native_sovereign_cleave(seconds: float) -> void:
+	if not is_instance_valid(_native_sovereign_cleave):
+		return
+	var age: float = ImpactMapping.contact_age(spec, seconds)
+	_native_sovereign_cleave.visible = visible and age >= -0.75 and age <= 0.85
+	if not _native_sovereign_cleave.visible:
+		return
+	var tip: Array = spec.get("tip", [0.0, 0.0])
+	var sword: Vector2 = _socket(seconds, Vector2(float(tip[0]), float(tip[1])))
+	var unit: float = clampf(actor.get_world_visual_height() / 124.0, 0.2, 4.0)
+	var facing: float = -1.0 if target_world.x < home_world.x else 1.0
+	_native_sovereign_cleave.call("sample", age, sword, to_local(target_world), unit, facing)
+
 # Additional visual phases reuse the native-sampled library studies, without
 # touching the original replacement or the combat signal. They live only for
 # the director's lifetime and are sampled by the same absolute attack clock.
@@ -260,6 +298,8 @@ func _configure_extra_studies() -> void:
 	_extra_studies.clear()
 	for kind: String in ["projectile", "impact", "melee", "area"]:
 		var key: String = "extra_" + kind
+		if _is_native_sovereign_cleave and kind == "melee":
+			continue
 		if not _replacement.has(key):
 			continue
 		var child: Control

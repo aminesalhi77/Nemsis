@@ -26,16 +26,18 @@ is limited and the sword has no independent track, but no visual continuity is
 claimed. The vigorous arm rotation, shoulder silhouette, grip and tail must be
 reviewed at every phase and both facings on PC. Repair rig/art if gaps appear.
 
-## Effects
-The existing sampled sword trail is supplemented only for the Sovereign's
-`sovereign_prism_cleave`: orbiting faceted blade charge, a brief broken floor
-sigil, bright streaks at the moving blade, then a violet-white fractured expanding
-ring and sixteen flying crystal particles at the target at contact. Everything
-is deterministic, uses AttackVFXComposer's shared sampled clock, and disappears
-with the attack effect on cancellation/completion; no effect changes gameplay.
+## Native cleave prototype — PC review pending
+The previous library melee and its extra melee phase are preserved as snapshots
+in `Backups/SovereignCleave_PreNative/`. The live Sovereign Prism attack uses a
+dedicated C simulation and C++ Node2D renderer in `Native/CampaignFX/src/`.
+It samples the existing attack presentation clock, real sword tip and target;
+its animated facets, crescent, brief impact, fractured panes and shards are
+presentation only. The director's contact signal, damage, poses and movement
+are unchanged. The normal weapon trail remains independent.
 
-Static tests check timing, scope, pose boundaries, planted tracks, effect gating,
-other clips and impact wiring. No Godot run, screenshot, rendered silhouette,
-particle readability or actual combat timing has been verified. On PC review
-both sides, target contact, camera/HUD, movement distance, interrupt cleanup,
-sword trail, joint seams and whether VFX overwhelm the target.
+Native debug/release builds, C phase/bounds tests, mixed C/C++ linkage and Linux
+dynamic loading were checked offline. Godot runtime, both facings, sword socket,
+VFX toggle, actual contact, interruption, performance and appearance have not
+been verified. Test the Sovereign Studio or real combat on PC; back up saves
+because developer scenes still load project autoloads. Rebuild the native
+library after pulling. This is a prototype awaiting user visual review.

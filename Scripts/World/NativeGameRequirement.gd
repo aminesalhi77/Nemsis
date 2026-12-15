@@ -16,6 +16,8 @@ static func probe() -> Dictionary:
 	var renderer := Stardust.probe()
 	if not renderer.get("ok", false):
 		return renderer
+	if not ClassDB.class_exists("NemsisSovereignCleave") or not ClassDB.can_instantiate("NemsisSovereignCleave"):
+		return {"ok": false, "reason": "missing_native_sovereign_cleave_rebuild_library"}
 	if not ClassDB.class_exists(Stardust.CLASS_NAME):
 		return {"ok": false, "reason": "missing_class"}
 	var candidate: Variant = ClassDB.instantiate(Stardust.CLASS_NAME)
