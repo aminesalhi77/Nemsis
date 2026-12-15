@@ -1,15 +1,17 @@
 extends Node2D
 ## Dedicated presentation for Crystalline Sovereign / attack_terra only.
 ## The director supplies absolute time and real sockets; this node owns no hits.
+const FaultFragments = preload("res://Scripts/Mutants/SovereignFaultbreakerFragments.gd")
 const FaultShader: Shader = preload("res://Assets/VFX/Shaders/SovereignFaultbreaker.gdshader")
 var _native: RefCounted
 var _ground_root: Node2D
 var _ground: ColorRect
+var _fragments: Node2D
 var _charge: ColorRect
 var _mobile := false
 
 func initialize() -> bool:
-	if not ClassDB.class_exists("NemsisSovereignFaultbreaker") or not ClassDB.can_instantiate("NemsisSovereignFaultbreaker") or not ClassDB.class_has_method("NemsisSovereignFaultbreaker", "sample"):
+	if not ClassDB.class_exists("NemsisSovereignFaultbreaker") or not ClassDB.can_instantiate("NemsisSovereignFaultbreaker") or not ClassDB.class_has_method("NemsisSovereignFaultbreaker", "sample") or not ClassDB.class_has_method("NemsisSovereignFaultbreaker", "sample_fragments"):
 		push_error("Faultbreaker requires the updated native library. Rebuild and restart Godot.")
 		return false
 	_native = ClassDB.instantiate("NemsisSovereignFaultbreaker") as RefCounted
@@ -20,6 +22,10 @@ func initialize() -> bool:
 	_ground_root.name = "GroundWave"
 	add_child(_ground_root)
 	_ground = _make_field(_ground_root, "FractureField", 0.0)
+	_fragments = FaultFragments.new()
+	_fragments.name = "FacetedFragments"
+	_ground_root.add_child(_fragments)
+	_fragments.call("configure", _mobile)
 	_charge = _make_field(self, "BladeCharge", 1.0)
 	hide()
 	return true
@@ -64,6 +70,11 @@ func sample(seconds: float, spec: Dictionary, source: Vector2, target: Vector2, 
 	_ground_root.scale = Vector2(1.0, -1.0 if delta.x < 0.0 else 1.0)
 	_ground.position = Vector2(-padding, -height * 0.64)
 	_ground.size = Vector2(width, height)
+	var packet: Variant = _native.call("sample_fragments", seconds * fps, float(spec.get("release", -1.0)), float(spec.get("impact", -1.0)), float(spec.get("frames", -1.0)), distance / unit)
+	if packet is PackedFloat32Array:
+		_fragments.call("sample", packet, unit)
+	else:
+		_fragments.call("clear")
 	var gm := _ground.material as ShaderMaterial
 	gm.set_shader_parameter("elapsed", seconds)
 	gm.set_shader_parameter("source_u", padding / width)
@@ -81,6 +92,8 @@ func sample(seconds: float, spec: Dictionary, source: Vector2, target: Vector2, 
 	_charge.position = sword_tip - Vector2.ONE * side * 0.5
 	var cm := _charge.material as ShaderMaterial
 	cm.set_shader_parameter("elapsed", seconds)
-	cm.set_shader_parameter("charge", clampf(phases[0], 0.0, 1.0))
-	_charge.visible = phases[0] > 0.001
+	# Keep a brief blade glint at release, separate from the floor anchor.
+	var blade_light := clampf(maxf(phases[0], phases[1] * 0.7), 0.0, 1.0)
+	cm.set_shader_parameter("charge", blade_light)
+	_charge.visible = blade_light > 0.001
 	show()

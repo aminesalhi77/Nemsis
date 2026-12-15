@@ -9,6 +9,7 @@ protected:
     static void _bind_methods();
 public:
     PackedFloat32Array sample(double frame, double release, double impact, double end) const;
+    PackedFloat32Array sample_fragments(double frame, double release, double impact, double end, double distance) const;
 };
 }
 #endif

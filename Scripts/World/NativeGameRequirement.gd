@@ -20,7 +20,7 @@ static func probe() -> Dictionary:
 		return {"ok": false, "reason": "missing_native_sovereign_cleave_rebuild_library"}
 	if not ClassDB.class_exists("NemsisSovereignVoidflame") or not ClassDB.can_instantiate("NemsisSovereignVoidflame") or not ClassDB.class_has_method("NemsisSovereignVoidflame", "sample"):
 		return {"ok": false, "reason": "missing_native_sovereign_voidflame_rebuild_library"}
-	if not ClassDB.class_exists("NemsisSovereignFaultbreaker") or not ClassDB.can_instantiate("NemsisSovereignFaultbreaker") or not ClassDB.class_has_method("NemsisSovereignFaultbreaker", "sample"):
+	if not ClassDB.class_exists("NemsisSovereignFaultbreaker") or not ClassDB.can_instantiate("NemsisSovereignFaultbreaker") or not ClassDB.class_has_method("NemsisSovereignFaultbreaker", "sample") or not ClassDB.class_has_method("NemsisSovereignFaultbreaker", "sample_fragments"):
 		return {"ok": false, "reason": "missing_native_sovereign_faultbreaker_rebuild_library"}
 	if not ClassDB.class_exists("NemsisSovereignAetherfall") or not ClassDB.can_instantiate("NemsisSovereignAetherfall") or not ClassDB.class_has_method("NemsisSovereignAetherfall", "sample"):
 		return {"ok": false, "reason": "missing_native_sovereign_aetherfall_rebuild_library"}
