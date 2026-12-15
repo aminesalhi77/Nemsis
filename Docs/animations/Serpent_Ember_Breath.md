@@ -38,3 +38,23 @@ shader compilation, actual attachment, contact, effect placement or rendered
 quality. No Godot, headless engine or screenshots were run. Review both facings,
 flame origin, ring placement, continuous-to-cutout transitions, camera/HUD,
 interruptions, one damage contact and shared ash defeat/revival on PC.
+
+## Dedicated native redesign — awaiting PC review
+This attack now calls its own `EmberSerpentBreathVFX.gd`, C phase sampler,
+C++ binding and `EmberSerpentBreath.gdshader`. The bounded shader deforms its
+orange flame edge and internal rolling heat continuously, with a jaw charge,
+contact glow and moving embers. The old controller, composer and impact mapping
+are retained in `Backups/EmberSerpentBreath_PreNative/`. Its distinct style is
+not a recolor or reuse of Sovereign's voidflame. The continuous body surface,
+other attack animations, ranged delivery, release 23, contact 36, sustain 48,
+and existing single gameplay hit are unchanged. The shader does no damage.
+
+The rig's continuous-surface jaw socket is sampled but remains an estimate of
+the visible mouth. The old feet-anchored release ring is suppressed with the
+old composer, rather than claiming an unverified ground connection. Linux native
+builds/eager loading, C timing/linkage tests, static GDScript parsing and shader
+interface checks do not establish Godot compilation, flame quality, alignment,
+1440p appearance or performance. Review both facings, mouth attachment, contact,
+effects toggle, interruption and cost on PC. The mobile path skips fine noise;
+that is not a performance or compatibility guarantee. Back up saves, rebuild the
+native extension and restart Godot before testing the Pyro attack in the studio.

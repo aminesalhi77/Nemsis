@@ -65,7 +65,7 @@ func _run() -> void:
 			var effect: AttackVFX = director.effect
 			# User-approved replacement is covered by the separate replacement
 			# smoke test; it deliberately has no legacy composer packets.
-			if (actor.sheet_prefix == "CrystallineSovereign" and str(key) in ["attack_umbra", "attack_terra"]) or not preload("res://Scripts/Mutants/CombatVFXReplacements.gd").for_motion(actor.sheet_prefix, str(key)).is_empty():
+			if (actor.sheet_prefix == "CrystallineSovereign" and str(key) in ["attack_umbra", "attack_terra", "attack_aether"]) or (actor.sheet_prefix == "Gravebound" and str(key) == "attack_terra") or (actor.sheet_prefix == "AbyssalDiver" and str(key) == "attack_umbra") or (actor.sheet_prefix == "EmberSerpent" and str(key) in ["attack_pyro", "attack_umbra"]) or not preload("res://Scripts/Mutants/CombatVFXReplacements.gd").for_motion(actor.sheet_prefix, str(key)).is_empty():
 				director.free()
 				continue
 			var contact: float = float(director.spec["impact"]) / float(director.spec["fps"])
