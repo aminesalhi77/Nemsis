@@ -65,3 +65,13 @@ estimates. Review on PC: both facings, staff alignment, seal floor placement,
 shard and mote flow, contact timing, VFX toggle, cancellation, return to idle,
 shared ash defeat and mobile performance. Back up saves and rebuild the native
 library before testing.
+
+## Canvas-free rebuild (presentation change, Royal Eclipse only)
+
+Requested: remove the canvas look for every mutant attack except Terra.
+
+- `Scripts/Mutants/KingRoyalEclipseVFX.gd` has no `draw_*` call left. The stream was a filled ribbon with a glow pass and a core pass. Each pass is now one stretched glow per segment between consecutive stream points, with the native widths and fades. The thin joints are covered by the overlap.
+- Each shard is a soft violet fill at its centre and four crisp edge streaks around its outline. Motes are pooled glow sprites.
+- The stream field shader, the cracked seal shader, timing, native samples and palette are unchanged. Royal Eclipse keeps its violet colours.
+- The old wrapper is backed up to `Backups/KingRoyalEclipse_PreCanvas/KingRoyalEclipseVFX.gd.txt`.
+- Not run in Godot. Check whether the stream still reads as one continuous ribbon, and whether the shards are too soft at fight scale.
