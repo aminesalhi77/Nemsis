@@ -61,6 +61,11 @@ static func probe() -> Dictionary:
 	for method: String in ["sample_charge", "sample_motes", "sample_ribbons", "sample_stars", "sample_flares", "sample_launch", "sample_floor", "sample_arcs", "sample_burst", "sample_lights"]:
 		if not ClassDB.class_has_method("NemsisAetherCelestialGale", method):
 			return {"ok": false, "reason": "missing_native_aether_celestial_gale_rebuild_library"}
+	if not ClassDB.class_exists("NemsisUmbraAbyssalMaw") or not ClassDB.can_instantiate("NemsisUmbraAbyssalMaw"):
+		return {"ok": false, "reason": "missing_native_umbra_abyssal_maw_rebuild_library"}
+	for method: String in ["sample_charge", "sample_motes", "sample_floor", "sample_surge", "sample_jaws", "sample_maw_motes", "sample_impact_arcs", "sample_rays", "sample_lights"]:
+		if not ClassDB.class_has_method("NemsisUmbraAbyssalMaw", method):
+			return {"ok": false, "reason": "missing_native_umbra_abyssal_maw_rebuild_library"}
 	if not ClassDB.class_exists("NemsisMechaReactorBreaker") or not ClassDB.can_instantiate("NemsisMechaReactorBreaker"):
 		return {"ok": false, "reason": "missing_native_mecha_reactor_breaker_rebuild_library"}
 	for method: String in ["sample_charge", "sample_bolts", "sample_rings", "sample_trail", "sample_drive", "sample_contact_rings", "sample_diamonds", "sample_impact_arcs", "sample_sparks", "sample_lights"]:

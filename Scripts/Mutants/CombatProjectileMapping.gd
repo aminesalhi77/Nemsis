@@ -27,7 +27,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 			# PL7: the native NemsisAetherCelestialGale owns this attack. Restore "return 5" to roll back.
 			if authored == "aether_celestial_gale": return -1
 		"Umbra":
-			if authored == "umbra_abyssal_maw": return 6
+			# PL9: the native NemsisUmbraAbyssalMaw owns this attack. Restore "return 6" to roll back.
+			if authored == "umbra_abyssal_maw": return -1
 		"Prism":
 			# PL3: the native NemsisPrismSpectrumFracture owns this attack. Restore "return 8" to roll back.
 			if authored == "prism_spectrum_fracture": return -1

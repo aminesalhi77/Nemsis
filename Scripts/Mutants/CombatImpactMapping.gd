@@ -37,6 +37,10 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 	# gene-level "Mecha" return by removing this guard.
 	if authored_style == "mecha_reactor_breaker":
 		return -1
+	# PL9: Abyssal Maw impacts come from the native NemsisUmbraAbyssalMaw. Restore the
+	# gene-level "Umbra" return by removing this guard.
+	if authored_style == "umbra_abyssal_maw":
+		return -1
 	var gene: String = str(spec.get("gene", ""))
 	if identity == "Gravebound" and gene == "Umbra":
 		return 9

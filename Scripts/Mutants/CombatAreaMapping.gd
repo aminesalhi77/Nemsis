@@ -28,7 +28,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 			# PL5: the native NemsisAquaTidalSurge owns this attack. Restore "return 1" to roll back.
 			if delivery == "ranged" and style == "aqua_tidal_surge": return -1
 		"Umbra":
-			if delivery == "ranged" and style == "umbra_abyssal_maw": return 6
+			# PL9: the native NemsisUmbraAbyssalMaw owns this attack. Restore "return 6" to roll back.
+			if delivery == "ranged" and style == "umbra_abyssal_maw": return -1
 		"Prism":
 			# PL3: the native NemsisPrismSpectrumFracture owns this attack. Restore "return 8" to roll back.
 			if delivery == "ranged" and style == "prism_spectrum_fracture": return -1

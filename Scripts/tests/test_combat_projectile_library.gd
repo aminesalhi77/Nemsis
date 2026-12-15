@@ -17,6 +17,7 @@ func _run() -> void:
 	check(Mapping.style_for({"delivery": "melee", "vfx_style": "pyro_cinder_cast"}, "Pyro") == -1, "melee not given projectile")
 	check(Mapping.style_for({"delivery": "ranged", "vfx_style": "pyro_cinder_cast"}, "Pyro") == -1, "Cinder Cast uses the native sampler, not the library")
 	check(Mapping.style_for({"delivery": "ranged", "vfx_style": "aether_celestial_gale"}, "Aether") == -1, "Celestial Gale uses the native sampler, not the library")
+	check(Mapping.style_for({"delivery": "ranged", "vfx_style": "umbra_abyssal_maw"}, "Umbra") == -1, "Abyssal Maw uses the native sampler, not the library")
 	check(Mapping.style_for({"delivery": "ranged", "vfx_style": "rift_resonant_rift"}, "RiftBellower") == -1, "rift attack unchanged")
 	for example: Dictionary in [
 		{"style": "ranged_ice", "expected": 3},
@@ -31,7 +32,7 @@ func _run() -> void:
 	check(Mapping.style_for({"delivery": "ranged", "library_projectile": "mecha_plasma"}, "Other") == 7, "explicit mecha plasma")
 	check(Mapping.style_for({"delivery": "ground_wave", "library_projectile": "mecha_plasma"}, "Other") == -1, "plasma not added to ground waves")
 	check(Mapping.style_for({"delivery": "ranged", "library_projectile": "mecha_plasma"}, "RiftBellower") == -1, "rift plasma excluded")
-	var cases := {"Prism": "attack_prism", "Umbra": "attack_umbra", "CrowReactor": "attack_mecha"}
+	var cases := {"Prism": "attack_prism", "CrowReactor": "attack_mecha"}
 	for identity: String in cases:
 		for flipped: bool in [false, true]:
 			var slot := Node2D.new()

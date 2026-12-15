@@ -15,6 +15,7 @@
 #include "pyro_cinder_cast_node.h"
 #include "aether_celestial_gale_node.h"
 #include "mecha_reactor_breaker_node.h"
+#include "umbra_abyssal_maw_node.h"
 #include "ember_serpent_breath_node.h"
 #include "ember_serpent_black_sun_node.h"
 #include <godot_cpp/godot.hpp>
@@ -41,6 +42,7 @@ static void initialize_campaign_fx(ModuleInitializationLevel level) {
         ClassDB::register_class<NemsisPyroCinderCast>();
         ClassDB::register_class<NemsisAetherCelestialGale>();
         ClassDB::register_class<NemsisMechaReactorBreaker>();
+        ClassDB::register_class<NemsisUmbraAbyssalMaw>();
         ClassDB::register_class<NemsisSerpentBreath>();
         ClassDB::register_class<NemsisSerpentBlackSun>();
     }
