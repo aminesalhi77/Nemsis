@@ -1,13 +1,15 @@
 extends Node2D
 ## Gravebound Tombstone Tremor only: a presentation node, never a damage source.
+const TremorTerrain = preload("res://Scripts/Mutants/GraveboundTremorTerrain.gd")
 const TremorShader: Shader = preload("res://Assets/VFX/Shaders/GraveboundTombstoneTremor.gdshader")
 var _native: RefCounted
 var _root: Node2D
 var _field: ColorRect
+var _terrain: Node2D
 var _mobile := false
 
 func initialize() -> bool:
-	if not ClassDB.class_exists("NemsisGraveboundTremor") or not ClassDB.can_instantiate("NemsisGraveboundTremor") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample"):
+	if not ClassDB.class_exists("NemsisGraveboundTremor") or not ClassDB.can_instantiate("NemsisGraveboundTremor") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample_terrain"):
 		push_error("Tombstone Tremor requires the updated native library. Rebuild and restart Godot.")
 		return false
 	_native = ClassDB.instantiate("NemsisGraveboundTremor") as RefCounted
@@ -24,6 +26,10 @@ func initialize() -> bool:
 	mat.shader = TremorShader
 	_field.material = mat
 	_root.add_child(_field)
+	_terrain = TremorTerrain.new()
+	_terrain.name = "RisingMarkers"
+	_root.add_child(_terrain)
+	_terrain.call("configure", _mobile)
 	hide()
 	return true
 
@@ -55,6 +61,11 @@ func sample(seconds: float, spec: Dictionary, source: Vector2, target: Vector2, 
 	_root.scale = Vector2(1.0, -1.0 if delta.x < 0.0 else 1.0)
 	_field.position = Vector2(-padding, -height * 0.70)
 	_field.size = Vector2(width, height)
+	var objects: Variant = _native.call("sample_terrain", seconds * fps, float(spec.get("release", -1.0)), float(spec.get("impact", -1.0)), float(spec.get("frames", -1.0)), distance / unit)
+	if objects is PackedFloat32Array:
+		_terrain.call("sample", objects, unit)
+	else:
+		_terrain.call("clear")
 	var mat := _field.material as ShaderMaterial
 	mat.set_shader_parameter("elapsed", seconds)
 	mat.set_shader_parameter("source_u", padding / width)

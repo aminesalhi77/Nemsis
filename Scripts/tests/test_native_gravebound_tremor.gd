@@ -33,7 +33,8 @@ func _run() -> void:
 		director.set_process(false)
 		var node := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor") as Node2D
 		var field := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor/GroundWave/TombstoneField") as ColorRect
-		check(is_instance_valid(node) and is_instance_valid(field), "Dedicated GraveboundTremor layers exist")
+		var markers := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor/GroundWave/RisingMarkers") as Node2D
+		check(is_instance_valid(node) and is_instance_valid(field) and is_instance_valid(markers), "Dedicated GraveboundTremor layers exist")
 		check(not is_instance_valid(director.effect.get_node_or_null("LightAndFilaments/LibraryImpact")), "Old generic impact suppressed")
 		if is_instance_valid(node) and is_instance_valid(field):
 			var mat := field.material as ShaderMaterial
@@ -42,6 +43,11 @@ func _run() -> void:
 			check(node.visible, "Gathering enabled")
 			director.sample(24.0 / fps)
 			check(float(mat.get_shader_parameter("reach")) > 0.0 and float(mat.get_shader_parameter("reach")) < 1.0, "Wave travels")
+			if is_instance_valid(markers):
+				var packet: PackedFloat32Array = markers.get("_packet")
+				check(packet.size() == 36 * 8, "Native marker packet present")
+				if packet.size() == 36 * 8:
+					check(packet[24 * 8 + 5] == 0.0, "Target chips wait until contact")
 			check(is_zero_approx(float(mat.get_shader_parameter("contact"))), "No impact before contact")
 			director.sample(30.0 / fps)
 			check(float(mat.get_shader_parameter("contact")) > 0.0, "Impact aligns with authored contact")

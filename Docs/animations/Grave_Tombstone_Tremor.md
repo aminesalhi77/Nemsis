@@ -56,3 +56,22 @@ effects toggle, cancellation and performance remain unverified. One bounded
 shader pass and a lighter mobile detail path do not guarantee speed or phone
 compatibility. Rebuild the native extension and restart Godot before testing;
 back up saves and review Gravebound Studio's TERRA attack on PC.
+
+## Quality rebuild — in progress, not yet ready for PC review
+The user requested a more substantive implementation and a 2,000-line
+attack-specific source target. The first stage replaces the shader's repeated
+flat stones with a dedicated deterministic C terrain sampler and individual
+beveled markers, emissive runes and independently moving stone chips. The
+previous native effect is backed up in `Backups/GraveboundTremor_PR146/`;
+the earlier pre-native presentation remains separately backed up. The ground
+shader still owns the fissure, mist and contact, without duplicating its former
+shader markers. Release 18, contact 30 and gameplay are untouched.
+
+The dedicated source currently has 386 lines including comments and blanks,
+not 2,000 lines of attack-specific logic. Further work is required; do not
+inflate the count with data tables or present this as user-approved quality.
+Native debug/release builds, eager loads, deterministic terrain phase/bounds and
+C/C++ linkage checks plus static parsing passed. Godot shader compilation,
+visual appearance, both facings, marker/floor alignment, cancellation, effects
+toggle and GPU/device performance have not been verified. Back up saves and
+rebuild the native library before any eventual PC test.
