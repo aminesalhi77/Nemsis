@@ -1,13 +1,20 @@
 extends Node2D
 ## Gravebound Tombstone Tremor only: a presentation node, never a damage source.
+const TremorSpirits = preload("res://Scripts/Mutants/GraveboundTremorSpirits.gd")
+const TremorTerrain = preload("res://Scripts/Mutants/GraveboundTremorTerrain.gd")
+const RitualShader: Shader = preload("res://Assets/VFX/Shaders/GraveboundTremorRitual.gdshader")
 const TremorShader: Shader = preload("res://Assets/VFX/Shaders/GraveboundTombstoneTremor.gdshader")
 var _native: RefCounted
 var _root: Node2D
 var _field: ColorRect
+var _terrain: Node2D
+var _spirits: Node2D
+var _gathering: ColorRect
+var _contact: ColorRect
 var _mobile := false
 
 func initialize() -> bool:
-	if not ClassDB.class_exists("NemsisGraveboundTremor") or not ClassDB.can_instantiate("NemsisGraveboundTremor") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample"):
+	if not ClassDB.class_exists("NemsisGraveboundTremor") or not ClassDB.can_instantiate("NemsisGraveboundTremor") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample_terrain") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample_spirits"):
 		push_error("Tombstone Tremor requires the updated native library. Rebuild and restart Godot.")
 		return false
 	_native = ClassDB.instantiate("NemsisGraveboundTremor") as RefCounted
@@ -24,8 +31,41 @@ func initialize() -> bool:
 	mat.shader = TremorShader
 	_field.material = mat
 	_root.add_child(_field)
+	_terrain = TremorTerrain.new()
+	_terrain.name = "RisingMarkers"
+	_root.add_child(_terrain)
+	_terrain.call("configure", _mobile)
+	_spirits = TremorSpirits.new()
+	_spirits.name = "SpectralWisps"
+	_root.add_child(_spirits)
+	_spirits.call("configure", _mobile)
+	_gathering = _make_ritual_field("GatheringRitual", 0.0)
+	_contact = _make_ritual_field("ContactRitual", 1.0)
 	hide()
 	return true
+
+func _make_ritual_field(label: String, mode: float) -> ColorRect:
+	var field := ColorRect.new()
+	field.name = label
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var material := ShaderMaterial.new()
+	material.shader = RitualShader
+	material.set_shader_parameter("mode", mode)
+	material.set_shader_parameter("detail_level", 0.0 if _mobile else 1.0)
+	field.material = material
+	_root.add_child(field)
+	return field
+
+func _sample_ritual_field(field: ColorRect, center: Vector2, side: float, seconds: float, intensity: float, aftermath: float) -> void:
+	field.visible = intensity > 0.001 or aftermath > 0.001
+	if not field.visible:
+		return
+	field.size = Vector2.ONE * side
+	field.position = center - field.size * 0.5
+	var material := field.material as ShaderMaterial
+	material.set_shader_parameter("elapsed", seconds)
+	material.set_shader_parameter("intensity", clampf(intensity, 0.0, 1.0))
+	material.set_shader_parameter("aftermath", clampf(aftermath, 0.0, 1.0))
 
 func sample(seconds: float, spec: Dictionary, source: Vector2, target: Vector2, unit: float, enabled: bool) -> void:
 	hide()
@@ -55,6 +95,21 @@ func sample(seconds: float, spec: Dictionary, source: Vector2, target: Vector2, 
 	_root.scale = Vector2(1.0, -1.0 if delta.x < 0.0 else 1.0)
 	_field.position = Vector2(-padding, -height * 0.70)
 	_field.size = Vector2(width, height)
+	_sample_ritual_field(_gathering, Vector2.ZERO, 220.0 * unit, seconds, phases[0], 0.0)
+	# Aftermath is gated by the real contact frame, never the earlier wave dust.
+	var impact_frame := float(spec.get("impact", -1.0))
+	var contact_aftermath: float = phases[4] if seconds * fps >= impact_frame else 0.0
+	_sample_ritual_field(_contact, Vector2(distance, 0.0), 280.0 * unit, seconds, phases[3], contact_aftermath)
+	var objects: Variant = _native.call("sample_terrain", seconds * fps, float(spec.get("release", -1.0)), float(spec.get("impact", -1.0)), float(spec.get("frames", -1.0)), distance / unit)
+	if objects is PackedFloat32Array:
+		_terrain.call("sample", objects, unit)
+	else:
+		_terrain.call("clear")
+	var spirits: Variant = _native.call("sample_spirits", seconds * fps, float(spec.get("release", -1.0)), float(spec.get("impact", -1.0)), float(spec.get("frames", -1.0)), distance / unit)
+	if spirits is PackedFloat32Array:
+		_spirits.call("sample", spirits, unit)
+	else:
+		_spirits.call("clear")
 	var mat := _field.material as ShaderMaterial
 	mat.set_shader_parameter("elapsed", seconds)
 	mat.set_shader_parameter("source_u", padding / width)

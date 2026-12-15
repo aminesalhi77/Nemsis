@@ -24,7 +24,7 @@ static func probe() -> Dictionary:
 		return {"ok": false, "reason": "missing_native_sovereign_faultbreaker_rebuild_library"}
 	if not ClassDB.class_exists("NemsisSovereignAetherfall") or not ClassDB.can_instantiate("NemsisSovereignAetherfall") or not ClassDB.class_has_method("NemsisSovereignAetherfall", "sample"):
 		return {"ok": false, "reason": "missing_native_sovereign_aetherfall_rebuild_library"}
-	if not ClassDB.class_exists("NemsisGraveboundTremor") or not ClassDB.can_instantiate("NemsisGraveboundTremor") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample"):
+	if not ClassDB.class_exists("NemsisGraveboundTremor") or not ClassDB.can_instantiate("NemsisGraveboundTremor") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample_terrain") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample_spirits"):
 		return {"ok": false, "reason": "missing_native_gravebound_tremor_rebuild_library"}
 	if not ClassDB.class_exists("NemsisDiverHadalGrasp") or not ClassDB.can_instantiate("NemsisDiverHadalGrasp") or not ClassDB.class_has_method("NemsisDiverHadalGrasp", "sample"):
 		return {"ok": false, "reason": "missing_native_diver_hadal_grasp_rebuild_library"}

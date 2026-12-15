@@ -11,6 +11,13 @@ Read `VFX_Quality_Rules.md` and `MGG_Animation_Reference.md` as well.
 - Use the user's Sovereign's Cleave PR 140 + 141 result as a visual quality
   baseline, not an effect to recolor. It was liked visually; FPS, 1440p and
   phone compatibility were not established by that feedback.
+- For each new or rebuilt attack VFX, the user requests at least 2,000 lines
+  of attack-specific source. Use that budget for meaningful, distinct animation,
+  behavior, visual layers and validation rather than filler or repeated code.
+  Count and report implementation logic separately from static data, comments,
+  generated tables, tests and shared integration; never present a long lookup
+  table as 2,000 lines of visual/simulation logic. More code alone does not
+  guarantee quality: PC review and device profiling remain necessary.
 - Aim for cinematic, rich motion, a striking coherent silhouette, layered
   light, believable secondary movement, meaningful depth and clean edges.
   Shapes and flat generic trails alone are insufficient. Animated fire must

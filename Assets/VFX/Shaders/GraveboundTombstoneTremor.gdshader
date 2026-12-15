@@ -32,23 +32,8 @@ void fragment() {
     vec3 green=vec3(0.28,0.58,0.32), ghost=vec3(0.64,0.95,0.56), stone=vec3(0.16,0.19,0.16);
     vec3 light=green*fissure*0.36;
     float alpha=0.0;
-    // Each cell independently rises as the authored wave reaches it. Rounded
-    // headstones have chipped edges and split stone/engraving shading.
-    float grid=x*9.0;
-    float id=floor(grid), local=fract(grid)-0.5;
-    float seed=hash21(vec2(id,9.2));
-    float arrived=smoothstep(id/9.0-0.06,id/9.0+0.05,reach)*trail;
-    float height=(0.25+seed*0.19)*arrived;
-    float tx=local+(seed-0.5)*y*0.5;
-    float h=max(height,0.001);
-    float cy=(-y)/h;
-    float edge=max(abs(tx)*2.4, max(-cy,cy-0.72)+0.50);
-    float chip=(fine-0.5)*0.075;
-    float slab=(1.0-smoothstep(0.46+chip,0.51+chip,edge))*arrived;
-    float engraving=exp(-abs(tx)*48.0)*smoothstep(0.15,0.24,cy)*(1.0-smoothstep(0.65,0.74,cy));
-    engraving+=exp(-abs(cy-0.48)*65.0)*(1.0-smoothstep(0.08,0.20,abs(tx)));
-    light+=(stone*(0.65+fine*0.35)+green*engraving*0.45)*slab;
-    alpha+=slab*0.68;
+    // Individual marker geometry is rendered by the dedicated terrain layer.
+    // This pass remains responsible for the haunted fissure and ground mist.
     // Drifting low fog, lit by the fracture, remains local to the wave.
     float fog=noise2(vec2(x*7.0-elapsed*0.32,y*5.0+elapsed*0.55));
     float mist=exp(-abs(y)*4.0)*smoothstep(0.35,0.72,fog)*inside*ahead*dust;
