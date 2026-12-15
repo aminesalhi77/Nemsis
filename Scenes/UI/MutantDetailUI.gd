@@ -311,6 +311,8 @@ func _on_detail_level_up_pressed() -> void:
 			if GameManager.level_up_mutant_with_gold(i):
 				if anim_sprite:
 					LevelUpVFXScript.spawn_ui_burst(root_control, anim_sprite.global_position)
+				if _portrait_stage:
+					preload("res://Scripts/UI/VFXOneShot.gd").screen_accent(_portrait_stage, "progression", 0)
 				show_mutant_detail(GameManager.owned_mutants[i])
 			break
 

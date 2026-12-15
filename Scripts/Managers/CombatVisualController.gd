@@ -277,7 +277,7 @@ func _play_gene_choreography(
 		add_child(director)
 	director.environment_light_sampled.connect(_relay_environment_light)
 	var target_point: Vector2 = MoveChoreography.aim_point(source, target_anim, str(move["animation"]))
-	if not director.start(source, root_slot if root_slot else source, target_point, str(move["animation"])):
+	if not director.start(source, root_slot if root_slot else source, target_point, str(move["animation"]), target_anim.global_position):
 		director.queue_free()
 		_apply_impact_visuals(defender, target_anim, damage, elemental_mult, was_special, attacker.element, false)
 		if impact_callback.is_valid():

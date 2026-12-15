@@ -352,6 +352,16 @@ func _ready() -> void:
 
 	# 7. Task 3: Static Left/Right Foreground Props (z_index = 10) + Top GPUParticles2D Embers/Confetti
 	_setup_static_foreground_and_particles()
+	# A single bounded, low-opacity native/fallback field behind fighters.
+	var library_embers: Control = preload("res://Scripts/UI/VFXAmbientStudy.gd").new()
+	library_embers.name = "LibraryArenaEmbers"
+	library_embers.set("style", 0)
+	library_embers.set("loop_animation", true)
+	library_embers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	library_embers.modulate.a = 0.20
+	library_embers.size = DESIGN_SIZE
+	library_embers.z_index = -2
+	_stage.add_child(library_embers)
 
 	# 8. Configure TurnManager
 	turn_manager = get_node_or_null("TurnManager") as TurnManager
@@ -407,6 +417,7 @@ func _ready() -> void:
 	turn_manager.status_effects_changed.connect(func(_c: CharacterStats): _refresh_all_fighter_cards())
 	turn_manager.status_effect_triggered.connect(_on_status_effect_triggered)
 	turn_manager.campaign_boss_ability_triggered.connect(_on_campaign_boss_ability)
+	turn_manager.combat_rule_event.connect(_on_combat_rule_event)
 	turn_manager.attack_performed.connect(_on_attack_performed)
 	turn_manager.combatant_defeated.connect(_on_combatant_defeated)
 	turn_manager.combat_ended.connect(_on_combat_ended)
@@ -1591,6 +1602,10 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 	status_row.add_child(burn_badge)
 	status_row.add_child(freeze_badge)
 	status_row.add_child(poison_badge)
+	var rules_label := Label.new()
+	rules_label.add_theme_font_size_override("font_size", 9)
+	rules_label.add_theme_color_override("font_color", Color("a9eaff"))
+	status_row.add_child(rules_label)
 
 	var hp_bar: TextureProgressBar = UIManagerScript.create_texture_progress_bar(
 		UI_HP_BAR_BG_PATH,
@@ -1639,7 +1654,8 @@ func _attach_floating_fighter_bar(slot_root: Node2D, fighter: CharacterStats, is
 		"mana_bar": mana_bar,
 		"burn_badge": burn_badge,
 		"freeze_badge": freeze_badge,
-		"poison_badge": poison_badge
+		"poison_badge": poison_badge,
+		"rules_label": rules_label
 	}
 
 # --- TOPMOST MGG-STYLE COMBAT UI (CanvasLayer layer = 20) ---
@@ -2051,6 +2067,9 @@ func _refresh_side_cards() -> void:
 		if mana_bar:
 			mana_bar.value = float(c.current_mana)
 		panel.tooltip_text = "%s • Lv.%d • %s\nHP %d/%d\nSPD %d • ATK %d" % [c.character_name, c.mutant_level, c.rarity, shown_hp, c.max_health, c.speed, c.attack]
+		if c.shield_points > 0: panel.tooltip_text += "\nShield: %d" % c.shield_points
+		if c.defense_buff_active: panel.tooltip_text += "\nIncoming attack damage -25%"
+		if c.stun_turns > 0: panel.tooltip_text += "\nStunned: %d turn" % c.stun_turns
 
 func _load_combat_hud_icon(icon_path: String) -> Texture2D:
 	if ResourceLoader.exists(icon_path):
@@ -2275,6 +2294,13 @@ func _refresh_all_fighter_cards() -> void:
 		_update_status_badge(ui.get("burn_badge") as HBoxContainer, c.burn_turns, "B")
 		_update_status_badge(ui.get("freeze_badge") as HBoxContainer, c.freeze_turns, "F")
 		_update_status_badge(ui.get("poison_badge") as HBoxContainer, c.poison_turns, "P")
+		var rules_label: Label = ui.get("rules_label") as Label
+		if rules_label:
+			var markers: PackedStringArray = []
+			if c.shield_points > 0: markers.append("SH %d" % c.shield_points)
+			if c.defense_buff_active: markers.append("DMG -25%")
+			if c.stun_turns > 0: markers.append("STUN %d" % c.stun_turns)
+			rules_label.text = " ".join(markers)
 
 		if sb is StyleBoxTexture:
 			var sbt := sb as StyleBoxTexture
@@ -2761,8 +2787,11 @@ func _on_status_effect_triggered(combatant: CharacterStats, status_name: String,
 			if status_style >= 0:
 				visual_controller._ensure_fx_layer()
 				preload("res://Scripts/UI/VFXOneShot.gd").combat_status(visual_controller._fx_layer, anim, status_style, _presentation_scale())
+			if status_name == "Stun" and skipped_turn:
+				visual_controller._ensure_fx_layer()
+				preload("res://Scripts/UI/VFXFutureEvents.gd").combat_status_event(visual_controller._fx_layer, anim, "stun_triggered", _presentation_scale())
 			if skipped_turn:
-				_spawn_status_callout(anim.global_position + Vector2(0.0, -70.0), "FROZEN!", Color("7FE8FF"))
+				_spawn_status_callout(anim.global_position + Vector2(0.0, -70.0), "STUNNED!" if status_name == "Stun" else "FROZEN!", Color("7FE8FF"))
 			elif damage > 0:
 				var scol: Color = Color("FF7B47") if status_name == "Burn" else Color("7DFF88")
 				_spawn_status_callout(anim.global_position + Vector2(0.0, -70.0), "%s -%d" % [status_name.to_upper(), damage], scol)
@@ -2784,10 +2813,30 @@ func _on_campaign_boss_ability(combatant: CharacterStats, ability: Dictionary) -
 				preload("res://Scripts/UI/VFXOneShot.gd").combat_status(visual_controller._fx_layer, anim, 0, _presentation_scale())
 			elif bool(ability.get("attack_up", false)):
 				preload("res://Scripts/UI/VFXOneShot.gd").combat_status(visual_controller._fx_layer, anim, 3, _presentation_scale())
+			elif bool(ability.get("shield_formed", false)):
+				preload("res://Scripts/UI/VFXFutureEvents.gd").combat_status_event(visual_controller._fx_layer, anim, "shield_formed", _presentation_scale())
+			elif bool(ability.get("defense_buff_applied", false)):
+				preload("res://Scripts/UI/VFXFutureEvents.gd").combat_status_event(visual_controller._fx_layer, anim, "defense_buff_applied", _presentation_scale())
 			if int(ability.get("healed", 0)) > 0:
 				text += " +%d HP" % int(ability.healed)
 			_spawn_status_callout(anim.global_position + Vector2(0.0, -80.0), text, Color("ffbf65"))
 	_refresh_all_fighter_cards()
+
+# These events are emitted only by the rules on a committed hit, never inferred
+# from a generic impact. They do not apply shields or change damage themselves.
+func _on_combat_rule_event(combatant: CharacterStats, event: String) -> void:
+	if not visual_controller or not combatant:
+		return
+	var anim: CombatSpriteAnimator = visual_controller.get_animator_for(combatant)
+	if not is_instance_valid(anim):
+		return
+	visual_controller._ensure_fx_layer()
+	if event == "shield_broken":
+		preload("res://Scripts/UI/VFXFutureEvents.gd").combat_status_event(visual_controller._fx_layer, anim, event, _presentation_scale())
+		_spawn_status_callout(anim.global_position + Vector2(0.0, -70.0), "SHIELD BROKEN", Color("a9eaff"))
+	elif event == "armor_deflected":
+		var height: float = anim.get_world_visual_height()
+		preload("res://Scripts/UI/VFXFutureEvents.gd").armor_deflected(visual_controller._fx_layer, anim.global_position + Vector2(0, -height * 0.53), height * 1.5, anim.flip_h)
 
 func _spawn_status_callout(world_pos: Vector2, text_msg: String, col: Color) -> void:
 	if not visual_controller:

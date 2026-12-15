@@ -183,3 +183,137 @@ These are not general status-application or continuous-status effects. They
 need Godot checks for simultaneous triggers, defeated fighters, fast combat,
 native/fallback parity, cleanup and readability. Shield, defense buff and stun
 are still lab-only until a corresponding live event is established.
+
+## Additional integration candidates: contact, progression and inventory
+
+- The melee study supplies contact/follow-through accents for the explicit
+  Reactor Knuckle, Reactor Breaker, Piston Breaker, Sovereign's Cleave,
+  Faultline Executioner, Aetherfall Execution and Skyfall Warden clips. These
+  do not play the lab's early anticipation or contact flash before the real hit.
+  Local anchors follow the target and mirror when the attacker faces left.
+- The Terra fault-line study accents the target ground at the existing contact
+  in Faultline Slam, Rindquake and Faultbreaker. Gravebound's spectral eruption
+  accents Tombstone Tremor. They are visual only: no extra area damage or targets.
+- The level-up study accompanies a successful level increase for the selected
+  roster/detail mutant. Common, Rare and Epic studies accompany the matching
+  committed breeding-result reveal (not Legendary, which keeps its own reveal).
+  Inventory placement and unavailable accents follow successful/failed larva
+  placement; lab placeholder slot and gem artwork are hidden in game.
+
+Each study is bounded and uses its native capability check and fallback. Their
+actual layering, scale, mirroring, transitions, performance and readability
+still need Godot testing. The nonvisual contact smoke test in
+`Scripts/tests/test_combat_contact_library.gd` is present but was not run here.
+Existing character-specific VFX, rigs and gameplay rules remain in place.
+
+The breeder menu also plays a bounded incubation pulse when opened on an active
+job and a completion cue only if that open menu observes remaining time cross
+from positive to zero. Opening an already-ready job does not fabricate a new
+completion event; the effect never collects or grants a larva.
+
+### Additional in-game candidates (not Godot-tested)
+
+The authored Aqua, Umbra and Prism ranged contacts and Sovereign aetherfall
+have bounded area follow-through accents; Umbra maw also has an authored
+release-to-contact projectile accent. Arena embers and floating-island stardust
+loop at low opacity with a 30 fps redraw cap, while the battle fire wipe is
+sampled from the real transition progress. They require visual and performance
+verification in context. Unmapped effects remain lab-only rather than inventing
+reward, status, building, or combat events.
+
+### Further event wiring
+
+Squad selection plays the selection study only after a member is added; loading
+uses a low-opacity looping study above its status text, outside the portal art.
+Saved campaign claims show an XP cue only when selected roster entries actually
+gained XP or a level, and a boss victory cue only for the validated boss level.
+See the roadmap for the audited 65 live hooks plus preserved grey-ash slot.
+All require Godot and PC visual/performance testing.
+
+### Additional world and UI hooks
+
+Town Hall and full-vault inspection, committed habitat assignment and rigged
+mutant arrival, saved breeder parent transfer and observed progress milestones,
+inventory dismissal, and achievement unlock while its panel is open now have
+bounded accents. At that stage the roadmap recorded 73 live hooks plus preserved grey ash;
+no Godot tests have been run, and presentation must be reviewed on PC.
+
+### Additional in-game hooks
+
+A positive gold collection shows a deposit cue on the nearest placed vault as
+a representative of the shared pool, without assigning a per-vault balance.
+Confirmed successful breeding cancellation, actual inventory tooltip creation,
+and a real inventory-to-placement ghost now have bounded confirmation, tooltip
+and pickup accents. At that stage the roadmap recorded 77 live hooks plus the
+existing ash defeat. PC and Godot verification remain outstanding.
+
+### Remaining-slot audit
+
+Explicit future generic ranged ice, lightning and earth attacks can now use
+their matching projectile studies, complementing the existing explicit
+ice/lightning impact adapters. There are no current mutant attack JSONs with
+those style tags, so these remain uncounted as live integration. Shield, stun,
+defense buff, repair and daily-deal presentation likewise lack matching live
+events; see the roadmap audit rather than assigning them to unrelated actions.
+
+### Future-use entry points
+
+All 22 currently unmapped slots now have explicit attack fields or visual-only
+real-event helper methods, documented in `Docs/VFX_Future_Integration.md`.
+No new gameplay events were fabricated; the live integration count remains 78
+including existing ash defeat. The optional tests have not run in Godot.
+
+### Daily deal in shop
+
+The existing daily deal now has a shop entry and real reveal using effect 90.
+A confirmed purchase is revalidated and saved, including decoration inventory
+and booster; no reward or purchase is performed by the effect. The pure-rule
+smoke test was added and statically parsed, but not executed; the UI, rollback
+and full save/placement flow also remain untested in Godot. Current count: 78 live hooks plus existing ash.
+
+### Campaign combat follow-up
+
+After the earlier audit, provisional boss shield, damage reduction and stun
+mechanics were added on nodes 20, 25 and 30, with effects 10, 42, 43, 45 and
+49 attached to their real events. Current total: 83 live hooks plus existing
+ash (84/100); 16 slots remain. Neither the gameplay nor in-game visuals have
+been tested in Godot. The earlier count statements describe earlier audits.
+
+### Authored motion follow-up
+
+Cheester Rindquake, Crow Reactor Mecha discharge and Ember Serpent Furnace
+Fault opt in to 06, 18 and 31 respectively. Current code-level count: 86 live
+hooks plus the existing ash (87/100); 13 slots remain. These additive choices
+and their coexistence with the original attack effects need PC review. Earlier
+counts refer to the audits at those times.
+
+### Gold Mine maintenance follow-up
+
+Optional, non-punitive Gold Mine condition and free saved repair now provide a
+real event for 57. Current count is 87 live hooks plus existing ash (88/100);
+12 attack-specific slots remain. This system and its VFX need disposable-save
+and visual verification in Godot. Earlier counts describe earlier audits.
+
+### Melee motion follow-up
+
+Sovereign Drive and Phantom Gallop now opt into 07 and 08 as additive contact
+accents. Current code-level count: 89 live hooks plus existing ash (90/100);
+10 slots remain. Visual/action fit and performance need PC review.
+
+### User-approved ten combat replacements
+
+All ten former gaps now have replacement paths on the seven attacks listed in
+the roadmap. They replace, rather than overlay, those attacks' old composer and
+library effects. This removes the last live hooks for 03, 12, 18, 20, 22, 30
+and 32: current count is 92 live hooks plus existing ash (93/100), not 100.
+The attacks retain their original genes, damage, targets, choreography and
+contact timing; the ice/lightning/salvo visuals add no status or extra hits.
+No PC/Godot visual or gameplay tests have been run.
+
+### Seven additional attack phases
+
+03, 12, 18, 20, 22, 30 and 32 are now added as extra clock-sampled attack
+phases alongside the replacements. Current code-level count is 99 live library
+styles plus the existing ash defeat (100/100). Original backups remain. The
+combined effects have not been run or visually tested in Godot. Earlier counts
+in this document refer to earlier stages.

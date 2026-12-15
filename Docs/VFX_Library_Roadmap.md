@@ -150,8 +150,9 @@ Lab visual approval has been given by the user, but actual game placement,
 scale, appearance, cleanup, performance and native/fallback behavior have not
 been tested in Godot. The following are wired as additional presentation only:
 
-- 21–30: gene/explicit-style impact accents at authored combat contact; ice,
-  lightning and Gravebound variants require their specific mappings.
+- 21, 22, 25–30: gene/explicit-style impact accents at authored combat contact.
+  Ice and lightning mappings exist but no current authored move uses their
+  explicit style, so 23 and 24 do not count as live integrations.
 - 52, 55, 56, 59, 60: mine collect, new construction, completed upgrade,
   full production storage and upgrade-start dispatch respectively.
 - 62, 63, 66–69: successful breeder start, committed-result mixing and arrival
@@ -174,15 +175,14 @@ art, duration, or finite previews before they can work at the real event.
   victory/defeat accents. These are finite overlays, not new transitions or
   campaign progression rules.
 
-All other slots retain the prior status. In particular, XP, boss victory and
-other reward previews are not inferred from a generic victory or reward preview.
+Other reward previews are not inferred from generic victory or reward text.
 
 ### Selected projectile integration candidates
 
 - 11, 12, 16, 19, 20: Pyro, Aqua, Aether, Prism and Gravebound explicitly
   authored ranged moves use their corresponding lab projectile as an additional
   release-to-contact layer. All need real in-game visual/performance testing.
-- Other projectile and area concepts are still not integrated. A gene alone is
+- Other projectile and area concepts not listed below remain unintegrated. A gene alone is
   not sufficient evidence that an authored beam, dragon, howl or summon should
   be replaced or overlaid with a generic bolt.
 
@@ -193,3 +193,228 @@ other reward previews are not inferred from a generic victory or reward preview.
   not ongoing state indicators, and require in-context PC testing.
 - 42, 43, 45 and 49 have no identified matching live event and stay lab-only;
   50 continues to use the existing shared grey-ash defeat.
+
+### More integration candidates (PC verification pending)
+
+- 02, 03, 05, 09: heavy, crescent, armored punch and falling-strike
+  contact/follow-through on explicitly named melee/leap clips.
+- 35 and 40: local Terra fault-line and Gravebound spectral ground follow-through
+  on explicitly named ground-wave clips. These do not add area damage.
+- 74, 80, 84, 86–88: larva-placement failure/success, selected-mutant level-up,
+  and matching Common/Rare/Epic committed offspring reveals.
+
+An integrated accent is not yet an in-game quality or performance approval.
+
+- 64 and 70: breeder-menu incubation on opening an active job and a completion
+  cue on an observed waiting-to-ready transition. Neither cue commits a claim.
+
+- 17, 32, 36, 37, 39: Umbra's authored maw delivery and contact-local
+  Aqua tidal, Sovereign aetherfall, Umbra maw and Prism fracture accents.
+  These are visual follow-through, not extra damage or new targets.
+- 91, 92, 96: looping low-opacity arena embers and island stardust, and a
+  fire transition accent synchronized to the existing transition progress.
+  Runtime fit, overlap, performance, and seam behavior need PC testing.
+
+All other previously unintegrated styles remain lab-only. No unverified event
+is substituted just to count a slot as integrated.
+
+### Audited integration count (PC verification pending)
+
+**99 of 100 slots have at least one live event hook**, with another slot (50)
+covered by the existing preserved grey-ash defeat: **100/100 including that
+pre-existing effect**, not 100 newly integrated effects. The count covers:
+
+- Melee: 01–10 (10); projectile: 11–20 (10).
+- Impact: 21–30 (10); area: 31–40 (10).
+- Status: 41–49 (9); building: 51–60 (10).
+- Breeding: 61–70 (10); UI: 71–80 (10).
+- Reward/progression: 81–90 (10); ambient/transition: 91–100 (10).
+
+New this pass: 93 only on a successfully added squad member, 99 in the
+loading status area (not on the portal), and 83/89 only after a saved campaign
+claim. XP uses an actual squad roster delta, including level-ups, not nominal
+reward text; the boss flag is from the validated level. A hook is not a promise
+that every game instance or context of that event is covered. All these counts
+are code-level candidates, **not** PC-tested effects or quality approvals.
+After the earlier replacements, seven previously used library slots lost their
+live hooks. They have since been added back as extra sampled phases alongside
+the new effects (see latest note below). This is a code-path audit, not visual
+or Godot runtime approval.
+
+### Additional event hooks
+
+- 51 and 54: selecting the real Town Hall or an actually full Gold Vault.
+- 58 and 100: after a saved habitat assignment, activity on the habitat and,
+  only when its assigned mutant's real rig is available, an arrival flourish.
+- 61 and 65: parent-transfer accent after successful breeding start, and a
+  progress accent only on observed 25/50/75 percent milestones while the menu
+  is open. Neither changes breeding state or grants anything.
+- 77: the inventory's explicit close/cancel path plays a bounded dismissal;
+  placement handoff remains immediate. 85: a real new achievement unlock
+  while the achievements panel is visible, not on reopening old unlocks.
+
+All require in-context and lifecycle testing. Animation and native fallback
+checks below do not establish in-game rendering quality or performance.
+
+### Further real-event hooks
+
+- 53: after a positive gold collection, one nearest placed Gold Vault plays a
+  deposit accent as a visual representative of the shared gold pool. The game
+  does not track separate vault balances; the effect does not add gold.
+- 73: successful confirmed breeding cancellation shows a short confirmation
+  accent; failed cancellations and dismissing the dialog do not.
+- 78: actual inventory tooltips use their existing text and Godot's tooltip
+  lifecycle with a mock-free reveal accent. 79: beginning building placement
+  from inventory adds a pickup accent to the real ghost; cancellation stays safe.
+
+These four candidates still need Godot/PC checks of tooltip sizing, placement
+handoff, muted UI overlap, nearest-vault choice and native/fallback rendering.
+
+### Remaining 22: full integration audit
+
+The generic `ranged_ice`, `ranged_lightning` and `ranged_earth` projectile
+styles now have delivery adapters (13–15) alongside the existing ice/lightning
+impact mappings (23–24). All five are reachable only when a non-Rift authored
+ranged motion explicitly requests the matching style. No current mutant attack
+JSON does so; consequently they are **not** counted as live integrations. The
+existing ground waves, beams, continuous dragon, summons and unrelated attacks
+remain unchanged. Optional smoke tests cover these guards, but were not run in
+Godot.
+
+The following was the gap audit before the user-approved replacements:
+
+- 01, 04: no verified matching claw rake or double cut on an existing clip.
+  07 and 08 are now opted in as stylistic staff-drive and phantom-blade contact
+  accents; the exact movement match needs visual review.
+- 13–15, 23–24, 33–34, 38: the intended projectile/contact/area action
+  is not present on a current matching authored attack; an elemental gene
+  alone does not make it a frost shard, lightning storm, boulder or salvo.
+- 10, 42–43, 45, 49: now connected to provisional campaign boss mechanics, described below. Freeze remains separate from stun.
+- 57: now hooked to optional Gold Mine maintenance after a successful saved repair.
+- 90: now has a daily-deal offer UI and reveal, implemented after the user
+  authorized adding the missing systems. PC and disposable-save testing needed.
+
+At the time of that audit, the in-game total was 77 live-hook slots plus the
+existing ash defeat. The user has since authorized adding missing mechanics;
+the daily offer below is the first such integration.
+
+### Future-ready adapters for all 22 remaining slots
+
+The 22 remaining studies now have explicit presentation entry points for later
+content: opt-in motion fields for 01, 04, 06–08, 13–15, 18, 23–24, 31,
+33–34 and 38; real-event helpers for 10, 42–43, 45, 49, 57 and 90. See
+`Docs/VFX_Future_Integration.md` for exact parameters, guards and ownership.
+They do not invent gameplay, alter existing authored moves or render mock cards.
+These adapters were initially prepared without new mechanics. The daily-deal
+UI has since been implemented; see the current count above. All adapters and
+existing live integrations require PC/Godot testing.
+
+### Daily offer implementation (PC verification pending)
+
+The shop now exposes the existing daily deal and plays 90 when that real offer
+panel is opened. Purchase is confirmed and rechecks the offer before charging.
+Larvae continue through the existing saved-larva transaction. Decoration deals
+now stage the advertised level-one building item and gold booster together with
+the gem charge and purchased flag, rolling back in-memory changes if saving
+fails; placement still uses the existing Town Hall, limit and placement rules.
+No Godot or disposable-save tests have run. Short-screen layout, timer rollover,
+insufficient funds, blocked saves, backup-only saves, repeated confirmations,
+existing deal compatibility and placement must be checked on PC. Other missing
+mechanics remain unimplemented, not counted as live integrations.
+
+### Provisional campaign combat mechanics (PC verification pending)
+
+Boss nodes 20, 25 and 30 now use Bastion, Bulwark and Concussion respectively;
+the map preview describes these mechanics. Bastion grants a one-time shield at
+half HP; shield absorption occurs on the committed contact frame and produces
+10, 42 and 43 on actual absorption, formation and break. Bulwark reduces
+incoming attack damage by 25% from its half-HP activation (45). Concussion
+stuns for one turn on every third boss turn if a surviving target takes HP
+damage (49). Damage-over-time bypasses shield and reduction; stun and freeze
+consume separate turns. World combat indicators and side-card tooltips expose
+the state. Balance is provisional, and timing, HUD layout, boss progression,
+stacking, death and auto combat have not been tested in Godot. Building repair has since been added; the remaining authored attack slots are still unimplemented.
+
+### Authored motion opt-ins (PC verification pending)
+
+Cheester's Rindquake now uses the ground-contact study 06 at its own feet;
+Crow Reactor's existing Mecha discharge has a plasma packet accent 18 during
+release-to-impact; Ember Serpent's Furnace Fault has a local flame-wave
+follow-through 31 at contact. The existing authored attacks, damage and
+character-specific layers remain in place. These are additive candidates, not
+proof of visual fit: the stomp/body-slam reading, Crow's packet against the
+continuous green discharge, and the serpent's fire/earth blend require PC
+review. Neither Godot nor in-game visual verification has been run.
+
+### Gold Mine maintenance (PC/disposable-save verification pending)
+
+A successfully collected Gold Mine accrues one point of wear (0–100 condition).
+This provisional cosmetic maintenance does not reduce income, storage or
+other functionality, and existing saves start at 100. The mine action dock
+shows a free Repair action when worn. It restores condition only after a save
+succeeds and triggers 57 only on that success; total save failure rolls back,
+and backup-only success is reported. Repair is unavailable while upgrading or
+in placement preview. Stored building records preserve condition and accept
+legacy records without it. This is not battle damage and does not apply to
+other buildings. Its UI, persistence, failure handling, storage/replacement,
+VFX positioning and performance need PC tests on disposable saves.
+
+### Additional melee opt-ins (PC verification pending)
+
+Skeleton King's Sovereign Drive adds thrust contact 07 and Dread Cavalier's
+Phantom Gallop adds sweep contact 08. Existing rig motion and staff/phantom
+blade trails stay in place; these are single-hit visual accents. Their actual
+fit to those animations has not been verified in-game and must be reviewed.
+
+### User-approved attack VFX replacements (PC verification pending)
+
+These seven exact rig/motion pairs replace their old composer and library
+layers, rather than overlaying the old effect: Gravebound Grasp → claw 01;
+Sovereign’s Cleave → cross-cut 04; Tidal Surge → frost shard 13 / ice impact
+23; Reactor Discharge → lightning arc 14 / branching impact 24 plus orbital
+salvo 38; Faultline Slam → boulder 15; Abyssal Pressure Jet → ice field 33;
+Crownfall Rupture → lightning storm 34. Faultline Slam retains an earth impact
+25, which fits the boulder. Ground areas use the actual defender's ground
+position. The move's original rig motion, gene, target count, hit frame and
+damage remain unchanged. Thus the ice/lightning are visual changes only; no
+freeze, stun, extra hits or area damage are introduced. In particular, Aqua's
+Tidal Surge remains Aqua and the Mecha discharge remains Mecha. Names are also
+unchanged. VFX is clock-sampled and freed with the director; attack effects
+can be disabled. Original character-specific layers on those seven attacks
+are intentionally suppressed, as requested; weapon trails and afterimages
+remain. Crow's original continuous green discharge has been replaced for the
+Mecha attack, but its separate Pyro and Umbra attacks are untouched.
+
+All ten requested slots now have live code paths, but replacing seven previous
+live effects removes their last known hooks: **03, 12, 18, 20, 22, 30, 32**.
+Therefore this is **92 live library slots plus existing ash = 93/100**, not
+100/100. The muted visual fit, timings, target ground alignment, both sides,
+settings, performance, and hit presentation all require PC Godot testing.
+No Godot test has been run.
+
+### Seven additional attack phases (PC verification pending)
+
+At the user's request, the seven previously displaced studies are now additional
+clock-sampled phases alongside, not replacements for, the newer effects:
+
+- 03: crescent follow-through after Sovereign’s cross-cut.
+- 12: water lance during Aqua's frost-shard delivery; 22: water impact after
+  the ice contact; 32: a target-ground tidal follow-through.
+- 18: Mecha plasma during Crow Reactor's lightning discharge, whose lightning
+  impact and orbital salvo remain in place.
+- 20: spectral skull during Gravebound's delivery; 30: spectral impact after
+  its claw contact.
+
+Each effect is owned by the attack director, uses the existing C/C++ samplers
+when present with GDScript fallback, is sampled from the authored animation
+clock and is hidden with its attack effect. The extra phases do not add hits,
+damage or statuses. The seven old source backups remain in
+`Backups/CombatVFX_PreReplacement/`; the original full old composer remains
+suppressed for these replacements.
+
+Current code-level inventory: **99 library styles with live hooks plus the
+pre-existing shared ash defeat, 100/100**. This is not proof of runtime or
+visual quality: combined water/ice and plasma/lightning layers, flashes,
+timing, direction, short animation endings, native/fallback parity and
+performance all require Godot PC review. The optional Godot smoke tests were
+not run, per user instruction. Earlier counts above describe earlier stages.

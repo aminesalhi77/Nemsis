@@ -291,9 +291,9 @@ func _build_menu() -> void:
 	_cancel.pressed.connect(func() -> void: cancel_requested.emit())
 	controls.add_child(_cancel)
 
-func play_breeding_accent(style: int) -> void:
+func play_breeding_accent(style: int, channel: String = "LibraryBreedingAccent") -> void:
 	if is_instance_valid(_station_art) and _station_art.get_parent() is Control:
-		preload("res://Scripts/UI/VFXOneShot.gd").breeding_stage(_station_art.get_parent() as Control, style)
+		preload("res://Scripts/UI/VFXOneShot.gd").breeding_stage(_station_art.get_parent() as Control, style, channel)
 
 func set_station_texture(texture: Texture2D, level: int = 1) -> void:
 	_station_level = clampi(level, 1, 3)

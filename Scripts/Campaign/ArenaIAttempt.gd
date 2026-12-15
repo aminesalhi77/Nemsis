@@ -158,6 +158,8 @@ func claim_victory() -> Dictionary:
 	var old_progress: Variant = GameManager.arena_i_highest_cleared
 	var old_inventory: Dictionary = GameManager.inventory
 	var old_roster: Array = GameManager.owned_mutants
+	# Only report actual staged XP gains, not nominal rewards at the cap.
+	var xp_awarded: bool = _squad_gained_xp(old_roster, proposal.roster, _uids)
 	GameManager.current_gold = proposal.gold
 	GameManager.arena_i_highest_cleared = proposal.highest_cleared
 	GameManager.inventory = proposal.inventory
@@ -182,4 +184,19 @@ func claim_victory() -> Dictionary:
 				GameManager.mutant_leveled_up.emit(mutant, int(mutant.level))
 				break
 	var reward_key := "repeat_rewards" if proposal.already_cleared else "first_clear_rewards"
-	return {"ok": true, "already_cleared": proposal.already_cleared, "gold": GameManager.current_gold - old_gold, "rewards": _level[reward_key].duplicate(true), "primary_written": SaveManager._last_primary_write_ok}
+	return {"ok": true, "already_cleared": proposal.already_cleared, "gold": GameManager.current_gold - old_gold, "rewards": _level[reward_key].duplicate(true), "primary_written": SaveManager._last_primary_write_ok, "xp_awarded": xp_awarded, "boss_victory": bool(_level.get("boss", false))}
+
+# Pure comparison of validated staged results, including level-ups where the
+# XP remainder decreases. Unselected mutants do not make the cue appear.
+static func _squad_gained_xp(before_roster: Array, after_roster: Array, uids: Array) -> bool:
+	for before in before_roster:
+		if not before is Dictionary or before.get("uid") not in uids:
+			continue
+		for after in after_roster:
+			if after is Dictionary and after.get("uid") == before.get("uid"):
+				var old_level: int = int(before.get("level", 1))
+				var new_level: int = int(after.get("level", 1))
+				if new_level > old_level or (new_level == old_level and int(after.get("xp", 0)) > int(before.get("xp", 0))):
+					return true
+				break
+	return false

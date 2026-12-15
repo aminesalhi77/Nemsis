@@ -12,6 +12,7 @@ var force_fallback := false
 var _origin := Vector2(0.92, 0.9)
 var _material: ShaderMaterial
 var _sparks: Control
+var _library_wipe: Control
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -31,6 +32,14 @@ func _ready() -> void:
 	_sparks.set("force_fallback", force_fallback)
 	add_child(_sparks)
 	_sparks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_library_wipe = preload("res://Scripts/UI/VFXAmbientStudy.gd").new()
+	_library_wipe.set("style", 5)
+	_library_wipe.set("force_fallback", force_fallback)
+	_library_wipe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_library_wipe.modulate.a = 0.22
+	add_child(_library_wipe)
+	_library_wipe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_library_wipe.set_process(false) # synchronized to the actual transition
 	resized.connect(_sync_uniforms)
 	_sync_uniforms()
 
@@ -50,3 +59,6 @@ func _sync_uniforms() -> void:
 	_material.set_shader_parameter("progress", progress)
 	if is_instance_valid(_sparks):
 		_sparks.modulate.a = sin(progress * PI)
+	if is_instance_valid(_library_wipe):
+		_library_wipe.set("elapsed", progress * 2.0)
+		_library_wipe.queue_redraw()

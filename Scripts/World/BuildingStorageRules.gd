@@ -28,6 +28,10 @@ static func check(record: Dictionary, is_ghost: bool, moving_or_placing: bool, h
 			return {"ok": false, "reason": "Building state needs review."}
 	if int(record.current_level) < 1 or int(record.size_x) < 1 or int(record.size_y) < 1 or int(record.size_x) > 128 or int(record.size_y) > 128 or int(record.rotation_steps) > 3:
 		return {"ok": false, "reason": "Building state needs review."}
+	if record.has("maintenance_condition"):
+		var condition: Variant = record.maintenance_condition
+		if not (condition is int or condition is float) or not is_finite(float(condition)) or float(condition) != floor(float(condition)) or float(condition) < 0 or float(condition) > 100:
+			return {"ok": false, "reason": "Building condition needs review."}
 	if bool(record.get("is_upgrading", false)):
 		return {"ok": false, "reason": "Finish the upgrade before storing this building."}
 	if PurchaseLimits.is_habitat(raw_name):

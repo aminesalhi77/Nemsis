@@ -1,11 +1,18 @@
 extends SceneTree
 ## Optional Godot-side integration smoke test. Does not mutate game state.
 const FX = preload("res://Scripts/UI/VFXOneShot.gd")
+const Attempt = preload("res://Scripts/Campaign/ArenaIAttempt.gd")
+const Future = preload("res://Scripts/UI/VFXFutureEvents.gd")
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	var before := [{"uid": "a", "level": 2, "xp": 90}, {"uid": "b", "level": 100, "xp": 0}]
+	assert(not Attempt._squad_gained_xp(before, before.duplicate(true), ["a", "b"]))
+	assert(Attempt._squad_gained_xp(before, [{"uid": "a", "level": 3, "xp": 5}], ["a"]))
+	assert(Attempt._squad_gained_xp(before, [{"uid": "a", "level": 2, "xp": 95}], ["a"]))
+	assert(not Attempt._squad_gained_xp(before, [{"uid": "a", "level": 3, "xp": 5}], ["b"]))
 	var owner := Control.new()
 	root.add_child(owner)
 	var button := Button.new()
@@ -17,6 +24,8 @@ func _run() -> void:
 	var weak: WeakRef = weakref(first)
 	FX.button_accent(button, "interaction", 1)
 	assert(weak.get_ref() == null)
+	FX.button_accent(button, "selection", 2)
+	assert(button.get_node("LibraryButtonAccent_selection").get("show_reference") == false)
 	FX.button_accent(button, "tab", 0)
 	assert(button.get_node_or_null("LibraryButtonAccent_tab") != null)
 	button.disabled = true
@@ -24,15 +33,49 @@ func _run() -> void:
 	assert(button.get_node_or_null("LibraryButtonAccent_node") == null)
 	var screen: Control = FX.screen_accent(owner, "panel", 1)
 	assert(screen != null and screen.get("show_reference") == false)
+	assert(FX.screen_accent(owner, "panel", 2) != null)
+	screen = FX.screen_accent(owner, "panel", 1)
 	weak = weakref(screen)
 	assert(FX.screen_accent(owner, "reward", 1) != null)
 	assert(weak.get_ref() == null)
 	assert(FX.screen_accent(owner, "result", 5) == null)
+	assert(FX.screen_accent(owner, "progression", 0) != null)
+	assert(FX.screen_accent(owner, "progression", 1) != null)
+	assert(FX.screen_accent(owner, "progression", 5) != null)
+	assert(FX.screen_accent(owner, "progression", 6) == null) # mock offer card excluded
+	var offer: Control = Future.daily_offer_revealed(owner)
+	assert(offer != null and offer.get("show_reference") == false)
+	assert(FX.screen_accent(owner, "confirmation", 2).get("show_reference") == false)
+	assert(FX.screen_accent(owner, "inventory", 1).get("show_reference") == false)
+	var tooltip_button: Button = preload("res://Scripts/UI/InventoryTooltipButton.gd").new()
+	owner.add_child(tooltip_button)
+	var tooltip: Control = tooltip_button._make_custom_tooltip("Actual inventory item") as Control
+	owner.add_child(tooltip)
+	assert(tooltip.get("tooltip_text_value") == "Actual inventory item")
+	assert(tooltip.get_child(0).get_node_or_null("LibraryScreenAccent") != null)
+	var inventory_fx: Control = FX.screen_accent(owner, "inventory", 3)
+	assert(inventory_fx != null and inventory_fx.get("show_reference") == false)
 	weak = weakref(button.get_node("LibraryButtonAccent_tab"))
 	owner.free()
 	assert(weak.get_ref() == null)
+	var stage := Control.new()
+	root.add_child(stage)
+	FX.breeding_stage(stage, 3)
+	FX.breeding_stage(stage, 0, "LibraryParentTransferAccent")
+	assert(stage.has_node("LibraryBreedingAccent") and stage.has_node("LibraryParentTransferAccent"))
+	stage.free()
 	var layer := Node2D.new()
 	root.add_child(layer)
+	FX.world_inventory_pickup(layer)
+	assert(layer.get_node("LibraryInventoryPickup").get("show_reference") == false)
+	layer.get_node("LibraryInventoryPickup").free()
+	FX.world_arrival(layer, Vector2(40, 50), 120.0)
+	var arrival := layer.get_node("LibraryMutantArrival") as Control
+	assert(arrival != null and arrival.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	weak = weakref(arrival)
+	FX.world_arrival(layer, Vector2(40, 50), 120.0)
+	assert(weak.get_ref() == null and layer.get_child_count() == 1)
+	layer.get_node("LibraryMutantArrival").free()
 	var fighter := CombatSpriteAnimator.new()
 	root.add_child(fighter)
 	FX.combat_status(layer, fighter, 5, 1.0)
@@ -42,8 +85,19 @@ func _run() -> void:
 	weak = weakref(poison)
 	FX.combat_status(layer, fighter, 5, 1.0)
 	assert(weak.get_ref() == null and layer.get_child_count() == 2)
-	FX.combat_status(layer, fighter, 8, 1.0) # No fabricated stun event.
+	Future.combat_status_event(layer, fighter, "freeze", 1.0) # Not a stun event.
 	assert(layer.get_child_count() == 2)
+	for event: String in ["shield_formed", "shield_broken", "defense_buff_applied", "stun_triggered"]:
+		Future.combat_status_event(layer, fighter, event, 1.0)
+	assert(layer.get_child_count() == 6)
+	Future.armor_deflected(layer, Vector2(50, 75), 160.0, true)
+	var deflect: Control = layer.get_node("LibraryArmorDeflection") as Control
+	assert(deflect != null and deflect.to_global(deflect.pivot_offset).distance_to(Vector2(50, 75)) < 0.1)
+	weak = weakref(deflect)
+	Future.armor_deflected(layer, Vector2(50, 75), 160.0)
+	assert(weak.get_ref() == null)
+	Future.building_repaired(layer)
+	assert(layer.get_node("LibraryWorldAccent").get("show_reference") == false)
 	layer.free()
 	fighter.free()
 	print("VFX event accent smoke tests passed")

@@ -16,7 +16,20 @@ func _run() -> void:
 	check(Mapping.travel_progress({"release": 3, "impact": 3, "fps": 24}, 1.0) < 0.0, "zero delivery interval disabled")
 	check(Mapping.style_for({"delivery": "melee", "vfx_style": "pyro_cinder_cast"}, "Pyro") == -1, "melee not given projectile")
 	check(Mapping.style_for({"delivery": "ranged", "vfx_style": "rift_resonant_rift"}, "RiftBellower") == -1, "rift attack unchanged")
-	var cases := {"Pyro": "attack_pyro", "Aqua": "attack_aqua", "Aether": "attack_aether", "Prism": "attack_prism", "Gravebound": "attack_umbra"}
+	for example: Dictionary in [
+		{"style": "ranged_ice", "expected": 3},
+		{"style": "ranged_lightning", "expected": 2},
+		{"style": "ranged_earth", "expected": 4},
+	]:
+		var ranged := {"delivery": "ranged", "vfx_style": example.style}
+		check(Mapping.style_for(ranged, "Other") == example.expected, "explicit generic ranged style accepted")
+		check(Mapping.style_for(ranged, "RiftBellower") == -1, "explicit styles do not affect Rift Bellower")
+		ranged.delivery = "ground_wave"
+		check(Mapping.style_for(ranged, "Other") == -1, "ground waves do not become projectiles")
+	check(Mapping.style_for({"delivery": "ranged", "library_projectile": "mecha_plasma"}, "Other") == 7, "explicit mecha plasma")
+	check(Mapping.style_for({"delivery": "ground_wave", "library_projectile": "mecha_plasma"}, "Other") == -1, "plasma not added to ground waves")
+	check(Mapping.style_for({"delivery": "ranged", "library_projectile": "mecha_plasma"}, "RiftBellower") == -1, "rift plasma excluded")
+	var cases := {"Pyro": "attack_pyro", "Aqua": "attack_aqua", "Aether": "attack_aether", "Prism": "attack_prism", "Umbra": "attack_umbra", "CrowReactor": "attack_mecha"}
 	for identity: String in cases:
 		for flipped: bool in [false, true]:
 			var slot := Node2D.new()

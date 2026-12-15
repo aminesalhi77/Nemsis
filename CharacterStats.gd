@@ -58,6 +58,10 @@ var campaign_boss_triggered: bool = false
 var burn_turns: int = 0   # 5 dmg / turn
 var freeze_turns: int = 0 # skip next turn
 var poison_turns: int = 0 # 3 dmg / turn
+# Provisional campaign-boss mechanics; ordinary arena starts at zero/false.
+var shield_points: int = 0
+var defense_buff_active: bool = false
+var stun_turns: int = 0
 
 static func get_rarity_stat_multiplier(r_name: String) -> float:
 	match r_name.to_lower():
@@ -179,3 +183,6 @@ func clear_status_effects() -> void:
 	burn_turns = 0
 	freeze_turns = 0
 	poison_turns = 0
+	shield_points = 0
+	defense_buff_active = false
+	stun_turns = 0

@@ -16,6 +16,7 @@ const ConfirmDialogScript = preload("res://Scenes/UI/ConfirmationDialog.gd")
 @onready var move_button: Button = get_node_or_null("VBoxContainer/MoveButton") as Button
 @onready var clear_obstacle_button: Button = get_node_or_null("VBoxContainer/ClearObstacleButton") as Button
 
+var repair_button: Button
 var building_manager: BuildingManager
 var current_building: Building = null
 var current_obstacle: Obstacle = null
@@ -68,6 +69,11 @@ func _ready() -> void:
 			vb.move_child(rush_button, upgrade_button.get_index() + 1)
 
 	if vb:
+		repair_button = Button.new()
+		repair_button.name = "RepairButton"
+		repair_button.visible = false
+		repair_button.pressed.connect(_on_repair_button_pressed)
+		vb.add_child(repair_button)
 		_build_habitat_controls(vb)
 		_build_larva_controls(vb)
 		_build_action_dock(vb)
@@ -117,7 +123,7 @@ func _build_action_dock(vb: VBoxContainer) -> void:
 	_action_sources.name = "ActionSources"
 	_action_sources.hide()
 	vb.add_child(_action_sources)
-	var sources: Array[Button] = [collect_button, open_lab_button, upgrade_button, rush_button, move_button, clear_obstacle_button]
+	var sources: Array[Button] = [collect_button, open_lab_button, upgrade_button, rush_button, move_button, clear_obstacle_button, repair_button]
 	for source in sources:
 		if source:
 			source.reparent(_action_sources)
@@ -157,7 +163,7 @@ func _build_action_dock(vb: VBoxContainer) -> void:
 	_manage_tile = _new_action_tile("Manage", "Manage")
 	(_manage_tile.get_node("Diamond") as TextureButton).pressed.connect(_on_manage_pressed)
 	grid.add_child(_manage_tile)
-	var icons := ["CollectGold", "Breeding", "Upgrade", "FinishNow", "Move", "Remove"]
+	var icons := ["CollectGold", "Breeding", "Upgrade", "FinishNow", "Move", "Remove", "Upgrade"]
 	for i in range(sources.size()):
 		var source: Button = sources[i]
 		if not source:
@@ -415,6 +421,10 @@ func _refresh_ui() -> void:
 			storage_progress_bar.max_value = float(maxi(1, current_building.max_storage))
 			storage_progress_bar.value = float(current_building.stored_gold)
 
+	if repair_button:
+		repair_button.visible = current_building.building_name.to_lower().replace(" ", "") == "goldmine" and current_building.maintenance_condition < 100
+		repair_button.disabled = current_building.is_upgrading
+		repair_button.text = "Repair free (%d%% condition)" % current_building.maintenance_condition
 	if collect_button:
 		collect_button.visible = current_building.stored_gold > 0
 		if current_building.stored_gold > 0:
@@ -490,6 +500,8 @@ func _refresh_obstacle_ui() -> void:
 	storage_label.visible = false
 	if storage_progress_bar:
 		storage_progress_bar.visible = false
+	if repair_button:
+		repair_button.visible = false
 	if collect_button:
 		collect_button.visible = false
 	if open_lab_button:
@@ -505,6 +517,11 @@ func _refresh_obstacle_ui() -> void:
 		clear_obstacle_button.text = "Clear Obstacle (%d Gold)" % current_obstacle.clear_cost
 
 	_sync_action_tiles()
+
+func _on_repair_button_pressed() -> void:
+	if is_instance_valid(current_building):
+		current_building.repair_maintenance()
+		_refresh_ui()
 
 func _on_collect_button_pressed() -> void:
 	if not current_building or not is_instance_valid(current_building):

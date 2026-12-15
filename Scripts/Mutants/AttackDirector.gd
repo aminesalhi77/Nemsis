@@ -23,7 +23,7 @@ var _original_process: bool = true
 var _vfx_wall_accumulator: float = 0.0
 const VFX_INTERVAL: float = 1.0 / 30.0
 
-func start(source: CombatSpriteAnimator, root_slot: Node2D, target_point: Vector2, motion_key: String) -> bool:
+func start(source: CombatSpriteAnimator, root_slot: Node2D, target_point: Vector2, motion_key: String, target_ground: Vector2 = Vector2(INF, INF)) -> bool:
 	if not source.play_attack_presentation(motion_key):
 		return false
 	actor = source
@@ -40,7 +40,7 @@ func start(source: CombatSpriteAnimator, root_slot: Node2D, target_point: Vector
 	actor.rig.scale.x = -1 if actor.flip_h != actor.rig.native_faces_left else 1
 	effect = AttackVFX.new()
 	add_child(effect)
-	effect.setup(actor, target, home, motion)
+	effect.setup(actor, target, home, motion, target_ground)
 	afterimage = preload("res://Scripts/Mutants/AttackAfterimage.gd").new()
 	add_child(afterimage)
 	weapon_trail = preload("res://Scripts/Mutants/WeaponTrail.gd").new()

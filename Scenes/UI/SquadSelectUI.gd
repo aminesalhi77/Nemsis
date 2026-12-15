@@ -505,13 +505,17 @@ func _rebuild_grid() -> void:
 
 func _toggle(uid: String) -> void:
 	if _leaving: return
-	if draft.has(uid): draft.erase(uid)
+	var was_selected: bool = draft.has(uid)
+	if was_selected: draft.erase(uid)
 	elif draft.size() < 3:
 		var query: Array[String] = [uid]
 		if not ArenaSquad.resolve(query, owned).is_empty(): draft.append(uid)
 	_refresh()
 	var card: Control = _grid.get_node_or_null("Owned_" + uid.validate_node_name()) as Control
-	if card != null: card.grab_focus()
+	if card != null:
+		card.grab_focus()
+		if not was_selected and draft.has(uid):
+			preload("res://Scripts/UI/VFXOneShot.gd").button_accent(card as Button, "selection", 2)
 
 func _clear_draft() -> void:
 	draft.clear()

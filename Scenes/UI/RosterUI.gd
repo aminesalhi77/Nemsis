@@ -430,6 +430,11 @@ func _on_mutant_leveled_up_vfx(_mutant_or_uid: Variant, _new_level: int) -> void
 	if panel and panel.visible and inspector_avatar:
 		var vfx_pos: Vector2 = inspector_avatar.global_position + inspector_avatar.size * 0.5
 		LevelUpVFXScript.spawn_ui_burst(panel, vfx_pos)
+		var uid: String = str(_mutant_or_uid.get("uid", "")) if _mutant_or_uid is Dictionary else str(_mutant_or_uid)
+		if not uid.is_empty() and selected_inv_index >= 0 and selected_inv_index < GameManager.owned_mutants.size():
+			var selected: Variant = GameManager.owned_mutants[selected_inv_index]
+			if selected is Dictionary and str(selected.get("uid", "")) == uid:
+				preload("res://Scripts/UI/VFXOneShot.gd").screen_accent(inspector_avatar, "progression", 0)
 
 func _open_selected_mutant_detail() -> void:
 	if GameManager.owned_mutants.is_empty() or not mutant_detail_modal:

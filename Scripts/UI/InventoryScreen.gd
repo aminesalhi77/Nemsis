@@ -33,6 +33,7 @@ var _split: BoxContainer
 var _heading: Label
 var _larva_visual: TextureRect
 var _clock := 0.0
+var _closing := false
 
 func _ready() -> void:
 	_targeted_larva_machine = target_larva_machine != null
@@ -61,7 +62,25 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		queue_free()
+		_close_inventory()
+
+func _close_inventory() -> void:
+	if _closing:
+		return
+	_closing = true
+	# Block repeat interactions until the dismissal completes.
+	var focus: Control = get_viewport().gui_get_focus_owner()
+	if focus:
+		focus.release_focus()
+	var blocker := Control.new()
+	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(blocker)
+	blocker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	LibraryVFX.screen_accent(self, "panel", 2)
+	var tween := create_tween()
+	tween.tween_interval(0.28)
+	tween.tween_property(self, "modulate:a", 0.0, 0.20)
+	tween.tween_callback(queue_free)
 
 func _style(border: Color, bg := Color("101a2a"), padding := 12) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -102,7 +121,7 @@ func _button_style(tint: Color) -> StyleBoxTexture:
 	return style
 
 func _button(text: String) -> Button:
-	var button := Button.new()
+	var button: Button = preload("res://Scripts/UI/InventoryTooltipButton.gd").new()
 	button.text = text
 	button.custom_minimum_size.y = 48
 	button.add_theme_font_size_override("font_size", 15)
@@ -145,7 +164,7 @@ func _build() -> void:
 	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_heading)
 	var close := _button("CLOSE")
-	close.pressed.connect(queue_free)
+	close.pressed.connect(_close_inventory)
 	top.add_child(close)
 	var filter_scroll := ScrollContainer.new()
 	filter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -386,6 +405,7 @@ func _place_legacy_building(scene_name: String) -> void:
 		return
 	shop.call("_begin_building_placement", scene_name, 1)
 	if manager.is_placing and manager.current_ghost:
+		LibraryVFX.world_inventory_pickup(manager.current_ghost)
 		queue_free()
 	else:
 		_status.text = "Could not start placement; check your Town Hall and building limits."
@@ -416,6 +436,8 @@ func _place_stored(identity: String) -> void:
 	if not manager or not manager.start_stored_placement(identity):
 		_status.text = "Cannot start placement. Check the map and stored building."
 		return
+	if is_instance_valid(manager.current_ghost):
+		LibraryVFX.world_inventory_pickup(manager.current_ghost)
 	queue_free()
 
 func _show_larva(identity: String) -> void:
@@ -521,13 +543,16 @@ func _place_larva(identity: String) -> void:
 				machines.append(building)
 	if machines.size() != 1:
 		_status.text = "A single placed larva machine is required."
+		LibraryVFX.screen_accent(self, "inventory", 0)
 		return
 	var result: Dictionary = machines[0].call("try_add_larva", identity)
 	if result.get("ok", false):
+		LibraryVFX.screen_accent(self, "inventory", 3)
 		_status.text = "Larva placed in the larva machine."
 		if not result.get("primary_written", false):
 			_status.text += " Primary save failed; backup written."
 	else:
+		LibraryVFX.screen_accent(self, "inventory", 0)
 		_status.text = "Could not place larva: %s" % str(result.get("reason", "unavailable"))
 
 func _use_item(id: String) -> void:
