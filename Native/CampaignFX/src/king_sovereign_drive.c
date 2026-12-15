@@ -104,18 +104,20 @@ int nemsis_drive_lance(const NemsisDriveTiming *timing, double frame, double dis
     if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
     f = frame_clamp(timing, frame);
     time_s = f / timing->fps;
-    head = distance * drive_reach(timing, f) * (1.0 - 0.92 * (double)p.retract);
-    out_fade = 1.0 - smooth_step(timing->recover, timing->return_end, f);
+    /* The head stays on the target through the withdrawal: as the staff returns, the
+     * lance stretches back toward it instead of shrinking into the hand. */
+    head = distance * drive_reach(timing, f);
+    out_fade = 1.0 - smooth_step(timing->return_end - 0.3 * timing->fps, timing->return_end, f);
     for (i = 0; i < count; ++i) {
         u = (double)i / (double)(count - 1);
         env = sin(DRIVE_PI * u);
         if (env < 0.0) env = 0.0;
         wave = 0.7 * sin(DRIVE_TAU * 1.6 * u - 9.0 * time_s) + 0.3 * sin(DRIVE_TAU * 3.2 * u + 5.0 * time_s);
-        sway = wave * distance * 0.035 * (0.25 + 0.75 * u) * (double)p.drive * (1.0 - 0.8 * (double)p.retract);
-        width = (0.6 + 6.0 * sqrt(env)) * (0.4 + 0.6 * (double)p.drive) * (1.0 - 0.5 * (double)p.retract);
+        sway = wave * distance * 0.035 * (0.25 + 0.75 * u) * (double)p.drive * (1.0 + 0.6 * (double)p.retract);
+        width = (0.6 + 6.0 * sqrt(env)) * (0.4 + 0.6 * (double)p.drive) * (1.0 - 0.45 * (double)p.retract);
         width += 0.8 * (double)p.contact * env;
         flow = 0.6 + 0.4 * sin(DRIVE_TAU * 2.0 * u - 14.0 * time_s);
-        alpha = (double)p.drive * (1.0 - 0.85 * (double)p.retract) * (0.4 + 0.6 * sqrt(env)) * flow * out_fade;
+        alpha = (double)p.drive * (1.0 - 0.2 * (double)p.retract) * (0.4 + 0.6 * sqrt(env)) * flow * out_fade;
         alpha += (double)p.flash * smooth_step(0.85, 1.0, u) * 0.6;
         out[i].x = (float)(u * head);
         out[i].y = (float)sway;
@@ -283,7 +285,7 @@ int nemsis_drive_whip(const NemsisDriveTiming *timing, double frame, double dist
     if (t < 0.0) t = 0.0;
     decay = exp(-2.4 * t);
     amp = distance * 0.035 * decay;
-    head = distance * drive_reach(timing, f) * (1.0 - 0.92 * (double)p.retract);
+    head = distance * drive_reach(timing, f);
     for (i = 0; i < count; ++i) {
         u = (double)i / (double)(count - 1);
         sway = sin(DRIVE_TAU * 2.2 * t - 5.0 * u) * amp * u;
