@@ -275,10 +275,6 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_cheester_rindquake_wave(home, target, release, contact)
 		if _sovereign_faultbreaker:
 			_sovereign_fault_wave(home, target, release, contact)
-		if _terra:
-			_terra_faultline(home, target, release, contact)
-			if str(spec.get("vfx_style", "")) == "terra_faultline_slam":
-				_terra_slam_teeth(home, target, release, contact)
 		if _grave and str(spec["gene"]) == "Terra":
 			_grave_faultline(home, target, release, contact)
 			if str(spec.get("vfx_style", "")) == "grave_tombstone_tremor":
@@ -376,8 +372,6 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_sovereign_fault_impact(target, age)
 				if _warden_faultline:
 					_warden_fault_impact(target, direction, age)
-				if _terra:
-					_terra_impact(target, age)
 				if _grave:
 					_grave_terra_impact(target, age)
 				if _king and not _king_crownfall_clip(spec):
@@ -974,52 +968,6 @@ func _ground_wave(start: Vector2, target: Vector2, release: float, contact: floa
 		_broken_ring(start, (10 + launch_age * 80) * _unit, 0.25, _tint, 1 - launch_age / 0.45, 1.4 * _unit)
 		for i in range(3):
 			_dust(start, launch_age, 0.45, i + 20, 0.7)
-
-# Extra rock slabs and dust only for Terra's own ground-wave presentation.
-# They share the existing absolute-time clock and do not affect combat damage.
-# Faultline Slam: stone teeth emerge when the ground wave reaches each point.
-func _terra_slam_teeth(start: Vector2, target: Vector2, release: float, contact: float) -> void:
-	for i in range(1, 15):
-		var u: float = float(i) / 14.0
-		var age: float = _time - lerpf(release, contact, u)
-		if age < 0.0 or age > .75:
-			continue
-		var fade: float = _fade(age, .75)
-		var point: Vector2 = start.lerp(target, u)
-		var height: float = (20.0 + minf(age, .15) * 150.0) * _unit * fade
-		var width: float = 15.0 * _unit
-		var outline := PackedVector2Array([point + Vector2(-width, 0), point + Vector2(-width * .6, -height * .55), point + Vector2(0, -height), point + Vector2(width * .55, -height * .5), point + Vector2(width, 0)])
-		_line(outline, Color(Color("bda47a"), fade * .85), 3.0 * _unit, "add")
-		_diamond(point + Vector2(0, -height), Vector2(4.0, 10.0) * _unit * fade, 0.0, Color(Color("9de085"), fade * .8), true)
-		for chip in range(3):
-			var at: Vector2 = point + Vector2((float(chip) - 1.0) * width * .6, -height - age * (18.0 + float(chip) * 10.0) * _unit)
-			_diamond(at, Vector2(2.5, 5.0) * _unit * fade, float(chip), Color(Color("d6c69d"), fade * .6), true)
-
-func _terra_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
-	var direction: Vector2 = (target - start).normalized()
-	if direction.length_squared() < .001:
-		direction = Vector2.RIGHT
-	var normal: Vector2 = direction.orthogonal()
-	for i in range(1, 13):
-		var u: float = float(i) / 12.0
-		var age: float = _time - lerpf(release, contact, u)
-		if age < 0.0 or age >= .65:
-			continue
-		var point: Vector2 = start.lerp(target, u) + normal * sin(i * 3.0) * 5.0 * _unit
-		_rock(point, age, i + 110, 1.15, true)
-		_dust(point, age, .65, i + 130, 1.2)
-		if i % 3 == 0:
-			_broken_ring(point, (8.0 + age * 38.0) * _unit, .3, Color("b69768"), _fade(age, .65) * .35, 1.5 * _unit)
-
-func _terra_impact(point: Vector2, age: float) -> void:
-	var fade: float = _fade(age, .8)
-	if fade <= 0.0:
-		return
-	_broken_ring(point, (15.0 + age * 145.0) * _unit, .25, Color("c7ab76"), fade * .6, 2.5 * _unit)
-	for i in range(10):
-		_rock(point, age, i + 180, 1.4, true)
-	for i in range(7):
-		_dust(point, age, .8, i + 200, 1.4)
 
 func _aerial(feet: Vector2, home: Vector2, direction: Vector2, now: float, takeoff: float, contact: float) -> void:
 	var launch_age: float = now - takeoff

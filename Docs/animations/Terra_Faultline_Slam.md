@@ -1,7 +1,8 @@
 # Terra: Faultline Slam (PL4) — plan
 
-Status: **planned**. Not implemented. Waiting for approval (project rule: plan first
-for a mutant attack rebuild).
+Status: **built, unverified in Godot**. Option B approved. Built in one pass: native,
+shader and GDScript. The sandbox cannot run Godot, so the PC visual test is still needed.
+See "Implemented (PL4)" at the end.
 
 ## Why Terra
 - Terra has one attack folder: `Assets/Mutants/Terra/Animations/attack_terra.json`,
@@ -75,3 +76,41 @@ for a mutant attack rebuild).
 ## Unverified until the PC test
 - Look, timing, environment light strength, shader compile, mobile cost, and whether the
   ridge reads as a ground wave at fight scale.
+
+## Implemented (PL4)
+- Native: `Native/CampaignFX/src/terra_faultline_slam.{h,c}` (seven pure samplers on one clock:
+  fissures, ridge, chunks, teeth, dust, shock, lights), `terra_faultline_slam_node.{h,cpp}`
+  (`NemsisTerraFaultlineSlam`), registered in `register_types.cpp`.
+- Shader: `Assets/VFX/Shaders/TerraFaultlineSlam.gdshader` (additive warm ground glow behind
+  the front).
+- GDScript: `Scripts/Mutants/TerraFaultlineSlamVFX.gd` (wave node mirrored, never rotated, so
+  "up" stays up; warm light commands). Wired in `AttackVFX.gd` through
+  `_is_native_terra_faultline_slam`, `_configure_terra_faultline` and `_sample_terra_faultline`.
+  The library and composer paths are skipped for `attack_terra` on Terra.
+- Removed: `"Terra:attack_terra"` from `CombatVFXReplacements.gd`. The composer's
+  `_terra_faultline`, `_terra_slam_teeth` and `_terra_impact` and their call sites.
+- Mappings: `CombatAreaMapping` returns -1 for `terra_faultline_slam`. `CombatImpactMapping`
+  has a guard on `vfx_style == "terra_faultline_slam"`. The gene-level Terra mapping stays
+  at 4 for Crownfall, Gravebound, Cheester and the Serpent.
+- Probe: `NativeGameRequirement.gd` checks the Terra class and its seven methods.
+- Smoke test: `Scripts/tests/test_native_terra_faultline_slam.gd` (run on PC).
+- Restore reference: `Backups/Terra_PreNative/`.
+
+### Checks run (offline)
+- C test under ASan and UBSan: passes. Link test: passes.
+- `-Werror` compile of the C source: passes.
+- Node syntax check: passes.
+- Full native library build with SCons (godot-cpp, debug, linux): builds and links. The
+  class name and method names are present in the `.so`.
+- `gdparse` on every changed `.gd`: passes.
+
+### Budget (honest)
+- Attack-specific source: 913 raw lines, about 710 code lines (header, C, node, wrapper, shader).
+  Short of the 2,000-line rule. The gap is reported, not padded.
+
+### Not verified
+- Godot load of the shader and the wrapper, the look, timing, environment light strength,
+  mobile cost, and how the ridge reads at fight scale.
+- The wave is horizontal from home to the target's x. A target far above or below the Terra
+  is not modelled.
+- `Terra` composer colour helpers still read `_terra` (kept, not dead code, for Terra's colour).

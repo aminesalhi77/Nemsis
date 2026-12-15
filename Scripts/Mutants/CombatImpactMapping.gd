@@ -16,6 +16,11 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"ranged_ice": return 2
 		"ranged_lightning": return 3
 		"ranged_earth": return 4
+	# PL4: Faultline Slam impacts come from the native TerraFaultlineSlamVFX. Gene-level
+	# Terra (Crownfall, Gravebound, Cheester, Serpent) keeps style 4. Restore the
+	# "return 4" for this attack only by removing this guard.
+	if authored_style == "terra_faultline_slam":
+		return -1
 	var gene: String = str(spec.get("gene", ""))
 	if identity == "Gravebound" and gene == "Umbra":
 		return 9
@@ -26,7 +31,7 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"Aether": return 5
 		"Umbra": return 6
 		"Mecha": return 7
-			# PL3: Prism impacts come from the native NemsisPrismSpectrumFracture. Restore "return 8" to roll back.
+		# PL3: Prism impacts come from the native NemsisPrismSpectrumFracture. Restore "return 8" to roll back.
 		"Prism": return -1
 	return -1
 

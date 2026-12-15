@@ -15,7 +15,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 			"mecha_salvo": return 7
 	match identity:
 		"Terra":
-			if delivery == "ground_wave" and style == "terra_faultline_slam": return 4
+			# PL4: the native TerraFaultlineSlamVFX owns this attack. Restore "return 4" to roll back.
+			if delivery == "ground_wave" and style == "terra_faultline_slam": return -1
 		"Cheester":
 			if delivery == "ground_wave" and style == "cheester_rindquake": return 4
 		"CrystallineSovereign":
