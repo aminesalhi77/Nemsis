@@ -25,6 +25,10 @@ func configure(additive: bool) -> void:
 	z_index = 1 if additive else 0
 
 func set_commands(packet: Array[Dictionary], blend: String) -> void:
+	# Empty replacement packets are common; no previous drawing needs clearing.
+	# Do not enqueue two redundant redraws per tick for an already-empty layer.
+	if commands.is_empty() and packet.is_empty():
+		return
 	commands.clear()
 	for command in packet:
 		if str(command.get("blend", "mix")) == blend:
