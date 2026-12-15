@@ -13,6 +13,7 @@
 #include "terra_faultline_slam_node.h"
 #include "aqua_tidal_surge_node.h"
 #include "pyro_cinder_cast_node.h"
+#include "aether_celestial_gale_node.h"
 #include "ember_serpent_breath_node.h"
 #include "ember_serpent_black_sun_node.h"
 #include <godot_cpp/godot.hpp>
@@ -37,6 +38,7 @@ static void initialize_campaign_fx(ModuleInitializationLevel level) {
         ClassDB::register_class<NemsisTerraFaultlineSlam>();
         ClassDB::register_class<NemsisAquaTidalSurge>();
         ClassDB::register_class<NemsisPyroCinderCast>();
+        ClassDB::register_class<NemsisAetherCelestialGale>();
         ClassDB::register_class<NemsisSerpentBreath>();
         ClassDB::register_class<NemsisSerpentBlackSun>();
     }

@@ -24,7 +24,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 			# PL5: the native NemsisAquaTidalSurge owns this attack. Restore "return 1" to roll back.
 			if authored == "aqua_tidal_surge": return -1
 		"Aether":
-			if authored == "aether_celestial_gale": return 5
+			# PL7: the native NemsisAetherCelestialGale owns this attack. Restore "return 5" to roll back.
+			if authored == "aether_celestial_gale": return -1
 		"Umbra":
 			if authored == "umbra_abyssal_maw": return 6
 		"Prism":

@@ -67,3 +67,5 @@ Before writing any effect, confirm it is actually reached in game:
   no other sheet uses that style.
 - **Dead helpers after a gate.** Removing the identity branch that called a helper left
   it unreachable. Remove the helper too, and grep for it.
+- **Legacy motions keep identity branches alive.** An identity-scoped composer branch can still serve an inline legacy motion with no `vfx_style` (Aether's `attack`). Before you delete it, list every motion key on the sheet, not just the attack. Gate the native motion only, and keep the identity branch.
+- **Style-gated helpers die with their motion.** A branch gated on `vfx_style` plus identity is dead once the native gate skips that motion. Remove the branch and its helper, and grep for both. Keep the identity-only branches that legacy motions still use.

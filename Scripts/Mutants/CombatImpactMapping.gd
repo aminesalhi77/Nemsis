@@ -29,6 +29,10 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 	# gene-level "Pyro" return by removing this guard.
 	if authored_style == "pyro_cinder_cast":
 		return -1
+	# PL7: Celestial Gale impacts come from the native NemsisAetherCelestialGale. Restore the
+	# gene-level "Aether" return by removing this guard.
+	if authored_style == "aether_celestial_gale":
+		return -1
 	var gene: String = str(spec.get("gene", ""))
 	if identity == "Gravebound" and gene == "Umbra":
 		return 9
