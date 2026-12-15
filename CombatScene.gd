@@ -391,6 +391,7 @@ func _ready() -> void:
 
 	_setup_attack_environment_light()
 	visual_controller.attack_environment_light.connect(_on_attack_environment_light)
+	visual_controller.heavy_impact_requested.connect(screen_shake)
 	visual_controller.attack_vfx_layer = attack_layer
 	visual_controller.manual_attack_choreography = true
 	visual_controller.bind_teams(turn_manager, player_animators, enemy_animators)

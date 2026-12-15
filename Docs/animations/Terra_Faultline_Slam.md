@@ -131,3 +131,10 @@ Clip change in `Assets/Mutants/Terra/Animations/attack_terra.json` only. The oth
 - Backup of the previous clip: `Backups/Terra_PreJump/attack_terra.json.txt`.
 
 Unverified until the PC test: whether the jump height reads well at fight scale, whether the landing squash looks right, whether the vibration is strong enough, and the feel of the fall timing.
+
+## Heavier landing shake (code change, Terra attacker only)
+
+- `CombatVisualController.play_attack_sequence` now wraps the contact callback when the attacker is Terra and the motion is `attack_terra`. At contact it emits `heavy_impact_requested(11.0, 0.3)`, which `CombatScene` connects to its existing `screen_shake`. The shake is 2× the light hit shake (5.5). The `screen_shake` call takes the larger value, so the normal hit shake still runs.
+- Gated on the Terra sheet, so other sheets that share `attack_terra` are unchanged. The defender side is not affected.
+- Backups: `Backups/Terra_PreLanding/` (`CombatVisualController.gd.txt`, `CombatScene.gd.txt`).
+- Not run in Godot. The `screen_shake` setting still turns the shake off in Settings.
