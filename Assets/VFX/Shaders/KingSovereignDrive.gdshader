@@ -16,6 +16,7 @@ uniform float ember = 0.0;
 uniform float fade = 0.0;
 uniform float flash = 0.0;
 uniform float reach = 0.0;
+uniform float release = 1.0;
 uniform float detail_level = 1.0;
 
 float hash21(vec2 p) {
@@ -48,20 +49,21 @@ void fragment() {
     float gr = length(g);
     float ang = atan(g.y, g.x);
     float spiral = 0.5 + 0.5 * sin(3.0 * ang + 9.0 * gr - elapsed * 9.0);
-    float gather_glow = (1.0 - smoothstep(0.0, 0.4, gr)) * gather * (1.0 - 0.5 * retract) * (1.0 - fade);
+    float gather_glow = (1.0 - smoothstep(0.0, 0.4, gr)) * gather * (1.0 - drive) * (1.0 - fade);
     gather_glow *= 0.6 + 0.4 * spiral;
 
     // Lance: follows the eased reach so the head matches the native lance points.
-    float head = reach * (1.0 - 0.92 * retract);
+    // The head stays on the target through the return; the lance only lets go at release.
+    float head = reach;
     float inside = step(0.0, x) * (1.0 - smoothstep(head - 0.02, head + 0.01, x));
     float n = detail_level > 0.5 ? fbm2(vec2(x * 7.0 - elapsed * 3.0, y * 4.0 + elapsed)) : 0.5;
     float streak = 0.5 + 0.5 * sin(x * 40.0 - elapsed * 18.0);
-    float lane = exp(-y * y * 16.0) * inside * (0.35 + 0.65 * n) * drive * (1.0 - fade);
-    float core = exp(-y * y * 60.0) * inside * drive * (1.0 - fade);
+    float lane = exp(-y * y * 16.0) * inside * (0.35 + 0.65 * n) * drive * release * (1.0 - fade);
+    float core = exp(-y * y * 60.0) * inside * drive * release * (1.0 - fade);
     float shimmer = lane * streak * detail_level * 0.35;
     // A bright sheen rides the lance toward the head, so the body looks energised.
     float sheen_x = fract(elapsed * 0.9) * max(head, 0.001);
-    float sheen = exp(-pow((x - sheen_x) * 18.0, 2.0)) * inside * drive * (1.0 - fade) * detail_level * 0.6;
+    float sheen = exp(-pow((x - sheen_x) * 18.0, 2.0)) * inside * drive * release * (1.0 - fade) * detail_level * 0.6;
 
     // Contact: a shock ring, a bloom and radial rays at the target.
     vec2 c = vec2((UV.x - target_u) * aspect_ratio, UV.y - 0.5) * 2.0;

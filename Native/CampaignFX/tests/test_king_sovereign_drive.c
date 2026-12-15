@@ -95,8 +95,16 @@ int main(void) {
     assert(lance[NEMSIS_DRIVE_LANCE_POINTS - 1].x == 0.0f);
     assert(nemsis_drive_lance(&t, 30, 300.0, lance, NEMSIS_DRIVE_LANCE_POINTS));
     assert(fabsf(lance[NEMSIS_DRIVE_LANCE_POINTS - 1].x - 300.0f) < 0.01f);
+    /* The head stays on the target through the withdrawal instead of shrinking into the staff. */
     assert(nemsis_drive_lance(&t, 39, 300.0, lance, NEMSIS_DRIVE_LANCE_POINTS));
-    assert(lance[NEMSIS_DRIVE_LANCE_POINTS - 1].x < 60.0f);
+    assert(fabsf(lance[NEMSIS_DRIVE_LANCE_POINTS - 1].x - 300.0f) < 0.01f);
+    /* As the staff returns, the distance grows; the lance stretches back to match it. */
+    assert(nemsis_drive_lance(&t, 50, 420.0, lance, NEMSIS_DRIVE_LANCE_POINTS));
+    assert(fabsf(lance[NEMSIS_DRIVE_LANCE_POINTS - 1].x - 420.0f) < 0.01f);
+    assert(lance[NEMSIS_DRIVE_LANCE_POINTS / 2].alpha > 0.0f);
+    /* It lets go just before the king is home. */
+    assert(nemsis_drive_lance(&t, 62, 420.0, lance, NEMSIS_DRIVE_LANCE_POINTS));
+    assert(lance[NEMSIS_DRIVE_LANCE_POINTS / 2].alpha == 0.0f);
     assert(nemsis_drive_lance(&t, 90, 300.0, lance, NEMSIS_DRIVE_LANCE_POINTS));
     assert(lance[NEMSIS_DRIVE_LANCE_POINTS / 2].alpha == 0.0f);
 

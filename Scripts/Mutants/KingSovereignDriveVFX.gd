@@ -76,6 +76,7 @@ var _native: RefCounted
 var _mobile := false
 var _unit := 1.0
 var _reach := 0.0
+var _release := 1.0
 var _contact_px := 0.0
 var _axis: Node2D
 var _field: ColorRect
@@ -167,6 +168,8 @@ func sample(seconds: float, spec: Dictionary, source: Vector2, target: Vector2, 
 	if timing.is_empty():
 		return
 	var base := _timing_args(seconds * float(timing.fps), timing)
+	# Same window as the native lance: it holds to the return and lets go just before home.
+	_release = 1.0 - smoothstep(float(timing.return_end) - 0.3 * float(timing.fps), float(timing.return_end), seconds * float(timing.fps))
 	var delta := target - source
 	var distance := delta.length()
 	if not is_finite(distance) or distance < 1.0 or distance > MAX_DRIVE_DISTANCE:
@@ -342,6 +345,7 @@ func _apply_field_params(seconds: float, source_u: float, target_u: float, aspec
 	mat.set_shader_parameter("fade", clampf(_phase[5], 0.0, 1.0))
 	mat.set_shader_parameter("flash", clampf(_phase[6], 0.0, 1.0))
 	mat.set_shader_parameter("reach", clampf(_reach, 0.0, 1.0))
+	mat.set_shader_parameter("release", clampf(_release, 0.0, 1.0))
 	mat.set_shader_parameter("detail_level", 0.0 if _mobile else 1.0)
 
 
