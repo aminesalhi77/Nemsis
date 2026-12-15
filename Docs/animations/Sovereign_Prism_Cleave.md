@@ -57,3 +57,23 @@ guarantee. Output is procedural and targets 2560×1440 without a low-resolution
 source texture, but actual shader compilation, timing, readability, visual
 quality, both facings and performance (including MX330 and phones) still need
 testing. No Godot runtime or screenshot was used here.
+
+## Less geometric refinement — PC review pending
+The user requested a richer appearance and less of the flat geometric look,
+with particular care for lag and errors. The newer prototype uses a bounded
+procedural energy shader and a small sword-charge shader. The native C phase
+simulation is exposed by C++ to synchronize them with the authored contact
+clock. The prior shader-assisted version is preserved under
+`Backups/SovereignCleave_PreRefinement/`. No global screen capture, bloom, ray
+tracing or gameplay changes are involved. The rendering still uses Godot's 2D
+canvas-item shader pipeline; the visual content is animated GPU shading, not a
+static image or a promise of 3D rendering.
+
+To limit cost, the target-area energy and local darkening share one bounded
+shader pass, only shown while active; the charge uses a separate smaller pass.
+Mobile feature-tagged builds use a smaller effect area and skip one noise
+sample. This is a design precaution, not evidence of speed, quality or device
+compatibility. Native builds and offline tests do not compile these Godot
+shaders or verify visual quality, frame time, 1440p or Android behavior. Rebuild
+the native library, then test the Sovereign studio, both facings, VFX toggle,
+interruptions and actual combat on PC; profile phones separately later.

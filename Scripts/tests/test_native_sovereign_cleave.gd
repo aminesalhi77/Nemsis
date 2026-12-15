@@ -34,26 +34,32 @@ func _run() -> void:
 		var fx := director.effect.get_node_or_null("LightAndFilaments/NativeSovereignCleave") as Node2D
 		check(is_instance_valid(fx), "Native effect exists")
 		var energy := director.effect.get_node_or_null("LightAndFilaments/SovereignEnergy") as ColorRect
-		var shadow := director.effect.get_node_or_null("SmokeAndMaterials/SovereignContrast") as ColorRect
-		check(is_instance_valid(energy) and is_instance_valid(shadow), "Shader layers exist")
+		var charge := director.effect.get_node_or_null("LightAndFilaments/SovereignCharge") as ColorRect
+		check(is_instance_valid(energy) and is_instance_valid(charge), "Shader layers exist")
 		check(not is_instance_valid(director.effect.get_node_or_null("LightAndFilaments/LibraryMelee")), "Old melee layer replaced")
 		check(not is_instance_valid(director.effect.get_node_or_null("LightAndFilaments/LibraryExtraMelee")), "Old extra layer replaced")
 		if is_instance_valid(fx):
 			var contact: float = float(director.spec.impact) / float(director.spec.fps)
 			director.sample(contact - 0.3)
-			check(fx.visible, "Charge visible")
+			check(fx.visible, "Native clock active")
+			if is_instance_valid(charge):
+				check(charge.visible, "Charge shader visible before contact")
 			director.sample(contact)
 			check(fx.visible, "Contact visible")
-			if is_instance_valid(energy) and is_instance_valid(shadow):
-				check(energy.visible and shadow.visible, "Shader layers visible at contact")
+			var phases: Variant = fx.call("get_phase_values")
+			check(phases is PackedFloat32Array and phases.size() == 6, "Native phase contract")
+			if phases is PackedFloat32Array and phases.size() == 6:
+				check(float(phases[3]) > 0.0, "Impact phase is aligned with contact")
+			if is_instance_valid(energy):
+				check(energy.visible, "Energy shader visible at contact")
 				check(energy.get_global_rect().get_center().distance_to(target) < 0.1, "Shader layer anchored at target")
 				var mat := energy.material as ShaderMaterial
 				check(is_equal_approx(float(mat.get_shader_parameter("facing")), -1.0 if flipped else 1.0), "Shader mirrored")
 			director.effect.effects_enabled = false
 			director.sample(contact)
 			check(not fx.visible, "VFX toggle hides native effect")
-			if is_instance_valid(energy) and is_instance_valid(shadow):
-				check(not energy.visible and not shadow.visible, "VFX toggle hides shader layers")
+			if is_instance_valid(energy) and is_instance_valid(charge):
+				check(not energy.visible and not charge.visible, "VFX toggle hides shader layers")
 			var ref := weakref(fx)
 			director.free()
 			check(ref.get_ref() == null, "Native effect freed with director")

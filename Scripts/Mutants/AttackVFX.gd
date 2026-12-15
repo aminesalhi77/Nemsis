@@ -14,7 +14,7 @@ var effects_enabled: bool = true
 var sample_count: int = 0
 var commands: Array[Dictionary] = []
 const SovereignEnergyShader: Shader = preload("res://Assets/VFX/Shaders/SovereignCleaveEnergy.gdshader")
-const SovereignShadowShader: Shader = preload("res://Assets/VFX/Shaders/SovereignCleaveShadow.gdshader")
+const SovereignChargeShader: Shader = preload("res://Assets/VFX/Shaders/SovereignCleaveCharge.gdshader")
 const Replacements = preload("res://Scripts/Mutants/CombatVFXReplacements.gd")
 const ImpactStudy = preload("res://Scripts/UI/VFXElementalImpactStudy.gd")
 const ImpactMapping = preload("res://Scripts/Mutants/CombatImpactMapping.gd")
@@ -33,9 +33,10 @@ var _melee_study: Control
 var _area_study: Control
 var _extra_studies: Dictionary = {}
 var _sovereign_energy: ColorRect
-var _sovereign_shadow: ColorRect
+var _sovereign_charge: ColorRect
 var _native_sovereign_cleave: Node2D
 var _is_native_sovereign_cleave := false
+var _mobile_sovereign_cleave := false
 
 func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion: String, target_ground: Vector2 = Vector2(INF, INF)) -> void:
 	actor = source
@@ -45,6 +46,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	motion_key = motion
 	_replacement = Replacements.for_motion(source.sheet_prefix, motion)
 	_is_native_sovereign_cleave = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_prism"
+	_mobile_sovereign_cleave = OS.has_feature("mobile")
 	spec = actor.rig.motions[motion]
 	z_index = 8
 	if _surface == null:
@@ -268,20 +270,20 @@ func _configure_native_sovereign_cleave() -> void:
 	if is_instance_valid(_sovereign_energy):
 		_sovereign_energy.queue_free()
 		_sovereign_energy = null
-	if is_instance_valid(_sovereign_shadow):
-		_sovereign_shadow.queue_free()
-		_sovereign_shadow = null
+	if is_instance_valid(_sovereign_charge):
+		_sovereign_charge.queue_free()
+		_sovereign_charge = null
 	if not _is_native_sovereign_cleave:
 		return
-	if not ClassDB.class_exists("NemsisSovereignCleave") or not ClassDB.can_instantiate("NemsisSovereignCleave"):
+	if not ClassDB.class_exists("NemsisSovereignCleave") or not ClassDB.can_instantiate("NemsisSovereignCleave") or not ClassDB.class_has_method("NemsisSovereignCleave", "get_phase_values"):
 		push_error("Sovereign's Cleave requires the updated native library. Rebuild and restart Godot.")
 		return
 	_native_sovereign_cleave = ClassDB.instantiate("NemsisSovereignCleave") as Node2D
 	if not _native_sovereign_cleave:
 		push_error("Could not initialize native Sovereign's Cleave.")
 		return
-	_sovereign_shadow = _make_sovereign_shader_layer("SovereignContrast", SovereignShadowShader, _surface)
 	_sovereign_energy = _make_sovereign_shader_layer("SovereignEnergy", SovereignEnergyShader, _light)
+	_sovereign_charge = _make_sovereign_shader_layer("SovereignCharge", SovereignChargeShader, _light)
 	_native_sovereign_cleave.name = "NativeSovereignCleave"
 	_native_sovereign_cleave.use_parent_material = true
 	_native_sovereign_cleave.hide()
@@ -302,33 +304,50 @@ func _sample_native_sovereign_cleave(seconds: float) -> void:
 	if not is_instance_valid(_native_sovereign_cleave):
 		return
 	var age: float = ImpactMapping.contact_age(spec, seconds)
-	_native_sovereign_cleave.visible = visible and age >= -0.75 and age <= 0.85
-	var layers_active: bool = visible and age >= -0.27 and age <= 0.85
+	var active: bool = visible and is_finite(age) and age >= -0.75 and age <= 0.85
+	_native_sovereign_cleave.visible = active
 	if is_instance_valid(_sovereign_energy):
-		_sovereign_energy.visible = layers_active
-	if is_instance_valid(_sovereign_shadow):
-		_sovereign_shadow.visible = layers_active
-	if not _native_sovereign_cleave.visible:
+		_sovereign_energy.visible = false
+	if is_instance_valid(_sovereign_charge):
+		_sovereign_charge.visible = false
+	if not active:
 		return
 	var tip: Array = spec.get("tip", [0.0, 0.0])
+	if tip.size() < 2:
+		return
 	var sword: Vector2 = _socket(seconds, Vector2(float(tip[0]), float(tip[1])))
 	var unit: float = clampf(actor.get_world_visual_height() / 124.0, 0.2, 4.0)
 	var facing: float = -1.0 if target_world.x < home_world.x else 1.0
 	var target_local: Vector2 = to_local(target_world)
 	_native_sovereign_cleave.call("sample", age, sword, target_local, unit, facing)
-	if layers_active:
-		var side: float = 520.0 * unit
-		for layer: ColorRect in [_sovereign_shadow, _sovereign_energy]:
-			if not is_instance_valid(layer):
-				continue
-			layer.size = Vector2.ONE * side
-			layer.position = target_local - layer.size * 0.5
-			var mat := layer.material as ShaderMaterial
-			mat.set_shader_parameter("attack_age", age)
-		if is_instance_valid(_sovereign_energy):
-			var energy_material := _sovereign_energy.material as ShaderMaterial
-			energy_material.set_shader_parameter("facing", facing)
-			energy_material.set_shader_parameter("detail_level", 0.0 if OS.has_feature("mobile") else 1.0)
+	var phases: Variant = _native_sovereign_cleave.call("get_phase_values")
+	if not phases is PackedFloat32Array or phases.size() != 6:
+		return
+	for value: float in phases:
+		if not is_finite(value):
+			return
+	if is_instance_valid(_sovereign_charge) and phases[0] > 0.001:
+		var side: float = 144.0 * unit
+		_sovereign_charge.size = Vector2.ONE * side
+		_sovereign_charge.position = sword - _sovereign_charge.size * 0.5
+		var charge_mat := _sovereign_charge.material as ShaderMaterial
+		charge_mat.set_shader_parameter("attack_age", age)
+		charge_mat.set_shader_parameter("charge", clampf(phases[0], 0.0, 1.0))
+		_sovereign_charge.visible = true
+	if is_instance_valid(_sovereign_energy) and (phases[2] > 0.001 or phases[3] > 0.001 or phases[4] > 0.001 or (age >= 0.0 and phases[5] > 0.001)):
+		var side: float = (440.0 if _mobile_sovereign_cleave else 520.0) * unit
+		_sovereign_energy.size = Vector2.ONE * side
+		_sovereign_energy.position = target_local - _sovereign_energy.size * 0.5
+		var mat := _sovereign_energy.material as ShaderMaterial
+		mat.set_shader_parameter("attack_age", age)
+		mat.set_shader_parameter("facing", facing)
+		mat.set_shader_parameter("detail_level", 0.0 if _mobile_sovereign_cleave else 1.0)
+		mat.set_shader_parameter("sweep_progress", clampf(phases[1], 0.0, 1.0))
+		mat.set_shader_parameter("sweep_opacity", clampf(phases[2], 0.0, 1.0))
+		mat.set_shader_parameter("impact", clampf(phases[3], 0.0, 1.0))
+		mat.set_shader_parameter("fracture", clampf(phases[4], 0.0, 1.0))
+		mat.set_shader_parameter("shards", clampf(phases[5], 0.0, 1.0) if age >= 0.0 else 0.0)
+		_sovereign_energy.visible = true
 
 # Additional visual phases reuse the native-sampled library studies, without
 # touching the original replacement or the combat signal. They live only for
