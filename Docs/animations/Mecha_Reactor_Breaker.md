@@ -93,3 +93,14 @@ Status: **built, unverified in Godot**. The sandbox cannot run Godot, so the PC 
 
 ### Unverified until the PC test
 - Look and colour, timing against the 48-frame clip, the cyan shader at fight scale, the fist socket position, contact placement on the target, environment light strength, shader compile, and mobile cost.
+
+## Canvas-free rebuild (presentation change, Mecha sheet only)
+
+Requested: remove the canvas look for every mutant attack except Terra.
+
+- `Scripts/Mutants/MechaReactorBreakerVFX.gd` has no `draw_*` call left. The launch ring, the cyan trail, the drive arcs, the charge coil, the crawling bolts, the heptagon contact rings, the impact arcs and the sparks are pooled `Sprite2D` nodes on one shared glow texture, on an additive material.
+- Each diamond is two crossed streaks oriented along its radius. Each trail and spark is a stretched streak.
+- The launch ring still stays on the home anchor, and the fist layers still follow the punch, as in PL8.
+- The shock body shader field, timing, native samples and light commands are unchanged.
+- The old wrapper is backed up to `Backups/Mecha_PreCanvas/MechaReactorBreakerVFX.gd.txt`.
+- Not run in Godot. Check whether the heptagon contact rings still read as rings at fight scale, and whether the trail is too thick.

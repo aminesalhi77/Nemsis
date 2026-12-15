@@ -1,13 +1,16 @@
 extends Node2D
-## Dedicated Mecha / attack_mecha Reactor Breaker presentation (PL8).
+## Dedicated Mecha / attack_mecha Reactor Breaker presentation (PL8, canvas-free rebuild).
 ## Cosmetic only: no hits, colliders, rewards, saves or damage.
 ##
 ## The fist gathers reactor charge with crawling lightning. At travel start a launch ring
 ## opens and a cyan trail runs back from the fist. The punch lands on the target at impact,
 ## with heptagon contact rings, diamonds, impact arcs and sparks. Fist space is moved to the
 ## socket every frame. Contact space is rotated to the punch direction.
-## The native library samples every layer from the authored clip, so replaying or
-## scrubbing the attack gives the same frame.
+##
+## Every layer is a pooled Sprite2D that shares one soft glow texture, on an additive
+## material. Each frame the native samples place the sprites, so no draw_* call is used. The
+## shock body is still the shader field. The native library samples every layer from the
+## authored clip, so replaying or scrubbing the attack gives the same frame.
 
 const ShockShader: Shader = preload("res://Assets/VFX/Shaders/MechaReactorBreaker.gdshader")
 const NATIVE_CLASS := "NemsisMechaReactorBreaker"
@@ -36,11 +39,15 @@ const MIN_DISTANCE := 1.0
 # Field padding in units, so the glow reaches a little past both ends of the punch.
 const PAD := 12.0
 const FIELD_HEIGHT := 56.0
+const GLOW_SIZE := 64
 const CORE := Color(0.85, 1.0, 1.0)
 const CYAN := Color(0.4, 0.92, 1.0)
 const DEEP := Color(0.25, 0.85, 1.0)
 const SPARK := Color(0.82, 1.0, 1.0)
 const DIAMOND_SATURATION := 0.3
+# Diamond arms are stretched glows. Width is a fraction of the arm length.
+const DIAMOND_WIDTH_FACTOR := 0.2
+const DIAMOND_ACROSS := 0.33
 
 var _native: RefCounted
 var _unit := 1.0
@@ -52,19 +59,21 @@ var _angle := 0.0
 # Home anchor for the launch ring. It stays on the ground while the fist moves.
 var _launch := Vector2.ZERO
 var _distance := MIN_DISTANCE
+var _glow: Texture2D
+var _additive: CanvasItemMaterial
 var _launch_root: Node2D
 var _fist_root: Node2D
 var _field: ColorRect
 var _contact: Node2D
-var _charge_layer: Node2D
-var _bolt_layer: Node2D
-var _ring_layer: Node2D
-var _trail_layer: Node2D
-var _drive_layer: Node2D
-var _contact_ring_layer: Node2D
-var _diamond_layer: Node2D
-var _impact_arc_layer: Node2D
-var _spark_layer: Node2D
+var _ring_pool: Array[Sprite2D] = []
+var _trail_pool: Array[Sprite2D] = []
+var _drive_pool: Array[Sprite2D] = []
+var _charge_pool: Array[Sprite2D] = []
+var _bolt_pool: Array[Sprite2D] = []
+var _contact_ring_pool: Array[Sprite2D] = []
+var _impact_arc_pool: Array[Sprite2D] = []
+var _diamond_pool: Array[Sprite2D] = []
+var _spark_pool: Array[Sprite2D] = []
 var _charge := PackedFloat32Array()
 var _bolts := PackedFloat32Array()
 var _rings := PackedFloat32Array()
@@ -89,6 +98,9 @@ func initialize() -> bool:
 	_native = ClassDB.instantiate(NATIVE_CLASS) as RefCounted
 	if not is_instance_valid(_native):
 		return false
+	_glow = _make_glow_texture()
+	_additive = CanvasItemMaterial.new()
+	_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_launch_root = Node2D.new()
 	_launch_root.name = "MechaLaunch"
 	add_child(_launch_root)
@@ -104,19 +116,20 @@ func initialize() -> bool:
 	_field.material = field_material
 	_fist_root.add_child(_field)
 	# The launch ring is drawn at the home anchor. The fist layers follow the punch.
-	_ring_layer = _make_layer("MechaLaunchRings", _launch_root, _draw_rings)
+	_ring_pool = _pool(_launch_root, RING_COUNT * RING_POINTS)
 	# Draw order in fist space, back to front: trail, drive arcs, charge, bolts.
-	_trail_layer = _make_layer("MechaTrail", _fist_root, _draw_trail)
-	_drive_layer = _make_layer("MechaDrive", _fist_root, _draw_drive)
-	_charge_layer = _make_layer("MechaCoil", _fist_root, _draw_charge)
-	_bolt_layer = _make_layer("MechaBolts", _fist_root, _draw_bolts)
+	_trail_pool = _pool(_fist_root, TRAIL_COUNT)
+	_drive_pool = _pool(_fist_root, DRIVE_ARCS * DRIVE_POINTS)
+	_charge_pool = _pool(_fist_root, CHARGE_ARCS * CHARGE_POINTS)
+	_bolt_pool = _pool(_fist_root, BOLT_COUNT * BOLT_POINTS)
 	_contact = Node2D.new()
 	_contact.name = "MechaContact"
 	add_child(_contact)
-	_contact_ring_layer = _make_layer("MechaContactRings", _contact, _draw_contact_rings)
-	_impact_arc_layer = _make_layer("MechaImpactArcs", _contact, _draw_impact_arcs)
-	_diamond_layer = _make_layer("MechaDiamonds", _contact, _draw_diamonds)
-	_spark_layer = _make_layer("MechaSparks", _contact, _draw_sparks)
+	# Contact order, back to front: contact rings, impact arcs, diamonds, sparks.
+	_contact_ring_pool = _pool(_contact, CONTACT_RINGS * CONTACT_POINTS)
+	_impact_arc_pool = _pool(_contact, IMPACT_ARCS * IMPACT_POINTS)
+	_diamond_pool = _pool(_contact, 2 * DIAMOND_COUNT)
+	_spark_pool = _pool(_contact, SPARK_COUNT)
 	return true
 
 
@@ -145,7 +158,7 @@ func sample(seconds: float, spec: Dictionary, home: Vector2, target: Vector2, la
 		return
 	show()
 	_update_punch(seconds, timing, frame)
-	_redraw_layers()
+	_apply_layers()
 
 
 ## Warm-cyan lights for battle lighting: the fist charge, the trail glow at the fist, and the
@@ -243,129 +256,121 @@ func _update_punch(seconds: float, timing: Dictionary, frame: float) -> void:
 	mat.set_shader_parameter("head_fraction", (PAD + _distance * progress) / span)
 
 
-func _redraw_layers() -> void:
-	_trail_layer.queue_redraw()
-	_drive_layer.queue_redraw()
-	_ring_layer.queue_redraw()
-	_charge_layer.queue_redraw()
-	_bolt_layer.queue_redraw()
-	_contact_ring_layer.queue_redraw()
-	_impact_arc_layer.queue_redraw()
-	_diamond_layer.queue_redraw()
-	_spark_layer.queue_redraw()
-
-
-func _make_layer(layer_name: String, parent: Node, draw_callback: Callable) -> Node2D:
-	var layer := Node2D.new()
-	layer.name = layer_name
-	parent.add_child(layer)
-	if draw_callback.is_valid():
-		layer.draw.connect(draw_callback)
-	return layer
-
-
-# Draw one open polyline from a point packet (x, y, width, alpha).
-func _strand(canvas: Node2D, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float) -> void:
-	if count < 2 or data.size() < offset + count * 4:
-		return
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	var width := 0.0
-	for i in range(count):
-		var k := offset + i * 4
-		points.append(Vector2(data[k], data[k + 1]) * _unit)
-		colors.append(Color(tint.r, tint.g, tint.b, clampf(data[k + 3] * alpha_scale, 0.0, 1.0)))
-		width += data[k + 2]
-	width /= float(count)
-	canvas.draw_polyline_colors(points, colors, maxf(width * width_scale * _unit, 1.0))
-
-
-# Draw a closed ring from a point packet. Per-point alpha leaves gaps.
-func _ring(canvas: Node2D, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float) -> void:
-	if count < 3 or data.size() < offset + count * 4:
-		return
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	var width := 0.0
-	for i in range(count):
-		width += data[offset + i * 4 + 2]
-	width /= float(count)
-	for i in range(count + 1):
-		var k := offset + (i % count) * 4
-		points.append(Vector2(data[k], data[k + 1]) * _unit)
-		colors.append(Color(tint.r, tint.g, tint.b, clampf(data[k + 3], 0.0, 1.0)))
-	canvas.draw_polyline_colors(points, colors, maxf(width * width_scale * _unit, 1.0))
-
-
-func _draw_trail() -> void:
-	for i in range(TRAIL_COUNT):
-		var k := i * 5
-		var alpha := _trail[k + 4]
-		var length := _trail[k + 3] * _unit
-		if alpha <= 0.01 or length <= 0.1:
-			continue
-		var base := Vector2(_trail[k], _trail[k + 1]) * _unit
-		var dir := Vector2.from_angle(_trail[k + 2])
-		_trail_layer.draw_line(base, base + dir * length, Color(DEEP.r, DEEP.g, DEEP.b, alpha), maxf(1.6 * _unit, 1.0))
-
-
-func _draw_drive() -> void:
-	for a in range(DRIVE_ARCS):
-		_strand(_drive_layer, _drive, a * DRIVE_POINTS * 4, DRIVE_POINTS, CYAN, 1.0, 1.0)
-
-
-func _draw_rings() -> void:
+## Sprite placement for every layer.
+func _apply_layers() -> void:
 	for r in range(RING_COUNT):
-		_ring(_ring_layer, _rings, r * RING_POINTS * 4, RING_POINTS, DEEP, 1.0)
-
-
-func _draw_charge() -> void:
+		_strand(_ring_pool, r * RING_POINTS, _rings, r * RING_POINTS * 4, RING_POINTS, DEEP, 1.0, 1.0)
+	for i in range(TRAIL_COUNT):
+		_shard(_trail_pool[i], _trail, i * 5, DEEP, 1.6)
+	for a in range(DRIVE_ARCS):
+		_strand(_drive_pool, a * DRIVE_POINTS, _drive, a * DRIVE_POINTS * 4, DRIVE_POINTS, CYAN, 1.0, 1.0)
 	for a in range(CHARGE_ARCS):
 		var tint := DEEP.lerp(CORE, float(a) / float(CHARGE_ARCS))
-		_strand(_charge_layer, _charge, a * CHARGE_POINTS * 4, CHARGE_POINTS, tint, 1.2, 1.0)
-
-
-func _draw_bolts() -> void:
+		_strand(_charge_pool, a * CHARGE_POINTS, _charge, a * CHARGE_POINTS * 4, CHARGE_POINTS, tint, 1.2, 1.0)
 	for b in range(BOLT_COUNT):
-		_strand(_bolt_layer, _bolts, b * BOLT_POINTS * 4, BOLT_POINTS, SPARK, 0.6, 1.0)
-
-
-func _draw_contact_rings() -> void:
+		_strand(_bolt_pool, b * BOLT_POINTS, _bolts, b * BOLT_POINTS * 4, BOLT_POINTS, SPARK, 0.6, 1.0)
 	for r in range(CONTACT_RINGS):
-		_strand(_contact_ring_layer, _contact_rings, r * CONTACT_POINTS * 4, CONTACT_POINTS, CYAN, 1.1, 1.0)
-
-
-func _draw_impact_arcs() -> void:
+		_strand(_contact_ring_pool, r * CONTACT_POINTS, _contact_rings, r * CONTACT_POINTS * 4, CONTACT_POINTS, CYAN, 1.1, 1.0)
 	for a in range(IMPACT_ARCS):
-		_strand(_impact_arc_layer, _impact_arcs, a * IMPACT_POINTS * 4, IMPACT_POINTS, CORE, 1.1, 1.0)
-
-
-func _draw_diamonds() -> void:
+		_strand(_impact_arc_pool, a * IMPACT_POINTS, _impact_arcs, a * IMPACT_POINTS * 4, IMPACT_POINTS, CORE, 1.1, 1.0)
 	for i in range(DIAMOND_COUNT):
-		_draw_diamond(_diamond_layer, _diamonds, i * 5)
-
-
-func _draw_sparks() -> void:
+		_apply_diamond(i)
 	for i in range(SPARK_COUNT):
-		var k := i * 5
-		var alpha := _sparks[k + 4]
-		var length := _sparks[k + 3] * _unit
-		if alpha <= 0.01 or length <= 0.1:
+		_shard(_spark_pool[i], _sparks, i * 5, SPARK, 1.6)
+
+
+# One diamond as two crossed streaks, oriented along its radius.
+func _apply_diamond(i: int) -> void:
+	var along_sprite: Sprite2D = _diamond_pool[i * 2]
+	var across_sprite: Sprite2D = _diamond_pool[i * 2 + 1]
+	var k := i * 5
+	if _diamonds.size() < k + 5 or _diamonds[k + 2] <= 0.01:
+		along_sprite.visible = false
+		across_sprite.visible = false
+		return
+	var centre := Vector2(_diamonds[k], _diamonds[k + 1]) * _unit
+	var along := Vector2.from_angle(centre.angle()) * maxf(_diamonds[k + 3] * _unit, 0.8)
+	var across := along.orthogonal() * DIAMOND_ACROSS
+	var colour := Color.from_hsv(fposmod(_diamonds[k + 4], 1.0), DIAMOND_SATURATION, 1.0)
+	var alpha := clampf(_diamonds[k + 2], 0.0, 1.0)
+	var width := maxf(along.length() * DIAMOND_WIDTH_FACTOR, 0.4)
+	_streak(along_sprite, centre - along, centre + along, width, colour, alpha)
+	_streak(across_sprite, centre - across, centre + across, width, colour, alpha)
+
+
+## Soft radial glow texture, built once. No draw calls.
+func _make_glow_texture() -> Texture2D:
+	var image := Image.create(GLOW_SIZE, GLOW_SIZE, false, Image.FORMAT_RGBA8)
+	var half := float(GLOW_SIZE) * 0.5
+	for y in range(GLOW_SIZE):
+		for x in range(GLOW_SIZE):
+			var d := Vector2(float(x) + 0.5 - half, float(y) + 0.5 - half).length() / half
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * a))
+	return ImageTexture.create_from_image(image)
+
+
+# Every Mecha layer is a light, so every pooled sprite is additive.
+func _pool(parent: Node2D, count: int) -> Array[Sprite2D]:
+	var pool: Array[Sprite2D] = []
+	for i in range(count):
+		var sprite := Sprite2D.new()
+		sprite.texture = _glow
+		sprite.material = _additive
+		sprite.visible = false
+		parent.add_child(sprite)
+		pool.append(sprite)
+	return pool
+
+
+# Place one round glow at a point. Diameter is in pixels.
+func _place(sprite: Sprite2D, at: Vector2, diameter: float, colour: Color, alpha: float) -> void:
+	if alpha <= 0.01 or diameter <= 0.05:
+		sprite.visible = false
+		return
+	sprite.visible = true
+	sprite.position = at
+	sprite.rotation = 0.0
+	sprite.scale = Vector2.ONE * (diameter / float(GLOW_SIZE))
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
+
+
+# Place one stretched glow between two points, for a streak.
+func _streak(sprite: Sprite2D, from: Vector2, to: Vector2, width: float, colour: Color, alpha: float) -> void:
+	var delta := to - from
+	var length := delta.length()
+	if alpha <= 0.01 or length <= 0.05:
+		sprite.visible = false
+		return
+	sprite.visible = true
+	sprite.position = (from + to) * 0.5
+	sprite.rotation = delta.angle()
+	sprite.scale = Vector2(length + width * 2.0, width * 3.0) / float(GLOW_SIZE)
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
+
+
+# One sprite per point of an open strand. Packet points are (x, y, width, alpha).
+func _strand(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float) -> void:
+	for i in range(count):
+		var sprite: Sprite2D = pool[start + i]
+		var k := offset + i * 4
+		if data.size() < k + 4:
+			sprite.visible = false
 			continue
-		var base := Vector2(_sparks[k], _sparks[k + 1]) * _unit
-		var dir := Vector2.from_angle(_sparks[k + 2])
-		_spark_layer.draw_line(base, base + dir * length, Color(SPARK.r, SPARK.g, SPARK.b, alpha), maxf(1.6 * _unit, 1.0))
+		var at := Vector2(data[k], data[k + 1]) * _unit
+		var diameter := maxf(data[k + 2] * width_scale * _unit * 5.0, 2.0)
+		_place(sprite, at, diameter, tint, data[k + 3] * alpha_scale)
 
 
-# Draw one diamond from a particle packet (x, y, alpha, size, hue), oriented along its radius.
-func _draw_diamond(canvas: Node2D, data: PackedFloat32Array, k: int) -> void:
+# Shard packet (x, y, angle, length, alpha), drawn as a streak.
+func _shard(sprite: Sprite2D, data: PackedFloat32Array, k: int, colour: Color, width: float) -> void:
 	if data.size() < k + 5:
+		sprite.visible = false
 		return
-	var alpha := data[k + 2]
-	if alpha <= 0.01:
+	var base := Vector2(data[k], data[k + 1]) * _unit
+	var dir := Vector2.from_angle(data[k + 2])
+	var length := data[k + 3] * _unit
+	if length <= 0.1:
+		sprite.visible = false
 		return
-	var centre := Vector2(data[k], data[k + 1]) * _unit
-	var along := Vector2.from_angle(centre.angle()) * maxf(data[k + 3] * _unit, 0.8)
-	var across := along.orthogonal() * 0.33
-	var hued := Color.from_hsv(fposmod(data[k + 4], 1.0), DIAMOND_SATURATION, 1.0, clampf(alpha, 0.0, 1.0))
-	canvas.draw_colored_polygon(PackedVector2Array([centre + along, centre + across, centre - along, centre - across]), hued)
+	_streak(sprite, base, base + dir * length, maxf(width * _unit, 1.0), colour, data[k + 4])
