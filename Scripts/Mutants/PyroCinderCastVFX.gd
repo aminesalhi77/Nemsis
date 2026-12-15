@@ -52,6 +52,8 @@ const MOTE_SATURATION := 0.8
 var _native: RefCounted
 var _mobile := false
 var _unit := 1.0
+# True before the authored contact frame. Pre-contact lights carry the "windup" tag.
+var _pre_contact := false
 var _home := Vector2.ZERO
 var _feet := Vector2.ZERO
 var _target := Vector2.ZERO
@@ -150,6 +152,7 @@ func sample(seconds: float, spec: Dictionary, home: Vector2, target: Vector2, fe
 	_angle = delta.angle() if delta.length() > 0.001 else 0.0
 	_distance = clampf(delta.length() / _unit, MIN_DISTANCE, MAX_DISTANCE)
 	var frame := seconds * float(timing["fps"])
+	_pre_contact = seconds < float(timing["impact"]) / float(timing["fps"])
 	if not _sample_layers(frame, timing):
 		hide()
 		return
@@ -181,7 +184,7 @@ func light_commands(role: String) -> Array:
 			"angle": 0.0,
 			"color": colour,
 			"blend": "add",
-			"role": role,
+			"role": "windup" if _pre_contact else role,
 			"environment_light": true,
 		})
 	return commands

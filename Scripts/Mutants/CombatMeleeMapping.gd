@@ -20,7 +20,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"Cheester":
 			if style == "cheester_reactor_knuckle" and delivery == "melee": return 7
 		"Mecha":
-			if style == "mecha_reactor_breaker" and delivery == "melee": return 7
+			# PL8: the native NemsisMechaReactorBreaker owns this contact. Restore "return 7" to roll back.
+			if style == "mecha_reactor_breaker" and delivery == "melee": return -1
 		"AbyssalDiver":
 			if style == "diver_piston_breaker" and delivery == "melee": return 7
 		"CrystallineSovereign":

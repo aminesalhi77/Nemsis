@@ -24,6 +24,7 @@ const TerraFaultlineSlamVFX = preload("res://Scripts/Mutants/TerraFaultlineSlamV
 const AquaTidalSurgeVFX = preload("res://Scripts/Mutants/AquaTidalSurgeVFX.gd")
 const PyroCinderCastVFX = preload("res://Scripts/Mutants/PyroCinderCastVFX.gd")
 const AetherCelestialGaleVFX = preload("res://Scripts/Mutants/AetherCelestialGaleVFX.gd")
+const MechaReactorBreakerVFX = preload("res://Scripts/Mutants/MechaReactorBreakerVFX.gd")
 const GraveboundTremorVFX = preload("res://Scripts/Mutants/GraveboundTremorVFX.gd")
 const SovereignAetherfallVFX = preload("res://Scripts/Mutants/SovereignAetherfallVFX.gd")
 const SovereignFaultbreakerVFX = preload("res://Scripts/Mutants/SovereignFaultbreakerVFX.gd")
@@ -69,12 +70,14 @@ var _is_native_terra_faultline_slam := false
 var _is_native_aqua_tidal_surge := false
 var _is_native_pyro_cinder_cast := false
 var _is_native_aether_celestial_gale := false
+var _is_native_mecha_reactor_breaker := false
 var _king_drive: Node2D
 var _prism_fracture: Node2D
 var _terra_fault: Node2D
 var _aqua_tide: Node2D
 var _pyro_bolt: Node2D
 var _aether_gale_vfx: Node2D
+var _mecha_breaker_vfx: Node2D
 var _gravebound_grasp: Node2D
 var _is_native_gravebound_tremor := false
 var _gravebound_tremor: Node2D
@@ -112,6 +115,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_is_native_sovereign_faultbreaker = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_terra"
 	_mobile_sovereign_cleave = OS.has_feature("mobile")
 	spec = actor.rig.motions[motion]
+	_is_native_mecha_reactor_breaker = source.sheet_prefix == "Mecha" and motion == "attack_mecha" and str(spec.get("vfx_style", "")) == "mecha_reactor_breaker"
 	z_index = 8
 	if _surface == null:
 		_surface = AttackVFXLayer.new()
@@ -141,6 +145,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_configure_aqua_tidal_surge()
 	_configure_pyro_cinder_cast()
 	_configure_aether_celestial_gale()
+	_configure_mecha_reactor_breaker()
 	_configure_serpent_breath()
 	_configure_serpent_black_sun()
 	sample(0)
@@ -150,7 +155,7 @@ func sample(seconds: float) -> void:
 	sample_count += 1
 	visible = effects_enabled and is_instance_valid(actor) and is_instance_valid(actor.rig) and actor.rig.state == motion_key
 	commands = []
-	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame and not _is_native_sovereign_faultbreaker and not _is_native_sovereign_aetherfall and not _is_native_gravebound_tremor and not _is_native_gravebound_grasp and not _is_native_diver_hadal and not _is_native_serpent_breath and not _is_native_king_royal_eclipse and not _is_native_sovereign_drive and not _is_native_serpent_black_sun and not _is_native_prism_fracture and not _is_native_terra_faultline_slam and not _is_native_aqua_tidal_surge and not _is_native_pyro_cinder_cast and not _is_native_aether_celestial_gale:
+	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame and not _is_native_sovereign_faultbreaker and not _is_native_sovereign_aetherfall and not _is_native_gravebound_tremor and not _is_native_gravebound_grasp and not _is_native_diver_hadal and not _is_native_serpent_breath and not _is_native_king_royal_eclipse and not _is_native_sovereign_drive and not _is_native_serpent_black_sun and not _is_native_prism_fracture and not _is_native_terra_faultline_slam and not _is_native_aqua_tidal_surge and not _is_native_pyro_cinder_cast and not _is_native_aether_celestial_gale and not _is_native_mecha_reactor_breaker:
 		var context: Dictionary = {
 			"unit": actor.get_world_visual_height() / 124.0,
 			"identity": actor.sheet_prefix,
@@ -178,6 +183,7 @@ func sample(seconds: float) -> void:
 	_sample_aqua_tidal_surge(time)
 	_sample_pyro_cinder_cast(time)
 	_sample_aether_celestial_gale(time)
+	_sample_mecha_reactor_breaker(time)
 	_sample_serpent_breath(time)
 	_sample_serpent_black_sun(time)
 	if visible and _is_native_prism_fracture and is_instance_valid(_prism_fracture):
@@ -190,6 +196,8 @@ func sample(seconds: float) -> void:
 		commands.append_array(_pyro_bolt.call("light_commands", "impact"))
 	if visible and _is_native_aether_celestial_gale and is_instance_valid(_aether_gale_vfx):
 		commands.append_array(_aether_gale_vfx.call("light_commands", "impact"))
+	if visible and _is_native_mecha_reactor_breaker and is_instance_valid(_mecha_breaker_vfx):
+		commands.append_array(_mecha_breaker_vfx.call("light_commands", "impact"))
 	if _surface != null:
 		_surface.set_commands(commands, "mix")
 		_light.set_commands(commands, "add")
@@ -200,7 +208,7 @@ func _configure_library_impact() -> void:
 	if is_instance_valid(_impact_study):
 		_impact_study.queue_free()
 		_impact_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge or _is_native_pyro_cinder_cast or _is_native_aether_celestial_gale:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge or _is_native_pyro_cinder_cast or _is_native_aether_celestial_gale or _is_native_mecha_reactor_breaker:
 		return
 	var style: int = int(_replacement.get("impact", -1)) if not _replacement.is_empty() else ImpactMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -237,7 +245,7 @@ func _configure_library_projectile() -> void:
 	if is_instance_valid(_projectile_study):
 		_projectile_study.queue_free()
 		_projectile_study = null
-	if not is_instance_valid(actor) or _surface == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge or _is_native_pyro_cinder_cast or _is_native_aether_celestial_gale:
+	if not is_instance_valid(actor) or _surface == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge or _is_native_pyro_cinder_cast or _is_native_aether_celestial_gale or _is_native_mecha_reactor_breaker:
 		return
 	var style: int = int(_replacement.get("projectile", -1)) if not _replacement.is_empty() else ProjectileMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -284,7 +292,7 @@ func _configure_library_melee() -> void:
 	if is_instance_valid(_melee_study):
 		_melee_study.queue_free()
 		_melee_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge or _is_native_pyro_cinder_cast or _is_native_aether_celestial_gale:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge or _is_native_pyro_cinder_cast or _is_native_aether_celestial_gale or _is_native_mecha_reactor_breaker:
 		return
 	var style: int = int(_replacement.get("melee", -1)) if not _replacement.is_empty() else MeleeMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -325,7 +333,7 @@ func _configure_library_area() -> void:
 	if is_instance_valid(_area_study):
 		_area_study.queue_free()
 		_area_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge or _is_native_pyro_cinder_cast or _is_native_aether_celestial_gale:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge or _is_native_pyro_cinder_cast or _is_native_aether_celestial_gale or _is_native_mecha_reactor_breaker:
 		return
 	var style: int = int(_replacement.get("area", -1)) if not _replacement.is_empty() else AreaMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -961,6 +969,35 @@ func _sample_aether_celestial_gale(seconds: float) -> void:
 		return
 	var socket_point := _socket(seconds, Vector2(float(tip[0]), float(tip[1])))
 	_aether_gale_vfx.call("sample", seconds, spec, socket_point, to_local(target_world), to_local(actor.global_position), actor.get_world_visual_height() / 124.0, visible)
+
+# Reactor Breaker (PL8): a fist charge with crawling lightning, a launch ring and fist
+# trail from travel start, then a contact shock with rings, diamonds, arcs and sparks.
+# Native-only, gated on Mecha + attack_mecha + mecha_reactor_breaker. Fist space starts at the fist socket.
+func _configure_mecha_reactor_breaker() -> void:
+	if is_instance_valid(_mecha_breaker_vfx):
+		_mecha_breaker_vfx.queue_free()
+		_mecha_breaker_vfx = null
+	if not _is_native_mecha_reactor_breaker:
+		return
+	_mecha_breaker_vfx = MechaReactorBreakerVFX.new()
+	_mecha_breaker_vfx.name = "MechaReactorBreaker"
+	_surface.add_child(_mecha_breaker_vfx)
+	if not bool(_mecha_breaker_vfx.call("initialize")):
+		_mecha_breaker_vfx.queue_free()
+		_mecha_breaker_vfx = null
+
+func _sample_mecha_reactor_breaker(seconds: float) -> void:
+	if not is_instance_valid(_mecha_breaker_vfx):
+		return
+	if not is_instance_valid(actor) or not is_instance_valid(actor.rig):
+		_mecha_breaker_vfx.hide()
+		return
+	var tip: Array = spec.get("tip", [0.0, 0.0])
+	if tip.size() < 2:
+		_mecha_breaker_vfx.hide()
+		return
+	var socket_point := _socket(seconds, Vector2(float(tip[0]), float(tip[1])))
+	_mecha_breaker_vfx.call("sample", seconds, spec, socket_point, to_local(target_world), to_local(home_world), actor.get_world_visual_height() / 124.0, visible)
 
 # Faultline Slam (PL4): a ground wave from the Terra's home point, with cracks,
 # stone teeth, rock chunks, dust, a contact shock and warm light. Native-only.

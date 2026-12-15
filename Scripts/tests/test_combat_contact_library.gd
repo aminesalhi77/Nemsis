@@ -16,6 +16,7 @@ func check(ok: bool, message: String) -> void:
 func _run() -> void:
 	check(Melee.style_for({"delivery": "ranged", "vfx_style": "cheester_reactor_knuckle"}, "Cheester") == -1, "ranged must not acquire melee accents")
 	check(Area.style_for({"delivery": "ground_wave", "vfx_style": "rift_fault_chime"}, "RiftBellower") == -1, "Rift Bellower remains unchanged")
+	check(Melee.style_for({"delivery": "melee", "vfx_style": "mecha_reactor_breaker"}, "Mecha") == -1, "Reactor Breaker contact is native-only")
 	for item: Dictionary in [
 		{"name": "claw_rake", "style": 0}, {"name": "cross_cut", "style": 2},
 		{"name": "piercing_thrust", "style": 3}, {"name": "weapon_sweep", "style": 8},
@@ -38,7 +39,6 @@ func _run() -> void:
 		{"identity": "DreadCavalier", "motion": "attack_aether", "child": "LibraryMelee"},
 		{"identity": "EmberSerpent", "motion": "attack_terra", "child": "LibraryArea"},
 		{"identity": "AbyssalDiver", "motion": "attack_mecha", "child": "LibraryMelee"},
-		{"identity": "Mecha", "motion": "attack_mecha", "child": "LibraryMelee"},
 		{"identity": "CrystallineSovereign", "motion": "attack_aether", "child": "LibraryMelee"},
 		{"identity": "WolfskinWarden", "motion": "attack_terra", "child": "LibraryMelee"},
 		{"identity": "WolfskinWarden", "motion": "attack_aether", "child": "LibraryMelee"},

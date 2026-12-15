@@ -33,6 +33,10 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 	# gene-level "Aether" return by removing this guard.
 	if authored_style == "aether_celestial_gale":
 		return -1
+	# PL8: Reactor Breaker contact comes from the native NemsisMechaReactorBreaker. Restore the
+	# gene-level "Mecha" return by removing this guard.
+	if authored_style == "mecha_reactor_breaker":
+		return -1
 	var gene: String = str(spec.get("gene", ""))
 	if identity == "Gravebound" and gene == "Umbra":
 		return 9
