@@ -37,6 +37,7 @@ func initialize() -> bool:
 	add_child(_axis)
 	_field = ColorRect.new()
 	_field.name = "EclipseField"
+	_field.color = Color(0.0, 0.0, 0.0, 0.0)
 	_field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var field_material := ShaderMaterial.new()
 	field_material.shader = EclipseShader
@@ -51,6 +52,7 @@ func initialize() -> bool:
 	add_child(_seal_root)
 	_seal = ColorRect.new()
 	_seal.name = "CrackedSeal"
+	_seal.color = Color(0.0, 0.0, 0.0, 0.0)
 	_seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var seal_material := ShaderMaterial.new()
 	seal_material.shader = EclipseShader
@@ -136,23 +138,8 @@ func sample(seconds: float, spec: Dictionary, source: Vector2, target: Vector2, 
 func _draw_axis() -> void:
 	var canvas := _canvas
 	var u := _unit
-	var points := _stream.size() / 4
-	for i in range(points - 1):
-		var a := i * 4
-		var b := a + 4
-		var alpha := (_stream[a + 3] + _stream[b + 3]) * 0.5
-		if alpha <= 0.002:
-			continue
-		var width := (_stream[a + 2] + _stream[b + 2]) * 0.5 * u
-		canvas.draw_line(Vector2(_stream[a], _stream[a + 1]) * u, Vector2(_stream[b], _stream[b + 1]) * u, Color(0.42, 0.18, 0.9, alpha * 0.35), maxf(width * 3.4, 1.0))
-	for i in range(points - 1):
-		var a := i * 4
-		var b := a + 4
-		var alpha := (_stream[a + 3] + _stream[b + 3]) * 0.5
-		if alpha <= 0.002:
-			continue
-		var width := (_stream[a + 2] + _stream[b + 2]) * 0.5 * u
-		canvas.draw_line(Vector2(_stream[a], _stream[a + 1]) * u, Vector2(_stream[b], _stream[b + 1]) * u, Color(0.84, 0.78, 1.0, alpha * 0.9), maxf(width, 0.6))
+	_draw_stream_ribbon(true)
+	_draw_stream_ribbon(false)
 	for i in range(SHARD_COUNT):
 		var k := i * 5
 		var shard_alpha := _shards[k + 4]
@@ -175,3 +162,50 @@ func _draw_axis() -> void:
 		if mote_alpha <= 0.01:
 			continue
 		canvas.draw_circle(Vector2(_motes[k], _motes[k + 1]) * u, _motes[k + 3] * u, Color(0.8, 0.7, 1.0, mote_alpha))
+
+# A continuous tapered ribbon along the stream. Segment-by-segment lines left
+# blocky joints and hard square ends, so the path is one polygon with a
+# per-vertex color fade plus round joints where the core meets the glow.
+func _draw_stream_ribbon(glow: bool) -> void:
+	var canvas := _canvas
+	var u := _unit
+	var count := _stream.size() / 4
+	if count < 2:
+		return
+	var centers := PackedVector2Array()
+	var halves := PackedFloat32Array()
+	var alphas := PackedFloat32Array()
+	for i in range(count):
+		var k := i * 4
+		centers.append(Vector2(_stream[k], _stream[k + 1]) * u)
+		halves.append(maxf(_stream[k + 2] * u * (3.4 if glow else 1.0) * 0.5, 0.3))
+		alphas.append(_stream[k + 3] * (0.35 if glow else 0.9))
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	var left_colors := PackedColorArray()
+	var right_colors := PackedColorArray()
+	var tint := Color(0.42, 0.18, 0.9) if glow else Color(0.84, 0.78, 1.0)
+	for i in range(count):
+		var prev: Vector2 = centers[maxi(i - 1, 0)]
+		var nxt: Vector2 = centers[mini(i + 1, count - 1)]
+		var tangent := nxt - prev
+		if tangent.length_squared() < 0.0001:
+			tangent = Vector2.RIGHT
+		var normal := tangent.normalized().orthogonal()
+		left.append(centers[i] + normal * halves[i])
+		right.append(centers[i] - normal * halves[i])
+		left_colors.append(Color(tint.r, tint.g, tint.b, alphas[i]))
+		right_colors.append(Color(tint.r, tint.g, tint.b, alphas[i]))
+	var polygon := PackedVector2Array()
+	var colors := PackedColorArray()
+	for i in range(count):
+		polygon.append(left[i])
+		colors.append(left_colors[i])
+	for i in range(count - 1, -1, -1):
+		polygon.append(right[i])
+		colors.append(right_colors[i])
+	canvas.draw_polygon(polygon, colors)
+	if not glow and not _mobile:
+		for i in range(count):
+			if alphas[i] > 0.01:
+				canvas.draw_circle(centers[i], halves[i], Color(tint.r, tint.g, tint.b, alphas[i]))
