@@ -20,6 +20,8 @@ static func probe() -> Dictionary:
 		return {"ok": false, "reason": "missing_native_sovereign_cleave_rebuild_library"}
 	if not ClassDB.class_exists("NemsisSovereignVoidflame") or not ClassDB.can_instantiate("NemsisSovereignVoidflame") or not ClassDB.class_has_method("NemsisSovereignVoidflame", "sample"):
 		return {"ok": false, "reason": "missing_native_sovereign_voidflame_rebuild_library"}
+	if not ClassDB.class_exists("NemsisSovereignFaultbreaker") or not ClassDB.can_instantiate("NemsisSovereignFaultbreaker") or not ClassDB.class_has_method("NemsisSovereignFaultbreaker", "sample"):
+		return {"ok": false, "reason": "missing_native_sovereign_faultbreaker_rebuild_library"}
 	if not ClassDB.class_exists(Stardust.CLASS_NAME):
 		return {"ok": false, "reason": "missing_class"}
 	var candidate: Variant = ClassDB.instantiate(Stardust.CLASS_NAME)

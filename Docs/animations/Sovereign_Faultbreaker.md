@@ -38,3 +38,25 @@ execute Godot or prove contact position, gameplay damage, camera/HUD behavior,
 continuity, VFX clarity or appearance. On PC test both facings, contact timing,
 sword-to-ground connection, camera framing, interruptions and revival. No engine,
 headless run or screenshots were used for this step.
+
+## Dedicated native redesign — PC review pending
+This attack now calls its own `Scripts/Mutants/SovereignFaultbreakerVFX.gd`,
+C phase sampler and C++ binding in `Native/CampaignFX/src/sovereign_faultbreaker*`,
+and `Assets/VFX/Shaders/SovereignFaultbreaker.gdshader`. The shader instances
+render a charge on the animated sword tip, a traveling ground fracture with
+crystal teeth, a contact eruption, dust and flecks. The initial legacy composer,
+controller and impact mapping are backed up in `Backups/SovereignFaultbreaker_PreNative/`.
+The old generic composer and library impact are suppressed for this move only;
+the separate existing WeaponTrail remains. Frames 28 and 38 still own release and
+single gameplay contact; the effect itself causes no damage. The ground wave
+uses the existing actor home and defender ground anchors, not the sword tip; the
+sword-to-ground connection, target placement and fallback target if no ground is
+provided need visual inspection. No animation or gameplay rules were changed.
+
+Build the native library again and restart Godot. Back up saves before opening
+`Scenes/Dev/SovereignStudio.tscn`; press F6 and choose TERRA / Faultbreaker.
+Review both facings, charge attachment, wave travel, slam connection, contact,
+VFX toggle, cancellation and GPU cost. Two local bounded shader instances and a
+lower-detail mobile path do not guarantee speed or mobile compatibility. Linux
+native builds, eager library load, C phase tests, linkage, static parsing and
+shader interface checks are not shader compilation or visual/runtime testing.
