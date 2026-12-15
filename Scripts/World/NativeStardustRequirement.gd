@@ -5,12 +5,36 @@ extends RefCounted
 const CLASS_NAME := "NemsisCampaignFX"
 const MESSAGE := "The floating sanctuary requires the native stardust library for this platform. Build and install the matching debug or release library, then restart Godot. See Native/CampaignFX/README.md. Your island was not opened."
 
+const EXTENSION_PATH := "res://Native/CampaignFX/campaign_fx.gdextension"
+
+# Godot normally loads extensions from its generated extension list. Try an
+# explicit load as well when the list has not loaded this extension yet.
+static func ensure_extension_loaded() -> Dictionary:
+	if GDExtensionManager.is_extension_loaded(EXTENSION_PATH):
+		return {"ok": true}
+	var status: int = GDExtensionManager.load_extension(EXTENSION_PATH)
+	if not GDExtensionManager.is_extension_loaded(EXTENSION_PATH):
+		return {"ok": false, "reason": "extension_load_failed", "load_status": status}
+	return {"ok": true}
+
 static func probe() -> Dictionary:
-	if not ClassDB.class_exists("NemsisIslandStardust") or not ClassDB.can_instantiate("NemsisIslandStardust"):
+	var load_result := ensure_extension_loaded()
+	if not load_result.get("ok", false):
+		return load_result
+	if not ClassDB.class_exists("NemsisIslandStardust"):
 		return {"ok": false, "reason": "missing_stardust_renderer"}
-	if not ClassDB.class_exists(CLASS_NAME):
-		return {"ok": false, "reason": "missing_class"}
-	return inspect_candidate(ClassDB.instantiate(CLASS_NAME))
+	if not ClassDB.can_instantiate("NemsisIslandStardust"):
+		return {"ok": false, "reason": "stardust_renderer_not_instantiable"}
+	return {"ok": true}
+
+static func describe_failure(result: Dictionary) -> String:
+	var reason := str(result.get("reason", "unknown"))
+	var details := "Native check: " + reason
+	if result.has("load_status"):
+		details += " (extension load status %s)" % str(result["load_status"])
+	if result.has("method"):
+		details += " (method %s)" % str(result["method"])
+	return details
 
 static func valid_samples(value: Variant, count: int) -> bool:
 	if not value is PackedFloat32Array or value.size() != count * 4:

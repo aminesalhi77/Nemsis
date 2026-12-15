@@ -429,8 +429,9 @@ is a separate developer entrypoint, not subject to the main-game startup gate.
 The floating sanctuary's plus-shaped stardust now uses a dedicated native C
 simulation and C++ Node2D renderer, with drift, twinkles and layered glints.
 Its live drawing has no GDScript fallback; the older lab preview is unchanged.
-Preflight requires the native renderer and existing sampler API before changing
-or restoring a world. A direct-load or node-creation failure blocks saving.
+Preflight requires the native renderer before changing or restoring a world.
+The main-game startup also checks the native library class; other effects check
+their own sampler availability. A direct-load or node-creation failure blocks saving.
 The active extension descriptor is included; compiled binaries remain local and
 must be supplied for each OS and export target. The two normal blinking-star
 layers remain GDScript. See `Native/CampaignFX/README.md`. This new look is a

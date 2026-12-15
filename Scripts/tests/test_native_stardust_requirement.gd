@@ -25,6 +25,8 @@ class Broken extends RefCounted:
 		return PackedFloat32Array()
 
 func _initialize() -> void:
+	assert(Requirement.describe_failure({"reason": "extension_load_failed", "load_status": 1}).contains("extension_load_failed"))
+	assert(Requirement.describe_failure({"reason": "missing_method", "method": "example"}).contains("example"))
 	assert(not Requirement.inspect_candidate(null).ok)
 	assert(not Requirement.inspect_candidate(MissingDetails.new()).ok)
 	assert(not Requirement.inspect_candidate(Broken.new()).ok)

@@ -1,8 +1,8 @@
 # Required native game foundation
 
 The normal game requires the `NemsisCampaignFX` C/C++ GDExtension at startup,
-before opening the main menu. It checks the expected native API and tests the
-ambient samplers; if unavailable or incompatible, it pauses save writes, shows
+before opening the main menu. It checks that the native classes needed by the
+game are registered; if unavailable or incompatible, it pauses save writes, shows
 an error and exits. This is a native foundation, not a rewrite of gameplay or
 UI: those systems remain in GDScript. The extension currently implements VFX
 sampling in C with C++ Godot bindings. The floating sanctuary's `+` stardust
@@ -15,11 +15,12 @@ path and may have their own checks.
 player/developer build and every export target must provide its own matching
 library. A project checkout without the correct library may show an extension
 load error in the editor; the sanctuary cannot be entered until it is built.
-The game checks both native stardust samplers before entering or migrating to
+The game checks the native stardust renderer before entering or migrating to
 the islands. A direct island scene launch fails closed and pauses save writes
 if the native implementation is missing or the native node cannot be created.
-The live stardust no longer reads the ambient sampler arrays; the startup
-sampler checks are retained for the rest of the extension API.
+The live stardust does not read the older ambient sampler arrays; other effects
+check their own sampler availability. If startup fails, the dialog now reports
+a short diagnostic reason and extension load status.
 Back up your saves before testing these safeguards.
 
 The source uses the official Godot C++ bindings at tag `godot-4.4-stable`
