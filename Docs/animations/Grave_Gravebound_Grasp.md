@@ -39,3 +39,15 @@ and ranged/single-contact contracts, not engine behavior or visuals. No Godot,
 headless engine or screenshots were run. PC review must include both facings,
 effect direction and alignment, seams, HUD/zoom, damage timing, interruption,
 return to idle, shared ash defeat and revival.
+
+## Canvas-free spectral hand (presentation change, Gravebound Grasp)
+
+Requested: no canvas look for any mutant attack except Terra. This was the canvas part of the Gravebound Grasp attack. The wrapper, shader, and native samples are unchanged.
+
+- `Scripts/Mutants/GraveboundGraspHand.gd` has no `draw_*` call. Each finger segment is three pooled `Sprite2D` glows stretched along the segment: a dark outline and a translucent spectral body (normal blend), and a narrow additive glint.
+- Each knuckle is one additive glow disc at the joint where the old circle was drawn.
+- Glow diameters are scaled by 2 (`GLOW_VISIBLE_RATIO`), because a soft radial glow's visible stroke is about half its diameter. This keeps the old stroke widths.
+- Mobile still skips finger 1.
+- Every sprite is set or hidden each frame, so a skipped finger or faded segment never keeps a stale pose.
+- The old helper is backed up to `Backups/GraveboundGrasp_PreCanvas/GraveboundGraspHand.gd.txt`.
+- Not run in Godot. Check the hand's silhouette and glint on PC and mobile.
