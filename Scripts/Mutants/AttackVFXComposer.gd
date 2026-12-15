@@ -1957,15 +1957,19 @@ func _king_drive_arcs(point: Vector2, direction: Vector2, frame: float) -> void:
 # Crownfall Rupture (Skeleton King, Terra): one finished attack on one clock.
 # Reason: the earlier build placed its wave, crowns and ground pieces one segment at a
 # time, and the eruption finished too fast to read. Plan: one front travels from the
-# home anchor to the target; from contact on, one age drives the crest, shards, crackle,
-# rays, rocks, dust and a long dissolve, and everything finishes together.
-# Timeline at 24 fps: front 18-30, contact 30, crest rises 30-35, holds to about 44,
-# dissolves into motes 44-58, light and dust settle by frame 60 (the clip end).
+# Crownfall Rupture, 96 frames at 24 fps (4.0 s). Contact is frame 30 and the clip ends at
+# frame 96, so one contact-based age runs the whole eruption: 0.0-0.8 crowns rise and hold,
+# 0.8-1.8 they dissolve into motes, fissures run out 0.1-0.7 and cool until 2.75, embers
+# drift off the cracks, rays and arcs flare then fade, and dust and light settle at the end.
 const CROWNFALL_CROWNS := 12
 const CROWNFALL_SHARDS := 10
 const CROWNFALL_RAYS := 8
 const CROWNFALL_ARCS := 4
-const CROWNFALL_LIFE := 1.2
+const CROWNFALL_FISSURES := 6
+const CROWNFALL_EMBERS := 14
+const CROWNFALL_LIFE := 2.75  # (96 - 30) / 24, contact to clip end
+const CROWNFALL_HOLD := 0.8
+const CROWNFALL_DISSOLVE := 1.8
 
 func _king_crownfall_clip(spec: Dictionary) -> bool:
 	return _king and str(spec.get("vfx_style", "")) == "king_crownfall_rupture"
@@ -1995,10 +1999,11 @@ func _crownfall_front(start: Vector2, target: Vector2, travel: float, launch_age
 	if launch_age < 0.45:
 		_broken_ring(start, (10.0 + launch_age * 80.0) * _unit, 0.25, _tint, 1.0 - launch_age / 0.45, 1.4 * _unit)
 
-# The eruption: one crest with twelve crowns on a shared rise, a hold, then a dissolve.
+# The eruption: one crest of twelve crowns, a hold, a dissolve, then fissures, embers and light
+# that cool and settle by the clip end.
 func _crownfall_eruption(start: Vector2, target: Vector2, age: float) -> void:
 	var rise: float = minf(age, 0.2) / 0.2
-	var dissolve: float = smoothstep(0.4, 1.0, age)
+	var dissolve: float = smoothstep(CROWNFALL_HOLD, CROWNFALL_DISSOLVE, age)
 	var fade: float = _fade(age, CROWNFALL_LIFE)
 	var normal: Vector2 = (target - start).normalized().orthogonal()
 	var stature := PackedFloat32Array()
@@ -2022,32 +2027,77 @@ func _crownfall_eruption(start: Vector2, target: Vector2, age: float) -> void:
 		var top: Vector2 = start.lerp(target, u) + Vector2(0, -110.0 * stature[k] * rise * (1.0 - 0.3 * dissolve)) * _unit
 		for m in range(3):
 			var drift: float = _hash(k * 7 + m + 1200)
-			var rising: float = age * (40.0 + drift * 60.0)
+			var rising: float = minf(age, 2.0) * (40.0 + drift * 60.0)
 			var at: Vector2 = top + Vector2((drift - 0.5) * 24.0, -rising) * _unit
-			var mote_alpha: float = dissolve * (1.0 - smoothstep(0.8, CROWNFALL_LIFE, age)) * 0.85
+			var mote_alpha: float = dissolve * (1.0 - smoothstep(2.0, CROWNFALL_LIFE, age)) * 0.85
 			_diamond(at, Vector2(1.6, 4.5) * _unit, float(m) + float(k), Color(Color("e6c8ff"), mote_alpha), true)
+	# Shards fly on a ballistic arc for 0.9 s, land on the ground and fade out.
+	var flight: float = minf(age, 0.9)
 	for s in range(CROWNFALL_SHARDS):
 		var angle: float = -PI * 0.5 + (_hash(s + 1000) - 0.5) * 2.4
 		var speed: float = 150.0 + _hash(s + 1100) * 120.0
-		var at: Vector2 = target + Vector2(cos(angle) * speed * age, sin(angle) * speed * age + 210.0 * age * age) * _unit
-		_diamond(at, Vector2(2.0, 8.0) * _unit * (1.0 - 0.4 * age), angle + PI * 0.5, Color(Color("f2d6a0"), fade * 0.8 * (1.0 - smoothstep(0.6, CROWNFALL_LIFE, age))), true)
+		var at: Vector2 = target + Vector2(cos(angle) * speed * flight, sin(angle) * speed * flight + 210.0 * flight * flight) * _unit
+		var shard_alpha: float = fade * 0.8 * (1.0 - smoothstep(0.9, 1.9, age))
+		_diamond(at, Vector2(2.0, 8.0) * _unit * (1.0 - 0.4 * flight), angle + PI * 0.5, Color(Color("f2d6a0"), shard_alpha), true)
 	for i in range(CROWNFALL_ARCS):
 		var turn: float = float(i) * 1.7 + _time * (2.0 if i % 2 == 0 else -1.6)
 		var arc_color := Color("f2d6a0") if i % 2 == 0 else Color("c194e6")
-		_arc(target, (26.0 + float(i) * 12.0 + age * 110.0) * _unit, turn, turn + 1.2, arc_color, fade * 0.6, (2.6 - float(i) * 0.4) * _unit, 0.35)
+		var arc_alpha: float = 0.6 * (1.0 - smoothstep(0.8, 2.0, age))
+		_arc(target, (26.0 + float(i) * 12.0 + minf(age, 0.8) * 110.0) * _unit, turn, turn + 1.2, arc_color, arc_alpha, (2.6 - float(i) * 0.4) * _unit, 0.35)
+	# Rays flare out in the first half second, then fade.
+	var reach: float = 18.0 + minf(age, 0.5) * 170.0
+	var ray_alpha: float = 0.45 * (1.0 - smoothstep(0.5, 1.5, age))
 	for r in range(CROWNFALL_RAYS):
 		var dir: Vector2 = Vector2.from_angle(float(r) * TAU / float(CROWNFALL_RAYS) + 0.2)
-		_line(PackedVector2Array([target + dir * 18.0 * _unit, target + dir * (18.0 + age * 150.0) * _unit]), Color(Color("c79cf0"), fade * 0.45), 2.0 * _unit, "add")
+		_line(PackedVector2Array([target + dir * 18.0 * _unit, target + dir * reach * _unit]), Color(Color("c79cf0"), ray_alpha), 2.0 * _unit, "add")
 	for k in range(16):
 		_rock(start.lerp(target, (float(k) + 0.5) / 16.0), age, 700 + k, 1.4, true)
 	for k in range(10):
 		_dust(start.lerp(target, (float(k) + 0.5) / 10.0), age, CROWNFALL_LIFE, 740 + k, 1.5)
 	var impact := Color("b9a487")
-	_light(target, (120.0 + age * 150.0) * _unit, impact, fade * 0.32)
+	_light(target, (120.0 + minf(age, 0.8) * 150.0) * _unit, impact, fade * 0.32)
+	var ring_alpha: float = 0.65 * (1.0 - smoothstep(0.6, 1.6, age))
 	for i in range(5):
-		_broken_ring(target, (20.0 + age * (125.0 + float(i) * 28.0)) * _unit, 0.3, impact, fade * 0.65, 3.0 * _unit)
+		_broken_ring(target, (20.0 + minf(age, 1.0) * (125.0 + float(i) * 28.0)) * _unit, 0.3, impact, ring_alpha, 3.0 * _unit)
 	for i in range(8):
 		_rock(target, age, 760 + i, 1.9, true)
+	_crownfall_fissures(target, age)
+	_crownfall_embers(target, age)
+
+# Fissures: six glowing cracks run out along the ground from the impact, then cool to nothing.
+func _crownfall_fissures(target: Vector2, age: float) -> void:
+	var grow: float = smoothstep(0.1, 0.7, age)
+	var heat: float = 1.0 - smoothstep(0.7, CROWNFALL_LIFE, age)
+	if grow <= 0.0 or heat <= 0.0:
+		return
+	for f in range(CROWNFALL_FISSURES):
+		var side: float = 1.0 if f < 3 else -1.0
+		var spread: float = float(f % 3 - 1) * 0.35 + (_hash(f + 1300) - 0.5) * 0.2
+		var dir := Vector2(side * cos(spread), sin(spread) * 0.45).normalized()
+		var length: float = (90.0 + _hash(f + 1310) * 90.0) * grow * _unit
+		var crack := PackedVector2Array()
+		for j in range(9):
+			var u: float = float(j) / 8.0
+			crack.append(target + dir * length * u + Vector2(0, sin(u * 9.0 + float(f)) * 4.0 * u) * _unit)
+		var flicker: float = 0.8 + 0.2 * sin(_time * 18.0 + float(f) * 2.3)
+		_line(crack, Color(Color("2b1a14"), heat * 0.7), 4.0 * _unit)
+		_line(crack, Color(Color("ff8a3d"), heat * 0.8 * flicker), 1.6 * _unit, "add")
+		_stamp("glow", crack[crack.size() - 1], Vector2(14.0, 6.0) * _unit, 0.0, Color(Color("ffb070"), heat * grow * 0.6 * flicker), "add")
+
+# Embers lift off the cracks in a band along the fissures, each for about 1.2-2.0 s.
+func _crownfall_embers(target: Vector2, age: float) -> void:
+	for e in range(CROWNFALL_EMBERS):
+		var launch: float = 0.25 + _hash(e + 1400) * 1.0
+		var life: float = 1.2 + _hash(e + 1500) * 0.8
+		var t: float = age - launch
+		if t <= 0.0 or t >= life:
+			continue
+		var side: float = (_hash(e + 1600) - 0.5) * 220.0
+		var rise: float = t * (34.0 + _hash(e + 1700) * 42.0)
+		var sway: float = sin(t * 5.0 + float(e)) * 10.0
+		var at: Vector2 = target + Vector2(side + sway, -6.0 - rise) * _unit
+		var alpha: float = sin(clampf(t / life, 0.0, 1.0) * PI) * 0.9
+		_stamp("spark", at, Vector2(3.0, 3.0) * _unit, 0.0, Color(Color("ffb070"), alpha), "add")
 
 func _king_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	for i in range(1, 17):

@@ -2,7 +2,7 @@
   "label": "Crownfall Rupture",
   "gene": "Terra",
   "delivery": "ground_wave",
-  "frames": 60,
+  "frames": 96,
   "fps": 24,
   "impact": 30,
   "release": 18,
@@ -208,6 +208,44 @@
     },
     {
       "frame": 60,
+      "bones": {}
+    },
+    {
+      "frame": 66,
+      "bones": {
+        "arm_l": {
+          "angle": 1
+        },
+        "head": {
+          "angle": -1
+        },
+        "cape": {
+          "angle": 1
+        },
+        "cape_r": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 80,
+      "bones": {
+        "arm_l": {
+          "angle": -1
+        },
+        "head": {
+          "angle": 1
+        },
+        "cape": {
+          "angle": -1
+        },
+        "cape_r": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 96,
       "bones": {}
     }
   ],
