@@ -47,6 +47,8 @@ const FLOOR_TINT := Color(1.0, 0.45, 0.15)
 const SMOKE := Color(0.24, 0.12, 0.07)
 const SCORCH_TINT := Color(0.08, 0.04, 0.03)
 const EMBER_SATURATION := 0.85
+# Fire enhancement: embers are drawn larger so they read as sparks lifting off the flame.
+const EMBER_SIZE_SCALE := 1.5
 const MOTE_SATURATION := 0.8
 
 var _native: RefCounted
@@ -331,7 +333,7 @@ func _draw_wisps() -> void:
 
 func _draw_embers() -> void:
 	for i in range(EMBER_COUNT):
-		_draw_mote(_ember_layer, _embers, i * 5, HOT, 1.0, EMBER_SATURATION)
+		_draw_mote(_ember_layer, _embers, i * 5, HOT, 1.0, EMBER_SATURATION, EMBER_SIZE_SCALE)
 
 
 func _draw_launch() -> void:
@@ -394,13 +396,13 @@ func _draw_sparks() -> void:
 
 # Draw one soft mote from a particle packet (x, y, alpha, size, hue). The hue is
 # blended toward the base tint by `hue_mix` when the native hue is not used.
-func _draw_mote(canvas: Node2D, data: PackedFloat32Array, k: int, base: Color, hue_mix: float, saturation: float = 0.9) -> void:
+func _draw_mote(canvas: Node2D, data: PackedFloat32Array, k: int, base: Color, hue_mix: float, saturation: float = 0.9, size_scale: float = 1.0) -> void:
 	if data.size() < k + 5:
 		return
 	var alpha := data[k + 2]
 	if alpha <= 0.01:
 		return
-	var radius := maxf(data[k + 3] * _unit, 0.6)
+	var radius := maxf(data[k + 3] * size_scale * _unit, 0.6)
 	var hued := Color.from_hsv(fposmod(data[k + 4], 1.0), saturation, 1.0, clampf(alpha, 0.0, 1.0))
 	var colour := base.lerp(hued, hue_mix)
 	colour.a = clampf(alpha, 0.0, 1.0)
