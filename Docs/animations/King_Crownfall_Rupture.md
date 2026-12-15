@@ -66,3 +66,27 @@ native sampler and no new automated test. PC review: the front should move
 smoothly from home to the target with no pieces; no crown should exist before
 frame 30; everything should erupt together; both facings; no overlap with the
 Sovereign Drive or the Royal Eclipse.
+
+## Round 2: longer and cooler, same clock
+
+Reason: the eruption was 0.9 seconds and finished before the clip did, so it read as
+thin. The attack should use the whole clip. Contact stays on frame 30 because the
+hit depends on it, and the 60-frame clip is not lengthened, because a longer clip
+would change combat timing for every Skeleton King Terra attack. The extra
+duration therefore comes from the effects, which now run to the clip end.
+
+Plan and timeline (24 fps, all from the one contact age):
+- 18 to 30: the front travels home to target with a dust band and a crackling tip.
+- 30 to 35: the crest rises; the crowns share one rise.
+- 30 to 44: the crowns hold, with a violet glow under the gold lip.
+- 30 to 60: ten shards fly on a ballistic arc, four crackling arcs and eight light
+  rays spread from the target, and light and dust fade out.
+- 44 to 58: the crowns dissolve into rising motes.
+- Still one event: nothing is scheduled per segment, and nothing appears late.
+
+Result: `_crownfall_front` and `_crownfall_eruption` in
+`Scripts/Mutants/AttackVFXComposer.gd`. `gdparse` passes. Not verified in Godot.
+
+Open decision: the clip itself is still 60 frames. Lengthening it would give the
+effects more room, but it changes combat timing for this attack, so it needs a
+separate decision.

@@ -1955,11 +1955,17 @@ func _king_drive_arcs(point: Vector2, direction: Vector2, frame: float) -> void:
 		_arc(point, (22.0 + float(i) * 14.0) * _unit, turn, turn + 1.35, color, fade * .65, (3.5 - float(i) * .5) * _unit, .8)
 
 # Crownfall Rupture (Skeleton King, Terra): one finished attack on one clock.
-# Reason: the earlier build placed its wave, crowns and ground pieces one segment at
-# a time, so the attack read as parts arriving in turn. Plan: a single front travels
-# from the home anchor to the target; from contact on, every crown, rock, dust cloud,
-# ring and flash is drawn from one shared age and finishes together.
+# Reason: the earlier build placed its wave, crowns and ground pieces one segment at a
+# time, and the eruption finished too fast to read. Plan: one front travels from the
+# home anchor to the target; from contact on, one age drives the crest, shards, crackle,
+# rays, rocks, dust and a long dissolve, and everything finishes together.
+# Timeline at 24 fps: front 18-30, contact 30, crest rises 30-35, holds to about 44,
+# dissolves into motes 44-58, light and dust settle by frame 60 (the clip end).
 const CROWNFALL_CROWNS := 12
+const CROWNFALL_SHARDS := 10
+const CROWNFALL_RAYS := 8
+const CROWNFALL_ARCS := 4
+const CROWNFALL_LIFE := 1.2
 
 func _king_crownfall_clip(spec: Dictionary) -> bool:
 	return _king and str(spec.get("vfx_style", "")) == "king_crownfall_rupture"
@@ -1969,10 +1975,10 @@ func _king_crownfall_rupture(start: Vector2, target: Vector2, release: float, co
 	var age: float = _time - contact
 	if age < 0.0:
 		_crownfall_front(start, target, travel, _time - release)
-	elif age < 0.9:
+	elif age < CROWNFALL_LIFE:
 		_crownfall_eruption(start, target, age)
 
-# The travelling front is one continuous ridge from the home anchor to its moving tip.
+# The travelling front: one ridge with a trailing dust band and a crackling tip.
 func _crownfall_front(start: Vector2, target: Vector2, travel: float, launch_age: float) -> void:
 	if travel <= 0.0:
 		return
@@ -1981,15 +1987,19 @@ func _crownfall_front(start: Vector2, target: Vector2, travel: float, launch_age
 	for i in range(13):
 		var u: float = travel * float(i) / 12.0
 		points.append(start.lerp(target, u) + normal * sin(float(i) * 4.3 + _time * 3.0) * 2.5 * _unit)
+	var tip: Vector2 = points[points.size() - 1]
+	_line(points, Color(Color("8d7a62"), 0.22), 16.0 * _unit)
 	_line(points, Color(Color("2b202a"), 0.85), 5.0 * _unit)
 	_line(points, Color(_tint, 0.75), 1.3 * _unit, "add")
+	_electric(tip + normal * 7.0 * _unit, tip - normal * 7.0 * _unit, 0.8, int(floor(_time * 12.0)))
 	if launch_age < 0.45:
 		_broken_ring(start, (10.0 + launch_age * 80.0) * _unit, 0.25, _tint, 1.0 - launch_age / 0.45, 1.4 * _unit)
 
-# The eruption: one crest polyline with twelve crowns, all rising on the same age.
+# The eruption: one crest with twelve crowns on a shared rise, a hold, then a dissolve.
 func _crownfall_eruption(start: Vector2, target: Vector2, age: float) -> void:
-	var fade: float = _fade(age, 0.9)
 	var rise: float = minf(age, 0.2) / 0.2
+	var dissolve: float = smoothstep(0.4, 1.0, age)
+	var fade: float = _fade(age, CROWNFALL_LIFE)
 	var normal: Vector2 = (target - start).normalized().orthogonal()
 	var stature := PackedFloat32Array()
 	for k in range(CROWNFALL_CROWNS):
@@ -2003,19 +2013,35 @@ func _crownfall_eruption(start: Vector2, target: Vector2, age: float) -> void:
 		var spike: float = maxf(0.0, 1.0 - absf(u - centre) * CROWNFALL_CROWNS * 2.0)
 		var base: Vector2 = start.lerp(target, u) + normal * sin(float(j) * 0.7) * 1.5 * _unit
 		ground.append(base)
-		crest.append(base + Vector2(0, -(18.0 + 92.0 * spike) * stature[k] * rise * fade) * _unit)
+		crest.append(base + Vector2(0, -(18.0 + 92.0 * spike) * stature[k] * rise * (1.0 - 0.3 * dissolve)) * _unit)
 	_line(ground, Color(Color("2b202a"), fade * 0.6), 4.0 * _unit)
-	_line(crest, Color(Color("d6b48a"), fade * 0.75), 3.0 * _unit, "add")
+	_line(crest, Color(Color("9b5fd6"), fade * 0.45), 9.0 * _unit, "add")
+	_line(crest, Color(Color("d6b48a"), fade * 0.8), 3.0 * _unit, "add")
 	for k in range(CROWNFALL_CROWNS):
 		var u: float = (float(k) + 0.5) / float(CROWNFALL_CROWNS)
-		var top: Vector2 = start.lerp(target, u) + Vector2(0, -110.0 * stature[k] * rise * fade) * _unit
-		for spark in range(3):
-			var at: Vector2 = top + Vector2((float(spark) - 1.0) * 8.0, -age * (20.0 + float(spark) * 9.0)) * _unit
-			_diamond(at, Vector2(2.0, 7.0) * _unit * fade, float(spark) + float(k), Color(Color("d9a9dc"), fade * 0.65), true)
+		var top: Vector2 = start.lerp(target, u) + Vector2(0, -110.0 * stature[k] * rise * (1.0 - 0.3 * dissolve)) * _unit
+		for m in range(3):
+			var drift: float = _hash(k * 7 + m + 1200)
+			var rising: float = age * (40.0 + drift * 60.0)
+			var at: Vector2 = top + Vector2((drift - 0.5) * 24.0, -rising) * _unit
+			var mote_alpha: float = dissolve * (1.0 - smoothstep(0.8, CROWNFALL_LIFE, age)) * 0.85
+			_diamond(at, Vector2(1.6, 4.5) * _unit, float(m) + float(k), Color(Color("e6c8ff"), mote_alpha), true)
+	for s in range(CROWNFALL_SHARDS):
+		var angle: float = -PI * 0.5 + (_hash(s + 1000) - 0.5) * 2.4
+		var speed: float = 150.0 + _hash(s + 1100) * 120.0
+		var at: Vector2 = target + Vector2(cos(angle) * speed * age, sin(angle) * speed * age + 210.0 * age * age) * _unit
+		_diamond(at, Vector2(2.0, 8.0) * _unit * (1.0 - 0.4 * age), angle + PI * 0.5, Color(Color("f2d6a0"), fade * 0.8 * (1.0 - smoothstep(0.6, CROWNFALL_LIFE, age))), true)
+	for i in range(CROWNFALL_ARCS):
+		var turn: float = float(i) * 1.7 + _time * (2.0 if i % 2 == 0 else -1.6)
+		var arc_color := Color("f2d6a0") if i % 2 == 0 else Color("c194e6")
+		_arc(target, (26.0 + float(i) * 12.0 + age * 110.0) * _unit, turn, turn + 1.2, arc_color, fade * 0.6, (2.6 - float(i) * 0.4) * _unit, 0.35)
+	for r in range(CROWNFALL_RAYS):
+		var dir: Vector2 = Vector2.from_angle(float(r) * TAU / float(CROWNFALL_RAYS) + 0.2)
+		_line(PackedVector2Array([target + dir * 18.0 * _unit, target + dir * (18.0 + age * 150.0) * _unit]), Color(Color("c79cf0"), fade * 0.45), 2.0 * _unit, "add")
 	for k in range(16):
 		_rock(start.lerp(target, (float(k) + 0.5) / 16.0), age, 700 + k, 1.4, true)
 	for k in range(10):
-		_dust(start.lerp(target, (float(k) + 0.5) / 10.0), age, 0.9, 740 + k, 1.5)
+		_dust(start.lerp(target, (float(k) + 0.5) / 10.0), age, CROWNFALL_LIFE, 740 + k, 1.5)
 	var impact := Color("b9a487")
 	_light(target, (120.0 + age * 150.0) * _unit, impact, fade * 0.32)
 	for i in range(5):
