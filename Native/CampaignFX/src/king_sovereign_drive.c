@@ -350,35 +350,75 @@ int nemsis_drive_sparks(const NemsisDriveTiming *timing, double frame, double di
     return count;
 }
 
-/* Embers leave the contact after impact and follow a quadratic curve back toward
- * the staff, so the return reads as a sweep rather than a straight slide. */
+/* Ember birth and placement are shared with the trail sampler, so trails sit
+ * exactly on the embers that are drawn. */
+static double ember_birth(const NemsisDriveTiming *t, uint32_t i) {
+    return t->impact + (t->return_end - t->impact) * 0.7 * hash_unit(i, 131);
+}
+
+static void ember_place(const NemsisDriveTiming *t, double f, double distance, uint32_t i, double *x, double *y) {
+    double seed_w = hash_unit(i, 131);
+    double seed_y = 2.0 * hash_unit(i, 137) - 1.0;
+    double s = smooth_step(ember_birth(t, i), t->return_end, f);
+    double inv = 1.0 - s;
+    /* Quadratic Bezier: contact -> arc control -> staff-side landing point. */
+    double c1x = distance * 0.6;
+    double c1y = -distance * 0.25 * (0.5 + seed_w);
+    double c2x = distance * 0.15;
+    double c2y = seed_y * distance * 0.04;
+    *x = inv * inv * distance + 2.0 * inv * s * c1x + s * s * c2x;
+    *y = 2.0 * inv * s * c1y + s * s * c2y + seed_y * distance * 0.01;
+}
+
+/* Embers leave the contact after impact and follow the curve back toward the staff. */
 int nemsis_drive_embers(const NemsisDriveTiming *timing, double frame, double distance,
     NemsisDriveParticle *out, int count) {
     NemsisDrivePhase p;
-    double f, birth, s, seed_w, seed_y, alive, fade_out, inv, c1x, c1y, c2x, c2y, ex, ey;
+    double f, birth, s, alive, fade_out, x, y;
     int i;
     if (!out || count < 1 || count > NEMSIS_DRIVE_EMBERS) return 0;
     if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
     f = frame_clamp(timing, frame);
     for (i = 0; i < count; ++i) {
-        seed_w = hash_unit((uint32_t)i, 131);
-        seed_y = 2.0 * hash_unit((uint32_t)i, 137) - 1.0;
-        birth = timing->impact + (timing->return_end - timing->impact) * 0.7 * seed_w;
+        uint32_t idx = (uint32_t)i;
+        birth = ember_birth(timing, idx);
+        ember_place(timing, f, distance, idx, &x, &y);
         s = smooth_step(birth, timing->return_end, f);
         alive = smooth_step(birth, birth + 0.1 * timing->fps, f);
         fade_out = 1.0 - smooth_step(timing->return_end - 0.4 * timing->fps, timing->return_end, f);
-        inv = 1.0 - s;
-        /* Quadratic Bezier: contact -> arc control -> staff-side landing point. */
-        c1x = distance * 0.6;
-        c1y = -distance * 0.25 * (0.5 + seed_w);
-        c2x = distance * 0.15;
-        c2y = seed_y * distance * 0.04;
-        ex = inv * inv * distance + 2.0 * inv * s * c1x + s * s * c2x;
-        ey = 2.0 * inv * s * c1y + s * s * c2y;
-        out[i].x = (float)ex;
-        out[i].y = (float)(ey + seed_y * distance * 0.01);
-        out[i].size = (float)((0.9 + 1.3 * hash_unit((uint32_t)i, 139)) * (1.0 - 0.4 * s));
+        out[i].x = (float)x;
+        out[i].y = (float)y;
+        out[i].size = (float)((0.9 + 1.3 * hash_unit(idx, 139)) * (1.0 - 0.4 * s));
         out[i].alpha = (float)clamp_range(alive * fade_out * (1.0 - (double)p.fade) * 0.9, 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Three fading samples behind each ember, so every ember leaves a short tail. */
+int nemsis_drive_ember_trails(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDriveParticle *out, int count) {
+    NemsisDrivePhase p;
+    double f, birth, lag, fk, x, y, alive, fade_out, rank, size_k;
+    int i, k;
+    if (!out || count != NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    for (i = 0; i < NEMSIS_DRIVE_EMBERS; ++i) {
+        uint32_t idx = (uint32_t)i;
+        birth = ember_birth(timing, idx);
+        for (k = 0; k < NEMSIS_DRIVE_EMBER_TRAIL; ++k) {
+            lag = (double)(k + 1) * 0.12 * timing->fps;
+            fk = clamp_range(f - lag, 0.0, timing->end);
+            ember_place(timing, fk, distance, idx, &x, &y);
+            alive = smooth_step(birth, birth + 0.1 * timing->fps, fk);
+            fade_out = 1.0 - smooth_step(timing->return_end - 0.4 * timing->fps, timing->return_end, fk);
+            rank = (double)(k + 1) / (double)(NEMSIS_DRIVE_EMBER_TRAIL + 1);
+            size_k = (0.9 + 1.3 * hash_unit(idx, 139)) * (1.0 - 0.5 * rank);
+            out[i * NEMSIS_DRIVE_EMBER_TRAIL + k].x = (float)x;
+            out[i * NEMSIS_DRIVE_EMBER_TRAIL + k].y = (float)y;
+            out[i * NEMSIS_DRIVE_EMBER_TRAIL + k].size = (float)size_k;
+            out[i * NEMSIS_DRIVE_EMBER_TRAIL + k].alpha = (float)clamp_range(alive * fade_out * (1.0 - (double)p.fade) * 0.6 * (1.0 - rank), 0.0, 1.0);
+        }
     }
     return count;
 }
@@ -503,6 +543,495 @@ int nemsis_drive_scorch(const NemsisDriveTiming *timing, double frame, double di
         out[i].x = (float)(distance + cos(theta) * radius * wobble);
         out[i].y = (float)(sin(theta) * radius * wobble * 0.35);
         out[i].width = (float)(1.0 + 1.4 * (0.5 + 0.5 * cos(3.0 * theta)));
+        out[i].alpha = (float)clamp_range(alpha, 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Lance flares: short glints around the advancing head, flickering while it is out. */
+int nemsis_drive_flares(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int count) {
+    NemsisDrivePhase p;
+    double f, gate, flick, len, seed, theta;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_FLARES) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    gate = (double)p.drive * (1.0 - (double)p.retract) * (1.0 - (double)p.fade);
+    flick = 0.8 + 0.2 * sin(DRIVE_TAU * 6.0 * f / timing->fps);
+    for (i = 0; i < count; ++i) {
+        seed = hash_unit((uint32_t)i, 261);
+        theta = DRIVE_TAU * (double)i / (double)count + (seed - 0.5) * 0.3;
+        len = (4.0 + 18.0 * gate * (0.5 + 0.5 * seed)) * flick;
+        out[i].x = (float)(cos(theta) * len);
+        out[i].y = (float)(sin(theta) * len * 0.35);
+        out[i].width = (float)(0.8 + (1.0 - seed));
+        out[i].alpha = (float)clamp_range(gate * (0.4 + 0.6 * seed) * flick, 0.0, 1.0);
+    }
+    return count;
+}
+
+/* A second, faster shock ring that trails the contact pulse by a tenth of a second. */
+int nemsis_drive_shockwave(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int count) {
+    NemsisDrivePhase p;
+    double f, start, age, t, ease, radius, u, theta, wobble, alpha;
+    int i;
+    if (!out || count < 8 || count > NEMSIS_DRIVE_SHOCK_POINTS) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    start = timing->impact + 0.1 * timing->fps;
+    age = (f - start) / timing->fps;
+    t = clamp_range(age / 0.5, 0.0, 1.0);
+    ease = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
+    radius = (30.0 + 0.25 * distance) * ease;
+    for (i = 0; i < count; ++i) {
+        u = (double)i / (double)count;
+        theta = DRIVE_TAU * u;
+        wobble = 1.0 + 0.04 * sin(5.0 * theta + 3.0 * t * DRIVE_TAU);
+        alpha = (f >= start ? 1.0 : 0.0) * (1.0 - t) * 0.7 * (1.0 - (double)p.fade);
+        out[i].x = (float)(distance + cos(theta) * radius * wobble);
+        out[i].y = (float)(sin(theta) * radius * wobble * 0.3);
+        out[i].width = (float)(0.6 + 2.2 * (1.0 - t));
+        out[i].alpha = (float)clamp_range(alpha, 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Same spark placement as nemsis_drive_sparks, evaluated at an arbitrary age. */
+static void spark_at(uint32_t i, double distance, double age, double *x, double *y) {
+    double seed_a = DRIVE_PI * (hash_unit(i, 101) * 1.2 - 0.6);
+    double seed_v = distance * (0.25 + 0.5 * hash_unit(i, 103));
+    double seed_g = distance * (0.8 + 0.6 * hash_unit(i, 107));
+    if (age < 0.0) age = 0.0;
+    *x = distance + cos(seed_a) * seed_v * age;
+    *y = sin(seed_a) * seed_v * age * 0.6 + 0.5 * seed_g * age * age;
+}
+
+/* Each spark's streak: the tail point 0.07 s behind the spark head. */
+int nemsis_drive_spark_streaks(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int count) {
+    NemsisDrivePhase p;
+    double f, age, tail_age, x, y, seed_life, fade_s;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_SPARKS) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    for (i = 0; i < count; ++i) {
+        uint32_t idx = (uint32_t)i;
+        age = (f - timing->impact) / timing->fps;
+        tail_age = age - 0.07;
+        spark_at(idx, distance, tail_age, &x, &y);
+        seed_life = 0.45 + 0.55 * hash_unit(idx, 109);
+        fade_s = smooth_step(0.0, seed_life, age < 0.0 ? 0.0 : age);
+        out[i].x = (float)x;
+        out[i].y = (float)y;
+        out[i].width = (float)(0.6 + 0.8 * hash_unit(idx, 113));
+        out[i].alpha = (float)clamp_range((f >= timing->impact ? 1.0 : 0.0) * (1.0 - fade_s) * (1.0 - (double)p.fade), 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Footfall kickup: puffs lifted from the feet while the advance is running. */
+int nemsis_drive_kickup(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDriveParticle *out, int count) {
+    NemsisDrivePhase p;
+    double f, birth, age, h1, h2, h3, alive, shown_age;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_KICKUP) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    for (i = 0; i < count; ++i) {
+        uint32_t idx = (uint32_t)i;
+        h1 = hash_unit(idx, 281);
+        h2 = hash_unit(idx, 283);
+        h3 = hash_unit(idx, 293);
+        birth = timing->travel_start + (timing->impact - timing->travel_start) * ((double)i + 0.8 * h1) / (double)count;
+        age = (f - birth) / timing->fps;
+        alive = f >= birth ? 1.0 : 0.0;
+        shown_age = age < 0.0 ? 0.0 : age;
+        out[i].x = (float)(-shown_age * distance * 0.03 * (0.5 + h2));
+        out[i].y = (float)(-distance * 0.02 * sin(DRIVE_PI * clamp_range(shown_age, 0.0, 1.0)) * (0.6 + h3));
+        out[i].size = (float)((2.0 + 5.0 * shown_age) * (0.7 + 0.6 * h3));
+        out[i].alpha = (float)clamp_range(alive * (1.0 - smooth_step(0.2, 0.8, shown_age)) * 0.4 * (1.0 - (double)p.fade), 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Warm residue at the staff: small embers that drift up after contact and cool
+ * before the actor is home. */
+int nemsis_drive_residue(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDriveParticle *out, int count) {
+    NemsisDrivePhase p;
+    double f, birth, age, h1, h2, alive, away;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_RESIDUE) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    for (i = 0; i < count; ++i) {
+        uint32_t idx = (uint32_t)i;
+        h1 = hash_unit(idx, 301);
+        h2 = hash_unit(idx, 307);
+        birth = timing->impact + 0.05 * timing->fps * (double)i;
+        age = (f - birth) / timing->fps;
+        if (age < 0.0) age = 0.0;
+        alive = smooth_step(birth, birth + 0.1 * timing->fps, f);
+        away = 1.0 - smooth_step(timing->return_end - 0.5 * timing->fps, timing->return_end, f);
+        out[i].x = (float)(sin(DRIVE_TAU * h1 + age * 2.5) * distance * 0.006);
+        out[i].y = (float)(-age * distance * 0.015 * (0.5 + h2));
+        out[i].size = (float)(1.6 + 1.2 * h2);
+        out[i].alpha = (float)clamp_range(alive * away * (1.0 - (double)p.fade) * 0.5, 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Glints: sparkles that twinkle along the lance body while it is extended. */
+int nemsis_drive_glints(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDriveParticle *out, int count) {
+    NemsisDrivePhase p;
+    double f, head, gate, time_s, u, twinkle, h1, h2, h3;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_GLINTS) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    time_s = f / timing->fps;
+    head = distance * drive_reach(timing, f) * (1.0 - 0.92 * (double)p.retract);
+    gate = (double)p.drive * (1.0 - (double)p.retract) * (1.0 - (double)p.fade);
+    for (i = 0; i < count; ++i) {
+        uint32_t idx = (uint32_t)i;
+        h1 = hash_unit(idx, 311);
+        h2 = hash_unit(idx, 313);
+        h3 = hash_unit(idx, 317);
+        u = 0.1 + 0.85 * h1;
+        twinkle = sin(DRIVE_TAU * (2.0 + 3.0 * h2) * time_s + h3 * 10.0);
+        twinkle = pow(twinkle > 0.0 ? twinkle : 0.0, 12.0);
+        out[i].x = (float)(head * u);
+        out[i].y = (float)(sin(DRIVE_PI * u) * distance * 0.004 * (h2 - 0.5));
+        out[i].size = (float)(0.8 + 1.4 * h3);
+        out[i].alpha = (float)clamp_range(gate * twinkle * 0.7, 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Wind streaks trail the withdrawing tip. Each point is the streak end, measured
+ * from the lance head so the renderer can draw head -> end. */
+int nemsis_drive_wind(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int count) {
+    NemsisDrivePhase p;
+    double f, head, window, h1, h2, h3, len;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_WIND) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    head = distance * drive_reach(timing, f) * (1.0 - 0.92 * (double)p.retract);
+    window = smooth_step(timing->impact + 0.1 * timing->fps, timing->impact + 0.2 * timing->fps, f) *
+        (1.0 - smooth_step(timing->recover, timing->recover + 0.5 * timing->fps, f)) * (1.0 - (double)p.fade);
+    for (i = 0; i < count; ++i) {
+        uint32_t idx = (uint32_t)i;
+        h1 = hash_unit(idx, 331);
+        h2 = hash_unit(idx, 337);
+        h3 = hash_unit(idx, 347);
+        len = distance * (0.04 + 0.08 * h1);
+        out[i].x = (float)(head + len);
+        out[i].y = (float)((h2 - 0.5) * distance * 0.03);
+        out[i].width = (float)(0.8 + 1.4 * h3);
+        out[i].alpha = (float)clamp_range(window * (0.3 + 0.5 * h3), 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Hairline cracks radiating from the contact into the ground. Segments reveal
+ * outward as the scorch grows. */
+int nemsis_drive_cracks(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int cracks, int segments) {
+    NemsisDrivePhase p;
+    double f, grow, fade, reach_r, base, u, r, theta, jag;
+    int k, s;
+    if (!out || cracks < 1 || cracks > NEMSIS_DRIVE_CRACKS) return 0;
+    if (segments < 2 || segments > NEMSIS_DRIVE_CRACK_SEGMENTS) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    grow = smooth_step(timing->impact, timing->impact + 0.2 * timing->fps, f);
+    fade = 1.0 - smooth_step(timing->impact + 0.6 * timing->fps, timing->return_end, f);
+    reach_r = (14.0 + 0.04 * distance) * grow;
+    for (k = 0; k < cracks; ++k) {
+        base = DRIVE_TAU * ((double)k + 0.3 * hash_unit((uint32_t)k, 359)) / (double)cracks;
+        for (s = 0; s < segments; ++s) {
+            u = (double)(s + 1) / (double)segments;
+            r = reach_r * u;
+            jag = (hash_unit((uint32_t)(k * 8 + s), 367) - 0.5) * 0.35;
+            theta = base + jag * (double)s;
+            out[k * segments + s].x = (float)(distance + cos(theta) * r);
+            out[k * segments + s].y = (float)(sin(theta) * r * 0.35);
+            out[k * segments + s].width = (float)(1.2 - 0.8 * u);
+            out[k * segments + s].alpha = (float)clamp_range(grow * fade * (1.0 - (double)p.fade) * (0.8 - 0.4 * u), 0.0, 1.0);
+        }
+    }
+    return cracks * segments;
+}
+
+/* Contact dust: a slow, flattened burst of dust spreading across the ground. */
+int nemsis_drive_contact_dust(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDriveParticle *out, int count) {
+    NemsisDrivePhase p;
+    double f, birth, age, h1, h2, h3, theta, speed, alive;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_CONTACT_DUST) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    for (i = 0; i < count; ++i) {
+        uint32_t idx = (uint32_t)i;
+        h1 = hash_unit(idx, 373);
+        h2 = hash_unit(idx, 379);
+        h3 = hash_unit(idx, 383);
+        birth = timing->impact + 0.03 * timing->fps * h3;
+        age = (f - birth) / timing->fps;
+        if (age < 0.0) age = 0.0;
+        alive = f >= birth ? 1.0 : 0.0;
+        theta = DRIVE_TAU * h2;
+        speed = distance * (0.05 + 0.06 * h1);
+        out[i].x = (float)(distance + cos(theta) * speed * age);
+        out[i].y = (float)(sin(theta) * speed * age * 0.35 - distance * 0.01 * age);
+        out[i].size = (float)((3.0 + 6.0 * age) * (0.7 + 0.6 * h1));
+        out[i].alpha = (float)clamp_range(alive * (1.0 - smooth_step(0.2, 0.9, age)) * 0.35 * (1.0 - (double)p.fade), 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Heat shimmer: two wavy hairlines just above and below the lance body. */
+int nemsis_drive_heat(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int strands, int points) {
+    NemsisDrivePhase p;
+    double f, time_s, head, gate, u, side, wave, amp, swell;
+    int s, j;
+    if (!out || strands < 1 || strands > NEMSIS_DRIVE_HEAT_STRANDS) return 0;
+    if (points < 2 || points > NEMSIS_DRIVE_HEAT_POINTS) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    time_s = f / timing->fps;
+    head = distance * drive_reach(timing, f) * (1.0 - 0.92 * (double)p.retract);
+    gate = (double)p.drive * (1.0 - (double)p.retract) * (1.0 - (double)p.fade);
+    for (s = 0; s < strands; ++s) {
+        side = s == 0 ? -1.0 : 1.0;
+        for (j = 0; j < points; ++j) {
+            u = (double)j / (double)(points - 1);
+            swell = sin(DRIVE_PI * u);
+            wave = sin(DRIVE_TAU * 2.5 * u - 6.0 * time_s + (double)s * 1.7);
+            amp = distance * 0.012 * swell * gate;
+            out[s * points + j].x = (float)(u * head);
+            out[s * points + j].y = (float)(side * distance * 0.02 * swell * gate + wave * amp);
+            out[s * points + j].width = (float)(0.6 + 0.4 * swell);
+            out[s * points + j].alpha = (float)clamp_range(gate * 0.25 * swell * (0.5 + 0.5 * wave), 0.0, 1.0);
+        }
+    }
+    return strands * points;
+}
+
+/* Pre-charge pulses: rings that swell out of the staff during the gather, one
+ * every 0.3 s, and fade before contact. */
+int nemsis_drive_pulses(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int rings, int points) {
+    NemsisDrivePhase p;
+    double f, start, age, t, radius, theta, gate, alpha;
+    int k, j;
+    if (!out || rings < 1 || rings > NEMSIS_DRIVE_PULSE_RINGS) return 0;
+    if (points < 8 || points > NEMSIS_DRIVE_PULSE_POINTS) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    gate = 1.0 - smooth_step(timing->impact - 0.2 * timing->fps, timing->impact, f);
+    for (k = 0; k < rings; ++k) {
+        start = 0.3 * timing->fps * (double)k;
+        age = (f - start) / timing->fps;
+        t = clamp_range(age / 0.6, 0.0, 1.0);
+        radius = 4.0 + 0.02 * distance + 18.0 * t;
+        alpha = (age >= 0.0 ? 1.0 : 0.0) * (1.0 - t) * 0.5 * gate * (1.0 - (double)p.drive) * (1.0 - (double)p.fade);
+        for (j = 0; j < points; ++j) {
+            theta = DRIVE_TAU * (double)j / (double)points;
+            out[k * points + j].x = (float)(cos(theta) * radius);
+            out[k * points + j].y = (float)(sin(theta) * radius * 0.6);
+            out[k * points + j].width = (float)(1.2 * (1.0 - t) + 0.4);
+            out[k * points + j].alpha = (float)clamp_range(alpha, 0.0, 1.0);
+        }
+    }
+    return rings * points;
+}
+
+/* Shed sparks leave the withdrawing tip and fall away under gravity. */
+int nemsis_drive_shed(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDriveParticle *out, int count) {
+    NemsisDrivePhase p;
+    double f, birth, age, h1, h2, h3, head_b, alive, shown, gravity;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_SHED) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    gravity = distance * 0.4;
+    for (i = 0; i < count; ++i) {
+        uint32_t idx = (uint32_t)i;
+        h1 = hash_unit(idx, 389);
+        h2 = hash_unit(idx, 397);
+        h3 = hash_unit(idx, 401);
+        birth = timing->impact + (timing->recover - timing->impact) * (((double)i + 0.5 * h1) / (double)count);
+        head_b = distance * drive_reach(timing, birth) * (1.0 - 0.92 * smooth_step(timing->impact, timing->recover, birth));
+        age = (f - birth) / timing->fps;
+        alive = f >= birth ? 1.0 : 0.0;
+        shown = age < 0.0 ? 0.0 : age;
+        out[i].x = (float)(head_b + shown * distance * 0.05 * (0.5 + h2));
+        out[i].y = (float)(shown * distance * 0.06 * (h3 - 0.2) + 0.5 * gravity * shown * shown);
+        out[i].size = (float)((1.2 + 1.8 * h1) * (1.0 - 0.5 * clamp_range(shown, 0.0, 1.0)));
+        out[i].alpha = (float)clamp_range(alive * (1.0 - smooth_step(0.1, 0.6, shown)) * (1.0 - (double)p.fade) * 0.8, 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Dust streaks: short low lines kicked back from the feet while the advance runs. */
+int nemsis_drive_dust_streaks(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int count) {
+    NemsisDrivePhase p;
+    double f, birth, age, h1, h2, h3, alive;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_DUST_STREAKS) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    for (i = 0; i < count; ++i) {
+        uint32_t idx = (uint32_t)i;
+        h1 = hash_unit(idx, 409);
+        h2 = hash_unit(idx, 419);
+        h3 = hash_unit(idx, 421);
+        birth = timing->travel_start + (timing->impact - timing->travel_start) * ((double)i + h1) / (double)count;
+        age = (f - birth) / timing->fps;
+        alive = smooth_step(birth, birth + 0.1 * timing->fps, f);
+        if (age < 0.0) age = 0.0;
+        out[i].x = (float)(-distance * 0.08 * (0.5 + h2) * (0.3 + 2.0 * age));
+        out[i].y = (float)((h3 - 0.5) * distance * 0.02);
+        out[i].width = (float)(0.8 + 1.0 * h1);
+        out[i].alpha = (float)clamp_range(alive * (1.0 - smooth_step(0.1, 0.5, age)) * 0.35 * (1.0 - (double)p.fade), 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Debris: chunks of the target thrown forward on a ballistic arc at contact.
+ * Each chunk gets its own launch speed and birth frame so the spray never reads as one burst. */
+int nemsis_drive_debris(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDriveParticle *out, int count) {
+    NemsisDrivePhase p;
+    double f, birth, age, h1, h2, h3, vx, vy, gravity, alive, shown;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_DEBRIS) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    gravity = distance * 0.9;
+    for (i = 0; i < count; ++i) {
+        uint32_t idx = (uint32_t)i;
+        h1 = hash_unit(idx, 431);
+        h2 = hash_unit(idx, 433);
+        h3 = hash_unit(idx, 439);
+        birth = timing->impact + 4.0 * h1 + (double)i * 0.4;
+        vx = distance * (0.05 + 0.08 * h2);
+        vy = -distance * (0.12 + 0.10 * h3);
+        age = (f - birth) / timing->fps;
+        alive = f >= birth ? 1.0 : 0.0;
+        shown = age < 0.0 ? 0.0 : age;
+        out[i].x = (float)(distance + vx * shown);
+        out[i].y = (float)(vy * shown + 0.5 * gravity * shown * shown);
+        out[i].size = (float)((2.5 + 3.0 * h1) * (1.0 - 0.4 * clamp_range(shown, 0.0, 1.0)));
+        out[i].alpha = (float)clamp_range(alive * (1.0 - smooth_step(0.4, 0.9, shown)) * (1.0 - (double)p.fade), 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Afterimage: ghost copies of the lance tip, each one sampled a few frames behind the
+ * live tip. They fade with the withdrawal so the advance reads as speed, not a second lance. */
+int nemsis_drive_echoes(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int count) {
+    NemsisDrivePhase p;
+    double f, lag, fe, h, alive, hold;
+    int i;
+    if (!out || count < 1 || count > NEMSIS_DRIVE_ECHOES) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    lag = 2.5;
+    hold = 1.0 - smooth_step(timing->impact, timing->recover, f);
+    for (i = 0; i < count; ++i) {
+        uint32_t idx = (uint32_t)i;
+        h = hash_unit(idx, 443);
+        fe = f - (double)(i + 1) * lag;
+        alive = fe >= timing->travel_start ? 1.0 : 0.0;
+        out[i].x = (float)(distance * drive_reach(timing, fe));
+        out[i].y = (float)((h - 0.5) * 4.0);
+        out[i].width = (float)((1.6 + 0.6 * h) * (1.0 - 0.5 * (double)i / (double)count));
+        out[i].alpha = (float)clamp_range(alive * hold * (1.0 - (double)i / (double)count) * 0.45 * (1.0 - (double)p.fade), 0.0, 1.0);
+    }
+    return count;
+}
+
+/* Gather sigil: a rune star drawn on the ground at the staff. It spins up while energy gathers
+ * and dissolves as the lance leaves the staff. Radii are fixed in unit space, like the launch ring. */
+int nemsis_drive_sigil(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int count) {
+    NemsisDrivePhase p;
+    double f, spin, radius, angle, alpha;
+    int i;
+    if (!out || count != NEMSIS_DRIVE_SIGIL_POINTS) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    spin = (f - timing->travel_start + 12.0) / timing->fps;
+    if (spin < 0.0) spin = 0.0;
+    alpha = clamp_range((double)p.gather * 0.8 * (1.0 - (double)p.drive) * (1.0 - (double)p.fade), 0.0, 1.0);
+    for (i = 0; i < count; ++i) {
+        radius = (i % 2 == 0) ? 30.0 : 13.0;
+        angle = DRIVE_PI * (double)i / 6.0 + spin * spin * 0.8 + spin * 1.6;
+        out[i].x = (float)(radius * cos(angle));
+        out[i].y = (float)(radius * sin(angle) * 0.5);
+        out[i].width = (float)(1.2 + 0.8 * (double)(i % 2));
+        out[i].alpha = (float)alpha;
+    }
+    return count;
+}
+
+/* Judder: a damped recoil through the lance at contact. Strongest on the first beat, gone by
+ * roughly half a second. Output is {x, y} in unit space; the caller shifts the staff by it. */
+int nemsis_drive_judder(const NemsisDriveTiming *timing, double frame, double distance, double *out) {
+    NemsisDrivePhase p;
+    double f, age, amp, wave;
+    if (!out) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    age = (f - timing->impact) / timing->fps;
+    if (age < 0.0 || age > 0.6) {
+        out[0] = 0.0;
+        out[1] = 0.0;
+        return 1;
+    }
+    amp = distance * 0.012 * exp(-6.0 * age) * (1.0 - (double)p.fade);
+    wave = sin(age * DRIVE_TAU * 14.0);
+    out[0] = -amp * 0.6 * wave;
+    out[1] = amp * 0.15 * cos(age * DRIVE_TAU * 14.0);
+    return 1;
+}
+
+/* Aftershock: a slower, wider second ring that follows the main shock. It starts after the
+ * first wave has passed and travels further, so contact reads as a double hit. */
+int nemsis_drive_aftershock(const NemsisDriveTiming *timing, double frame, double distance,
+    NemsisDrivePoint *out, int count) {
+    NemsisDrivePhase p;
+    double f, start, age, t, ease, radius, theta, wobble, alpha;
+    int i;
+    if (!out || count < 8 || count > NEMSIS_DRIVE_AFTERSHOCK_POINTS) return 0;
+    if (!distance_valid(distance) || !nemsis_drive_phase(timing, frame, &p)) return 0;
+    f = frame_clamp(timing, frame);
+    start = timing->impact + 0.35 * timing->fps;
+    age = (f - start) / timing->fps;
+    t = clamp_range(age / 0.9, 0.0, 1.0);
+    ease = 1.0 - (1.0 - t) * (1.0 - t);
+    radius = (40.0 + 0.45 * distance) * ease;
+    for (i = 0; i < count; ++i) {
+        theta = DRIVE_TAU * (double)i / (double)count;
+        wobble = 1.0 + 0.03 * sin(3.0 * theta - 2.0 * t * DRIVE_TAU);
+        alpha = (f >= start ? 1.0 : 0.0) * (1.0 - t) * 0.45 * (1.0 - (double)p.fade);
+        out[i].x = (float)(distance + cos(theta) * radius * wobble);
+        out[i].y = (float)(sin(theta) * radius * wobble * 0.22);
+        out[i].width = (float)(0.4 + 1.2 * (1.0 - t));
         out[i].alpha = (float)clamp_range(alpha, 0.0, 1.0);
     }
     return count;

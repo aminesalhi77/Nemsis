@@ -59,6 +59,9 @@ void fragment() {
     float lane = exp(-y * y * 16.0) * inside * (0.35 + 0.65 * n) * drive * (1.0 - fade);
     float core = exp(-y * y * 60.0) * inside * drive * (1.0 - fade);
     float shimmer = lane * streak * detail_level * 0.35;
+    // A bright sheen rides the lance toward the head, so the body looks energised.
+    float sheen_x = fract(elapsed * 0.9) * max(head, 0.001);
+    float sheen = exp(-pow((x - sheen_x) * 18.0, 2.0)) * inside * drive * (1.0 - fade) * detail_level * 0.6;
 
     // Contact: a shock ring, a bloom and radial rays at the target.
     vec2 c = vec2((UV.x - target_u) * aspect_ratio, UV.y - 0.5) * 2.0;
@@ -73,10 +76,13 @@ void fragment() {
     float haze_x = exp(-pow((x - 0.5) * 2.0, 2.0));
     float haze = ember * haze_x * exp(-y * y * 5.0) * (1.0 - 0.5 * fade) * 0.35;
 
-    vec3 col = gold * (core * 1.2 + bloom * 0.9 + shimmer * 0.5)
+    // Chromatic fringe on the contact shock: warm inside, cool outside.
+    float fringe = shock * detail_level;
+    vec3 col = gold * (core * 1.2 + bloom * 0.9 + shimmer * 0.5 + sheen * 0.6)
+        + vec3(fringe * 0.25, 0.0, fringe * 0.15)
         + violet * (lane * 0.8 + shock * 0.6 + gather_glow * 0.7 + rays * 0.5 + haze * 0.6)
         + gold * (gather_glow * 0.3 + rays * 0.4);
     float alpha = clamp(lane * 0.7 + core + shock * 0.8 + bloom * 0.9 + gather_glow * 0.6
-        + rays * 0.7 + haze + shimmer * 0.3, 0.0, 1.0);
+        + rays * 0.7 + haze + shimmer * 0.3 + sheen * 0.4, 0.0, 1.0);
     COLOR = vec4(clamp(col, 0.0, 1.0), alpha);
 }

@@ -789,7 +789,9 @@ func _configure_king_sovereign_drive() -> void:
 	_king_drive = KingSovereignDriveVFX.new()
 	_king_drive.name = "KingSovereignDrive"
 	_surface.add_child(_king_drive)
-	_king_drive.call("initialize")
+	if not bool(_king_drive.call("initialize")):
+		_king_drive.queue_free()
+		_king_drive = null
 
 func _sample_king_sovereign_drive(seconds: float) -> void:
 	if not is_instance_valid(_king_drive):

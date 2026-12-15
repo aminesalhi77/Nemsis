@@ -53,6 +53,14 @@ int main(void) {
     NemsisDrivePoint rays[NEMSIS_DRIVE_RAYS];
     NemsisDrivePoint arcs[NEMSIS_DRIVE_ARCS * NEMSIS_DRIVE_ARC_SEGMENTS];
     NemsisDrivePoint scorch[NEMSIS_DRIVE_SCORCH_POINTS];
+    NemsisDrivePoint flares[NEMSIS_DRIVE_FLARES];
+    NemsisDrivePoint streaks[NEMSIS_DRIVE_SPARKS];
+    NemsisDrivePoint crack_buf[NEMSIS_DRIVE_CRACKS * NEMSIS_DRIVE_CRACK_SEGMENTS];
+    NemsisDrivePoint heat[NEMSIS_DRIVE_HEAT_STRANDS * NEMSIS_DRIVE_HEAT_POINTS];
+    NemsisDrivePoint echoes[NEMSIS_DRIVE_ECHOES];
+    NemsisDrivePoint pulses[NEMSIS_DRIVE_PULSE_RINGS * NEMSIS_DRIVE_PULSE_POINTS];
+    NemsisDrivePoint shock[NEMSIS_DRIVE_SHOCK_POINTS];
+    NemsisDriveParticle trails[NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL];
     NemsisDriveShard shards[NEMSIS_DRIVE_SHARDS];
     NemsisDriveParticle pa[NEMSIS_DRIVE_MOTES];
 
@@ -239,6 +247,136 @@ int main(void) {
     assert(nemsis_drive_scorch(&t, 100, 300.0, scorch, NEMSIS_DRIVE_SCORCH_POINTS));
     assert(!any_point_alpha(scorch, NEMSIS_DRIVE_SCORCH_POINTS));
 
+    /* Lance flares flicker only while the lance is out. */
+    assert(nemsis_drive_flares(&t, 20, 300.0, flares, NEMSIS_DRIVE_FLARES));
+    assert(any_point_alpha(flares, NEMSIS_DRIVE_FLARES));
+    assert(nemsis_drive_flares(&t, 5, 300.0, flares, NEMSIS_DRIVE_FLARES));
+    assert(!any_point_alpha(flares, NEMSIS_DRIVE_FLARES));
+
+    /* The second shock ring starts after the first contact frame and fades. */
+    assert(nemsis_drive_shockwave(&t, 31, 300.0, shock, NEMSIS_DRIVE_SHOCK_POINTS));
+    assert(!any_point_alpha(shock, NEMSIS_DRIVE_SHOCK_POINTS));
+    assert(nemsis_drive_shockwave(&t, 36, 300.0, shock, NEMSIS_DRIVE_SHOCK_POINTS));
+    assert(any_point_alpha(shock, NEMSIS_DRIVE_SHOCK_POINTS));
+    assert(nemsis_drive_shockwave(&t, 60, 300.0, shock, NEMSIS_DRIVE_SHOCK_POINTS));
+    assert(!any_point_alpha(shock, NEMSIS_DRIVE_SHOCK_POINTS));
+
+    /* Spark streaks mirror the sparks: none before contact, present after. */
+    assert(nemsis_drive_spark_streaks(&t, 25, 300.0, streaks, NEMSIS_DRIVE_SPARKS));
+    assert(!any_point_alpha(streaks, NEMSIS_DRIVE_SPARKS));
+    assert(nemsis_drive_spark_streaks(&t, 34, 300.0, streaks, NEMSIS_DRIVE_SPARKS));
+    assert(any_point_alpha(streaks, NEMSIS_DRIVE_SPARKS));
+
+    /* Ember trails: exact count, present while embers are in flight. */
+    assert(!nemsis_drive_ember_trails(&t, 50, 300.0, trails, NEMSIS_DRIVE_EMBERS));
+    assert(nemsis_drive_ember_trails(&t, 50, 300.0, trails, NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL));
+    assert(any_alpha(trails, NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL));
+    assert(nemsis_drive_ember_trails(&t, 118, 300.0, trails, NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL));
+    assert(!any_alpha(trails, NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL));
+
+    /* Kickup lifts from the feet during the advance only. */
+    assert(nemsis_drive_kickup(&t, 8, 300.0, pa, NEMSIS_DRIVE_KICKUP));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_KICKUP));
+    assert(nemsis_drive_kickup(&t, 24, 300.0, pa, NEMSIS_DRIVE_KICKUP));
+    assert(any_alpha(pa, NEMSIS_DRIVE_KICKUP));
+
+    /* Residue appears after contact and cools before the return ends. */
+    assert(nemsis_drive_residue(&t, 25, 300.0, pa, NEMSIS_DRIVE_RESIDUE));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_RESIDUE));
+    assert(nemsis_drive_residue(&t, 45, 300.0, pa, NEMSIS_DRIVE_RESIDUE));
+    assert(any_alpha(pa, NEMSIS_DRIVE_RESIDUE));
+    assert(nemsis_drive_residue(&t, 118, 300.0, pa, NEMSIS_DRIVE_RESIDUE));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_RESIDUE));
+
+    /* Glints shimmer only while the lance is extended. */
+    assert(nemsis_drive_glints(&t, 25, 300.0, pa, NEMSIS_DRIVE_GLINTS));
+    assert(nemsis_drive_glints(&t, 45, 300.0, pa, NEMSIS_DRIVE_GLINTS));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_GLINTS));
+
+    /* Wind streaks appear while the tip withdraws. */
+    assert(nemsis_drive_wind(&t, 25, 300.0, flares, NEMSIS_DRIVE_WIND));
+    assert(!any_point_alpha(flares, NEMSIS_DRIVE_WIND));
+    assert(nemsis_drive_wind(&t, 36, 300.0, flares, NEMSIS_DRIVE_WIND));
+    assert(any_point_alpha(flares, NEMSIS_DRIVE_WIND));
+
+    /* Contact dust spreads after impact and is gone at the end of the return. */
+    assert(nemsis_drive_contact_dust(&t, 29, 300.0, pa, NEMSIS_DRIVE_CONTACT_DUST));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_CONTACT_DUST));
+    assert(nemsis_drive_contact_dust(&t, 38, 300.0, pa, NEMSIS_DRIVE_CONTACT_DUST));
+    assert(any_alpha(pa, NEMSIS_DRIVE_CONTACT_DUST));
+
+    /* Cracks grow after contact and fade out. */
+    assert(nemsis_drive_cracks(&t, 30, 300.0, crack_buf, NEMSIS_DRIVE_CRACKS, NEMSIS_DRIVE_CRACK_SEGMENTS));
+    assert(!any_point_alpha(crack_buf, NEMSIS_DRIVE_CRACKS * NEMSIS_DRIVE_CRACK_SEGMENTS));
+    assert(nemsis_drive_cracks(&t, 40, 300.0, crack_buf, NEMSIS_DRIVE_CRACKS, NEMSIS_DRIVE_CRACK_SEGMENTS));
+    assert(any_point_alpha(crack_buf, NEMSIS_DRIVE_CRACKS * NEMSIS_DRIVE_CRACK_SEGMENTS));
+    assert(!nemsis_drive_cracks(&t, 40, 300.0, crack_buf, NEMSIS_DRIVE_CRACKS + 1, NEMSIS_DRIVE_CRACK_SEGMENTS));
+
+    /* Heat shimmer hugs the lance only while it is extended. */
+    assert(nemsis_drive_heat(&t, 25, 300.0, heat, NEMSIS_DRIVE_HEAT_STRANDS, NEMSIS_DRIVE_HEAT_POINTS) == NEMSIS_DRIVE_HEAT_STRANDS * NEMSIS_DRIVE_HEAT_POINTS);
+    assert(any_point_alpha(heat, NEMSIS_DRIVE_HEAT_STRANDS * NEMSIS_DRIVE_HEAT_POINTS));
+    assert(nemsis_drive_heat(&t, 5, 300.0, heat, NEMSIS_DRIVE_HEAT_STRANDS, NEMSIS_DRIVE_HEAT_POINTS));
+    assert(!any_point_alpha(heat, NEMSIS_DRIVE_HEAT_STRANDS * NEMSIS_DRIVE_HEAT_POINTS));
+    assert(!nemsis_drive_heat(&t, 25, 300.0, heat, NEMSIS_DRIVE_HEAT_STRANDS + 1, NEMSIS_DRIVE_HEAT_POINTS));
+
+    /* Pre-charge pulses swell during the gather and vanish once the lance is out. */
+    assert(nemsis_drive_pulses(&t, 6, 300.0, pulses, NEMSIS_DRIVE_PULSE_RINGS, NEMSIS_DRIVE_PULSE_POINTS));
+    assert(any_point_alpha(pulses, NEMSIS_DRIVE_PULSE_RINGS * NEMSIS_DRIVE_PULSE_POINTS));
+    assert(nemsis_drive_pulses(&t, 31, 300.0, pulses, NEMSIS_DRIVE_PULSE_RINGS, NEMSIS_DRIVE_PULSE_POINTS));
+    assert(!any_point_alpha(pulses, NEMSIS_DRIVE_PULSE_RINGS * NEMSIS_DRIVE_PULSE_POINTS));
+
+    /* Shed sparks leave the withdrawing tip, and they are gone before the return ends. */
+    assert(nemsis_drive_shed(&t, 33, 300.0, pa, NEMSIS_DRIVE_SHED));
+    assert(any_alpha(pa, NEMSIS_DRIVE_SHED));
+    assert(nemsis_drive_shed(&t, 60, 300.0, pa, NEMSIS_DRIVE_SHED));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_SHED));
+
+    /* Dust streaks kick back from the feet during the advance only. */
+    assert(nemsis_drive_dust_streaks(&t, 20, 300.0, flares, NEMSIS_DRIVE_DUST_STREAKS));
+    assert(any_point_alpha(flares, NEMSIS_DRIVE_DUST_STREAKS));
+    assert(nemsis_drive_dust_streaks(&t, 45, 300.0, flares, NEMSIS_DRIVE_DUST_STREAKS));
+    assert(!any_point_alpha(flares, NEMSIS_DRIVE_DUST_STREAKS));
+
+    /* Debris is thrown only after contact, flies forward of the target and then fades. */
+    assert(nemsis_drive_debris(&t, 29, 300.0, pa, NEMSIS_DRIVE_DEBRIS));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_DEBRIS));
+    assert(nemsis_drive_debris(&t, 37, 300.0, pa, NEMSIS_DRIVE_DEBRIS));
+    assert(any_alpha(pa, NEMSIS_DRIVE_DEBRIS));
+    for (i = 0; i < NEMSIS_DRIVE_DEBRIS; ++i) {
+        if (pa[i].alpha > 0.0f) assert(pa[i].x >= 300.0f - 0.01f);
+    }
+    assert(nemsis_drive_debris(&t, 60, 300.0, pa, NEMSIS_DRIVE_DEBRIS));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_DEBRIS));
+
+    /* Afterimages trail the advance, follow the reach, and are gone once the lance withdraws. */
+    assert(nemsis_drive_echoes(&t, 8, 300.0, echoes, NEMSIS_DRIVE_ECHOES));
+    assert(!any_point_alpha(echoes, NEMSIS_DRIVE_ECHOES));
+    assert(nemsis_drive_echoes(&t, 20, 300.0, echoes, NEMSIS_DRIVE_ECHOES));
+    assert(any_point_alpha(echoes, NEMSIS_DRIVE_ECHOES));
+    assert(echoes[0].x >= echoes[NEMSIS_DRIVE_ECHOES - 1].x && echoes[0].x <= 300.0f);
+    assert(nemsis_drive_echoes(&t, 40, 300.0, echoes, NEMSIS_DRIVE_ECHOES));
+    assert(!any_point_alpha(echoes, NEMSIS_DRIVE_ECHOES));
+    assert(!nemsis_drive_echoes(&t, 20, 300.0, echoes, NEMSIS_DRIVE_ECHOES + 1));
+
+    /* The sigil charges on the ground during the gather and is gone once the lance is out. */
+    assert(nemsis_drive_sigil(&t, 16, 300.0, heat, NEMSIS_DRIVE_SIGIL_POINTS));
+    assert(any_point_alpha(heat, NEMSIS_DRIVE_SIGIL_POINTS));
+    assert(nemsis_drive_sigil(&t, 40, 300.0, heat, NEMSIS_DRIVE_SIGIL_POINTS));
+    assert(!any_point_alpha(heat, NEMSIS_DRIVE_SIGIL_POINTS));
+    assert(!nemsis_drive_sigil(&t, 16, 300.0, heat, NEMSIS_DRIVE_SIGIL_POINTS - 1));
+
+    /* Judder is silent before contact, strongest just after it, and settled well before the return. */
+    {
+        double offset[2] = {9.0, 9.0};
+        assert(nemsis_drive_judder(&t, 29, 300.0, offset));
+        assert(offset[0] == 0.0 && offset[1] == 0.0);
+        assert(nemsis_drive_judder(&t, 31, 300.0, offset));
+        assert(fabs(offset[0]) > 0.0 && fabs(offset[0]) < 300.0 * 0.02);
+        assert(nemsis_drive_judder(&t, 60, 300.0, offset));
+        assert(offset[0] == 0.0 && offset[1] == 0.0);
+        assert(!nemsis_drive_judder(&t, 31, 0.0, offset));
+    }
+
     /* Whole-clip bounds for every new layer. */
     for (step = 0; step <= 1200; ++step) {
         double frame = step / 10.0;
@@ -271,6 +409,36 @@ int main(void) {
         for (i = 0; i < NEMSIS_DRIVE_RAYS; ++i) {
             assert(isfinite(rays[i].x) && isfinite(rays[i].y) && rays[i].width >= 0.0f);
             assert(rays[i].alpha >= 0.0f && rays[i].alpha <= 1.0f);
+        }
+        assert(nemsis_drive_heat(&t, frame, 300.0, heat, NEMSIS_DRIVE_HEAT_STRANDS, NEMSIS_DRIVE_HEAT_POINTS));
+        assert(nemsis_drive_pulses(&t, frame, 300.0, pulses, NEMSIS_DRIVE_PULSE_RINGS, NEMSIS_DRIVE_PULSE_POINTS));
+        assert(nemsis_drive_shed(&t, frame, 300.0, pa, NEMSIS_DRIVE_SHED));
+        assert(nemsis_drive_dust_streaks(&t, frame, 300.0, flares, NEMSIS_DRIVE_DUST_STREAKS));
+        assert(nemsis_drive_debris(&t, frame, 300.0, pa, NEMSIS_DRIVE_DEBRIS));
+        assert(nemsis_drive_echoes(&t, frame, 300.0, echoes, NEMSIS_DRIVE_ECHOES));
+        assert(nemsis_drive_sigil(&t, frame, 300.0, heat, NEMSIS_DRIVE_SIGIL_POINTS));
+        {
+            double offset[2];
+            assert(nemsis_drive_judder(&t, frame, 300.0, offset) && isfinite(offset[0]) && isfinite(offset[1]));
+        }
+        for (i = 0; i < NEMSIS_DRIVE_HEAT_STRANDS * NEMSIS_DRIVE_HEAT_POINTS; ++i) {
+            assert(isfinite(heat[i].x) && isfinite(heat[i].y) && heat[i].alpha >= 0.0f && heat[i].alpha <= 1.0f);
+        }
+        assert(nemsis_drive_flares(&t, frame, 300.0, flares, NEMSIS_DRIVE_FLARES));
+        assert(nemsis_drive_shockwave(&t, frame, 300.0, shock, NEMSIS_DRIVE_SHOCK_POINTS));
+        assert(nemsis_drive_spark_streaks(&t, frame, 300.0, streaks, NEMSIS_DRIVE_SPARKS));
+        assert(nemsis_drive_ember_trails(&t, frame, 300.0, trails, NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL));
+        assert(nemsis_drive_kickup(&t, frame, 300.0, pa, NEMSIS_DRIVE_KICKUP));
+        assert(nemsis_drive_residue(&t, frame, 300.0, pa, NEMSIS_DRIVE_RESIDUE));
+        assert(nemsis_drive_glints(&t, frame, 300.0, pa, NEMSIS_DRIVE_GLINTS));
+        assert(nemsis_drive_wind(&t, frame, 300.0, flares, NEMSIS_DRIVE_WIND));
+        assert(nemsis_drive_contact_dust(&t, frame, 300.0, pa, NEMSIS_DRIVE_CONTACT_DUST));
+        assert(nemsis_drive_cracks(&t, frame, 300.0, crack_buf, NEMSIS_DRIVE_CRACKS, NEMSIS_DRIVE_CRACK_SEGMENTS));
+        for (i = 0; i < NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL; ++i) {
+            assert(isfinite(trails[i].x) && isfinite(trails[i].y) && trails[i].alpha >= 0.0f && trails[i].alpha <= 1.0f);
+        }
+        for (i = 0; i < NEMSIS_DRIVE_SHOCK_POINTS; ++i) {
+            assert(isfinite(shock[i].x) && isfinite(shock[i].y) && shock[i].alpha >= 0.0f && shock[i].alpha <= 1.0f);
         }
         assert(nemsis_drive_arcs(&t, frame, 300.0, arcs, NEMSIS_DRIVE_ARCS, NEMSIS_DRIVE_ARC_SEGMENTS));
         for (i = 0; i < NEMSIS_DRIVE_ARCS * NEMSIS_DRIVE_ARC_SEGMENTS; ++i) {

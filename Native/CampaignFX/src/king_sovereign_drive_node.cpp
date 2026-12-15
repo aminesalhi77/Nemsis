@@ -76,6 +76,25 @@ void NemsisKingSovereignDrive::_bind_methods() {
     ClassDB::bind_method(D_METHOD("sample_arcs", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_arcs);
     ClassDB::bind_method(D_METHOD("sample_beads", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_beads);
     ClassDB::bind_method(D_METHOD("sample_scorch", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_scorch);
+    ClassDB::bind_method(D_METHOD("sample_flares", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_flares);
+    ClassDB::bind_method(D_METHOD("sample_shockwave", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_shockwave);
+    ClassDB::bind_method(D_METHOD("sample_spark_streaks", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_spark_streaks);
+    ClassDB::bind_method(D_METHOD("sample_ember_trails", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_ember_trails);
+    ClassDB::bind_method(D_METHOD("sample_kickup", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_kickup);
+    ClassDB::bind_method(D_METHOD("sample_residue", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_residue);
+    ClassDB::bind_method(D_METHOD("sample_glints", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_glints);
+    ClassDB::bind_method(D_METHOD("sample_wind", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_wind);
+    ClassDB::bind_method(D_METHOD("sample_contact_dust", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_contact_dust);
+    ClassDB::bind_method(D_METHOD("sample_cracks", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_cracks);
+    ClassDB::bind_method(D_METHOD("sample_heat", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_heat);
+    ClassDB::bind_method(D_METHOD("sample_pulses", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_pulses);
+    ClassDB::bind_method(D_METHOD("sample_shed", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_shed);
+    ClassDB::bind_method(D_METHOD("sample_dust_streaks", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_dust_streaks);
+    ClassDB::bind_method(D_METHOD("sample_debris", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_debris);
+    ClassDB::bind_method(D_METHOD("sample_echoes", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_echoes);
+    ClassDB::bind_method(D_METHOD("sample_sigil", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_sigil);
+    ClassDB::bind_method(D_METHOD("sample_judder", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_judder);
+    ClassDB::bind_method(D_METHOD("sample_aftershock", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_aftershock);
     ClassDB::bind_method(D_METHOD("sample_rays", "frame", "fps", "travel_start", "impact", "recover", "trail_end", "return_end", "end", "distance"), &NemsisKingSovereignDrive::sample_rays);
 }
 
@@ -201,6 +220,143 @@ PackedFloat32Array NemsisKingSovereignDrive::sample_scorch(double frame, double 
     NemsisDrivePoint points[NEMSIS_DRIVE_SCORCH_POINTS];
     if (!nemsis_drive_scorch(&t, frame, distance, points, NEMSIS_DRIVE_SCORCH_POINTS)) return PackedFloat32Array();
     return points_to_array(points, NEMSIS_DRIVE_SCORCH_POINTS);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_flares(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint items[NEMSIS_DRIVE_FLARES];
+    if (!nemsis_drive_flares(&t, frame, distance, items, NEMSIS_DRIVE_FLARES)) return PackedFloat32Array();
+    return points_to_array(items, NEMSIS_DRIVE_FLARES);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_shockwave(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint items[NEMSIS_DRIVE_SHOCK_POINTS];
+    if (!nemsis_drive_shockwave(&t, frame, distance, items, NEMSIS_DRIVE_SHOCK_POINTS)) return PackedFloat32Array();
+    return points_to_array(items, NEMSIS_DRIVE_SHOCK_POINTS);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_spark_streaks(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint items[NEMSIS_DRIVE_SPARKS];
+    if (!nemsis_drive_spark_streaks(&t, frame, distance, items, NEMSIS_DRIVE_SPARKS)) return PackedFloat32Array();
+    return points_to_array(items, NEMSIS_DRIVE_SPARKS);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_ember_trails(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDriveParticle items[(NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL)];
+    if (!nemsis_drive_ember_trails(&t, frame, distance, items, NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL)) return PackedFloat32Array();
+    return particles_to_array(items, (NEMSIS_DRIVE_EMBERS * NEMSIS_DRIVE_EMBER_TRAIL));
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_kickup(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDriveParticle items[NEMSIS_DRIVE_KICKUP];
+    if (!nemsis_drive_kickup(&t, frame, distance, items, NEMSIS_DRIVE_KICKUP)) return PackedFloat32Array();
+    return particles_to_array(items, NEMSIS_DRIVE_KICKUP);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_residue(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDriveParticle items[NEMSIS_DRIVE_RESIDUE];
+    if (!nemsis_drive_residue(&t, frame, distance, items, NEMSIS_DRIVE_RESIDUE)) return PackedFloat32Array();
+    return particles_to_array(items, NEMSIS_DRIVE_RESIDUE);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_glints(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDriveParticle items[NEMSIS_DRIVE_GLINTS];
+    if (!nemsis_drive_glints(&t, frame, distance, items, NEMSIS_DRIVE_GLINTS)) return PackedFloat32Array();
+    return particles_to_array(items, NEMSIS_DRIVE_GLINTS);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_wind(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint items[NEMSIS_DRIVE_WIND];
+    if (!nemsis_drive_wind(&t, frame, distance, items, NEMSIS_DRIVE_WIND)) return PackedFloat32Array();
+    return points_to_array(items, NEMSIS_DRIVE_WIND);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_contact_dust(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDriveParticle items[NEMSIS_DRIVE_CONTACT_DUST];
+    if (!nemsis_drive_contact_dust(&t, frame, distance, items, NEMSIS_DRIVE_CONTACT_DUST)) return PackedFloat32Array();
+    return particles_to_array(items, NEMSIS_DRIVE_CONTACT_DUST);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_cracks(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint points[(NEMSIS_DRIVE_CRACKS * NEMSIS_DRIVE_CRACK_SEGMENTS)];
+    if (!nemsis_drive_cracks(&t, frame, distance, points, NEMSIS_DRIVE_CRACKS, NEMSIS_DRIVE_CRACK_SEGMENTS)) return PackedFloat32Array();
+    return points_to_array(points, (NEMSIS_DRIVE_CRACKS * NEMSIS_DRIVE_CRACK_SEGMENTS));
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_heat(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint items[(NEMSIS_DRIVE_HEAT_STRANDS * NEMSIS_DRIVE_HEAT_POINTS)];
+    if (!nemsis_drive_heat(&t, frame, distance, items, NEMSIS_DRIVE_HEAT_STRANDS, NEMSIS_DRIVE_HEAT_POINTS)) return PackedFloat32Array();
+    return points_to_array(items, (NEMSIS_DRIVE_HEAT_STRANDS * NEMSIS_DRIVE_HEAT_POINTS));
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_pulses(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint items[(NEMSIS_DRIVE_PULSE_RINGS * NEMSIS_DRIVE_PULSE_POINTS)];
+    if (!nemsis_drive_pulses(&t, frame, distance, items, NEMSIS_DRIVE_PULSE_RINGS, NEMSIS_DRIVE_PULSE_POINTS)) return PackedFloat32Array();
+    return points_to_array(items, (NEMSIS_DRIVE_PULSE_RINGS * NEMSIS_DRIVE_PULSE_POINTS));
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_shed(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDriveParticle items[NEMSIS_DRIVE_SHED];
+    if (!nemsis_drive_shed(&t, frame, distance, items, NEMSIS_DRIVE_SHED)) return PackedFloat32Array();
+    return particles_to_array(items, NEMSIS_DRIVE_SHED);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_dust_streaks(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint items[NEMSIS_DRIVE_DUST_STREAKS];
+    if (!nemsis_drive_dust_streaks(&t, frame, distance, items, NEMSIS_DRIVE_DUST_STREAKS)) return PackedFloat32Array();
+    return points_to_array(items, NEMSIS_DRIVE_DUST_STREAKS);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_debris(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDriveParticle items[NEMSIS_DRIVE_DEBRIS];
+    if (!nemsis_drive_debris(&t, frame, distance, items, NEMSIS_DRIVE_DEBRIS)) return PackedFloat32Array();
+    return particles_to_array(items, NEMSIS_DRIVE_DEBRIS);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_echoes(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint items[NEMSIS_DRIVE_ECHOES];
+    if (!nemsis_drive_echoes(&t, frame, distance, items, NEMSIS_DRIVE_ECHOES)) return PackedFloat32Array();
+    return points_to_array(items, NEMSIS_DRIVE_ECHOES);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_sigil(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint items[NEMSIS_DRIVE_SIGIL_POINTS];
+    if (!nemsis_drive_sigil(&t, frame, distance, items, NEMSIS_DRIVE_SIGIL_POINTS)) return PackedFloat32Array();
+    return points_to_array(items, NEMSIS_DRIVE_SIGIL_POINTS);
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_judder(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    double offset[2] = {0.0, 0.0};
+    PackedFloat32Array values;
+    if (!nemsis_drive_judder(&t, frame, distance, offset)) return values;
+    values.resize(2);
+    values.set(0, (float)offset[0]);
+    values.set(1, (float)offset[1]);
+    return values;
+}
+
+PackedFloat32Array NemsisKingSovereignDrive::sample_aftershock(double frame, double fps, double travel_start, double impact, double recover, double trail_end, double return_end, double end, double distance) const {
+    NemsisDriveTiming t = make_timing(fps, travel_start, impact, recover, trail_end, return_end, end);
+    NemsisDrivePoint items[NEMSIS_DRIVE_AFTERSHOCK_POINTS];
+    if (!nemsis_drive_aftershock(&t, frame, distance, items, NEMSIS_DRIVE_AFTERSHOCK_POINTS)) return PackedFloat32Array();
+    return points_to_array(items, NEMSIS_DRIVE_AFTERSHOCK_POINTS);
 }
 
 } // namespace godot
