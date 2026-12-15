@@ -38,3 +38,30 @@ ranged/contact contracts, not engine behavior or visuals. No Godot, headless
 engine or screenshots were run. PC review must include both facings, spell
 alignment and direction, floor, damage timing, HUD/zoom, interruptions, return to
 idle, shared ash defeat and revival.
+
+## PL1 — dedicated native Royal Eclipse, awaiting PC review
+Approved plan PL1 replaces the generic king layers for this exact attack only
+(`SkeletonKing` + `attack_umbra`). Layers: a cracked violet seal at the feet
+anchor, a staff-origin stream that deforms along a curved, travelling wave to the
+torso target, cracked shards riding the front and scattering at contact, motes
+that charge, travel and float away, and a corona/contact bloom with a dark
+occluding disc. `KingRoyalEclipseVFX.gd`, the C sampler `king_royal_eclipse.c`,
+its C++ binding and `KingRoyalEclipse.gdshader` are dedicated to this attack.
+The old composer layers are retained in `Backups/KingRoyalEclipse_PrePL1/`.
+
+### Timing change (approved)
+The clip is now **120 frames (5.0 s)** instead of 60 (2.5 s). Release stays at
+frame 18, contact at frame 30, and frames 0–54 are unchanged. The sustain now
+ends at frame 72 (was 34), and the figure settles to rest by frame 120. Because
+the attack's presentation lasts longer, each cast takes about 2.5 s more in
+combat. Check whether battle pacing feels acceptable on PC.
+
+### Testing and limits
+Offline only: native C tests (timing, bounds, determinism, invalid input), C++
+linkage test, GDScript parsing, shader brace/edge checks, debug and release
+builds, and eager `RTLD_NOW` loading. No Godot, headless run, shader compile or
+screenshots were performed. The staff socket `[-55,-230]` and feet anchor are
+estimates. Review on PC: both facings, staff alignment, seal floor placement,
+shard and mote flow, contact timing, VFX toggle, cancellation, return to idle,
+shared ash defeat and mobile performance. Back up saves and rebuild the native
+library before testing.
