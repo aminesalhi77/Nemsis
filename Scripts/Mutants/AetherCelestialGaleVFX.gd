@@ -1,13 +1,16 @@
 extends Node2D
-## Dedicated Aether / attack_aether Celestial Gale presentation (PL7).
+## Dedicated Aether / attack_aether Celestial Gale presentation (PL7, canvas-free rebuild).
 ## Cosmetic only: no hits, colliders, rewards, saves or damage.
 ##
 ## The torso gathers a pale charge, then a celestial gale of wind ribbons leaves the chest
 ## and sweeps toward the target. Gale space is rotated to face the target, so a gale aimed
 ## high, low or across the field reads correctly. The floor halo stays under the Aether's
 ## feet, and the impact arcs and contact burst stay at the contact point, unrotated.
-## The native library samples every layer from the authored clip, so replaying or
-## scrubbing the attack gives the same frame.
+##
+## Every layer is a pooled Sprite2D that shares one soft glow texture, on an additive
+## material. Each frame the native samples place the sprites, so no draw_* call is used. The
+## gale body is still the shader field. The native library samples every layer from the
+## authored clip, so replaying or scrubbing the attack gives the same frame.
 ##
 ## Coordinate spaces match aether_celestial_gale.h: gale space has its origin at the torso
 ## socket, +x toward the target. Floor space is at the Aether's feet. Contact space is at
@@ -38,12 +41,16 @@ const MIN_DISTANCE := 1.0
 # Field padding in units, so the glow reaches a little past both ends of the gale.
 const PAD := 14.0
 const FIELD_HEIGHT := 72.0
+const GLOW_SIZE := 64
 const GALE := Color(0.72, 0.94, 1.0)
 const CORE := Color(0.96, 1.0, 1.0)
 const AZURE := Color(0.45, 0.78, 1.0)
 const FLOOR_TINT := Color(0.74, 0.92, 1.0)
 const STAR_SATURATION := 0.35
 const MOTE_SATURATION := 0.5
+# Ribbon segments are stretched glows. Width is a fraction of the local half-width.
+const RIBBON_WIDTH_FACTOR := 0.8
+const STAR_WIDTH_FACTOR := 0.2
 
 var _native: RefCounted
 var _mobile := false
@@ -56,19 +63,22 @@ var _target := Vector2.ZERO
 var _angle := 0.0
 var _distance := MIN_DISTANCE
 var _seconds := 0.0
+var _glow: Texture2D
+var _additive: CanvasItemMaterial
 var _gale_root: Node2D
 var _field: ColorRect
 var _floor: Node2D
 var _contact: Node2D
-var _ribbon_layer: Node2D
-var _flare_layer: Node2D
-var _star_layer: Node2D
-var _launch_layer: Node2D
-var _mote_layer: Node2D
-var _charge_layer: Node2D
-var _floor_layer: Node2D
-var _arc_layer: Node2D
-var _burst_layer: Node2D
+var _flare_pool: Array[Sprite2D] = []
+var _ribbon_pool: Array[Sprite2D] = []
+var _ribbon_crest_pool: Array[Sprite2D] = []
+var _star_pool: Array[Sprite2D] = []
+var _launch_pool: Array[Sprite2D] = []
+var _mote_pool: Array[Sprite2D] = []
+var _charge_pool: Array[Sprite2D] = []
+var _floor_pool: Array[Sprite2D] = []
+var _arc_pool: Array[Sprite2D] = []
+var _burst_pool: Array[Sprite2D] = []
 var _charge := PackedFloat32Array()
 var _motes := PackedFloat32Array()
 var _ribbons := PackedFloat32Array()
@@ -94,6 +104,9 @@ func initialize() -> bool:
 	if not is_instance_valid(_native):
 		return false
 	_mobile = OS.has_feature("mobile")
+	_glow = _make_glow_texture()
+	_additive = CanvasItemMaterial.new()
+	_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_gale_root = Node2D.new()
 	_gale_root.name = "AetherGale"
 	add_child(_gale_root)
@@ -106,21 +119,22 @@ func initialize() -> bool:
 	_field.material = field_material
 	_gale_root.add_child(_field)
 	# Draw order in gale space, back to front: flares, ribbons, stars, launch, motes, coil.
-	_flare_layer = _make_layer("AetherFlares", _gale_root, _draw_flares)
-	_ribbon_layer = _make_layer("AetherRibbons", _gale_root, _draw_ribbons)
-	_star_layer = _make_layer("AetherStars", _gale_root, _draw_stars)
-	_launch_layer = _make_layer("AetherLaunch", _gale_root, _draw_launch)
-	_mote_layer = _make_layer("AetherMotes", _gale_root, _draw_motes)
-	_charge_layer = _make_layer("AetherCoil", _gale_root, _draw_charge)
+	_flare_pool = _pool(_gale_root, FLARE_COUNT)
+	_ribbon_pool = _pool(_gale_root, RIBBON_COUNT * (RIBBON_POINTS - 1))
+	_ribbon_crest_pool = _pool(_gale_root, RIBBON_COUNT * RIBBON_POINTS)
+	_star_pool = _pool(_gale_root, 2 * STAR_COUNT)
+	_launch_pool = _pool(_gale_root, LAUNCH_COUNT)
+	_mote_pool = _pool(_gale_root, MOTE_COUNT)
+	_charge_pool = _pool(_gale_root, CHARGE_ARCS * CHARGE_POINTS)
 	_floor = Node2D.new()
 	_floor.name = "AetherFloor"
 	add_child(_floor)
-	_floor_layer = _make_layer("AetherFloorRings", _floor, _draw_floor)
+	_floor_pool = _pool(_floor, FLOOR_RINGS * FLOOR_POINTS)
 	_contact = Node2D.new()
 	_contact.name = "AetherContact"
 	add_child(_contact)
-	_arc_layer = _make_layer("AetherImpactArcs", _contact, _draw_arcs)
-	_burst_layer = _make_layer("AetherBurst", _contact, _draw_burst)
+	_arc_pool = _pool(_contact, ARC_COUNT * ARC_POINTS)
+	_burst_pool = _pool(_contact, BURST_COUNT)
 	return true
 
 
@@ -150,7 +164,7 @@ func sample(seconds: float, spec: Dictionary, home: Vector2, target: Vector2, fe
 		return
 	show()
 	_update_gale(seconds, timing, frame)
-	_redraw_layers()
+	_apply_layers()
 
 
 ## Warm-white lights for battle lighting: the torso charge, the gale head while it flies,
@@ -241,170 +255,164 @@ func _update_gale(seconds: float, timing: Dictionary, frame: float) -> void:
 	mat.set_shader_parameter("head_fraction", (PAD + _distance * progress) / span)
 
 
-func _redraw_layers() -> void:
-	_flare_layer.queue_redraw()
-	_ribbon_layer.queue_redraw()
-	_star_layer.queue_redraw()
-	_launch_layer.queue_redraw()
-	_mote_layer.queue_redraw()
-	_charge_layer.queue_redraw()
-	_floor_layer.queue_redraw()
-	_arc_layer.queue_redraw()
-	_burst_layer.queue_redraw()
-
-
-func _make_layer(layer_name: String, parent: Node, draw_callback: Callable) -> Node2D:
-	var layer := Node2D.new()
-	layer.name = layer_name
-	parent.add_child(layer)
-	if draw_callback.is_valid():
-		layer.draw.connect(draw_callback)
-	return layer
-
-
-# Draw one open polyline from a point packet (x, y, width, alpha).
-func _strand(canvas: Node2D, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float) -> void:
-	if count < 2 or data.size() < offset + count * 4:
-		return
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	var width := 0.0
-	for i in range(count):
-		var k := offset + i * 4
-		points.append(Vector2(data[k], data[k + 1]) * _unit)
-		colors.append(Color(tint.r, tint.g, tint.b, clampf(data[k + 3] * alpha_scale, 0.0, 1.0)))
-		width += data[k + 2]
-	width /= float(count)
-	canvas.draw_polyline_colors(points, colors, maxf(width * width_scale * _unit, 1.0))
-
-
-# Draw a soft wind band from a centre line and a half-width per point (x, y, half_width,
-# alpha). Each segment is a quad across the local normal, so the band tapers with its width.
-func _ribbon(canvas: Node2D, data: PackedFloat32Array, offset: int, count: int, tint: Color, alpha_scale: float) -> void:
-	if count < 3 or data.size() < offset + count * 4:
-		return
-	var centres := PackedVector2Array()
-	var halves := PackedFloat32Array()
-	var alphas := PackedFloat32Array()
-	for i in range(count):
-		var k := offset + i * 4
-		centres.append(Vector2(data[k], data[k + 1]) * _unit)
-		halves.append(data[k + 2] * _unit)
-		alphas.append(clampf(data[k + 3] * alpha_scale, 0.0, 1.0))
-	for i in range(count - 1):
-		var step := centres[i + 1] - centres[i]
-		if step.length() < 0.001:
+## Sprite placement for every layer. Mobile skips every other flare, as the old canvas did.
+func _apply_layers() -> void:
+	var flare_step := 2 if _mobile else 1
+	for i in range(FLARE_COUNT):
+		var flare: Sprite2D = _flare_pool[i]
+		if i % flare_step != 0:
+			flare.visible = false
 			continue
-		var normal := step.normalized().orthogonal()
-		var a := centres[i] + normal * halves[i]
-		var b := centres[i] - normal * halves[i]
-		var c := centres[i + 1] + normal * halves[i + 1]
-		var d := centres[i + 1] - normal * halves[i + 1]
-		var alpha := (alphas[i] + alphas[i + 1]) * 0.5
-		canvas.draw_colored_polygon(PackedVector2Array([a, c, d, b]), Color(tint.r, tint.g, tint.b, alpha))
-
-
-# Draw a closed ring from a point packet. Per-point alpha leaves gaps.
-func _ring(canvas: Node2D, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float) -> void:
-	if count < 3 or data.size() < offset + count * 4:
-		return
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	var width := 0.0
-	for i in range(count):
-		width += data[offset + i * 4 + 2]
-	width /= float(count)
-	for i in range(count + 1):
-		var k := offset + (i % count) * 4
-		points.append(Vector2(data[k], data[k + 1]) * _unit)
-		colors.append(Color(tint.r, tint.g, tint.b, clampf(data[k + 3], 0.0, 1.0)))
-	canvas.draw_polyline_colors(points, colors, maxf(width * width_scale * _unit, 1.0))
-
-
-func _draw_flares() -> void:
-	var step := 2 if _mobile else 1
-	for i in range(0, FLARE_COUNT, step):
-		_draw_mote(_flare_layer, _flares, i * 5, GALE, 0.5, 0.7)
-
-
-func _draw_ribbons() -> void:
+		_mote(flare, _flares, i * 5, GALE, 0.5, 0.7)
 	for r in range(RIBBON_COUNT):
-		var offset := r * RIBBON_POINTS * 4
-		_ribbon(_ribbon_layer, _ribbons, offset, RIBBON_POINTS, GALE, 1.0)
+		_apply_ribbon(r)
 		# A thin bright crest rides the centre of each band.
-		_strand(_ribbon_layer, _ribbons, offset, RIBBON_POINTS, CORE, 0.25, 0.9)
-
-
-func _draw_stars() -> void:
+		_strand(_ribbon_crest_pool, r * RIBBON_POINTS, _ribbons, r * RIBBON_POINTS * 4, RIBBON_POINTS, CORE, 0.25, 0.9)
 	for i in range(STAR_COUNT):
-		_draw_star(_star_layer, _stars, i * 5, i)
-
-
-func _draw_launch() -> void:
+		_apply_star(i)
 	for i in range(LAUNCH_COUNT):
-		var k := i * 5
-		var alpha := _launch[k + 4]
-		var length := _launch[k + 3] * _unit
-		if alpha <= 0.01 or length <= 0.1:
-			continue
-		var base := Vector2(_launch[k], _launch[k + 1]) * _unit
-		var dir := Vector2.from_angle(_launch[k + 2])
-		_launch_layer.draw_line(base, base + dir * length, Color(CORE.r, CORE.g, CORE.b, alpha), maxf(1.4 * _unit, 1.0))
-
-
-func _draw_motes() -> void:
+		_shard(_launch_pool[i], _launch, i * 5, CORE, 1.4)
 	for i in range(MOTE_COUNT):
-		_draw_mote(_mote_layer, _motes, i * 5, CORE, 0.7, MOTE_SATURATION)
-
-
-func _draw_charge() -> void:
+		_mote(_mote_pool[i], _motes, i * 5, CORE, 0.7, MOTE_SATURATION)
 	for a in range(CHARGE_ARCS):
 		var tint := AZURE.lerp(CORE, float(a) / float(CHARGE_ARCS))
-		_strand(_charge_layer, _charge, a * CHARGE_POINTS * 4, CHARGE_POINTS, tint, 1.2, 1.0)
-
-
-func _draw_floor() -> void:
+		_strand(_charge_pool, a * CHARGE_POINTS, _charge, a * CHARGE_POINTS * 4, CHARGE_POINTS, tint, 1.2, 1.0)
+	# Floor halo under the Aether's feet, then the impact arcs and burst at the contact.
 	for r in range(FLOOR_RINGS):
-		_ring(_floor_layer, _floor_rings, r * FLOOR_POINTS * 4, FLOOR_POINTS, FLOOR_TINT, 1.0)
-
-
-func _draw_arcs() -> void:
+		_strand(_floor_pool, r * FLOOR_POINTS, _floor_rings, r * FLOOR_POINTS * 4, FLOOR_POINTS, FLOOR_TINT, 1.0, 1.0)
 	for a in range(ARC_COUNT):
-		_strand(_arc_layer, _arcs, a * ARC_POINTS * 4, ARC_POINTS, CORE, 1.1, 1.0)
-
-
-func _draw_burst() -> void:
+		_strand(_arc_pool, a * ARC_POINTS, _arcs, a * ARC_POINTS * 4, ARC_POINTS, CORE, 1.1, 1.0)
 	for i in range(BURST_COUNT):
-		_draw_mote(_burst_layer, _burst, i * 5, CORE, 0.4, 0.5)
+		_mote(_burst_pool[i], _burst, i * 5, CORE, 0.4, 0.5)
 
 
-# Draw one four-point star from a particle packet (x, y, alpha, size, hue). It spins with the
-# clock, so the stars shimmer as they drift.
-func _draw_star(canvas: Node2D, data: PackedFloat32Array, k: int, seed_index: int) -> void:
-	if data.size() < k + 5:
+# One ribbon band: a stretched glow per segment between two centre points. The width
+# comes from the half-width at each end, so the band tapers with the gale.
+func _apply_ribbon(r: int) -> void:
+	for i in range(RIBBON_POINTS - 1):
+		var sprite: Sprite2D = _ribbon_pool[r * (RIBBON_POINTS - 1) + i]
+		var k0 := (r * RIBBON_POINTS + i) * 4
+		var k1 := k0 + 4
+		if _ribbons.size() < k1 + 4:
+			sprite.visible = false
+			continue
+		var a := Vector2(_ribbons[k0], _ribbons[k0 + 1]) * _unit
+		var b := Vector2(_ribbons[k1], _ribbons[k1 + 1]) * _unit
+		var half := (_ribbons[k0 + 2] + _ribbons[k1 + 2]) * 0.5 * _unit
+		var alpha := (_ribbons[k0 + 3] + _ribbons[k1 + 3]) * 0.5
+		_streak(sprite, a, b, maxf(half * RIBBON_WIDTH_FACTOR, 1.0), GALE, alpha)
+
+
+# One four-point star as two crossed streaks. It spins with the clock, so the stars
+# shimmer as they drift.
+func _apply_star(i: int) -> void:
+	var along_sprite: Sprite2D = _star_pool[i * 2]
+	var across_sprite: Sprite2D = _star_pool[i * 2 + 1]
+	var k := i * 5
+	if _stars.size() < k + 5 or _stars[k + 2] <= 0.01:
+		along_sprite.visible = false
+		across_sprite.visible = false
 		return
-	var alpha := data[k + 2]
-	if alpha <= 0.01:
-		return
-	var centre := Vector2(data[k], data[k + 1]) * _unit
-	var reach := maxf(data[k + 3] * _unit, 0.8)
-	var spin := _seconds * 3.0 + float(seed_index)
+	var centre := Vector2(_stars[k], _stars[k + 1]) * _unit
+	var reach := maxf(_stars[k + 3] * _unit, 0.8)
+	var spin := _seconds * 3.0 + float(i)
 	var along := Vector2.from_angle(spin) * reach
 	var across := Vector2.from_angle(spin).orthogonal() * reach * 0.35
-	var hued := Color.from_hsv(fposmod(data[k + 4], 1.0), STAR_SATURATION, 1.0, clampf(alpha, 0.0, 1.0))
-	canvas.draw_colored_polygon(PackedVector2Array([centre + along, centre + across, centre - along, centre - across]), hued)
+	var colour := Color.from_hsv(fposmod(_stars[k + 4], 1.0), STAR_SATURATION, 1.0)
+	var alpha := clampf(_stars[k + 2], 0.0, 1.0)
+	var width := maxf(reach * STAR_WIDTH_FACTOR, 0.4)
+	_streak(along_sprite, centre - along, centre + along, width, colour, alpha)
+	_streak(across_sprite, centre - across, centre + across, width, colour, alpha)
 
 
-# Draw one soft mote from a particle packet (x, y, alpha, size, hue). The hue is
-# blended toward the base tint by `hue_mix` when the native hue is not used.
-func _draw_mote(canvas: Node2D, data: PackedFloat32Array, k: int, base: Color, hue_mix: float, saturation: float = 0.9) -> void:
+## Soft radial glow texture, built once. No draw calls.
+func _make_glow_texture() -> Texture2D:
+	var image := Image.create(GLOW_SIZE, GLOW_SIZE, false, Image.FORMAT_RGBA8)
+	var half := float(GLOW_SIZE) * 0.5
+	for y in range(GLOW_SIZE):
+		for x in range(GLOW_SIZE):
+			var d := Vector2(float(x) + 0.5 - half, float(y) + 0.5 - half).length() / half
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * a))
+	return ImageTexture.create_from_image(image)
+
+
+# Every gale layer is a light, so every pooled sprite is additive.
+func _pool(parent: Node2D, count: int) -> Array[Sprite2D]:
+	var pool: Array[Sprite2D] = []
+	for i in range(count):
+		var sprite := Sprite2D.new()
+		sprite.texture = _glow
+		sprite.material = _additive
+		sprite.visible = false
+		parent.add_child(sprite)
+		pool.append(sprite)
+	return pool
+
+
+# Place one round glow at a point. Diameter is in pixels.
+func _place(sprite: Sprite2D, at: Vector2, diameter: float, colour: Color, alpha: float) -> void:
+	if alpha <= 0.01 or diameter <= 0.05:
+		sprite.visible = false
+		return
+	sprite.visible = true
+	sprite.position = at
+	sprite.rotation = 0.0
+	sprite.scale = Vector2.ONE * (diameter / float(GLOW_SIZE))
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
+
+
+# Place one stretched glow between two points, for a streak.
+func _streak(sprite: Sprite2D, from: Vector2, to: Vector2, width: float, colour: Color, alpha: float) -> void:
+	var delta := to - from
+	var length := delta.length()
+	if alpha <= 0.01 or length <= 0.05:
+		sprite.visible = false
+		return
+	sprite.visible = true
+	sprite.position = (from + to) * 0.5
+	sprite.rotation = delta.angle()
+	sprite.scale = Vector2(length + width * 2.0, width * 3.0) / float(GLOW_SIZE)
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
+
+
+# One sprite per point of a strand or closed ring. Packet points are (x, y, width, alpha).
+func _strand(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float) -> void:
+	for i in range(count):
+		var sprite: Sprite2D = pool[start + i]
+		var k := offset + i * 4
+		if data.size() < k + 4:
+			sprite.visible = false
+			continue
+		var at := Vector2(data[k], data[k + 1]) * _unit
+		var diameter := maxf(data[k + 2] * width_scale * _unit * 5.0, 2.0)
+		_place(sprite, at, diameter, tint, data[k + 3] * alpha_scale)
+
+
+# Shard packet (x, y, angle, length, alpha), drawn as a streak.
+func _shard(sprite: Sprite2D, data: PackedFloat32Array, k: int, colour: Color, width: float) -> void:
 	if data.size() < k + 5:
+		sprite.visible = false
+		return
+	var base := Vector2(data[k], data[k + 1]) * _unit
+	var dir := Vector2.from_angle(data[k + 2])
+	var length := data[k + 3] * _unit
+	if length <= 0.1:
+		sprite.visible = false
+		return
+	_streak(sprite, base, base + dir * length, maxf(width * _unit, 1.0), colour, data[k + 4])
+
+
+# Mote packet (x, y, alpha, size, hue). The hue is blended toward the base tint by `hue_mix`.
+func _mote(sprite: Sprite2D, data: PackedFloat32Array, k: int, base: Color, hue_mix: float, saturation: float = 0.9) -> void:
+	if data.size() < k + 5:
+		sprite.visible = false
 		return
 	var alpha := data[k + 2]
 	if alpha <= 0.01:
+		sprite.visible = false
 		return
 	var radius := maxf(data[k + 3] * _unit, 0.6)
-	var hued := Color.from_hsv(fposmod(data[k + 4], 1.0), saturation, 1.0, clampf(alpha, 0.0, 1.0))
+	var hued := Color.from_hsv(fposmod(data[k + 4], 1.0), saturation, 1.0)
 	var colour := base.lerp(hued, hue_mix)
-	colour.a = clampf(alpha, 0.0, 1.0)
-	canvas.draw_circle(Vector2(data[k], data[k + 1]) * _unit, radius, colour)
+	_place(sprite, Vector2(data[k], data[k + 1]) * _unit, radius * 2.0, colour, alpha)
