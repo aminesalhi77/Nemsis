@@ -3,7 +3,7 @@
   "label": "Sovereign Drive",
   "gene": "Mecha",
   "delivery": "melee",
-  "frames": 60,
+  "frames": 120,
   "fps": 24,
   "impact": 30,
   "release": 18,
@@ -192,11 +192,67 @@
     {
       "frame": 60,
       "bones": {}
+    },
+    {
+      "frame": 66,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": -1
+        },
+        "cape": {
+          "angle": 1
+        },
+        "cape_r": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 78,
+      "bones": {
+        "head": {
+          "angle": 0
+        },
+        "arm_l": {
+          "angle": 1
+        },
+        "cape": {
+          "angle": 1
+        },
+        "cape_r": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 96,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_l": {
+          "angle": -1
+        },
+        "cape": {
+          "angle": -1
+        },
+        "cape_r": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 120,
+      "bones": {}
     }
   ],
   "travel_start": 11,
   "recover": 39,
   "trail_start": 15,
   "trail_end": 34,
-  "vfx_style": "king_sovereign_drive"
+  "vfx_style": "king_sovereign_drive",
+  "return_end": 60
 }

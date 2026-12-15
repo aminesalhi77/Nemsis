@@ -32,6 +32,11 @@ static func probe() -> Dictionary:
 		return {"ok": false, "reason": "missing_native_diver_hadal_grasp_rebuild_library"}
 	if not ClassDB.class_exists("NemsisKingRoyalEclipse") or not ClassDB.can_instantiate("NemsisKingRoyalEclipse") or not ClassDB.class_has_method("NemsisKingRoyalEclipse", "sample") or not ClassDB.class_has_method("NemsisKingRoyalEclipse", "sample_stream") or not ClassDB.class_has_method("NemsisKingRoyalEclipse", "sample_shards") or not ClassDB.class_has_method("NemsisKingRoyalEclipse", "sample_motes"):
 		return {"ok": false, "reason": "missing_native_king_royal_eclipse_rebuild_library"}
+	for method: String in ["sample", "sample_reach", "sample_lance", "sample_sparks", "sample_embers", "sample_dust", "sample_motes", "sample_ring", "sample_filaments", "sample_whip", "sample_afterglow", "sample_shards", "sample_rays", "sample_arcs", "sample_beads", "sample_scorch", "sample_flares", "sample_shockwave", "sample_spark_streaks", "sample_ember_trails", "sample_kickup", "sample_residue", "sample_glints", "sample_wind", "sample_contact_dust", "sample_cracks", "sample_heat", "sample_pulses", "sample_shed", "sample_dust_streaks", "sample_debris", "sample_echoes", "sample_sigil", "sample_judder", "sample_aftershock"]:
+		if not ClassDB.class_has_method("NemsisKingSovereignDrive", method):
+			return {"ok": false, "reason": "missing_native_king_sovereign_drive_rebuild_library"}
+	if not ClassDB.class_exists("NemsisKingSovereignDrive") or not ClassDB.can_instantiate("NemsisKingSovereignDrive"):
+		return {"ok": false, "reason": "missing_native_king_sovereign_drive_rebuild_library"}
 	if not ClassDB.class_exists("NemsisSerpentBreath") or not ClassDB.can_instantiate("NemsisSerpentBreath") or not ClassDB.class_has_method("NemsisSerpentBreath", "sample"):
 		return {"ok": false, "reason": "missing_native_serpent_breath_rebuild_library"}
 	if not ClassDB.class_exists("NemsisSerpentBlackSun") or not ClassDB.can_instantiate("NemsisSerpentBlackSun") or not ClassDB.class_has_method("NemsisSerpentBlackSun", "sample"):
