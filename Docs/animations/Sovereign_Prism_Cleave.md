@@ -77,3 +77,13 @@ compatibility. Native builds and offline tests do not compile these Godot
 shaders or verify visual quality, frame time, 1440p or Android behavior. Rebuild
 the native library, then test the Sovereign studio, both facings, VFX toggle,
 interruptions and actual combat on PC; profile phones separately later.
+
+## Enhancement of the user-liked version — PC review pending
+The user liked the PR 140 version and requested three limited improvements:
+flowing internal refractions, a tighter contact flash with a few bright crystal
+flecks, and fine outward spark tails. The prior version is preserved under
+`Backups/SovereignCleave_Approved140/`. These changes stay inside the existing
+bounded shader pass and preserve its palette, sweep silhouette, native phase
+clock, attack timing and gameplay. No native library rebuild is required when
+updating from PR 140's already-built library. Shader compilation, real visual
+quality, flash intensity, and performance on PC and phones remain unverified.
