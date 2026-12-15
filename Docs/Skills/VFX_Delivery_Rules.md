@@ -1,0 +1,57 @@
+# VFX Delivery Rules (mandatory)
+
+These rules come from the user and from mistakes made on this project. Follow them
+for every VFX change, whatever the attack.
+
+## Delivery
+1. **One task, one pass.** Finish the whole VFX in a single task: dispatch, every
+   layer, animation clip data, constants, docs, and tests. Do not ship it phase by
+   phase, part by part, or task by task. Do not end the turn on a partial result.
+2. **Replace, don't stack.** When redoing a VFX, remove the old path in the same
+   change. Do not leave the old version alongside the new one.
+3. **Attack-specific layers only.** Every added layer must read as this attack
+   (for example Crownfall: crowns, shards, fissures, embers). No generic filler.
+4. **Say what is not verified.** Godot is not run in this sandbox. Static parsing
+   (`gdparse`) and tests prove syntax and logic only, not appearance or timing.
+   Label every claim accordingly.
+
+## Trace the real render path before writing VFX
+Before writing any effect, confirm it is actually reached in game:
+- `Scripts/Mutants/AttackVFX.gd` `sample()`: the composer runs only when
+  `_replacement.is_empty()`. Any entry in `Scripts/Mutants/CombatVFXReplacements.gd`
+  silently disables the composer for that identity and motion. Check it first.
+- Native gates in `AttackVFX.gd` `setup()` (`_is_native_*`) and the matching
+  `_configure_*`/`_sample_*` gates. A native gate also disables the composer.
+- Identity: the composer uses `context["identity"]` (the sheet prefix), and
+  `_king` means `SkeletonKing`. Confirm the spec's `vfx_style` matches the code.
+
+## Timing and clip data
+- Duration comes from `frames / fps` (`AttackDirector.gd`, `MutantRig.gd`). Changing
+  `frames` changes combat time for every move that uses that clip. Find every user
+  of the clip (`Data/mutants.json`, `Data/game_data.json`, the Motion JSON) and state
+  the timing change to the user.
+- Keep `release` and `impact` (contact) fixed unless the user asks to move them.
+  Drive everything from one contact-based age, and tie fades to the clip end.
+- Cap growing shapes (rays, rings, light, arcs, shard flight) so they don't grow off
+  screen for the whole clip.
+- Pose tracks must reach the final `frames` value; the last pose should be at the clip end.
+
+## Before opening a PR
+- `gdparse` on every changed `.gd` file.
+- `git diff --check` on the changed paths.
+- Grep for the old names and mappings you removed. Make sure nothing else uses them.
+- Update the attack's doc in `Docs/animations/` with reason, timeline, what was
+  removed, and what is unverified.
+- Commit explicit paths only, push to the current branch, open a PR to `main`, merge
+  (`gh pr merge <n> --merge`) when the user's standing instructions say so.
+
+## Lessons log (add an entry whenever a mistake is found)
+- **Composer silently skipped.** A library area replacement for
+  `SkeletonKing:attack_terra` made the new composer never run, so the old crown
+  rupture kept showing. Fix: check replacements and gates first (see above).
+- **Parse-only checks are not runtime checks.** `gdparse` passed while the new code
+  was unreachable. Trace the path, then report the result honestly.
+- **Clip length is shared.** Changing `frames` changed the Skeleton King's attack lock
+  from 2.5 s to 4.0 s. Find all users and state it before changing it.
+- **Growing effects run off screen.** Rays, rings, light, and shards that grew with
+  age reached far past the screen. Cap them and fade them.
