@@ -50,8 +50,13 @@ void fragment() {
     float n = noise2(flow);
     float rolling = noise2(vec2(x * 10.5 - t * 4.4 + n * 1.2, y * 5.2 - t * 0.9));
     float detail = rolling;
+    float micro = rolling;
     if (detail_level > 0.5) {
         detail = noise2(vec2(x * 19.0 - t * 7.5, y * 9.0 + t * 1.4));
+        // A finer independently advected scale adds interior detail at 2K;
+        // it is blended, not painted on as a static texture.
+        micro = noise2(vec2(x * 32.0 - t * 9.3 + rolling * 1.4,
+                            y * 15.0 + t * 1.8 + n));
     }
     float curl = sin(x * 8.0 - t * 3.4 + n * 2.6) * 0.08;
     curl += (n - 0.5) * 0.22 + (rolling - 0.5) * 0.08 + visual_shake;
@@ -82,6 +87,14 @@ void fragment() {
     light += violet * body * active * (0.36 + pockets * 0.28);
     light += magenta * body * active * wisps * 0.36;
     light += hot * hot_core * active * core_motion * flicker * 0.22;
+    // Fine, curved moving threads inside the flame give depth without changing
+    // the approved broad silhouette, flow, shake or overall attack footprint.
+    float thread_phase = x * 29.0 - shifted_y * 19.0 - t * 8.2 + n * 4.0 + rolling * 2.0;
+    float threads = pow(max(0.0, sin(thread_phase)), 12.0);
+    float thread_mask = smoothstep(0.38, 0.68, micro * 0.6 + detail * 0.4);
+    light += vec3(0.78, 0.42, 1.0) * threads * thread_mask * body * active * 0.14;
+    float inner_variation = smoothstep(0.34, 0.72, micro * 0.55 + rolling * 0.45);
+    light += vec3(0.32, 0.10, 0.46) * inner_variation * body * active * 0.12;
 
     // Source charge and contact bloom stay in the existing timing/anchor.
     vec2 mouth = vec2((p.x - source_u) * aspect_ratio, p.y - 0.5);
@@ -104,6 +117,11 @@ void fragment() {
     float spark = exp(-length(local - jitter * 0.55) * 24.0);
     spark *= step(0.84, hash21(cell + 21.2)) * start * front * embers * 0.28;
     light += vec3(0.78, 0.38, 1.0) * spark;
+    // A faint elongated tail shares each moving ember's cell and lifetime.
+    vec2 spark_offset = local - jitter * 0.55;
+    float tail = exp(-length(vec2(spark_offset.x * 0.38 + 0.06, spark_offset.y * 1.8)) * 22.0);
+    tail *= step(0.84, hash21(cell + 21.2)) * start * front * embers;
+    light += vec3(0.46, 0.17, 0.78) * tail * 0.10;
 
     // A localized translucent smoke pocket, not a full-screen flash.
     float shadow = outer * active * (0.10 + n * 0.12) + hit_halo * 0.10;

@@ -61,3 +61,13 @@ fine noise scale, but this is not evidence of mobile performance. Godot shader
 compilation, real appearance, visual-shake intensity, GPU cost and mouth/impact
 alignment remain unverified and require user PC testing. Native source and ABI
 were not changed for this revision.
+
+## HD detail refinement — awaiting PC review
+The user liked the flame motion and requested a more HD look. The existing
+flow, visual tremor, silhouette, timing and anchors remain in place; the shader
+adds a fine independently moving noise scale, subtle hot filaments, interior
+color variation and short ember tails. The extra noise scale is omitted on the
+mobile detail path; the other detail still has a cost. PR 143's user-liked
+shader is backed up in `Backups/SovereignVoidflame_Approved143/`. This is
+procedural detail, not proof of 1440p visual quality or performance: Godot
+shader compilation, both facings and GPU cost need PC/device testing.
