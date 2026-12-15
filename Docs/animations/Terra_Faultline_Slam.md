@@ -114,3 +114,20 @@ See "Implemented (PL4)" at the end.
 - The wave is horizontal from home to the target's x. A target far above or below the Terra
   is not modelled.
 - `Terra` composer colour helpers still read `_terra` (kept, not dead code, for Terra's colour).
+
+## Jump, landing and vibration (clip change, Terra sheet only)
+
+Requested: the slam should feel heavier. Terra now jumps, then drops onto the ground at contact, then rumbles.
+
+Clip change in `Assets/Mutants/Terra/Animations/attack_terra.json` only. The other sheets that use `attack_terra` have their own files and are unchanged.
+- Timing is unchanged: frames 52, 24 fps, release 15, impact 24, sustain_end 27. The contact frame is still the frame the fist meets the ground.
+- A `root` channel is added at every pose, since a missing channel reads as rest. Moves are in rig units (about 0.22 screen px per unit at the standard fight scale).
+  - Crouch at 5 (down 20, squash 1.03/0.94), takeoff at 10 (up 120, stretch 0.98/1.04).
+  - Apex at 15, the release frame, at up 300. Fall through 18 (250) and 21 (130).
+  - Land at 24, the impact frame: ground, squash 1.08/0.90.
+  - Vibration 25 to 31, a decaying shake of about ±12 units, then rest at 32.
+- Limb keys (arm_r, fist_r, head, tail) at the new frames 25, 26, 28 to 32 are interpolated from the existing keys, so limb motion is unchanged. Maximum drift over the clip is about 0.0001 degrees (rounding).
+- The screen shake that already runs on every hit at impact (`CombatScene` light shake) is not changed.
+- Backup of the previous clip: `Backups/Terra_PreJump/attack_terra.json.txt`.
+
+Unverified until the PC test: whether the jump height reads well at fight scale, whether the landing squash looks right, whether the vibration is strong enough, and the feel of the fall timing.
