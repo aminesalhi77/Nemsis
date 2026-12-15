@@ -418,3 +418,21 @@ visual quality: combined water/ice and plasma/lightning layers, flashes,
 timing, direction, short animation endings, native/fallback parity and
 performance all require Godot PC review. The optional Godot smoke tests were
 not run, per user instruction. Earlier counts above describe earlier stages.
+
+### Mandatory native game foundation (PC verification pending)
+
+The normal game now checks the C/C++ extension API before opening its main
+menu, blocks saving on failure, and exits with an error. Gameplay and UI remain
+GDScript; the native implementation currently provides VFX sampling. The lab
+is a separate developer entrypoint, not subject to the main-game startup gate.
+
+The floating sanctuary's plus-shaped stardust now uses a dedicated native C
+simulation and C++ Node2D renderer, with drift, twinkles and layered glints.
+Its live drawing has no GDScript fallback; the older lab preview is unchanged.
+Preflight requires the native renderer and existing sampler API before changing
+or restoring a world. A direct-load or node-creation failure blocks saving.
+The active extension descriptor is included; compiled binaries remain local and
+must be supplied for each OS and export target. The two normal blinking-star
+layers remain GDScript. See `Native/CampaignFX/README.md`. This new look is a
+prototype awaiting user visual review. Godot loading, save safety, appearance
+and performance remain unverified in Godot.

@@ -3,6 +3,8 @@ extends Node
 const GAME_DATA_PATH: String = "res://Data/game_data.json"
 const MUTANTS_DATA_PATH: String = "res://Data/mutants.json"
 const CURSOR_GAUNTLET_PATH: String = "res://Assets/UI/cursor_gauntlet.png"
+const NativeGameRequirement = preload("res://Scripts/World/NativeGameRequirement.gd")
+const NativeStardustRequirement = preload("res://Scripts/World/NativeStardustRequirement.gd")
 
 var main_menu_scene: PackedScene = preload("res://Scenes/UI/MainMenu.tscn")
 var base_scene: PackedScene = preload("res://Scenes/worldmap.tscn")
@@ -17,11 +19,23 @@ var _is_transitioning: bool = false
 var _squad_selector: SquadSelectUI
 
 func _ready() -> void:
+	# Block the normal game before the menu or any world can modify a save.
+	# Developer scenes such as the VFX lab are intentionally separate entrypoints.
+	if not NativeGameRequirement.probe().get("ok", false):
+		if SaveManager:
+			SaveManager._island_transition_in_progress = true
+		push_error(NativeGameRequirement.MESSAGE)
+		call_deferred("_native_game_unavailable")
+		return
 	_setup_custom_gauntlet_cursor()
 	_load_game_data()
 	_load_mutants_data()
 	go_to_main_menu(false)
 	_play_title_splash_once()
+
+func _native_game_unavailable() -> void:
+	OS.alert(NativeGameRequirement.MESSAGE, "Native game library required")
+	get_tree().quit(1)
 
 ## Opening beat: two teams squared up across the arena. The menu is already
 ## built underneath, so the splash only has to fade out — the player never sees
@@ -131,6 +145,18 @@ func go_to_main_menu(use_loading_screen: bool = false) -> void:
 	)
 
 func go_to_base() -> void:
+	# Check before saving or switching scenes so a missing binary cannot strand
+	# the player or overwrite a partially restored island.
+	if GameManager and GameManager.world_layout in ["floating_islands_v1", "floating_islands_v2"]:
+		if not NativeStardustRequirement.probe().get("ok", false):
+			var dialog := AcceptDialog.new()
+			dialog.title = "Native stardust required"
+			dialog.dialog_text = NativeStardustRequirement.MESSAGE
+			add_child(dialog)
+			dialog.confirmed.connect(dialog.queue_free)
+			dialog.close_requested.connect(dialog.queue_free)
+			dialog.popup_centered()
+			return
 	if SaveManager:
 		SaveManager.save_game()
 
