@@ -1936,7 +1936,7 @@ func _king_eclipse(start: Vector2, end: Vector2, opacity: float) -> void:
 			points.append(start.lerp(end, u) + normal * sin(u * 18.0 - _time * 6.0 + strand * 1.2) * (10.0 + u * 28.0) * _unit)
 		_line(points, Color(Color("b56bdf"), opacity * .5), 3.0 * _unit, "add")
 
-# Catalog Crownfall: each crown fragment appears as the wave reaches it.
+# Catalog Crownfall: all crowns erupt together on contact, not one by one as the wave passes.
 # Sovereign Drive: presentation-only launch ring and sampled staff-tip arcs.
 func _king_drive_launch(home: Vector2, age: float) -> void:
 	var fade: float = _fade(age, .65)
@@ -1957,15 +1957,18 @@ func _king_drive_arcs(point: Vector2, direction: Vector2, frame: float) -> void:
 		var color := Color("f2c98c") if i % 2 == 0 else Color("c194e6")
 		_arc(point, (22.0 + float(i) * 14.0) * _unit, turn, turn + 1.35, color, fade * .65, (3.5 - float(i) * .5) * _unit, .8)
 
-func _king_crownfall(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+func _king_crownfall(start: Vector2, target: Vector2, _release: float, contact: float) -> void:
+	# One eruption: every crown along the wave rises on the contact frame and settles together.
+	var age: float = _time - contact
+	if age < 0.0 or age > .8:
+		return
+	var fade: float = _fade(age, .8)
+	var rise: float = 18.0 + minf(age, .18) * 100.0
 	for i in range(1, 13):
 		var u: float = float(i) / 12.0
-		var age: float = _time - lerpf(release, contact, u)
-		if age < 0.0 or age > .8:
-			continue
-		var fade: float = _fade(age, .8)
 		var point: Vector2 = start.lerp(target, u)
-		var height: float = (18.0 + minf(age, .18) * 100.0) * _unit * fade
+		# Crowns differ in stature only, never in timing, so the rupture reads as one event.
+		var height: float = rise * (0.85 + 0.3 * _hash(i + 900)) * _unit * fade
 		var width: float = 17.0 * _unit
 		var crown := PackedVector2Array([point + Vector2(-width, 0), point + Vector2(-width * .8, -height * .7), point + Vector2(-width * .4, -height * .35), point + Vector2(0, -height), point + Vector2(width * .4, -height * .35), point + Vector2(width * .8, -height * .7), point + Vector2(width, 0)])
 		_line(crown, Color(Color("d6b48a"), fade * .75), 3.0 * _unit, "add")
