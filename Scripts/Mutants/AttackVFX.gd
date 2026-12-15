@@ -17,6 +17,7 @@ const EmberSerpentBlackSunVFX = preload("res://Scripts/Mutants/EmberSerpentBlack
 const EmberSerpentBreathVFX = preload("res://Scripts/Mutants/EmberSerpentBreathVFX.gd")
 const DiverHadalGraspVFX = preload("res://Scripts/Mutants/DiverHadalGraspVFX.gd")
 const GraveboundGraspVFX = preload("res://Scripts/Mutants/GraveboundGraspVFX.gd")
+const KingRoyalEclipseVFX = preload("res://Scripts/Mutants/KingRoyalEclipseVFX.gd")
 const GraveboundTremorVFX = preload("res://Scripts/Mutants/GraveboundTremorVFX.gd")
 const SovereignAetherfallVFX = preload("res://Scripts/Mutants/SovereignAetherfallVFX.gd")
 const SovereignFaultbreakerVFX = preload("res://Scripts/Mutants/SovereignFaultbreakerVFX.gd")
@@ -54,6 +55,8 @@ var _serpent_breath: Node2D
 var _is_native_diver_hadal := false
 var _diver_hadal: Node2D
 var _is_native_gravebound_grasp := false
+var _is_native_king_royal_eclipse := false
+var _king_royal: Node2D
 var _gravebound_grasp: Node2D
 var _is_native_gravebound_tremor := false
 var _gravebound_tremor: Node2D
@@ -77,6 +80,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_is_native_serpent_breath = source.sheet_prefix == "EmberSerpent" and motion == "attack_pyro"
 	_is_native_diver_hadal = source.sheet_prefix == "AbyssalDiver" and motion == "attack_umbra"
 	_is_native_gravebound_grasp = source.sheet_prefix == "Gravebound" and motion == "attack_umbra"
+	_is_native_king_royal_eclipse = source.sheet_prefix == "SkeletonKing" and motion == "attack_umbra"
 	if _is_native_gravebound_grasp:
 		_replacement = {}
 	_is_native_gravebound_tremor = source.sheet_prefix == "Gravebound" and motion == "attack_terra"
@@ -106,6 +110,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_configure_gravebound_tremor()
 	_configure_gravebound_grasp()
 	_configure_diver_hadal()
+	_configure_king_royal()
 	_configure_serpent_breath()
 	_configure_serpent_black_sun()
 	sample(0)
@@ -115,7 +120,7 @@ func sample(seconds: float) -> void:
 	sample_count += 1
 	visible = effects_enabled and is_instance_valid(actor) and is_instance_valid(actor.rig) and actor.rig.state == motion_key
 	commands = []
-	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame and not _is_native_sovereign_faultbreaker and not _is_native_sovereign_aetherfall and not _is_native_gravebound_tremor and not _is_native_gravebound_grasp and not _is_native_diver_hadal and not _is_native_serpent_breath and not _is_native_serpent_black_sun:
+	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame and not _is_native_sovereign_faultbreaker and not _is_native_sovereign_aetherfall and not _is_native_gravebound_tremor and not _is_native_gravebound_grasp and not _is_native_diver_hadal and not _is_native_serpent_breath and not _is_native_king_royal_eclipse and not _is_native_serpent_black_sun:
 		var context: Dictionary = {
 			"unit": actor.get_world_visual_height() / 124.0,
 			"identity": actor.sheet_prefix,
@@ -136,6 +141,7 @@ func sample(seconds: float) -> void:
 	_sample_gravebound_tremor(time)
 	_sample_gravebound_grasp(time)
 	_sample_diver_hadal(time)
+	_sample_king_royal(time)
 	_sample_serpent_breath(time)
 	_sample_serpent_black_sun(time)
 	if _surface != null:
@@ -148,7 +154,7 @@ func _configure_library_impact() -> void:
 	if is_instance_valid(_impact_study):
 		_impact_study.queue_free()
 		_impact_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_serpent_black_sun:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_serpent_black_sun:
 		return
 	var style: int = int(_replacement.get("impact", -1)) if not _replacement.is_empty() else ImpactMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -185,7 +191,7 @@ func _configure_library_projectile() -> void:
 	if is_instance_valid(_projectile_study):
 		_projectile_study.queue_free()
 		_projectile_study = null
-	if not is_instance_valid(actor) or _surface == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_serpent_black_sun:
+	if not is_instance_valid(actor) or _surface == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_serpent_black_sun:
 		return
 	var style: int = int(_replacement.get("projectile", -1)) if not _replacement.is_empty() else ProjectileMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -232,7 +238,7 @@ func _configure_library_melee() -> void:
 	if is_instance_valid(_melee_study):
 		_melee_study.queue_free()
 		_melee_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_serpent_black_sun:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_serpent_black_sun:
 		return
 	var style: int = int(_replacement.get("melee", -1)) if not _replacement.is_empty() else MeleeMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -273,7 +279,7 @@ func _configure_library_area() -> void:
 	if is_instance_valid(_area_study):
 		_area_study.queue_free()
 		_area_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_serpent_black_sun:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_serpent_black_sun:
 		return
 	var style: int = int(_replacement.get("area", -1)) if not _replacement.is_empty() else AreaMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -739,3 +745,29 @@ func _sample_extra_studies(seconds: float) -> void:
 			child.set("elapsed", delayed)
 		child.visible = true
 		child.queue_redraw()
+
+# Royal Eclipse: a dedicated native stream, seal and shard field for this exact
+# Skeleton King attack. The staff tip is the origin; the torso target is the end.
+func _configure_king_royal() -> void:
+	if is_instance_valid(_king_royal):
+		_king_royal.queue_free()
+		_king_royal = null
+	if not _is_native_king_royal_eclipse:
+		return
+	_king_royal = KingRoyalEclipseVFX.new()
+	_king_royal.name = "KingRoyalEclipse"
+	_surface.add_child(_king_royal)
+	_king_royal.call("initialize")
+
+func _sample_king_royal(seconds: float) -> void:
+	if not is_instance_valid(_king_royal):
+		return
+	if not is_instance_valid(actor) or not is_instance_valid(actor.rig):
+		_king_royal.hide()
+		return
+	var tip: Array = spec.get("tip", [0.0, 0.0])
+	if tip.size() < 2:
+		_king_royal.hide()
+		return
+	var staff_tip := _socket(seconds, Vector2(float(tip[0]), float(tip[1])))
+	_king_royal.call("sample", seconds, spec, staff_tip, to_local(target_world), to_local(actor.global_position), actor.get_world_visual_height() / 124.0, visible)

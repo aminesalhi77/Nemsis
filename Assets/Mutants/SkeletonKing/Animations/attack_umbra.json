@@ -2,11 +2,11 @@
   "label": "Royal Eclipse",
   "gene": "Umbra",
   "delivery": "ranged",
-  "frames": 60,
+  "frames": 120,
   "fps": 24,
   "impact": 30,
   "release": 18,
-  "sustain_end": 34,
+  "sustain_end": 72,
   "socket": "staff",
   "tip": [
     -55,
@@ -208,6 +208,91 @@
     },
     {
       "frame": 60,
+      "bones": {
+        "head": {
+          "angle": 0
+        },
+        "arm_r": {
+          "angle": 0
+        },
+        "cape": {
+          "angle": 0
+        },
+        "cape_r": {
+          "angle": 0
+        }
+      }
+    },
+    {
+      "frame": 66,
+      "bones": {
+        "head": {
+          "angle": -1
+        },
+        "arm_r": {
+          "angle": -1
+        },
+        "cape": {
+          "angle": 1
+        },
+        "cape_r": {
+          "angle": -1
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "bones": {
+        "head": {
+          "angle": 0
+        },
+        "arm_r": {
+          "angle": 0
+        },
+        "cape": {
+          "angle": 0
+        },
+        "cape_r": {
+          "angle": 0
+        }
+      }
+    },
+    {
+      "frame": 90,
+      "bones": {
+        "head": {
+          "angle": 1
+        },
+        "arm_r": {
+          "angle": 1
+        },
+        "cape": {
+          "angle": -1
+        },
+        "cape_r": {
+          "angle": 1
+        }
+      }
+    },
+    {
+      "frame": 105,
+      "bones": {
+        "head": {
+          "angle": 0
+        },
+        "arm_r": {
+          "angle": 0
+        },
+        "cape": {
+          "angle": 0
+        },
+        "cape_r": {
+          "angle": 0
+        }
+      }
+    },
+    {
+      "frame": 120,
       "bones": {}
     }
   ],
