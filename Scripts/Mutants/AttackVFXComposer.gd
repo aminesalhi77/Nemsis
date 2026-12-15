@@ -275,7 +275,9 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			else:
 				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 	if delivery == "ground_wave" and seconds >= release:
-		if _serpent_terra:
+		if _king_crownfall_clip(spec):
+			_king_crownfall_rupture(home, target, release, contact)
+		elif _serpent_terra:
 			_serpent_fault_wave(home, target, release, contact)
 		else:
 			_ground_wave(home, target, release, contact)
@@ -291,10 +293,6 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_grave_faultline(home, target, release, contact)
 			if str(spec.get("vfx_style", "")) == "grave_tombstone_tremor":
 				_grave_tombstones(home, target, release, contact)
-		if _king and str(spec["gene"]) == "Terra":
-			_king_faultline(home, target, release, contact)
-			if str(spec.get("vfx_style", "")) == "king_crownfall_rupture":
-				_king_crownfall(home, target, release, contact)
 		if _cavalier and str(spec["gene"]) == "Terra":
 			_king_faultline(home, target, release, contact)
 			_cavalier_stampede(home, target, release, contact)
@@ -394,7 +392,7 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 					_terra_impact(target, age)
 				if _grave:
 					_grave_terra_impact(target, age)
-				if _king:
+				if _king and not _king_crownfall_clip(spec):
 					_king_impact(target, age, "Terra")
 				if _cavalier:
 					_cavalier_impact(target, age, "Terra")
@@ -1936,7 +1934,6 @@ func _king_eclipse(start: Vector2, end: Vector2, opacity: float) -> void:
 			points.append(start.lerp(end, u) + normal * sin(u * 18.0 - _time * 6.0 + strand * 1.2) * (10.0 + u * 28.0) * _unit)
 		_line(points, Color(Color("b56bdf"), opacity * .5), 3.0 * _unit, "add")
 
-# Catalog Crownfall: all crowns erupt together on contact, not one by one as the wave passes.
 # Sovereign Drive: presentation-only launch ring and sampled staff-tip arcs.
 func _king_drive_launch(home: Vector2, age: float) -> void:
 	var fade: float = _fade(age, .65)
@@ -1957,24 +1954,74 @@ func _king_drive_arcs(point: Vector2, direction: Vector2, frame: float) -> void:
 		var color := Color("f2c98c") if i % 2 == 0 else Color("c194e6")
 		_arc(point, (22.0 + float(i) * 14.0) * _unit, turn, turn + 1.35, color, fade * .65, (3.5 - float(i) * .5) * _unit, .8)
 
-func _king_crownfall(start: Vector2, target: Vector2, _release: float, contact: float) -> void:
-	# One eruption: every crown along the wave rises on the contact frame and settles together.
+# Crownfall Rupture (Skeleton King, Terra): one finished attack on one clock.
+# Reason: the earlier build placed its wave, crowns and ground pieces one segment at
+# a time, so the attack read as parts arriving in turn. Plan: a single front travels
+# from the home anchor to the target; from contact on, every crown, rock, dust cloud,
+# ring and flash is drawn from one shared age and finishes together.
+const CROWNFALL_CROWNS := 12
+
+func _king_crownfall_clip(spec: Dictionary) -> bool:
+	return _king and str(spec.get("vfx_style", "")) == "king_crownfall_rupture"
+
+func _king_crownfall_rupture(start: Vector2, target: Vector2, release: float, contact: float) -> void:
+	var travel: float = clampf((_time - release) / maxf(contact - release, 0.001), 0.0, 1.0)
 	var age: float = _time - contact
-	if age < 0.0 or age > .8:
+	if age < 0.0:
+		_crownfall_front(start, target, travel, _time - release)
+	elif age < 0.9:
+		_crownfall_eruption(start, target, age)
+
+# The travelling front is one continuous ridge from the home anchor to its moving tip.
+func _crownfall_front(start: Vector2, target: Vector2, travel: float, launch_age: float) -> void:
+	if travel <= 0.0:
 		return
-	var fade: float = _fade(age, .8)
-	var rise: float = 18.0 + minf(age, .18) * 100.0
-	for i in range(1, 13):
-		var u: float = float(i) / 12.0
-		var point: Vector2 = start.lerp(target, u)
-		# Crowns differ in stature only, never in timing, so the rupture reads as one event.
-		var height: float = rise * (0.85 + 0.3 * _hash(i + 900)) * _unit * fade
-		var width: float = 17.0 * _unit
-		var crown := PackedVector2Array([point + Vector2(-width, 0), point + Vector2(-width * .8, -height * .7), point + Vector2(-width * .4, -height * .35), point + Vector2(0, -height), point + Vector2(width * .4, -height * .35), point + Vector2(width * .8, -height * .7), point + Vector2(width, 0)])
-		_line(crown, Color(Color("d6b48a"), fade * .75), 3.0 * _unit, "add")
+	var normal: Vector2 = (target - start).normalized().orthogonal()
+	var points := PackedVector2Array()
+	for i in range(13):
+		var u: float = travel * float(i) / 12.0
+		points.append(start.lerp(target, u) + normal * sin(float(i) * 4.3 + _time * 3.0) * 2.5 * _unit)
+	_line(points, Color(Color("2b202a"), 0.85), 5.0 * _unit)
+	_line(points, Color(_tint, 0.75), 1.3 * _unit, "add")
+	if launch_age < 0.45:
+		_broken_ring(start, (10.0 + launch_age * 80.0) * _unit, 0.25, _tint, 1.0 - launch_age / 0.45, 1.4 * _unit)
+
+# The eruption: one crest polyline with twelve crowns, all rising on the same age.
+func _crownfall_eruption(start: Vector2, target: Vector2, age: float) -> void:
+	var fade: float = _fade(age, 0.9)
+	var rise: float = minf(age, 0.2) / 0.2
+	var normal: Vector2 = (target - start).normalized().orthogonal()
+	var stature := PackedFloat32Array()
+	for k in range(CROWNFALL_CROWNS):
+		stature.append(0.85 + 0.3 * _hash(k + 900))
+	var crest := PackedVector2Array()
+	var ground := PackedVector2Array()
+	for j in range(CROWNFALL_CROWNS * 4 + 1):
+		var u: float = float(j) / float(CROWNFALL_CROWNS * 4)
+		var k: int = mini(int(floor(u * CROWNFALL_CROWNS)), CROWNFALL_CROWNS - 1)
+		var centre: float = (float(k) + 0.5) / float(CROWNFALL_CROWNS)
+		var spike: float = maxf(0.0, 1.0 - absf(u - centre) * CROWNFALL_CROWNS * 2.0)
+		var base: Vector2 = start.lerp(target, u) + normal * sin(float(j) * 0.7) * 1.5 * _unit
+		ground.append(base)
+		crest.append(base + Vector2(0, -(18.0 + 92.0 * spike) * stature[k] * rise * fade) * _unit)
+	_line(ground, Color(Color("2b202a"), fade * 0.6), 4.0 * _unit)
+	_line(crest, Color(Color("d6b48a"), fade * 0.75), 3.0 * _unit, "add")
+	for k in range(CROWNFALL_CROWNS):
+		var u: float = (float(k) + 0.5) / float(CROWNFALL_CROWNS)
+		var top: Vector2 = start.lerp(target, u) + Vector2(0, -110.0 * stature[k] * rise * fade) * _unit
 		for spark in range(3):
-			var at: Vector2 = point + Vector2((float(spark) - 1.0) * width * .5, -height - age * (20.0 + float(spark) * 9.0) * _unit)
-			_diamond(at, Vector2(2.0, 7.0) * _unit * fade, float(spark), Color(Color("d9a9dc"), fade * .65), true)
+			var at: Vector2 = top + Vector2((float(spark) - 1.0) * 8.0, -age * (20.0 + float(spark) * 9.0)) * _unit
+			_diamond(at, Vector2(2.0, 7.0) * _unit * fade, float(spark) + float(k), Color(Color("d9a9dc"), fade * 0.65), true)
+	for k in range(16):
+		_rock(start.lerp(target, (float(k) + 0.5) / 16.0), age, 700 + k, 1.4, true)
+	for k in range(10):
+		_dust(start.lerp(target, (float(k) + 0.5) / 10.0), age, 0.9, 740 + k, 1.5)
+	var impact := Color("b9a487")
+	_light(target, (120.0 + age * 150.0) * _unit, impact, fade * 0.32)
+	for i in range(5):
+		_broken_ring(target, (20.0 + age * (125.0 + float(i) * 28.0)) * _unit, 0.3, impact, fade * 0.65, 3.0 * _unit)
+	for i in range(8):
+		_rock(target, age, 760 + i, 1.9, true)
 
 func _king_faultline(start: Vector2, target: Vector2, release: float, contact: float) -> void:
 	for i in range(1, 17):
