@@ -60,3 +60,17 @@ Line count (strict, excluding comments, blanks and lone delimiters): 1,998 meani
 Not verified: the 60-frame reference status after these changes has not been checked in Godot. Treat it as open until the PC review confirms it.
 
 PC review list: the lance reads as one gold-violet line from the staff tip to contact; the lance head stays on the target's strike point while the king returns, stretching back toward the staff, and lets go just before the king is home (about frame 58-60); the rune sigil and pre-charge pulses charge during the gather and clear before the advance ends; the heat shimmer and afterimages stay on the lance axis; the judder is a short recoil at frame 30 and settles by about frame 45; contact debris and the aftershock land after the main shock and fade before the return; contact pulse lands on frame 30; the return to home matches the old timing; the ember return and dust trail stay inside the 5.0 s clip; generic Mecha streaks are gone; both facing directions look correct; a long drive (over 1000 px) still shows the lance, and the 60-frame reference matches.
+
+## Canvas-free rebuild (presentation change, Sovereign Drive only)
+
+Requested: remove the canvas look for every mutant attack except Terra.
+
+- `Scripts/Mutants/KingSovereignDriveVFX.gd` has no `draw_*` call left. Every layer is a pooled `Sprite2D` on one soft glow texture, on an additive material.
+- Lines (the sigil, arcs, pulses, charge ring, heat strands, the scorch, cracks, shock and aftershock rings, the home rings and the dust streaks) are one stretched glow per segment between consecutive points. Closed rings join their last point to the first.
+- The lance ribbons (glow and core) and the filaments are chains of segments, with the native half-width at each end. Mobile still shows one filament strand.
+- Shards, rays, wind, flares and spark streaks are streaks. Motes, residue, afterglow, beads, glints, sparks, shed, trails, embers, debris, contact dust, kickup and dust points are glow particles. Mobile still halves the scatter layers.
+- The gather glow is two discs at the staff. Echoes are glow discs with the old 2.2× size.
+- The lance field, seal shaders, judder, timing, native samples and palette are unchanged.
+- Every pooled sprite is set or hidden each frame, so a budgeted or hidden sprite never keeps a stale position.
+- The old wrapper is backed up to `Backups/KingSovereignDrive_PreCanvas/KingSovereignDriveVFX.gd.txt`.
+- Not run in Godot. This is the largest rebuild of the series. Check the sprite count on mobile, whether the lance still reads as one continuous ribbon, and whether the burst rings read as rings.

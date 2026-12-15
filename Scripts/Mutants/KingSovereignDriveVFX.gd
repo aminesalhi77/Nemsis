@@ -3,10 +3,15 @@ extends Node2D
 ## Cosmetic only: no hits, colliders, rewards, saves or damage.
 ## Every layer is sampled by the native library from the authored clip timing,
 ## so scrubbing or replaying the attack always produces the same frame.
+##
+## Canvas-free rebuild: every layer is a pooled Sprite2D on one soft glow texture, on an
+## additive material. Lines are one stretched glow per segment between consecutive points,
+## and particles are glow sprites. The lance field and the floor shaders stay on shaders.
+## Each frame the native samples place the sprites. Every pooled sprite is set or hidden
+## each frame, so a skipped or budgeted sprite never keeps a stale position.
 
 const DriveShader: Shader = preload("res://Assets/VFX/Shaders/KingSovereignDrive.gdshader")
 const REQUIRED_METHODS := ["sample", "sample_reach", "sample_lance", "sample_sparks", "sample_embers", "sample_dust", "sample_motes", "sample_ring", "sample_filaments", "sample_whip", "sample_afterglow", "sample_shards", "sample_rays", "sample_arcs", "sample_beads", "sample_scorch", "sample_flares", "sample_shockwave", "sample_spark_streaks", "sample_ember_trails", "sample_kickup", "sample_residue", "sample_glints", "sample_wind", "sample_contact_dust", "sample_cracks", "sample_heat", "sample_pulses", "sample_shed", "sample_dust_streaks", "sample_debris", "sample_echoes", "sample_sigil", "sample_judder", "sample_aftershock"]
-
 const LANCE_COUNT := 40
 const SPARK_COUNT := 24
 const EMBER_COUNT := 16
@@ -44,6 +49,7 @@ const DUST_STREAK_COUNT := 8
 const HOME_SEGMENTS := 48
 const QUAD_STRIDE := 4
 const SHARD_STRIDE := 5
+const GLOW_SIZE := 64
 
 const GLOW_TINT := Color(0.62, 0.30, 0.90)
 const CORE_TINT := Color(1.0, 0.84, 0.56)
@@ -78,6 +84,8 @@ var _unit := 1.0
 var _reach := 0.0
 var _release := 1.0
 var _contact_px := 0.0
+var _glow: Texture2D
+var _additive: CanvasItemMaterial
 var _axis: Node2D
 var _field: ColorRect
 var _gather: Node2D
@@ -125,6 +133,44 @@ var _sigil := PackedFloat32Array()
 var _judder := PackedFloat32Array()
 var _aftershock := PackedFloat32Array()
 
+# Sprite pools. Each pool is sized for the full layer, and every sprite is set or hidden each frame.
+var _gather_glow_pool: Array[Sprite2D] = []
+var _sigil_pool: Array[Sprite2D] = []
+var _arc_pool: Array[Sprite2D] = []
+var _pulse_pool: Array[Sprite2D] = []
+var _gather_mote_pool: Array[Sprite2D] = []
+var _gather_ring_pool: Array[Sprite2D] = []
+var _gather_residue_pool: Array[Sprite2D] = []
+var _echo_pool: Array[Sprite2D] = []
+var _heat_pool: Array[Sprite2D] = []
+var _lance_glow_pool: Array[Sprite2D] = []
+var _lance_core_pool: Array[Sprite2D] = []
+var _filament_pool: Array[Sprite2D] = []
+var _whip_pool: Array[Sprite2D] = []
+var _wind_pool: Array[Sprite2D] = []
+var _flare_pool: Array[Sprite2D] = []
+var _afterglow_pool: Array[Sprite2D] = []
+var _bead_pool: Array[Sprite2D] = []
+var _glint_pool: Array[Sprite2D] = []
+var _spark_streak_pool: Array[Sprite2D] = []
+var _spark_pool: Array[Sprite2D] = []
+var _shed_pool: Array[Sprite2D] = []
+var _trail_pool: Array[Sprite2D] = []
+var _ember_pool: Array[Sprite2D] = []
+var _scorch_pool: Array[Sprite2D] = []
+var _crack_pool: Array[Sprite2D] = []
+var _shock_pool: Array[Sprite2D] = []
+var _aftershock_pool: Array[Sprite2D] = []
+var _ray_pool: Array[Sprite2D] = []
+var _shard_pool: Array[Sprite2D] = []
+var _contact_dust_pool: Array[Sprite2D] = []
+var _debris_pool: Array[Sprite2D] = []
+var _kickup_pool: Array[Sprite2D] = []
+var _dust_streak_pool: Array[Sprite2D] = []
+var _dust_point_pool: Array[Sprite2D] = []
+var _home_outer_pool: Array[Sprite2D] = []
+var _home_inner_pool: Array[Sprite2D] = []
+
 
 func initialize() -> bool:
 	if not ClassDB.class_exists("NemsisKingSovereignDrive") or not ClassDB.can_instantiate("NemsisKingSovereignDrive"):
@@ -138,7 +184,10 @@ func initialize() -> bool:
 	if not is_instance_valid(_native):
 		return false
 	_mobile = OS.has_feature("mobile")
-	_axis = _make_layer("DriveAxis", self, Callable())
+	_glow = _make_glow_texture()
+	_additive = CanvasItemMaterial.new()
+	_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_axis = _make_layer("DriveAxis", self)
 	_field = ColorRect.new()
 	_field.name = "DriveField"
 	_field.color = Color(0.0, 0.0, 0.0, 0.0)
@@ -147,12 +196,54 @@ func initialize() -> bool:
 	field_material.shader = DriveShader
 	_field.material = field_material
 	_axis.add_child(_field)
-	_gather = _make_layer("DriveGather", _axis, _draw_gather)
-	_lance = _make_layer("DriveLance", _axis, _draw_lance)
-	_burst = _make_layer("DriveBurst", _axis, _draw_burst)
-	_dust_root = _make_layer("DriveDustAxis", self, Callable())
-	_dust = _make_layer("DustPuffs", _dust_root, _draw_dust)
-	_ring = _make_layer("LaunchRing", self, _draw_ring)
+	# Gather, in axis space: sigil, core glow, arcs, pulses, motes, charge ring, residue.
+	_gather = _make_layer("DriveGather", _axis)
+	_gather_glow_pool = _pool(_gather, 2)
+	_sigil_pool = _pool(_gather, SIGIL_COUNT)
+	_arc_pool = _pool(_gather, ARC_COUNT * ARC_SEGMENTS)
+	_pulse_pool = _pool(_gather, PULSE_RINGS * PULSE_POINTS)
+	_gather_mote_pool = _pool(_gather, MOTE_COUNT)
+	_gather_ring_pool = _pool(_gather, RING_COUNT)
+	_gather_residue_pool = _pool(_gather, RESIDUE_COUNT)
+	# Lance, in axis space: echoes, heat, glow and core ribbons, filaments, whip, wind, flares,
+	# afterglow, beads, glints, spark streaks, sparks, shed, trails, embers.
+	_lance = _make_layer("DriveLance", _axis)
+	_echo_pool = _pool(_lance, ECHO_COUNT)
+	_heat_pool = _pool(_lance, HEAT_STRANDS * HEAT_POINTS)
+	_lance_glow_pool = _pool(_lance, LANCE_COUNT)
+	_lance_core_pool = _pool(_lance, LANCE_COUNT)
+	_filament_pool = _pool(_lance, STRAND_COUNT * STRAND_POINTS)
+	_whip_pool = _pool(_lance, WHIP_COUNT)
+	_wind_pool = _pool(_lance, WIND_COUNT)
+	_flare_pool = _pool(_lance, FLARE_COUNT)
+	_afterglow_pool = _pool(_lance, AFTERGLOW_COUNT)
+	_bead_pool = _pool(_lance, BEAD_COUNT)
+	_glint_pool = _pool(_lance, GLINT_COUNT)
+	_spark_streak_pool = _pool(_lance, SPARK_COUNT)
+	_spark_pool = _pool(_lance, SPARK_COUNT)
+	_shed_pool = _pool(_lance, SHED_COUNT)
+	_trail_pool = _pool(_lance, TRAIL_COUNT)
+	_ember_pool = _pool(_lance, EMBER_COUNT)
+	# Burst, in axis space: scorch, cracks, shock, aftershock, rays, shards, contact dust, debris.
+	_burst = _make_layer("DriveBurst", _axis)
+	_scorch_pool = _pool(_burst, SCORCH_COUNT)
+	_crack_pool = _pool(_burst, CRACK_COUNT * CRACK_SEGMENTS)
+	_shock_pool = _pool(_burst, SHOCK_COUNT)
+	_aftershock_pool = _pool(_burst, AFTERSHOCK_COUNT)
+	_ray_pool = _pool(_burst, RAY_COUNT)
+	_shard_pool = _pool(_burst, SHARD_COUNT)
+	_contact_dust_pool = _pool(_burst, CONTACT_DUST_COUNT)
+	_debris_pool = _pool(_burst, DEBRIS_COUNT)
+	# Dust trails the feet, in its own axis.
+	_dust_root = _make_layer("DriveDustAxis", self)
+	_dust = _make_layer("DustPuffs", _dust_root)
+	_kickup_pool = _pool(_dust, KICKUP_COUNT)
+	_dust_streak_pool = _pool(_dust, DUST_STREAK_COUNT)
+	_dust_point_pool = _pool(_dust, DUST_COUNT)
+	# Home rings, flat on the floor.
+	_ring = _make_layer("LaunchRing", self)
+	_home_outer_pool = _pool(_ring, HOME_SEGMENTS)
+	_home_inner_pool = _pool(_ring, HOME_SEGMENTS)
 	hide()
 	return true
 
@@ -213,7 +304,7 @@ func sample(seconds: float, spec: Dictionary, source: Vector2, target: Vector2, 
 	_dust_root.scale = Vector2(1.0, flip)
 	_ring.position = home
 	_update_home_rings(seconds, timing)
-	_redraw_layers()
+	_apply_layers()
 	show()
 
 
@@ -253,12 +344,10 @@ func _sample_layers(args: Array) -> void:
 	_aftershock = _native.callv("sample_aftershock", args)
 
 
-func _make_layer(layer_name: String, parent: Node, draw_callback: Callable) -> Node2D:
+func _make_layer(layer_name: String, parent: Node) -> Node2D:
 	var layer := Node2D.new()
 	layer.name = layer_name
 	parent.add_child(layer)
-	if draw_callback.is_valid():
-		layer.draw.connect(draw_callback)
 	return layer
 
 
@@ -358,11 +447,6 @@ func _update_home_rings(seconds: float, timing: Dictionary) -> void:
 	_home_inner_alpha = 0.0 if inner_age < 0.0 else (1.0 - clampf(inner_age / 0.5, 0.0, 1.0)) * 0.35 * (1.0 - _phase[5])
 
 
-func _redraw_layers() -> void:
-	for layer: CanvasItem in [_gather, _lance, _burst, _dust, _ring]:
-		layer.queue_redraw()
-
-
 # Low-end devices draw half of the scatter layers; every sampled value stays the same.
 func _budget(count: int) -> int:
 	return count if not _mobile else maxi(1, count / 2)
@@ -373,232 +457,256 @@ func _head_px() -> Vector2:
 	return Vector2(_lance_points[k], _lance_points[k + 1]) * _unit
 
 
+# Every layer, in the order the old canvas drew them.
+func _apply_layers() -> void:
+	_apply_gather()
+	_apply_lance()
+	_apply_burst()
+	_apply_dust()
+	_apply_home_rings()
+
+
 # Staff gather: arcs and motes spiral in, a closing charge ring and a core glow.
 # Residue embers drift up from the staff as the drive finishes.
-func _draw_gather() -> void:
-	# Gather sigil: a flattened rune star on the ground at the staff. Closed polyline, alternating radii.
-	var sigil_points := PackedVector2Array()
-	var sigil_colors := PackedColorArray()
-	for i in range(SIGIL_COUNT):
-		var k := i * QUAD_STRIDE
-		sigil_points.append(Vector2(_sigil[k], _sigil[k + 1]) * _unit)
-		sigil_colors.append(Color(SIGIL_TINT.r, SIGIL_TINT.g, SIGIL_TINT.b, _sigil[k + 3]))
-	sigil_points.append(sigil_points[0])
-	sigil_colors.append(sigil_colors[0])
-	_gather.draw_polyline_colors(sigil_points, sigil_colors, maxf(1.2 * _unit, 1.0))
+func _apply_gather() -> void:
+	# Gather sigil: a flattened rune star on the ground at the staff. Closed, alternating radii.
+	_path(_sigil_pool, 0, _points(_sigil, 0, SIGIL_COUNT, QUAD_STRIDE), _column(_sigil, 0, SIGIL_COUNT, QUAD_STRIDE, 3), _fill(SIGIL_COUNT, 1.2 * _unit), SIGIL_TINT, true)
 	var glow := _phase[0] * (1.0 - _phase[1]) * (1.0 - _phase[5])
 	if glow > 0.01:
-		_gather.draw_circle(Vector2.ZERO, 16.0 * _unit, Color(GLOW_TINT.r, GLOW_TINT.g, GLOW_TINT.b, glow * 0.35))
-		_gather.draw_circle(Vector2.ZERO, 5.0 * _unit, Color(CORE_TINT.r, CORE_TINT.g, CORE_TINT.b, glow * 0.6))
+		_place(_gather_glow_pool[0], Vector2.ZERO, 16.0 * _unit * 2.0, GLOW_TINT, glow * 0.35)
+		_place(_gather_glow_pool[1], Vector2.ZERO, 5.0 * _unit * 2.0, CORE_TINT, glow * 0.6)
+	else:
+		_gather_glow_pool[0].visible = false
+		_gather_glow_pool[1].visible = false
 	for a in range(ARC_COUNT):
-		var arc_points := PackedVector2Array()
-		var arc_colors := PackedColorArray()
-		for k in range(ARC_SEGMENTS):
-			var q := (a * ARC_SEGMENTS + k) * QUAD_STRIDE
-			arc_points.append(Vector2(_arcs[q], _arcs[q + 1]) * _unit)
-			arc_colors.append(Color(ARC_TINT.r, ARC_TINT.g, ARC_TINT.b, _arcs[q + 3]))
-		_gather.draw_polyline_colors(arc_points, arc_colors, maxf(_arcs[(a * ARC_SEGMENTS) * QUAD_STRIDE + 2] * _unit, 1.0))
+		var start := a * ARC_SEGMENTS
+		var width := _arcs[(a * ARC_SEGMENTS) * QUAD_STRIDE + 2] * _unit
+		_path(_arc_pool, start, _points(_arcs, start * QUAD_STRIDE, ARC_SEGMENTS, QUAD_STRIDE), _column(_arcs, start * QUAD_STRIDE, ARC_SEGMENTS, QUAD_STRIDE, 3), _fill(ARC_SEGMENTS, width), ARC_TINT, false)
 	for r in range(PULSE_RINGS):
-		var ring_points := PackedVector2Array()
-		var ring_colors := PackedColorArray()
-		for j in range(PULSE_POINTS):
-			var q := (r * PULSE_POINTS + j) * QUAD_STRIDE
-			ring_points.append(Vector2(_pulses[q], _pulses[q + 1]) * _unit)
-			ring_colors.append(Color(MOTE_TINT.r, MOTE_TINT.g, MOTE_TINT.b, _pulses[q + 3]))
-		ring_points.append(ring_points[0])
-		ring_colors.append(ring_colors[0])
-		_gather.draw_polyline_colors(ring_points, ring_colors, maxf(_pulses[(r * PULSE_POINTS) * QUAD_STRIDE + 2] * _unit, 1.0))
-	_draw_particles(_gather, _motes, MOTE_COUNT, MOTE_TINT)
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	for i in range(RING_COUNT):
-		var k := i * QUAD_STRIDE
-		points.append(Vector2(_charge_ring[k], _charge_ring[k + 1]) * _unit)
-		colors.append(Color(MOTE_TINT.r, MOTE_TINT.g, MOTE_TINT.b, _charge_ring[k + 3]))
-	points.append(points[0])
-	colors.append(colors[0])
-	_gather.draw_polyline_colors(points, colors, maxf(1.6 * _unit, 1.0))
-	_draw_particles(_gather, _residue, _budget(RESIDUE_COUNT), EMBER_TINT)
+		var start := r * PULSE_POINTS
+		var width := _pulses[(r * PULSE_POINTS) * QUAD_STRIDE + 2] * _unit
+		_path(_pulse_pool, start, _points(_pulses, start * QUAD_STRIDE, PULSE_POINTS, QUAD_STRIDE), _column(_pulses, start * QUAD_STRIDE, PULSE_POINTS, QUAD_STRIDE, 3), _fill(PULSE_POINTS, width), MOTE_TINT, true)
+	_particles(_gather_mote_pool, _motes, MOTE_COUNT, MOTE_TINT)
+	_path(_gather_ring_pool, 0, _points(_charge_ring, 0, RING_COUNT, QUAD_STRIDE), _column(_charge_ring, 0, RING_COUNT, QUAD_STRIDE, 3), _fill(RING_COUNT, 1.6 * _unit), MOTE_TINT, true)
+	_particles(_gather_residue_pool, _residue, _budget(RESIDUE_COUNT), EMBER_TINT)
 
 
 # Lance: glow and core ribbons, helical filaments, whip tail, wind streaks and
 # flares from the head, afterglow ghosts, beads, glints, spark streaks, sparks,
 # and the ember trails and embers on top.
-func _draw_lance() -> void:
+func _apply_lance() -> void:
 	# Afterimages sit behind the live lance: each ghost is a fading dot on the axis, thinner the older it is.
-	for i in range(_budget(ECHO_COUNT)):
+	var echo_count := _budget(ECHO_COUNT)
+	for i in range(ECHO_COUNT):
+		var sprite: Sprite2D = _echo_pool[i]
 		var k := i * QUAD_STRIDE
-		if _echoes[k + 3] <= 0.01:
+		if i >= echo_count:
+			sprite.visible = false
 			continue
-		_lance.draw_circle(Vector2(_echoes[k], _echoes[k + 1]) * _unit, _echoes[k + 2] * _unit * 2.2, Color(ECHO_TINT.r, ECHO_TINT.g, ECHO_TINT.b, _echoes[k + 3]))
+		_place(sprite, Vector2(_echoes[k], _echoes[k + 1]) * _unit, _echoes[k + 2] * _unit * 2.2 * 2.0, ECHO_TINT, _echoes[k + 3])
 	for side in range(HEAT_STRANDS):
-		var heat_points := PackedVector2Array()
-		var heat_colors := PackedColorArray()
-		for j in range(HEAT_POINTS):
-			var q := (side * HEAT_POINTS + j) * QUAD_STRIDE
-			heat_points.append(Vector2(_heat[q], _heat[q + 1]) * _unit)
-			heat_colors.append(Color(HEAT_TINT.r, HEAT_TINT.g, HEAT_TINT.b, _heat[q + 3]))
-		_lance.draw_polyline_colors(heat_points, heat_colors, maxf(1.0 * _unit, 1.0))
-	_draw_ribbon(_lance, _lance_points, 0, LANCE_COUNT, true, GLOW_TINT, 1.0)
-	_draw_ribbon(_lance, _lance_points, 0, LANCE_COUNT, false, CORE_TINT, 1.0)
+		var start := side * HEAT_POINTS
+		_path(_heat_pool, start, _points(_heat, start * QUAD_STRIDE, HEAT_POINTS, QUAD_STRIDE), _column(_heat, start * QUAD_STRIDE, HEAT_POINTS, QUAD_STRIDE, 3), _fill(HEAT_POINTS, 1.0 * _unit), HEAT_TINT, false)
+	_ribbon(_lance_glow_pool, 0, _lance_points, 0, LANCE_COUNT, true, GLOW_TINT, 1.0)
+	_ribbon(_lance_core_pool, 0, _lance_points, 0, LANCE_COUNT, false, CORE_TINT, 1.0)
 	var strands := 1 if _mobile else STRAND_COUNT
-	for s in range(strands):
-		_draw_ribbon(_lance, _filaments, s * STRAND_POINTS * QUAD_STRIDE, STRAND_POINTS, false, WHIP_TINT, 0.7)
-	_draw_ribbon(_lance, _whip, 0, WHIP_COUNT, false, WHIP_TINT, 1.0)
+	for s in range(STRAND_COUNT):
+		var start := s * STRAND_POINTS
+		if s < strands:
+			_ribbon(_filament_pool, start, _filaments, start * QUAD_STRIDE, STRAND_POINTS, false, WHIP_TINT, 0.7)
+		else:
+			_hide_range(_filament_pool, start, start + STRAND_POINTS)
+	_ribbon(_whip_pool, 0, _whip, 0, WHIP_COUNT, false, WHIP_TINT, 1.0)
 	var head := _head_px()
 	for i in range(WIND_COUNT):
 		var k := i * QUAD_STRIDE
-		if _wind[k + 3] <= 0.01:
-			continue
-		_lance.draw_line(head, Vector2(_wind[k], _wind[k + 1]) * _unit, Color(WHIP_TINT.r, WHIP_TINT.g, WHIP_TINT.b, _wind[k + 3]), maxf(_wind[k + 2] * _unit, 1.0))
+		_streak(_wind_pool[i], head, Vector2(_wind[k], _wind[k + 1]) * _unit, maxf(_wind[k + 2] * _unit, 1.0), WHIP_TINT, _wind[k + 3])
 	for i in range(FLARE_COUNT):
 		var k := i * QUAD_STRIDE
-		if _flares[k + 3] <= 0.01:
-			continue
-		_lance.draw_line(head, head + Vector2(_flares[k], _flares[k + 1]) * _unit, Color(FLARE_TINT.r, FLARE_TINT.g, FLARE_TINT.b, _flares[k + 3]), maxf(_flares[k + 2] * _unit, 1.0))
-	_draw_particles(_lance, _afterglow, _budget(AFTERGLOW_COUNT), GLOW_TINT)
-	_draw_particles(_lance, _beads, BEAD_COUNT, BEAD_TINT)
-	_draw_particles(_lance, _glints, _budget(GLINT_COUNT), GLINT_TINT)
+		_streak(_flare_pool[i], head, head + Vector2(_flares[k], _flares[k + 1]) * _unit, maxf(_flares[k + 2] * _unit, 1.0), FLARE_TINT, _flares[k + 3])
+	_particles(_afterglow_pool, _afterglow, _budget(AFTERGLOW_COUNT), GLOW_TINT)
+	_particles(_bead_pool, _beads, BEAD_COUNT, BEAD_TINT)
+	_particles(_glint_pool, _glints, _budget(GLINT_COUNT), GLINT_TINT)
 	for i in range(SPARK_COUNT):
 		var k := i * QUAD_STRIDE
-		if _streaks[k + 3] <= 0.01 or _sparks[k + 2] <= 0.01:
-			continue
-		_lance.draw_line(Vector2(_sparks[k], _sparks[k + 1]) * _unit, Vector2(_streaks[k], _streaks[k + 1]) * _unit, Color(SPARK_TINT.r, SPARK_TINT.g, SPARK_TINT.b, minf(_streaks[k + 3], _sparks[k + 2])), maxf(_streaks[k + 2] * _unit, 1.0))
-	_draw_particles(_lance, _sparks, SPARK_COUNT, SPARK_TINT)
-	_draw_particles(_lance, _shed, SHED_COUNT, SPARK_TINT)
-	_draw_particles(_lance, _trails, _budget(TRAIL_COUNT), EMBER_TINT)
-	_draw_particles(_lance, _embers, EMBER_COUNT, EMBER_TINT)
+		var alpha := minf(_streaks[k + 3], _sparks[k + 2])
+		_streak(_spark_streak_pool[i], Vector2(_sparks[k], _sparks[k + 1]) * _unit, Vector2(_streaks[k], _streaks[k + 1]) * _unit, maxf(_streaks[k + 2] * _unit, 1.0), SPARK_TINT, alpha)
+	_particles(_spark_pool, _sparks, SPARK_COUNT, SPARK_TINT)
+	_particles(_shed_pool, _shed, SHED_COUNT, SPARK_TINT)
+	_particles(_trail_pool, _trails, _budget(TRAIL_COUNT), EMBER_TINT)
+	_particles(_ember_pool, _embers, EMBER_COUNT, EMBER_TINT)
 
 
 # Contact burst: a scorch ring and cracks in the ground, a second shock ring,
 # rays, shards, and a slow spread of contact dust.
-func _draw_burst() -> void:
+func _apply_burst() -> void:
 	var contact := Vector2(_contact_px, 0.0)
-	var scorch_points := PackedVector2Array()
-	var scorch_colors := PackedColorArray()
-	for i in range(SCORCH_COUNT):
-		var k := i * QUAD_STRIDE
-		scorch_points.append(Vector2(_scorch[k], _scorch[k + 1]) * _unit)
-		scorch_colors.append(Color(SCORCH_TINT.r, SCORCH_TINT.g, SCORCH_TINT.b, _scorch[k + 3]))
-	scorch_points.append(scorch_points[0])
-	scorch_colors.append(scorch_colors[0])
-	_burst.draw_polyline_colors(scorch_points, scorch_colors, maxf(1.8 * _unit, 1.0))
+	_path(_scorch_pool, 0, _points(_scorch, 0, SCORCH_COUNT, QUAD_STRIDE), _column(_scorch, 0, SCORCH_COUNT, QUAD_STRIDE, 3), _fill(SCORCH_COUNT, 1.8 * _unit), SCORCH_TINT, true)
 	for c in range(CRACK_COUNT):
-		var crack_points := PackedVector2Array()
-		var crack_colors := PackedColorArray()
-		for s in range(CRACK_SEGMENTS):
-			var q := (c * CRACK_SEGMENTS + s) * QUAD_STRIDE
-			crack_points.append(Vector2(_cracks[q], _cracks[q + 1]) * _unit)
-			crack_colors.append(Color(SCORCH_TINT.r, SCORCH_TINT.g, SCORCH_TINT.b, _cracks[q + 3]))
-		_burst.draw_polyline_colors(crack_points, crack_colors, maxf(1.0 * _unit, 1.0))
-	var shock_points := PackedVector2Array()
-	var shock_colors := PackedColorArray()
-	for i in range(SHOCK_COUNT):
-		var k := i * QUAD_STRIDE
-		shock_points.append(Vector2(_shockwave[k], _shockwave[k + 1]) * _unit)
-		shock_colors.append(Color(CORE_TINT.r, CORE_TINT.g, CORE_TINT.b, _shockwave[k + 3]))
-	shock_points.append(shock_points[0])
-	shock_colors.append(shock_colors[0])
-	_burst.draw_polyline_colors(shock_points, shock_colors, maxf(2.0 * _unit, 1.0))
+		var start := c * CRACK_SEGMENTS
+		_path(_crack_pool, start, _points(_cracks, start * QUAD_STRIDE, CRACK_SEGMENTS, QUAD_STRIDE), _column(_cracks, start * QUAD_STRIDE, CRACK_SEGMENTS, QUAD_STRIDE, 3), _fill(CRACK_SEGMENTS, 1.0 * _unit), SCORCH_TINT, false)
+	_path(_shock_pool, 0, _points(_shockwave, 0, SHOCK_COUNT, QUAD_STRIDE), _column(_shockwave, 0, SHOCK_COUNT, QUAD_STRIDE, 3), _fill(SHOCK_COUNT, 2.0 * _unit), CORE_TINT, true)
 	# The aftershock is a fainter, wider ring that trails the main shock; it reads as the second hit.
-	var after_points := PackedVector2Array()
-	var after_colors := PackedColorArray()
-	for i in range(AFTERSHOCK_COUNT):
-		var q := i * QUAD_STRIDE
-		after_points.append(Vector2(_aftershock[q], _aftershock[q + 1]) * _unit)
-		after_colors.append(Color(AFTERSHOCK_TINT.r, AFTERSHOCK_TINT.g, AFTERSHOCK_TINT.b, _aftershock[q + 3]))
-	after_points.append(after_points[0])
-	after_colors.append(after_colors[0])
-	_burst.draw_polyline_colors(after_points, after_colors, maxf(1.4 * _unit, 1.0))
+	_path(_aftershock_pool, 0, _points(_aftershock, 0, AFTERSHOCK_COUNT, QUAD_STRIDE), _column(_aftershock, 0, AFTERSHOCK_COUNT, QUAD_STRIDE, 3), _fill(AFTERSHOCK_COUNT, 1.4 * _unit), AFTERSHOCK_TINT, true)
 	for i in range(RAY_COUNT):
 		var k := i * QUAD_STRIDE
-		var alpha := _rays[k + 3]
-		if alpha <= 0.01:
-			continue
 		var tip := contact + Vector2(_rays[k], _rays[k + 1]) * _unit
-		_burst.draw_line(contact, tip, Color(RAY_TINT.r, RAY_TINT.g, RAY_TINT.b, alpha), maxf(_rays[k + 2] * _unit, 1.0))
+		_streak(_ray_pool[i], contact, tip, maxf(_rays[k + 2] * _unit, 1.0), RAY_TINT, _rays[k + 3])
 	for i in range(SHARD_COUNT):
 		var k := i * SHARD_STRIDE
-		var alpha := _shards[k + 4]
-		if alpha <= 0.01:
-			continue
 		var centre := Vector2(_shards[k], _shards[k + 1]) * _unit
 		var half := Vector2.from_angle(_shards[k + 2]) * _shards[k + 3] * _unit * 0.5
-		_burst.draw_line(centre - half, centre + half, Color(SHARD_TINT.r, SHARD_TINT.g, SHARD_TINT.b, alpha), maxf(1.6 * _unit, 1.0))
-	_draw_particles(_burst, _contact_dust, _budget(CONTACT_DUST_COUNT), CONTACT_DUST_TINT)
+		_streak(_shard_pool[i], centre - half, centre + half, maxf(1.6 * _unit, 1.0), SHARD_TINT, _shards[k + 4])
+	_particles(_contact_dust_pool, _contact_dust, _budget(CONTACT_DUST_COUNT), CONTACT_DUST_TINT)
 	# Debris is thrown forward off the target and falls back; it draws over the contact dust.
-	_draw_particles(_burst, _debris, _budget(DEBRIS_COUNT), DEBRIS_TINT)
-
-
-# One continuous tapered ribbon per pass, so the lance has no segment seams.
-func _draw_ribbon(canvas: Node2D, data: PackedFloat32Array, start: int, count: int, glow: bool, tint: Color, strength: float) -> void:
-	if count < 2 or data.size() < start + count * QUAD_STRIDE:
-		return
-	var centers := PackedVector2Array()
-	var halves := PackedFloat32Array()
-	var alphas := PackedFloat32Array()
-	for i in range(count):
-		var k := start + i * QUAD_STRIDE
-		centers.append(Vector2(data[k], data[k + 1]) * _unit)
-		halves.append(maxf(data[k + 2] * _unit * (3.4 if glow else 1.0) * 0.5, 0.3))
-		alphas.append(clampf(data[k + 3] * (0.35 if glow else 0.9) * strength, 0.0, 1.0))
-	var left := PackedVector2Array()
-	var right := PackedVector2Array()
-	for i in range(count):
-		var prev: Vector2 = centers[maxi(i - 1, 0)]
-		var nxt: Vector2 = centers[mini(i + 1, count - 1)]
-		var tangent := nxt - prev
-		if tangent.length_squared() < 0.0001:
-			tangent = Vector2.RIGHT
-		var normal := tangent.normalized().orthogonal()
-		left.append(centers[i] + normal * halves[i])
-		right.append(centers[i] - normal * halves[i])
-	var polygon := PackedVector2Array()
-	var colors := PackedColorArray()
-	for i in range(count):
-		polygon.append(left[i])
-		colors.append(Color(tint.r, tint.g, tint.b, alphas[i]))
-	for i in range(count - 1, -1, -1):
-		polygon.append(right[i])
-		colors.append(Color(tint.r, tint.g, tint.b, alphas[i]))
-	canvas.draw_polygon(polygon, colors)
-	if not glow and not _mobile:
-		for i in range(count):
-			if alphas[i] > 0.01:
-				canvas.draw_circle(centers[i], halves[i], Color(tint.r, tint.g, tint.b, alphas[i]))
-
-
-func _draw_particles(canvas: Node2D, data: PackedFloat32Array, count: int, tint: Color) -> void:
-	for i in range(count):
-		var k := i * QUAD_STRIDE
-		var alpha := data[k + 2]
-		if alpha <= 0.01:
-			continue
-		canvas.draw_circle(Vector2(data[k], data[k + 1]) * _unit, data[k + 3] * _unit, Color(tint.r, tint.g, tint.b, alpha))
+	_particles(_debris_pool, _debris, _budget(DEBRIS_COUNT), DEBRIS_TINT)
 
 
 # Footfall kickup lifts from the feet; the trailing dust puffs follow them.
-func _draw_dust() -> void:
-	_draw_particles(_dust, _kickup, _budget(KICKUP_COUNT), KICKUP_TINT)
+func _apply_dust() -> void:
+	_particles(_kickup_pool, _kickup, _budget(KICKUP_COUNT), KICKUP_TINT)
 	for i in range(DUST_STREAK_COUNT):
 		var k := i * QUAD_STRIDE
-		if _dust_streaks[k + 3] <= 0.01:
-			continue
-		_dust.draw_line(Vector2.ZERO, Vector2(_dust_streaks[k], _dust_streaks[k + 1]) * _unit, Color(STREAK_TINT.r, STREAK_TINT.g, STREAK_TINT.b, _dust_streaks[k + 3]), maxf(_dust_streaks[k + 2] * _unit, 1.0))
-	_draw_particles(_dust, _dust_points, DUST_COUNT, DUST_TINT)
+		_streak(_dust_streak_pool[i], Vector2.ZERO, Vector2(_dust_streaks[k], _dust_streaks[k + 1]) * _unit, maxf(_dust_streaks[k + 2] * _unit, 1.0), STREAK_TINT, _dust_streaks[k + 3])
+	_particles(_dust_point_pool, _dust_points, DUST_COUNT, DUST_TINT)
 
 
 # Home anchor: an outer launch ring and a faster inner ring, drawn flat on the floor.
-func _draw_ring() -> void:
-	_draw_flat_ring(_ring, _home_ring_radius, _home_ring_alpha, 3.0 * _unit)
-	_draw_flat_ring(_ring, _home_inner_radius, _home_inner_alpha, 1.5 * _unit)
+func _apply_home_rings() -> void:
+	_flat_ring(_home_outer_pool, _home_ring_radius, _home_ring_alpha, 3.0 * _unit)
+	_flat_ring(_home_inner_pool, _home_inner_radius, _home_inner_alpha, 1.5 * _unit)
 
 
-func _draw_flat_ring(canvas: Node2D, radius: float, alpha: float, width: float) -> void:
+func _flat_ring(pool: Array[Sprite2D], radius: float, alpha: float, width: float) -> void:
 	if alpha <= 0.01 or radius <= 0.0:
+		_hide_range(pool, 0, pool.size())
 		return
-	var points := PackedVector2Array()
-	for i in range(HOME_SEGMENTS + 1):
+	var pts := PackedVector2Array()
+	for i in range(HOME_SEGMENTS):
 		var a := TAU * float(i) / float(HOME_SEGMENTS)
-		points.append(Vector2(cos(a) * radius, sin(a) * radius * 0.2))
-	canvas.draw_polyline(points, Color(CORE_TINT.r, CORE_TINT.g, CORE_TINT.b, alpha), maxf(width, 1.0))
+		pts.append(Vector2(cos(a) * radius, sin(a) * radius * 0.2))
+	_path(pool, 0, pts, _fill(HOME_SEGMENTS, alpha), _fill(HOME_SEGMENTS, width), CORE_TINT, true)
+
+
+# One continuous tapered ribbon per pass: one stretched glow per segment, width from the
+# native half-width at each end. The glow pass is wider and dimmer than the core pass.
+func _ribbon(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, glow: bool, tint: Color, strength: float) -> void:
+	var factor := 3.4 if glow else 1.0
+	var alpha_scale := 0.35 if glow else 0.9
+	for i in range(count):
+		var sprite: Sprite2D = pool[start + i]
+		var k0 := offset + i * QUAD_STRIDE
+		var k1 := k0 + QUAD_STRIDE
+		if i >= count - 1 or data.size() < offset + count * QUAD_STRIDE:
+			sprite.visible = false
+			continue
+		var a := Vector2(data[k0], data[k0 + 1]) * _unit
+		var b := Vector2(data[k1], data[k1 + 1]) * _unit
+		var width := (data[k0 + 2] + data[k1 + 2]) * 0.5 * _unit * factor
+		var alpha := clampf((data[k0 + 3] + data[k1 + 3]) * 0.5 * alpha_scale * strength, 0.0, 1.0)
+		_streak(sprite, a, b, maxf(width, 0.6), tint, alpha)
+
+
+# A stroke through a list of points, one stretched glow per segment. Closed paths also join
+# the last point to the first. Every sprite in the range is set or hidden.
+func _path(pool: Array[Sprite2D], start: int, pts: PackedVector2Array, alphas: PackedFloat32Array, widths: PackedFloat32Array, tint: Color, closed: bool) -> void:
+	var n := pts.size()
+	var segments := n if closed else n - 1
+	for i in range(n):
+		var sprite: Sprite2D = pool[start + i]
+		if i >= segments:
+			sprite.visible = false
+			continue
+		var j := (i + 1) % n
+		var width := (widths[i] + widths[j]) * 0.5
+		var alpha := (alphas[i] + alphas[j]) * 0.5
+		_streak(sprite, pts[i], pts[j], maxf(width, 1.0), tint, alpha)
+
+
+# Scatter particles (x, y, alpha, size). Only the first `shown_count` are shown.
+func _particles(pool: Array[Sprite2D], data: PackedFloat32Array, shown_count: int, tint: Color) -> void:
+	for i in range(pool.size()):
+		var sprite: Sprite2D = pool[i]
+		var k := i * QUAD_STRIDE
+		if i >= shown_count or data.size() < k + QUAD_STRIDE:
+			sprite.visible = false
+			continue
+		_place(sprite, Vector2(data[k], data[k + 1]) * _unit, data[k + 3] * _unit * 2.0, tint, data[k + 2])
+
+
+func _hide_range(pool: Array[Sprite2D], from: int, to: int) -> void:
+	for i in range(from, mini(to, pool.size())):
+		pool[i].visible = false
+
+
+func _points(data: PackedFloat32Array, start: int, count: int, stride: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(count):
+		var k := start + i * stride
+		pts.append(Vector2(data[k], data[k + 1]) * _unit)
+	return pts
+
+
+func _column(data: PackedFloat32Array, start: int, count: int, stride: int, offset: int) -> PackedFloat32Array:
+	var values := PackedFloat32Array()
+	for i in range(count):
+		values.append(data[start + i * stride + offset])
+	return values
+
+
+func _fill(count: int, value: float) -> PackedFloat32Array:
+	var values := PackedFloat32Array()
+	values.resize(count)
+	values.fill(value)
+	return values
+
+
+## Soft radial glow texture, built once. No draw calls.
+func _make_glow_texture() -> Texture2D:
+	var image := Image.create(GLOW_SIZE, GLOW_SIZE, false, Image.FORMAT_RGBA8)
+	var half := float(GLOW_SIZE) * 0.5
+	for y in range(GLOW_SIZE):
+		for x in range(GLOW_SIZE):
+			var d := Vector2(float(x) + 0.5 - half, float(y) + 0.5 - half).length() / half
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * a))
+	return ImageTexture.create_from_image(image)
+
+
+# Every Sovereign Drive layer is a light, so every pooled sprite is additive.
+func _pool(parent: Node2D, count: int) -> Array[Sprite2D]:
+	var pool: Array[Sprite2D] = []
+	for i in range(count):
+		var sprite := Sprite2D.new()
+		sprite.texture = _glow
+		sprite.material = _additive
+		sprite.visible = false
+		parent.add_child(sprite)
+		pool.append(sprite)
+	return pool
+
+
+# Place one round glow at a point. Diameter is in pixels.
+func _place(sprite: Sprite2D, at: Vector2, diameter: float, colour: Color, alpha: float) -> void:
+	if alpha <= 0.01 or diameter <= 0.05:
+		sprite.visible = false
+		return
+	sprite.visible = true
+	sprite.position = at
+	sprite.rotation = 0.0
+	sprite.scale = Vector2.ONE * (diameter / float(GLOW_SIZE))
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
+
+
+# Place one stretched glow between two points. Width is the full stroke width in pixels.
+func _streak(sprite: Sprite2D, from: Vector2, to: Vector2, width: float, colour: Color, alpha: float) -> void:
+	var delta := to - from
+	var length := delta.length()
+	if alpha <= 0.01 or length <= 0.05:
+		sprite.visible = false
+		return
+	sprite.visible = true
+	sprite.position = (from + to) * 0.5
+	sprite.rotation = delta.angle()
+	sprite.scale = Vector2(length + width * 2.0, width * 3.0) / float(GLOW_SIZE)
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
