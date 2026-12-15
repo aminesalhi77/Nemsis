@@ -38,3 +38,21 @@ hierarchy and ranged/single-contact contracts, not playback or visual quality.
 No Godot, headless engine or screenshots were run. PC review must include both
 facings, effect direction and alignment, seams, HUD/zoom, damage timing,
 interruptions, return to idle, shared ash defeat and revival.
+
+## Dedicated native redesign — unmerged, awaiting PC review
+`DiverHadalGraspVFX.gd`, its own C sampler/C++ binding and the bounded
+`DiverHadalGrasp.gdshader` replace the generic layers for this exact attack.
+Deep-violet and teal spectral tendrils deform as they travel from the moving
+claw socket toward the existing target, with a charge, contact glow and motes.
+Previous controller, composer and impact mapping are backed up in
+`Backups/AbyssalDiverHadal_PreNative/`. The approved Aqua pressure-jet
+replacement and other attacks are untouched. Release 18, contact 30, sustain 34,
+ranged delivery and single damage event are unchanged; the effect deals none.
+
+The claw socket remains an estimate. Native debug/release builds, eager loading,
+C timing/linkage checks, GDScript parsing and static shader checks are not engine
+compilation or visual tests. Check the claw attachment, both directions,
+contact, VFX toggle, cancellation, 1440p appearance and device performance in
+Godot on PC. One bounded pass and a reduced mobile noise path are not proof of
+performance or phone compatibility. Rebuild the native library, restart Godot
+and back up saves before studio testing.
