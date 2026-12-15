@@ -93,3 +93,15 @@ No Godot or visual test has been run. The base home/target anchors still need
 a PC check for sword-to-ground connection, both directions, impact timing,
 scrubbing, cancellation, VFX toggle, visual quality and GPU cost. Back up saves
 and rebuild the native extension before opening Sovereign Studio.
+
+## Canvas-free shards (presentation change, Crownfall fragments)
+
+Requested: no canvas look for any mutant attack except Terra. This was the last canvas draw in the Crownfall attack. The wrapper and the native samples are unchanged.
+
+- `Scripts/Mutants/SovereignFaultbreakerFragments.gd` has no `draw_*` call. Each faceted shard is one pooled `Sprite2D` that uses a generated mask texture (red = left lit plane, green = right lit plane, blue = dark base).
+- `Assets/VFX/Shaders/SovereignFaultbreakerShard.gdshader` colours each shard with per-instance tints: the two lit planes and the base. The plane tints keep the old heat, colour and lit-face brightness rules.
+- Each shard's glint is a pooled additive glow sprite along its tip-to-base ridge, which is the line the old shard drew.
+- Mobile still thins the secondary shards from index 18 on.
+- Fidelity note: the outline is one of three baked silhouettes, chosen by index. The packet's per-shard shoulder offsets (indices 8 to 12) no longer change it. Every other packet value still drives position, size, angle, opacity, heat, and the lit-face brightness.
+- The old helper is backed up to `Backups/SovereignFaultbreaker_PreCanvas/SovereignFaultbreakerFragments.gd.txt`.
+- Not run in Godot. Check on a PC and a mobile build that the shard silhouettes read as faceted crystal, and that the glints are not too strong.
