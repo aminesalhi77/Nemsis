@@ -74,3 +74,20 @@ This tests the C samplers, not GDExtension loading or the Godot UI:
 gcc -std=c11 -O2 -Wall -Wextra -Werror src/ember_kernel.c tests/test_ember_kernel.c -lm -o /tmp/nemsis-ember-test
 /tmp/nemsis-ember-test
 ```
+
+## Linux native linkage check
+
+After building a debug library, from `Native/CampaignFX`, check that the
+operating system can resolve all dynamic symbols (this does not start Godot):
+
+```sh
+python3 -c 'import ctypes; ctypes.CDLL("bin/libnemsis_campaign_fx.linux.template_debug.x86_64.so"); print("Dynamic library loaded")'
+```
+
+The C/C++ boundary can also be checked without Godot or godot-cpp:
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror -c src/island_stardust.c -o /tmp/nemsis-stardust.o
+c++ -std=c++17 -Wall -Wextra -Werror tests/test_island_stardust_link.cpp /tmp/nemsis-stardust.o -lm -o /tmp/nemsis-stardust-link-test
+/tmp/nemsis-stardust-link-test
+```
