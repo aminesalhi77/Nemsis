@@ -34,8 +34,12 @@ void fragment() {
         float glow=exp(-radius*3.5)*charge;
         float arc=pow(max(0.0,cos(atan(q.y,q.x)*5.0+elapsed*7.0+n*3.0)),14.0);
         float ring=exp(-abs(radius-(0.46+n*0.08))*30.0)*charge;
-        light+=amber*glow*0.7+hot*(glow*0.32+ring*arc*0.33);
-        opacity=glow*0.08;
+        // This charge is rendered on a square ColorRect. Fade BOTH the
+        // premultiplied glow and opacity to zero inside a circular boundary,
+        // so the corners and straight edges never show as a translucent box.
+        float circular_fade=1.0-smoothstep(0.70,0.96,radius);
+        light+=(amber*glow*0.7+hot*(glow*0.32+ring*arc*0.33))*circular_fade;
+        opacity=glow*0.08*circular_fade;
     } else {
         float segment=max(target_u-source_u,0.001);
         float x=(uv.x-source_u)/segment;
