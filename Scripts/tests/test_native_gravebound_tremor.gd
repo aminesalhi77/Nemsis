@@ -34,7 +34,8 @@ func _run() -> void:
 		var node := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor") as Node2D
 		var field := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor/GroundWave/TombstoneField") as ColorRect
 		var markers := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor/GroundWave/RisingMarkers") as Node2D
-		check(is_instance_valid(node) and is_instance_valid(field) and is_instance_valid(markers), "Dedicated GraveboundTremor layers exist")
+		var spirits := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor/GroundWave/SpectralWisps") as Node2D
+		check(is_instance_valid(node) and is_instance_valid(field) and is_instance_valid(markers) and is_instance_valid(spirits), "Dedicated GraveboundTremor layers exist")
 		check(not is_instance_valid(director.effect.get_node_or_null("LightAndFilaments/LibraryImpact")), "Old generic impact suppressed")
 		if is_instance_valid(node) and is_instance_valid(field):
 			var mat := field.material as ShaderMaterial
@@ -48,6 +49,11 @@ func _run() -> void:
 				check(packet.size() == 36 * 8, "Native marker packet present")
 				if packet.size() == 36 * 8:
 					check(packet[24 * 8 + 5] == 0.0, "Target chips wait until contact")
+			if is_instance_valid(spirits):
+				var spirit_packet: PackedFloat32Array = spirits.get("_packet")
+				check(spirit_packet.size() == 36 * 8, "Native spirit packet present")
+				if spirit_packet.size() == 36 * 8:
+					check(spirit_packet[12 * 8 + 3] == 0.0, "Contact wisps wait until contact")
 			check(is_zero_approx(float(mat.get_shader_parameter("contact"))), "No impact before contact")
 			director.sample(30.0 / fps)
 			check(float(mat.get_shader_parameter("contact")) > 0.0, "Impact aligns with authored contact")

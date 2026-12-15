@@ -1,15 +1,17 @@
 extends Node2D
 ## Gravebound Tombstone Tremor only: a presentation node, never a damage source.
+const TremorSpirits = preload("res://Scripts/Mutants/GraveboundTremorSpirits.gd")
 const TremorTerrain = preload("res://Scripts/Mutants/GraveboundTremorTerrain.gd")
 const TremorShader: Shader = preload("res://Assets/VFX/Shaders/GraveboundTombstoneTremor.gdshader")
 var _native: RefCounted
 var _root: Node2D
 var _field: ColorRect
 var _terrain: Node2D
+var _spirits: Node2D
 var _mobile := false
 
 func initialize() -> bool:
-	if not ClassDB.class_exists("NemsisGraveboundTremor") or not ClassDB.can_instantiate("NemsisGraveboundTremor") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample_terrain"):
+	if not ClassDB.class_exists("NemsisGraveboundTremor") or not ClassDB.can_instantiate("NemsisGraveboundTremor") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample_terrain") or not ClassDB.class_has_method("NemsisGraveboundTremor", "sample_spirits"):
 		push_error("Tombstone Tremor requires the updated native library. Rebuild and restart Godot.")
 		return false
 	_native = ClassDB.instantiate("NemsisGraveboundTremor") as RefCounted
@@ -30,6 +32,10 @@ func initialize() -> bool:
 	_terrain.name = "RisingMarkers"
 	_root.add_child(_terrain)
 	_terrain.call("configure", _mobile)
+	_spirits = TremorSpirits.new()
+	_spirits.name = "SpectralWisps"
+	_root.add_child(_spirits)
+	_spirits.call("configure", _mobile)
 	hide()
 	return true
 
@@ -66,6 +72,11 @@ func sample(seconds: float, spec: Dictionary, source: Vector2, target: Vector2, 
 		_terrain.call("sample", objects, unit)
 	else:
 		_terrain.call("clear")
+	var spirits: Variant = _native.call("sample_spirits", seconds * fps, float(spec.get("release", -1.0)), float(spec.get("impact", -1.0)), float(spec.get("frames", -1.0)), distance / unit)
+	if spirits is PackedFloat32Array:
+		_spirits.call("sample", spirits, unit)
+	else:
+		_spirits.call("clear")
 	var mat := _field.material as ShaderMaterial
 	mat.set_shader_parameter("elapsed", seconds)
 	mat.set_shader_parameter("source_u", padding / width)

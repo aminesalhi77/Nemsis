@@ -67,11 +67,14 @@ the earlier pre-native presentation remains separately backed up. The ground
 shader still owns the fissure, mist and contact, without duplicating its former
 shader markers. Release 18, contact 30 and gameplay are untouched.
 
-The dedicated source currently has 386 lines including comments and blanks,
-not 2,000 lines of attack-specific logic. Further work is required; do not
+The next stage adds a separate deterministic spirit sampler and renderer:
+traveling grave wisps, post-contact wisps and small drifting motes have distinct
+lifetimes, spawn gates and trajectories. The dedicated production source
+currently has 634 lines including comments and blanks, not 2,000 lines of
+attack-specific logic. Further work is required; do not
 inflate the count with data tables or present this as user-approved quality.
-Native debug/release builds, eager loads, deterministic terrain phase/bounds and
-C/C++ linkage checks plus static parsing passed. Godot shader compilation,
+Native debug/release builds, eager loads, deterministic terrain and spirit
+phase/bounds and C/C++ linkage checks plus static parsing passed. Godot shader compilation,
 visual appearance, both facings, marker/floor alignment, cancellation, effects
 toggle and GPU/device performance have not been verified. Back up saves and
 rebuild the native library before any eventual PC test.
