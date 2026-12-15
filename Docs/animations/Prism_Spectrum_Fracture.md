@@ -82,3 +82,14 @@ in one pass. The sandbox cannot run Godot, so the PC visual test is still needed
 - Frame cost on mobile (`_mobile` halves the particle counts).
 - Environment light strength and falloff in battle.
 - The Sovereign's `prismatic_cleave` (`attack_prism` on `CrystallineSovereign`) is unchanged.
+
+## Canvas-free rebuild (presentation change, Prism sheet only)
+
+Requested: remove the canvas look for every mutant attack except Terra.
+
+- `Scripts/Mutants/PrismSpectrumFractureVFX.gd` has no `draw_*` call left. Lines (bands, the core, rings, caustic) are one stretched glow per segment between consecutive points, so they read as continuous strokes. Motes, the burst, riders and flares are pooled glow sprites.
+- Each crystal facet is a soft glow at its centre, sized from its vertices, with three edge streaks. The bright edge still runs from the second vertex to the third.
+- Each shaft is a streak from the contact point along its direction.
+- The beam shader field, timing, native samples, contact glow and light commands are unchanged.
+- The old wrapper is backed up to `Backups/Prism_PreCanvas/PrismSpectrumFractureVFX.gd.txt`.
+- Not run in Godot. Check whether the crystal reads as a faceted shard rather than a soft smear, and whether the shafts are too faint against bright backgrounds.

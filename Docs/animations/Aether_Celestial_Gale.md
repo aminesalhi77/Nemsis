@@ -97,3 +97,18 @@ Status: **built, unverified in Godot**. The user waived plan approval for this t
 
 ### Unverified until the PC test
 - Look and colour, timing against the 56-frame clip, environment light strength, shader compile, floor halo placement under the feet, the torso socket position, the ribbon joins, mobile cost, and whether the gale reads at fight scale.
+
+## Canvas-free rebuild (presentation change, Aether sheet only)
+
+Requested: remove the canvas look for every mutant attack except Terra.
+
+- `Scripts/Mutants/AetherCelestialGaleVFX.gd` has no `draw_*` call left. Each ribbon is a chain of stretched glow segments. The width tapers with the native half-width at each end, and a thin crest strand rides its centre. Each four-point star is two crossed streaks that spin with the clock.
+- Flares, motes, launch streaks, the coil, the floor halo, impact arcs and the burst are pooled `Sprite2D` nodes on one shared glow texture. All are additive, since every gale layer is a light. Mobile still halves the flares.
+- The gale body shader field, timing, native samples and light commands are unchanged.
+- The old wrapper is backed up to `Backups/Aether_PreCanvas/AetherCelestialGaleVFX.gd.txt`.
+- Not run in Godot. Check whether the ribbons read as wind bands rather than soft smears, and whether the stars are too faint on bright backgrounds.
+
+## Stroke fix (presentation change, same sheet only)
+
+- Strokes and rings are drawn as one stretched glow per segment between consecutive points, not one round dot per point. Dots at wide point spacing read as beads. Closed rings also join the last point to the first. Widths and alphas are unchanged. The old wrapper is in the `_PreCanvas` backup folder.
+- Not run in Godot. Check that the lines look continuous at fight scale.

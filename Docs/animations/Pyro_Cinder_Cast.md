@@ -128,3 +128,28 @@ Status: **built, unverified in Godot**. The user waived plan approval for this t
 - Look and colour, timing against the 52-frame clip, environment light strength, shader compile,
   floor ring placement under the feet, the orb socket position, mobile cost, and whether the
   bolt reads at fight scale.
+
+## Fire enhancement (shader and embers, no native rebuild)
+
+Requested: enhance the fire. Changes are in the bolt shader and the ember size only. The native samplers and the sampled timing are unchanged.
+- `Assets/VFX/Shaders/PyroCinderCast.gdshader`: flame tongues from two scrolling value-noise layers, so the edge licks and falls. The body width follows the tongues. The core is white-hot, the body orange, the edge red. The head burns hotter than the tail. The uniforms are the same (`intensity`, `time_seconds`, `start_fraction`, `head_fraction`), and the wrapper calls are unchanged. The shader uses `x*x` instead of `pow` for the falloffs, so negative values stay defined.
+- `Scripts/Mutants/PyroCinderCastVFX.gd`: embers are drawn at 1.5× size (`EMBER_SIZE_SCALE`). `_draw_mote` takes an optional `size_scale`, default 1.0.
+- Backups: `Backups/Pyro_PreFire/` (old shader and wrapper, from `HEAD`).
+- Still canvas-drawn: smoke, wisps, the charge coil, the floor and scorch, the impact rings and sparks, and the ember and mote dots. These belong to the separate "no canvas look" task for Pyro.
+- Not run in Godot, and the shader has not been compiled offline (no GLSL validator on this machine).
+
+## Canvas-free rebuild of the remaining layers (presentation change, Pyro sheet only)
+
+Requested: remove the canvas look, which reads as low quality.
+
+- `Scripts/Mutants/PyroCinderCastVFX.gd` has no `draw_*` call left. Smoke, wisps, embers, motes, launch streaks, the bolt halo and core, the charge coil, floor rings, scorch, impact rings and sparks are all pooled `Sprite2D` nodes sharing one soft glow texture. Light layers are additive. Smoke and scorch use a normal blend so they darken. The native samples place every sprite each frame, so scrubbing stays stable.
+- Scorch was a filled polygon before. It is now a row of dark soft blobs (normal blend), sized by each point's width.
+- Mobile skips every other smoke and wisp sprite, as the old code did.
+- The bolt flame is still the shader field from the fire enhancement. Timing, sampling, and light commands are unchanged.
+- Backups: `Backups/Pyro_PreCanvas/PyroCinderCastVFX.gd.txt` (the wrapper before this change). The fire shader backup from the fire enhancement is still in `Backups/Pyro_PreFire/`.
+- Not run in Godot. Check whether the sprite glows read as light at fight scale, and whether the scorch blobs look like a dark mark.
+
+## Stroke fix (presentation change, same sheet only)
+
+- Strokes and rings are drawn as one stretched glow per segment between consecutive points, not one round dot per point. Dots at wide point spacing read as beads. Closed rings also join the last point to the first. Widths and alphas are unchanged. The old wrapper is in the `_PreCanvas` backup folder.
+- Not run in Godot. Check that the lines look continuous at fight scale.

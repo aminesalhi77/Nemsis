@@ -1,13 +1,16 @@
 extends Node2D
-## Dedicated Pyro / attack_pyro Cinder Cast presentation (PL6).
+## Dedicated Pyro / attack_pyro Cinder Cast presentation (PL6, canvas-free rebuild).
 ## Cosmetic only: no hits, colliders, rewards, saves or damage.
 ##
 ## The orb charges with a hot coil, then a cinder bolt leaves the orb and flies toward
 ## the target. Bolt space is rotated to face the target, so a bolt aimed high, low or
 ## across the field reads correctly. The floor rings stay under the Pyro's feet, and the
 ## scorch, impact rings and sparks stay at the contact point, unrotated.
-## The native library samples every layer from the authored clip, so replaying or
-## scrubbing the attack gives the same frame.
+##
+## Every layer is a pooled Sprite2D that shares one soft glow texture. Light layers use an
+## additive material and the smoke and scorch use a normal blend, so they darken. Each frame
+## the native samples place the sprites, so no draw_* call is used. The bolt flame is still
+## the shader field. The clock sets everything, so scrubbing gives the same frame.
 ##
 ## Coordinate spaces match pyro_cinder_cast.h: bolt space has its origin at the orb
 ## socket, +x toward the target. Floor space is at the Pyro's feet. Contact space is at
@@ -37,9 +40,9 @@ const SPARK_COUNT := 18
 const LIGHT_COUNT := 3
 const MAX_DISTANCE := 4900.0
 const MIN_DISTANCE := 1.0
-# Field padding in units, so the glow reaches a little past both ends of the bolt.
 const PAD := 14.0
 const FIELD_HEIGHT := 56.0
+const GLOW_SIZE := 64
 const CORE := Color(1.0, 0.86, 0.5)
 const HOT := Color(1.0, 0.36, 0.08)
 const EMBER := Color(1.0, 0.7, 0.3)
@@ -47,7 +50,12 @@ const FLOOR_TINT := Color(1.0, 0.45, 0.15)
 const SMOKE := Color(0.24, 0.12, 0.07)
 const SCORCH_TINT := Color(0.08, 0.04, 0.03)
 const EMBER_SATURATION := 0.85
+# Embers are drawn larger so they read as sparks lifting off the flame.
+const EMBER_SIZE_SCALE := 1.5
 const MOTE_SATURATION := 0.8
+const BOLT_WIDTH := 1.0
+const LAUNCH_WIDTH := 1.4
+const SPARK_WIDTH := 1.6
 
 var _native: RefCounted
 var _mobile := false
@@ -63,17 +71,19 @@ var _bolt_root: Node2D
 var _field: ColorRect
 var _floor: Node2D
 var _contact: Node2D
-var _smoke_layer: Node2D
-var _bolt_layer: Node2D
-var _wisp_layer: Node2D
-var _ember_layer: Node2D
-var _launch_layer: Node2D
-var _mote_layer: Node2D
-var _charge_layer: Node2D
-var _floor_layer: Node2D
-var _scorch_layer: Node2D
-var _ring_layer: Node2D
-var _spark_layer: Node2D
+var _glow: Texture2D
+var _additive: CanvasItemMaterial
+var _smoke_pool: Array[Sprite2D] = []
+var _bolt_pool: Array[Sprite2D] = []
+var _wisp_pool: Array[Sprite2D] = []
+var _ember_pool: Array[Sprite2D] = []
+var _launch_pool: Array[Sprite2D] = []
+var _mote_pool: Array[Sprite2D] = []
+var _charge_pool: Array[Sprite2D] = []
+var _floor_pool: Array[Sprite2D] = []
+var _scorch_pool: Array[Sprite2D] = []
+var _ring_pool: Array[Sprite2D] = []
+var _spark_pool: Array[Sprite2D] = []
 var _charge := PackedFloat32Array()
 var _motes := PackedFloat32Array()
 var _bolt := PackedFloat32Array()
@@ -101,6 +111,9 @@ func initialize() -> bool:
 	if not is_instance_valid(_native):
 		return false
 	_mobile = OS.has_feature("mobile")
+	_glow = _make_glow_texture()
+	_additive = CanvasItemMaterial.new()
+	_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_bolt_root = Node2D.new()
 	_bolt_root.name = "PyroBolt"
 	add_child(_bolt_root)
@@ -113,23 +126,23 @@ func initialize() -> bool:
 	_field.material = field_material
 	_bolt_root.add_child(_field)
 	# Draw order in bolt space, back to front: smoke, bolt, wisps, embers, launch, motes, coil.
-	_smoke_layer = _make_layer("PyroSmoke", _bolt_root, _draw_smoke)
-	_bolt_layer = _make_layer("PyroBolt", _bolt_root, _draw_bolt)
-	_wisp_layer = _make_layer("PyroWisps", _bolt_root, _draw_wisps)
-	_ember_layer = _make_layer("PyroEmbers", _bolt_root, _draw_embers)
-	_launch_layer = _make_layer("PyroLaunch", _bolt_root, _draw_launch)
-	_mote_layer = _make_layer("PyroMotes", _bolt_root, _draw_motes)
-	_charge_layer = _make_layer("PyroCoil", _bolt_root, _draw_charge)
+	_smoke_pool = _pool(_bolt_root, SMOKE_COUNT, false)
+	_bolt_pool = _pool(_bolt_root, 2 * BOLT_COLUMNS, true)
+	_wisp_pool = _pool(_bolt_root, WISP_COUNT, true)
+	_ember_pool = _pool(_bolt_root, EMBER_COUNT, true)
+	_launch_pool = _pool(_bolt_root, LAUNCH_COUNT, true)
+	_mote_pool = _pool(_bolt_root, MOTE_COUNT, true)
+	_charge_pool = _pool(_bolt_root, CHARGE_RINGS * CHARGE_POINTS, true)
 	_floor = Node2D.new()
 	_floor.name = "PyroFloor"
 	add_child(_floor)
-	_floor_layer = _make_layer("PyroFloorRings", _floor, _draw_floor)
+	_floor_pool = _pool(_floor, FLOOR_RINGS * FLOOR_POINTS, true)
 	_contact = Node2D.new()
 	_contact.name = "PyroContact"
 	add_child(_contact)
-	_scorch_layer = _make_layer("PyroScorch", _contact, _draw_scorch)
-	_ring_layer = _make_layer("PyroImpactRings", _contact, _draw_rings)
-	_spark_layer = _make_layer("PyroSparks", _contact, _draw_sparks)
+	_scorch_pool = _pool(_contact, SCORCH_POINTS - 1, false)
+	_ring_pool = _pool(_contact, IMPACT_RINGS * IMPACT_POINTS, true)
+	_spark_pool = _pool(_contact, SPARK_COUNT, true)
 	return true
 
 
@@ -158,7 +171,7 @@ func sample(seconds: float, spec: Dictionary, home: Vector2, target: Vector2, fe
 		return
 	show()
 	_update_bolt(seconds, timing, frame)
-	_redraw_layers()
+	_apply_layers()
 
 
 ## Warm lights for battle lighting: the bolt head while it flies, the contact flash, and
@@ -253,155 +266,150 @@ func _update_bolt(seconds: float, timing: Dictionary, frame: float) -> void:
 	mat.set_shader_parameter("head_fraction", (PAD + _distance * progress) / span)
 
 
-func _redraw_layers() -> void:
-	_smoke_layer.queue_redraw()
-	_bolt_layer.queue_redraw()
-	_wisp_layer.queue_redraw()
-	_ember_layer.queue_redraw()
-	_launch_layer.queue_redraw()
-	_mote_layer.queue_redraw()
-	_charge_layer.queue_redraw()
-	_floor_layer.queue_redraw()
-	_scorch_layer.queue_redraw()
-	_ring_layer.queue_redraw()
-	_spark_layer.queue_redraw()
-
-
-func _make_layer(layer_name: String, parent: Node, draw_callback: Callable) -> Node2D:
-	var layer := Node2D.new()
-	layer.name = layer_name
-	parent.add_child(layer)
-	if draw_callback.is_valid():
-		layer.draw.connect(draw_callback)
-	return layer
-
-
-# Draw one open polyline from a point packet (x, y, width, alpha).
-func _strand(canvas: Node2D, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float) -> void:
-	if count < 2 or data.size() < offset + count * 4:
-		return
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	var width := 0.0
-	for i in range(count):
-		var k := offset + i * 4
-		points.append(Vector2(data[k], data[k + 1]) * _unit)
-		colors.append(Color(tint.r, tint.g, tint.b, clampf(data[k + 3] * alpha_scale, 0.0, 1.0)))
-		width += data[k + 2]
-	width /= float(count)
-	canvas.draw_polyline_colors(points, colors, maxf(width * width_scale * _unit, 1.0))
-
-
-# Draw a closed ring from a point packet. Per-point alpha leaves gaps.
-func _ring(canvas: Node2D, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float) -> void:
-	if count < 3 or data.size() < offset + count * 4:
-		return
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	var width := 0.0
-	for i in range(count):
-		width += data[offset + i * 4 + 2]
-	width /= float(count)
-	for i in range(count + 1):
-		var k := offset + (i % count) * 4
-		points.append(Vector2(data[k], data[k + 1]) * _unit)
-		colors.append(Color(tint.r, tint.g, tint.b, clampf(data[k + 3], 0.0, 1.0)))
-	canvas.draw_polyline_colors(points, colors, maxf(width * width_scale * _unit, 1.0))
-
-
-func _draw_smoke() -> void:
-	var step := 2 if _mobile else 1
-	for i in range(0, SMOKE_COUNT, step):
-		_draw_mote(_smoke_layer, _smoke, i * 5, SMOKE, 0.0)
-
-
-func _draw_bolt() -> void:
-	if _bolt.size() < 2 * BOLT_COLUMNS * 4:
-		return
-	# The halo is the second strand (points BOLT_COLUMNS..2*BOLT_COLUMNS-1), then the core.
-	_strand(_bolt_layer, _bolt, BOLT_COLUMNS * 4, BOLT_COLUMNS, HOT, 1.0, 1.0)
-	_strand(_bolt_layer, _bolt, 0, BOLT_COLUMNS, CORE, 1.0, 1.0)
-
-
-func _draw_wisps() -> void:
-	var step := 2 if _mobile else 1
-	for i in range(0, WISP_COUNT, step):
-		_draw_mote(_wisp_layer, _wisps, i * 5, EMBER, 0.6)
-
-
-func _draw_embers() -> void:
-	for i in range(EMBER_COUNT):
-		_draw_mote(_ember_layer, _embers, i * 5, HOT, 1.0, EMBER_SATURATION)
-
-
-func _draw_launch() -> void:
-	for i in range(LAUNCH_COUNT):
-		var k := i * 5
-		var alpha := _launch[k + 4]
-		var length := _launch[k + 3] * _unit
-		if alpha <= 0.01 or length <= 0.1:
+func _apply_layers() -> void:
+	# Smoke: dark normal-blend motes. Mobile skips every other one.
+	for i in range(SMOKE_COUNT):
+		var sprite: Sprite2D = _smoke_pool[i]
+		if _mobile and i % 2 == 1:
+			sprite.visible = false
 			continue
-		var base := Vector2(_launch[k], _launch[k + 1]) * _unit
-		var dir := Vector2.from_angle(_launch[k + 2])
-		_launch_layer.draw_line(base, base + dir * length, Color(CORE.r, CORE.g, CORE.b, alpha), maxf(1.4 * _unit, 1.0))
-
-
-func _draw_motes() -> void:
+		_mote(sprite, _smoke, i * 5, SMOKE, 0.0, 0.9, 1.0)
+	# Bolt: halo strand (points BOLT_COLUMNS..) then the white core.
+	_strand(_bolt_pool, 0, _bolt, BOLT_COLUMNS * 4, BOLT_COLUMNS, HOT, BOLT_WIDTH)
+	_strand(_bolt_pool, BOLT_COLUMNS, _bolt, 0, BOLT_COLUMNS, CORE, BOLT_WIDTH)
+	for i in range(WISP_COUNT):
+		var wisp: Sprite2D = _wisp_pool[i]
+		if _mobile and i % 2 == 1:
+			wisp.visible = false
+			continue
+		_mote(wisp, _wisps, i * 5, EMBER, 0.6, 0.9, 1.0)
+	for i in range(EMBER_COUNT):
+		_mote(_ember_pool[i], _embers, i * 5, HOT, 1.0, EMBER_SATURATION, EMBER_SIZE_SCALE)
+	for i in range(LAUNCH_COUNT):
+		_shard(_launch_pool[i], _launch, i * 5, CORE, LAUNCH_WIDTH)
 	for i in range(MOTE_COUNT):
-		_draw_mote(_mote_layer, _motes, i * 5, CORE, 0.7, MOTE_SATURATION)
-
-
-func _draw_charge() -> void:
+		_mote(_mote_pool[i], _motes, i * 5, CORE, 0.7, MOTE_SATURATION, 1.0)
 	for r in range(CHARGE_RINGS):
 		var tint := HOT.lerp(CORE, float(r) / float(CHARGE_RINGS))
-		_strand(_charge_layer, _charge, r * CHARGE_POINTS * 4, CHARGE_POINTS, tint, 1.2, 1.0)
-
-
-func _draw_floor() -> void:
+		_strand(_charge_pool, r * CHARGE_POINTS, _charge, r * CHARGE_POINTS * 4, CHARGE_POINTS, tint, 1.2)
+	# Floor rings under the Pyro's feet.
 	for r in range(FLOOR_RINGS):
-		_ring(_floor_layer, _floor_rings, r * FLOOR_POINTS * 4, FLOOR_POINTS, FLOOR_TINT, 1.0)
-
-
-func _draw_scorch() -> void:
-	if _scorch.size() < SCORCH_POINTS * 4:
-		return
-	# Fill the dark mark from its closed ring. The last point repeats the first, so skip it.
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
+		_strand(_floor_pool, r * FLOOR_POINTS, _floor_rings, r * FLOOR_POINTS * 4, FLOOR_POINTS, FLOOR_TINT, 1.0, true)
+	# Scorch: a dark soft blob per ring point. The last point repeats the first, so skip it.
 	for i in range(SCORCH_POINTS - 1):
-		var k := i * 4
-		points.append(Vector2(_scorch[k], _scorch[k + 1]) * _unit)
-		colors.append(Color(SCORCH_TINT.r, SCORCH_TINT.g, SCORCH_TINT.b, clampf(_scorch[k + 3], 0.0, 1.0)))
-	_scorch_layer.draw_polygon(points, colors)
-
-
-func _draw_rings() -> void:
+		_blob(_scorch_pool[i], _scorch, i * 4, SCORCH_TINT)
 	for r in range(IMPACT_RINGS):
-		_ring(_ring_layer, _rings, r * IMPACT_POINTS * 4, IMPACT_POINTS, HOT, 1.1)
-
-
-func _draw_sparks() -> void:
+		_strand(_ring_pool, r * IMPACT_POINTS, _rings, r * IMPACT_POINTS * 4, IMPACT_POINTS, HOT, 1.1, true)
 	for i in range(SPARK_COUNT):
-		var k := i * 5
-		var alpha := _sparks[k + 4]
-		var length := _sparks[k + 3] * _unit
-		if alpha <= 0.01 or length <= 0.1:
+		_shard(_spark_pool[i], _sparks, i * 5, EMBER, SPARK_WIDTH)
+
+
+## Soft radial glow texture, built once. No draw calls.
+func _make_glow_texture() -> Texture2D:
+	var image := Image.create(GLOW_SIZE, GLOW_SIZE, false, Image.FORMAT_RGBA8)
+	var half := float(GLOW_SIZE) * 0.5
+	for y in range(GLOW_SIZE):
+		for x in range(GLOW_SIZE):
+			var d := Vector2(float(x) + 0.5 - half, float(y) + 0.5 - half).length() / half
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * a))
+	return ImageTexture.create_from_image(image)
+
+
+# Additive for light layers. Normal blend for smoke and scorch, so they darken.
+func _pool(parent: Node2D, count: int, additive: bool) -> Array[Sprite2D]:
+	var pool: Array[Sprite2D] = []
+	for i in range(count):
+		var sprite := Sprite2D.new()
+		sprite.texture = _glow
+		if additive:
+			sprite.material = _additive
+		sprite.visible = false
+		parent.add_child(sprite)
+		pool.append(sprite)
+	return pool
+
+
+# Place one round glow at a point. Diameter is in pixels.
+func _place(sprite: Sprite2D, at: Vector2, diameter: float, colour: Color, alpha: float) -> void:
+	if alpha <= 0.01 or diameter <= 0.05:
+		sprite.visible = false
+		return
+	sprite.visible = true
+	sprite.position = at
+	sprite.rotation = 0.0
+	sprite.scale = Vector2.ONE * (diameter / float(GLOW_SIZE))
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
+
+
+# Place one stretched glow between two points, for a streak.
+func _streak(sprite: Sprite2D, from: Vector2, to: Vector2, width: float, colour: Color, alpha: float) -> void:
+	var delta := to - from
+	var length := delta.length()
+	if alpha <= 0.01 or length <= 0.05:
+		sprite.visible = false
+		return
+	sprite.visible = true
+	sprite.position = (from + to) * 0.5
+	sprite.rotation = delta.angle()
+	sprite.scale = Vector2(length + width * 2.0, width * 3.0) / float(GLOW_SIZE)
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
+
+
+# One sprite per point of a strand or closed ring. Packet points are (x, y, width, alpha).
+# A stroke from a point packet (x, y, width, alpha), drawn as one stretched glow per
+# segment between consecutive points, so the line stays continuous. Sprite i is the
+# segment from point i to point i+1. A closed loop also joins the last point to the first.
+func _strand(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, closed: bool = false) -> void:
+	var segments := count if closed else count - 1
+	for i in range(count):
+		var sprite: Sprite2D = pool[start + i]
+		var k0 := offset + i * 4
+		var k1 := offset + ((i + 1) % count) * 4
+		if i >= segments or data.size() < offset + count * 4:
+			sprite.visible = false
 			continue
-		var base := Vector2(_sparks[k], _sparks[k + 1]) * _unit
-		var dir := Vector2.from_angle(_sparks[k + 2])
-		_spark_layer.draw_line(base, base + dir * length, Color(EMBER.r, EMBER.g, EMBER.b, alpha), maxf(1.6 * _unit, 1.0))
+		var a := Vector2(data[k0], data[k0 + 1]) * _unit
+		var b := Vector2(data[k1], data[k1 + 1]) * _unit
+		var width := (data[k0 + 2] + data[k1 + 2]) * 0.5 * width_scale * _unit
+		var alpha := (data[k0 + 3] + data[k1 + 3]) * 0.5
+		_streak(sprite, a, b, maxf(width, 1.0), tint, alpha)
 
 
-# Draw one soft mote from a particle packet (x, y, alpha, size, hue). The hue is
-# blended toward the base tint by `hue_mix` when the native hue is not used.
-func _draw_mote(canvas: Node2D, data: PackedFloat32Array, k: int, base: Color, hue_mix: float, saturation: float = 0.9) -> void:
+# Scorch point (x, y, width, alpha): a dark blob sized by its width.
+func _blob(sprite: Sprite2D, data: PackedFloat32Array, k: int, tint: Color) -> void:
+	if data.size() < k + 4:
+		sprite.visible = false
+		return
+	var at := Vector2(data[k], data[k + 1]) * _unit
+	var diameter := maxf(data[k + 2] * _unit * 10.0, 8.0 * _unit)
+	_place(sprite, at, diameter, tint, data[k + 3])
+
+
+# Shard packet (x, y, angle, length, alpha), drawn as a streak.
+func _shard(sprite: Sprite2D, data: PackedFloat32Array, k: int, colour: Color, width: float) -> void:
 	if data.size() < k + 5:
+		sprite.visible = false
+		return
+	var base := Vector2(data[k], data[k + 1]) * _unit
+	var dir := Vector2.from_angle(data[k + 2])
+	var length := data[k + 3] * _unit
+	if length <= 0.1:
+		sprite.visible = false
+		return
+	_streak(sprite, base, base + dir * length, maxf(width * _unit, 1.0), colour, data[k + 4])
+
+
+# Mote packet (x, y, alpha, size, hue). The hue is blended toward the base tint by `hue_mix`.
+func _mote(sprite: Sprite2D, data: PackedFloat32Array, k: int, base: Color, hue_mix: float, saturation: float, size_scale: float) -> void:
+	if data.size() < k + 5:
+		sprite.visible = false
 		return
 	var alpha := data[k + 2]
 	if alpha <= 0.01:
+		sprite.visible = false
 		return
-	var radius := maxf(data[k + 3] * _unit, 0.6)
-	var hued := Color.from_hsv(fposmod(data[k + 4], 1.0), saturation, 1.0, clampf(alpha, 0.0, 1.0))
+	var radius := maxf(data[k + 3] * size_scale * _unit, 0.6)
+	var hued := Color.from_hsv(fposmod(data[k + 4], 1.0), saturation, 1.0)
 	var colour := base.lerp(hued, hue_mix)
-	colour.a = clampf(alpha, 0.0, 1.0)
-	canvas.draw_circle(Vector2(data[k], data[k + 1]) * _unit, radius, colour)
+	_place(sprite, Vector2(data[k], data[k + 1]) * _unit, radius * 2.0, colour, alpha)

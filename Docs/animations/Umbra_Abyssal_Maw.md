@@ -89,3 +89,18 @@ Status: **built, unverified in Godot**. The sandbox cannot run Godot, so the PC 
 
 ### Unverified until the PC test
 - Look and colour of the violet smoke band, its width at fight scale, timing against the 56-frame clip, the torso socket position, the floor placement under the feet, contact placement, environment light strength, shader compile, and mobile cost.
+
+## Demon sigil, no canvas draw calls (presentation change, Umbra sheet only)
+
+Requested: drop the canvas look for Umbra and give the attack a devil feel.
+
+- `Scripts/Mutants/UmbraAbyssalMawVFX.gd` no longer uses any `draw_*` call. Every layer (floor rings, charge arcs, motes, surge strands, jaws, maw motes, impact arcs, rays) is a pooled `Sprite2D` sharing one soft glow texture and one additive material. The native samples place them each frame, so the clock still sets everything and scrubbing is stable.
+- New devil sigil over the mouth, in an unrotated root so it faces the viewer:
+  - A pentagram (five edges, each vertex linked to the one two steps round) and a circle ring.
+  - Both build from frame 3 to release, spin slowly, and flicker.
+  - Two red eyes dim while it builds and flare at release.
+  - The sigil fades over 0.25 s after release.
+- Palette: crimson and blood-red particles and arcs, with red-orange contact arcs. The surge shader (`UmbraAbyssalMaw.gdshader`) changes from violet to a near-black core with a blood-red edge. Lights use the same red hues.
+- Timing unchanged: the native samplers and the clip (release 17, impact 28, sustain_end 33) are not touched.
+- Backups: `Backups/Umbra_PreDevil/` (old wrapper and shader, from `HEAD`).
+- Not run in Godot. Shader not compiled offline. Check the sigil size at fight scale and whether the sprite stacks look smooth.

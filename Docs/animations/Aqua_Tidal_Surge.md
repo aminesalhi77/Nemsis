@@ -95,3 +95,19 @@ work was done in one pass. The sandbox cannot run Godot, so the PC visual test i
   compile, floor ripple placement under the feet, mobile cost, and whether the torrent reads
   as a surge at fight scale.
 - Whether AbyssalDiver's `attack_aqua` behaviour is unchanged in game (its gene-level code is untouched, but this is not yet seen in game).
+
+## Canvas-free rebuild (presentation change, Aqua sheet only)
+
+Requested: remove the canvas look for every mutant attack except Terra.
+
+- `Scripts/Mutants/AquaTidalSurgeVFX.gd` has no `draw_*` call left. The water body is now one stretched normal-blend glow per column, from the upper edge point to the lower edge point. The width comes from the column spacing, so neighbours overlap into a soft dark mass. Mobile keeps the same body columns.
+- The crest, edge, charge, foam, droplet, bubble, orbit, ripple, impact ring and splash layers are pooled `Sprite2D` nodes on one shared glow texture. Light layers are additive. Droplets and splash are stretched streaks.
+- The torrent body shader field, timing, native samples and light commands are unchanged.
+- The old wrapper is backed up to `Backups/Aqua_PreCanvas/AquaTidalSurgeVFX.gd.txt`.
+- The `SPRAY_SATURATION` constant was unused, so it is removed.
+- Not run in Godot. Check whether the body reads as water at fight scale and whether the strand glows are too thick or too blurred.
+
+## Stroke fix (presentation change, same sheet only)
+
+- Strokes and rings are drawn as one stretched glow per segment between consecutive points, not one round dot per point. Dots at wide point spacing read as beads. Closed rings also join the last point to the first. Widths and alphas are unchanged. The old wrapper is in the `_PreCanvas` backup folder.
+- Not run in Godot. Check that the lines look continuous at fight scale.

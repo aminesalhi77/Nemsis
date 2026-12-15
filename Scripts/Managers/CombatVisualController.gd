@@ -2,6 +2,8 @@ extends Node
 class_name CombatVisualController
 
 signal attack_environment_light(color: Color, world_position: Vector2, strength: float, diameter: float)
+# Extra shake at contact for heavy landings (Terra Faultline Slam). CombatScene connects it to screen_shake.
+signal heavy_impact_requested(intensity: float, duration: float)
 
 ## Presentation layer for a TurnManager. Owns choreography only: it never reads
 ## or writes combat rules, it replays what already happened.
@@ -23,6 +25,9 @@ const SIDE_ENEMY: String = "enemy"
 @export var enemy_animator: CombatSpriteAnimator
 
 const ATTACK_PLAYBACK_MULTIPLIER: float = 0.85
+# Terra Faultline Slam lands heavier: double the light hit shake (5.5), for 0.3 s.
+const TERRA_LANDING_SHAKE_INTENSITY: float = 11.0
+const TERRA_LANDING_SHAKE_DURATION: float = 0.3
 
 var speed_scale: float = 1.0
 var _sprite_map: Dictionary = {}   # CharacterStats -> CombatSpriteAnimator
@@ -242,6 +247,13 @@ func play_attack_sequence(
 
 	var move: Dictionary = current_gene_move(attacker)
 	var motion_key: String = str(move.get("animation", ""))
+	# Only Terra's own attack_terra gets the heavier landing. Other sheets share the motion name with their own clips.
+	if atk_anim.sheet_prefix == "Terra" and motion_key == "attack_terra":
+		var hit_callback: Callable = impact_callback
+		impact_callback = func() -> void:
+			heavy_impact_requested.emit(TERRA_LANDING_SHAKE_INTENSITY, TERRA_LANDING_SHAKE_DURATION)
+			if hit_callback.is_valid():
+				await hit_callback.call()
 	if not move.is_empty() and not motion_key.is_empty() and def_anim != null and atk_anim.has_state(motion_key):
 		await _play_gene_choreography(attacker, defender, damage, elemental_mult, was_special, atk_anim, def_anim, atk_root, move, impact_callback)
 		return

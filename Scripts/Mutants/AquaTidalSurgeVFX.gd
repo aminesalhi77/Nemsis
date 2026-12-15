@@ -1,13 +1,17 @@
 extends Node2D
-## Dedicated Aqua / attack_aqua Tidal Surge presentation (PL5).
+## Dedicated Aqua / attack_aqua Tidal Surge presentation (PL5, canvas-free rebuild).
 ## Cosmetic only: no hits, colliders, rewards, saves or damage.
 ##
 ## The orb gathers charge, then a torrent leaves the orb and travels toward the
 ## target. The surge space is rotated to face the target, so a torrent aimed
 ## high, low or across the field reads correctly. The floor ripples stay under the
 ## Aqua's feet, and the splash and impact rings stay at the contact point, unrotated.
-## The native library samples every layer from the authored clip, so replaying or
-## scrubbing the attack gives the same frame.
+##
+## Every layer is a pooled Sprite2D that shares one soft glow texture. Light layers use an
+## additive material and the water body uses a normal blend, so it reads as a dark mass.
+## Each frame the native samples place the sprites, so no draw_* call is used. The torrent
+## body is still the shader field. The native library samples every layer from the
+## authored clip, so replaying or scrubbing the attack gives the same frame.
 ##
 ## Coordinate spaces match aqua_tidal_surge.h: surge space has its origin at the
 ## orb socket, +x toward the target. Floor space is at the Aqua's feet. Contact space
@@ -40,12 +44,16 @@ const MIN_DISTANCE := 1.0
 # Field padding in units, so the glow reaches a little past both ends of the torrent.
 const PAD := 14.0
 const FIELD_HEIGHT := 60.0
+const GLOW_SIZE := 64
 const CORE := Color(0.62, 0.95, 1.0)
 const DEEP := Color(0.1, 0.46, 0.7)
 const FOAM_TINT := Color(0.9, 1.0, 1.0)
 const RIPPLE_TINT := Color(0.5, 0.88, 1.0)
-const SPRAY_SATURATION := 0.35
 const PARTICLE_SATURATION := 0.45
+# Body: each column is a stretched normal-blend glow, sized from the column spacing.
+const BODY_ALPHA := 0.6
+const BODY_WIDTH_FACTOR := 1.0
+const MIN_BODY_WIDTH := 2.0
 
 var _native: RefCounted
 var _mobile := false
@@ -57,20 +65,23 @@ var _feet := Vector2.ZERO
 var _target := Vector2.ZERO
 var _angle := 0.0
 var _distance := MIN_DISTANCE
+var _glow: Texture2D
+var _additive: CanvasItemMaterial
 var _surge: Node2D
 var _field: ColorRect
 var _floor: Node2D
 var _contact: Node2D
-var _body_layer: Node2D
-var _crest_layer: Node2D
-var _foam_layer: Node2D
-var _droplet_layer: Node2D
-var _bubble_layer: Node2D
-var _orbit_layer: Node2D
-var _charge_layer: Node2D
-var _ripple_layer: Node2D
-var _ring_layer: Node2D
-var _splash_layer: Node2D
+var _body_pool: Array[Sprite2D] = []
+var _edge_pool: Array[Sprite2D] = []
+var _crest_pool: Array[Sprite2D] = []
+var _foam_pool: Array[Sprite2D] = []
+var _droplet_pool: Array[Sprite2D] = []
+var _bubble_pool: Array[Sprite2D] = []
+var _orbit_pool: Array[Sprite2D] = []
+var _charge_pool: Array[Sprite2D] = []
+var _ripple_pool: Array[Sprite2D] = []
+var _ring_pool: Array[Sprite2D] = []
+var _splash_pool: Array[Sprite2D] = []
 var _charge := PackedFloat32Array()
 var _orbit := PackedFloat32Array()
 var _body := PackedFloat32Array()
@@ -97,6 +108,9 @@ func initialize() -> bool:
 	if not is_instance_valid(_native):
 		return false
 	_mobile = OS.has_feature("mobile")
+	_glow = _make_glow_texture()
+	_additive = CanvasItemMaterial.new()
+	_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_surge = Node2D.new()
 	_surge.name = "AquaSurge"
 	add_child(_surge)
@@ -108,23 +122,25 @@ func initialize() -> bool:
 	field_material.shader = SurgeShader
 	_field.material = field_material
 	_surge.add_child(_field)
-	# Draw order, back to front: body, crests, foam, droplets, bubbles, motes, charge.
-	_body_layer = _make_layer("AquaBody", _surge, _draw_body)
-	_crest_layer = _make_layer("AquaCrests", _surge, _draw_crests)
-	_foam_layer = _make_layer("AquaFoam", _surge, _draw_foam)
-	_droplet_layer = _make_layer("AquaDroplets", _surge, _draw_droplets)
-	_bubble_layer = _make_layer("AquaBubbles", _surge, _draw_bubbles)
-	_orbit_layer = _make_layer("AquaOrbit", _surge, _draw_orbit)
-	_charge_layer = _make_layer("AquaCharge", _surge, _draw_charge)
+	# Draw order in surge space, back to front: body, edges, crests, foam, droplets,
+	# bubbles, orbit, charge. Body uses the normal blend so it reads as a dark mass.
+	_body_pool = _pool(_surge, BODY_COLUMNS, false)
+	_edge_pool = _pool(_surge, 2 * BODY_COLUMNS, true)
+	_crest_pool = _pool(_surge, CREST_LINES * CREST_POINTS, true)
+	_foam_pool = _pool(_surge, FOAM_COUNT, true)
+	_droplet_pool = _pool(_surge, DROPLET_COUNT, true)
+	_bubble_pool = _pool(_surge, BUBBLE_COUNT, true)
+	_orbit_pool = _pool(_surge, ORBIT_COUNT, true)
+	_charge_pool = _pool(_surge, CHARGE_RINGS * CHARGE_POINTS, true)
 	_floor = Node2D.new()
 	_floor.name = "AquaFloor"
 	add_child(_floor)
-	_ripple_layer = _make_layer("AquaRipples", _floor, _draw_ripples)
+	_ripple_pool = _pool(_floor, RIPPLE_RINGS * RIPPLE_POINTS, true)
 	_contact = Node2D.new()
 	_contact.name = "AquaContact"
 	add_child(_contact)
-	_ring_layer = _make_layer("AquaRings", _contact, _draw_rings)
-	_splash_layer = _make_layer("AquaSplash", _contact, _draw_splash)
+	_ring_pool = _pool(_contact, IMPACT_RINGS * IMPACT_POINTS, true)
+	_splash_pool = _pool(_contact, SPLASH_COUNT, true)
 	return true
 
 
@@ -152,7 +168,7 @@ func sample(seconds: float, spec: Dictionary, home: Vector2, target: Vector2, fe
 		return
 	show()
 	_update_surge(seconds, timing, frame)
-	_redraw_layers()
+	_apply_layers()
 
 
 ## Warm-to-cool lights for battle lighting: the torrent front, the contact flash and a
@@ -245,153 +261,161 @@ func _update_surge(seconds: float, timing: Dictionary, frame: float) -> void:
 	mat.set_shader_parameter("front_fraction", (PAD + _distance * progress) / span)
 
 
-func _redraw_layers() -> void:
-	_body_layer.queue_redraw()
-	_crest_layer.queue_redraw()
-	_foam_layer.queue_redraw()
-	_droplet_layer.queue_redraw()
-	_bubble_layer.queue_redraw()
-	_orbit_layer.queue_redraw()
-	_charge_layer.queue_redraw()
-	_ripple_layer.queue_redraw()
-	_ring_layer.queue_redraw()
-	_splash_layer.queue_redraw()
-
-
-func _make_layer(layer_name: String, parent: Node, draw_callback: Callable) -> Node2D:
-	var layer := Node2D.new()
-	layer.name = layer_name
-	parent.add_child(layer)
-	if draw_callback.is_valid():
-		layer.draw.connect(draw_callback)
-	return layer
-
-
-# Draw one open polyline from a point packet (x, y, width, alpha).
-func _strand(canvas: Node2D, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float) -> void:
-	if count < 2 or data.size() < offset + count * 4:
-		return
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	var width := 0.0
-	for i in range(count):
-		var k := offset + i * 4
-		points.append(Vector2(data[k], data[k + 1]) * _unit)
-		colors.append(Color(tint.r, tint.g, tint.b, clampf(data[k + 3] * alpha_scale, 0.0, 1.0)))
-		width += data[k + 2]
-	width /= float(count)
-	canvas.draw_polyline_colors(points, colors, maxf(width * width_scale * _unit, 1.0))
-
-
-# Draw a closed ring from a point packet. Per-point alpha leaves gaps.
-func _ring(canvas: Node2D, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float) -> void:
-	if count < 3 or data.size() < offset + count * 4:
-		return
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	var width := 0.0
-	for i in range(count):
-		width += data[offset + i * 4 + 2]
-	width /= float(count)
-	for i in range(count + 1):
-		var k := offset + (i % count) * 4
-		points.append(Vector2(data[k], data[k + 1]) * _unit)
-		colors.append(Color(tint.r, tint.g, tint.b, clampf(data[k + 3], 0.0, 1.0)))
-	canvas.draw_polyline_colors(points, colors, maxf(width * width_scale * _unit, 1.0))
-
-
-func _draw_body() -> void:
-	if _body.size() < 2 * BODY_COLUMNS * 4:
-		return
-	# Filled band between the upper edge (points 0..C-1) and the lower edge (C..2C-1).
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	for i in range(BODY_COLUMNS):
-		var k := i * 4
-		points.append(Vector2(_body[k], _body[k + 1]) * _unit)
-		colors.append(Color(DEEP.r, DEEP.g, DEEP.b, clampf(_body[k + 3] * 0.6, 0.0, 1.0)))
-	for i in range(BODY_COLUMNS - 1, -1, -1):
-		var k := (BODY_COLUMNS + i) * 4
-		points.append(Vector2(_body[k], _body[k + 1]) * _unit)
-		colors.append(Color(DEEP.r, DEEP.g, DEEP.b, clampf(_body[k + 3] * 0.6, 0.0, 1.0)))
-	_body_layer.draw_polygon(points, colors)
-	# Bright crest lines along each edge of the band.
-	_strand(_body_layer, _body, 0, BODY_COLUMNS, CORE, 1.0, 1.0)
-	_strand(_body_layer, _body, BODY_COLUMNS * 4, BODY_COLUMNS, CORE, 0.8, 0.9)
-
-
-func _draw_crests() -> void:
+## Sprite placement for every layer. Mobile skips every other foam, bubble and body
+## column, as the old canvas layers did.
+func _apply_layers() -> void:
+	_apply_body()
+	_strand(_edge_pool, 0, _body, 0, BODY_COLUMNS, CORE, 1.0, 1.0)
+	_strand(_edge_pool, BODY_COLUMNS, _body, BODY_COLUMNS * 4, BODY_COLUMNS, CORE, 0.8, 0.9)
 	for l in range(CREST_LINES):
-		_strand(_crest_layer, _crests, l * CREST_POINTS * 4, CREST_POINTS, FOAM_TINT, 1.0, 1.0)
-
-
-func _draw_foam() -> void:
-	var step := 2 if _mobile else 1
-	for i in range(0, FOAM_COUNT, step):
-		_draw_mote(_foam_layer, _foam, i * 5, FOAM_TINT, 0.0)
-
-
-func _draw_droplets() -> void:
-	for i in range(DROPLET_COUNT):
-		var k := i * 5
-		var alpha := _droplets[k + 4]
-		var length := _droplets[k + 3] * _unit
-		if alpha <= 0.01 or length <= 0.1:
+		_strand(_crest_pool, l * CREST_POINTS, _crests, l * CREST_POINTS * 4, CREST_POINTS, FOAM_TINT, 1.0, 1.0)
+	var foam_step := 2 if _mobile else 1
+	for i in range(FOAM_COUNT):
+		var foam: Sprite2D = _foam_pool[i]
+		if i % foam_step != 0:
+			foam.visible = false
 			continue
-		var base := Vector2(_droplets[k], _droplets[k + 1]) * _unit
-		var dir := Vector2.from_angle(_droplets[k + 2])
-		_droplet_layer.draw_line(base, base + dir * length, Color(CORE.r, CORE.g, CORE.b, alpha), maxf(1.4 * _unit, 1.0))
-
-
-func _draw_bubbles() -> void:
-	var step := 2 if _mobile else 1
-	for i in range(0, BUBBLE_COUNT, step):
-		_draw_mote(_bubble_layer, _bubbles, i * 5, CORE, 0.6)
-
-
-func _draw_orbit() -> void:
+		_mote(foam, _foam, i * 5, FOAM_TINT, 0.0, PARTICLE_SATURATION, 1.0)
+	for i in range(DROPLET_COUNT):
+		_shard(_droplet_pool[i], _droplets, i * 5, CORE, 1.4)
+	var bubble_step := 2 if _mobile else 1
+	for i in range(BUBBLE_COUNT):
+		var bubble: Sprite2D = _bubble_pool[i]
+		if i % bubble_step != 0:
+			bubble.visible = false
+			continue
+		_mote(bubble, _bubbles, i * 5, CORE, 0.6, PARTICLE_SATURATION, 1.0)
 	for i in range(ORBIT_COUNT):
-		_draw_mote(_orbit_layer, _orbit, i * 5, CORE, 0.0)
-
-
-func _draw_charge() -> void:
+		_mote(_orbit_pool[i], _orbit, i * 5, CORE, 0.0, PARTICLE_SATURATION, 1.0)
 	for r in range(CHARGE_RINGS):
 		var tint := CORE.lerp(FOAM_TINT, float(r) / float(CHARGE_RINGS))
-		_strand(_charge_layer, _charge, r * CHARGE_POINTS * 4, CHARGE_POINTS, tint, 1.2, 1.0)
-
-
-func _draw_ripples() -> void:
+		_strand(_charge_pool, r * CHARGE_POINTS, _charge, r * CHARGE_POINTS * 4, CHARGE_POINTS, tint, 1.2, 1.0)
+	# Floor ripples under the Aqua's feet, then the impact rings and splash at the contact.
 	for r in range(RIPPLE_RINGS):
-		_ring(_ripple_layer, _ripples, r * RIPPLE_POINTS * 4, RIPPLE_POINTS, RIPPLE_TINT, 1.0)
-
-
-func _draw_rings() -> void:
+		_strand(_ripple_pool, r * RIPPLE_POINTS, _ripples, r * RIPPLE_POINTS * 4, RIPPLE_POINTS, RIPPLE_TINT, 1.0, 1.0, true)
 	for r in range(IMPACT_RINGS):
-		_ring(_ring_layer, _rings, r * IMPACT_POINTS * 4, IMPACT_POINTS, CORE, 1.1)
-
-
-func _draw_splash() -> void:
+		_strand(_ring_pool, r * IMPACT_POINTS, _rings, r * IMPACT_POINTS * 4, IMPACT_POINTS, CORE, 1.1, 1.0, true)
 	for i in range(SPLASH_COUNT):
-		var k := i * 5
-		var alpha := _splash[k + 4]
-		var length := _splash[k + 3] * _unit
-		if alpha <= 0.01 or length <= 0.1:
+		_shard(_splash_pool[i], _splash, i * 5, FOAM_TINT, 1.6)
+
+
+# Body: one stretched normal-blend glow per column, from the upper edge point to the
+# lower edge point. The width comes from the column spacing, so neighbours overlap.
+func _apply_body() -> void:
+	var ok := _body.size() >= 2 * BODY_COLUMNS * 4
+	var spacing := 0.0
+	if ok:
+		spacing = absf(_body[(BODY_COLUMNS - 1) * 4] - _body[0]) * _unit / float(BODY_COLUMNS - 1)
+	var width := maxf(spacing * BODY_WIDTH_FACTOR, MIN_BODY_WIDTH * _unit)
+	for i in range(BODY_COLUMNS):
+		var sprite: Sprite2D = _body_pool[i]
+		if not ok:
+			sprite.visible = false
 			continue
-		var base := Vector2(_splash[k], _splash[k + 1]) * _unit
-		var dir := Vector2.from_angle(_splash[k + 2])
-		_splash_layer.draw_line(base, base + dir * length, Color(FOAM_TINT.r, FOAM_TINT.g, FOAM_TINT.b, alpha), maxf(1.6 * _unit, 1.0))
+		var up := i * 4
+		var low := (BODY_COLUMNS + i) * 4
+		var from := Vector2(_body[up], _body[up + 1]) * _unit
+		var to := Vector2(_body[low], _body[low + 1]) * _unit
+		var alpha := clampf((_body[up + 3] + _body[low + 3]) * 0.5 * BODY_ALPHA, 0.0, 1.0)
+		_streak(sprite, from, to, width, DEEP, alpha)
 
 
-# Draw one soft mote from a particle packet (x, y, alpha, size, hue). The hue is
-# blended toward the base tint by `hue_mix` when the native hue is not used.
-func _draw_mote(canvas: Node2D, data: PackedFloat32Array, k: int, base: Color, hue_mix: float) -> void:
+## Soft radial glow texture, built once. No draw calls.
+func _make_glow_texture() -> Texture2D:
+	var image := Image.create(GLOW_SIZE, GLOW_SIZE, false, Image.FORMAT_RGBA8)
+	var half := float(GLOW_SIZE) * 0.5
+	for y in range(GLOW_SIZE):
+		for x in range(GLOW_SIZE):
+			var d := Vector2(float(x) + 0.5 - half, float(y) + 0.5 - half).length() / half
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * a))
+	return ImageTexture.create_from_image(image)
+
+
+# Additive for light layers. Normal blend for the body, so it darkens.
+func _pool(parent: Node2D, count: int, additive: bool) -> Array[Sprite2D]:
+	var pool: Array[Sprite2D] = []
+	for i in range(count):
+		var sprite := Sprite2D.new()
+		sprite.texture = _glow
+		if additive:
+			sprite.material = _additive
+		sprite.visible = false
+		parent.add_child(sprite)
+		pool.append(sprite)
+	return pool
+
+
+# Place one round glow at a point. Diameter is in pixels.
+func _place(sprite: Sprite2D, at: Vector2, diameter: float, colour: Color, alpha: float) -> void:
+	if alpha <= 0.01 or diameter <= 0.05:
+		sprite.visible = false
+		return
+	sprite.visible = true
+	sprite.position = at
+	sprite.rotation = 0.0
+	sprite.scale = Vector2.ONE * (diameter / float(GLOW_SIZE))
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
+
+
+# Place one stretched glow between two points, for a streak.
+func _streak(sprite: Sprite2D, from: Vector2, to: Vector2, width: float, colour: Color, alpha: float) -> void:
+	var delta := to - from
+	var length := delta.length()
+	if alpha <= 0.01 or length <= 0.05:
+		sprite.visible = false
+		return
+	sprite.visible = true
+	sprite.position = (from + to) * 0.5
+	sprite.rotation = delta.angle()
+	sprite.scale = Vector2(length + width * 2.0, width * 3.0) / float(GLOW_SIZE)
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(alpha, 0.0, 1.0))
+
+
+# One sprite per point of a strand or closed ring. Packet points are (x, y, width, alpha).
+# A stroke from a point packet (x, y, width, alpha), drawn as one stretched glow per
+# segment between consecutive points, so the line stays continuous. Sprite i is the
+# segment from point i to point i+1. A closed loop also joins the last point to the first.
+func _strand(pool: Array[Sprite2D], start: int, data: PackedFloat32Array, offset: int, count: int, tint: Color, width_scale: float, alpha_scale: float, closed: bool = false) -> void:
+	var segments := count if closed else count - 1
+	for i in range(count):
+		var sprite: Sprite2D = pool[start + i]
+		var k0 := offset + i * 4
+		var k1 := offset + ((i + 1) % count) * 4
+		if i >= segments or data.size() < offset + count * 4:
+			sprite.visible = false
+			continue
+		var a := Vector2(data[k0], data[k0 + 1]) * _unit
+		var b := Vector2(data[k1], data[k1 + 1]) * _unit
+		var width := (data[k0 + 2] + data[k1 + 2]) * 0.5 * width_scale * _unit
+		var alpha := (data[k0 + 3] + data[k1 + 3]) * 0.5 * alpha_scale
+		_streak(sprite, a, b, maxf(width, 1.0), tint, alpha)
+
+
+# Shard packet (x, y, angle, length, alpha), drawn as a streak.
+func _shard(sprite: Sprite2D, data: PackedFloat32Array, k: int, colour: Color, width: float) -> void:
 	if data.size() < k + 5:
+		sprite.visible = false
+		return
+	var base := Vector2(data[k], data[k + 1]) * _unit
+	var dir := Vector2.from_angle(data[k + 2])
+	var length := data[k + 3] * _unit
+	if length <= 0.1:
+		sprite.visible = false
+		return
+	_streak(sprite, base, base + dir * length, maxf(width * _unit, 1.0), colour, data[k + 4])
+
+
+# Mote packet (x, y, alpha, size, hue). The hue is blended toward the base tint by `hue_mix`.
+func _mote(sprite: Sprite2D, data: PackedFloat32Array, k: int, base: Color, hue_mix: float, saturation: float, size_scale: float) -> void:
+	if data.size() < k + 5:
+		sprite.visible = false
 		return
 	var alpha := data[k + 2]
 	if alpha <= 0.01:
+		sprite.visible = false
 		return
-	var radius := maxf(data[k + 3] * _unit, 0.6)
-	var hued := Color.from_hsv(fposmod(data[k + 4], 1.0), PARTICLE_SATURATION, 1.0, clampf(alpha, 0.0, 1.0))
+	var radius := maxf(data[k + 3] * size_scale * _unit, 0.6)
+	var hued := Color.from_hsv(fposmod(data[k + 4], 1.0), saturation, 1.0)
 	var colour := base.lerp(hued, hue_mix)
-	colour.a = clampf(alpha, 0.0, 1.0)
-	canvas.draw_circle(Vector2(data[k], data[k + 1]) * _unit, radius, colour)
+	_place(sprite, Vector2(data[k], data[k + 1]) * _unit, radius * 2.0, colour, alpha)
