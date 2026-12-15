@@ -13,6 +13,7 @@ var time: float = 0.0
 var effects_enabled: bool = true
 var sample_count: int = 0
 var commands: Array[Dictionary] = []
+const EmberSerpentBlackSunVFX = preload("res://Scripts/Mutants/EmberSerpentBlackSunVFX.gd")
 const EmberSerpentBreathVFX = preload("res://Scripts/Mutants/EmberSerpentBreathVFX.gd")
 const DiverHadalGraspVFX = preload("res://Scripts/Mutants/DiverHadalGraspVFX.gd")
 const GraveboundTremorVFX = preload("res://Scripts/Mutants/GraveboundTremorVFX.gd")
@@ -45,6 +46,8 @@ var _is_native_sovereign_cleave := false
 var _mobile_sovereign_cleave := false
 var _is_native_sovereign_voidflame := false
 var _native_sovereign_voidflame: RefCounted
+var _is_native_serpent_black_sun := false
+var _serpent_black_sun: Node2D
 var _is_native_serpent_breath := false
 var _serpent_breath: Node2D
 var _is_native_diver_hadal := false
@@ -67,6 +70,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_replacement = Replacements.for_motion(source.sheet_prefix, motion)
 	_is_native_sovereign_cleave = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_prism"
 	_is_native_sovereign_voidflame = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_umbra"
+	_is_native_serpent_black_sun = source.sheet_prefix == "EmberSerpent" and motion == "attack_umbra"
 	_is_native_serpent_breath = source.sheet_prefix == "EmberSerpent" and motion == "attack_pyro"
 	_is_native_diver_hadal = source.sheet_prefix == "AbyssalDiver" and motion == "attack_umbra"
 	_is_native_gravebound_tremor = source.sheet_prefix == "Gravebound" and motion == "attack_terra"
@@ -96,6 +100,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_configure_gravebound_tremor()
 	_configure_diver_hadal()
 	_configure_serpent_breath()
+	_configure_serpent_black_sun()
 	sample(0)
 
 func sample(seconds: float) -> void:
@@ -103,7 +108,7 @@ func sample(seconds: float) -> void:
 	sample_count += 1
 	visible = effects_enabled and is_instance_valid(actor) and is_instance_valid(actor.rig) and actor.rig.state == motion_key
 	commands = []
-	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame and not _is_native_sovereign_faultbreaker and not _is_native_sovereign_aetherfall and not _is_native_gravebound_tremor and not _is_native_diver_hadal and not _is_native_serpent_breath:
+	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame and not _is_native_sovereign_faultbreaker and not _is_native_sovereign_aetherfall and not _is_native_gravebound_tremor and not _is_native_diver_hadal and not _is_native_serpent_breath and not _is_native_serpent_black_sun:
 		var context: Dictionary = {
 			"unit": actor.get_world_visual_height() / 124.0,
 			"identity": actor.sheet_prefix,
@@ -124,6 +129,7 @@ func sample(seconds: float) -> void:
 	_sample_gravebound_tremor(time)
 	_sample_diver_hadal(time)
 	_sample_serpent_breath(time)
+	_sample_serpent_black_sun(time)
 	if _surface != null:
 		_surface.set_commands(commands, "mix")
 		_light.set_commands(commands, "add")
@@ -134,7 +140,7 @@ func _configure_library_impact() -> void:
 	if is_instance_valid(_impact_study):
 		_impact_study.queue_free()
 		_impact_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_diver_hadal or _is_native_serpent_breath:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_serpent_black_sun:
 		return
 	var style: int = int(_replacement.get("impact", -1)) if not _replacement.is_empty() else ImpactMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -171,7 +177,7 @@ func _configure_library_projectile() -> void:
 	if is_instance_valid(_projectile_study):
 		_projectile_study.queue_free()
 		_projectile_study = null
-	if not is_instance_valid(actor) or _surface == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_diver_hadal or _is_native_serpent_breath:
+	if not is_instance_valid(actor) or _surface == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_serpent_black_sun:
 		return
 	var style: int = int(_replacement.get("projectile", -1)) if not _replacement.is_empty() else ProjectileMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -218,7 +224,7 @@ func _configure_library_melee() -> void:
 	if is_instance_valid(_melee_study):
 		_melee_study.queue_free()
 		_melee_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_diver_hadal or _is_native_serpent_breath:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_serpent_black_sun:
 		return
 	var style: int = int(_replacement.get("melee", -1)) if not _replacement.is_empty() else MeleeMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -259,7 +265,7 @@ func _configure_library_area() -> void:
 	if is_instance_valid(_area_study):
 		_area_study.queue_free()
 		_area_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_diver_hadal or _is_native_serpent_breath:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_serpent_black_sun:
 		return
 	var style: int = int(_replacement.get("area", -1)) if not _replacement.is_empty() else AreaMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -386,6 +392,34 @@ func _sample_native_sovereign_cleave(seconds: float) -> void:
 		mat.set_shader_parameter("fracture", clampf(phases[4], 0.0, 1.0))
 		mat.set_shader_parameter("shards", clampf(phases[5], 0.0, 1.0) if age >= 0.0 else 0.0)
 		_sovereign_energy.visible = true
+
+# Black Sun charges at the moving jaw, then uses the fixed release socket.
+func _configure_serpent_black_sun() -> void:
+	if is_instance_valid(_serpent_black_sun):
+		_serpent_black_sun.queue_free()
+		_serpent_black_sun = null
+	if not _is_native_serpent_black_sun:
+		return
+	_serpent_black_sun = EmberSerpentBlackSunVFX.new()
+	_serpent_black_sun.name = "EmberSerpentBlackSun"
+	_surface.add_child(_serpent_black_sun)
+	_serpent_black_sun.call("initialize")
+
+func _sample_serpent_black_sun(seconds: float) -> void:
+	if not is_instance_valid(_serpent_black_sun):
+		return
+	if not is_instance_valid(actor) or not is_instance_valid(actor.rig):
+		_serpent_black_sun.hide()
+		return
+	var tip: Array = spec.get("tip", [0.0, 0.0])
+	var fps := float(spec.get("fps", 0.0))
+	if tip.size() < 2 or not is_finite(fps) or fps <= 0.0:
+		_serpent_black_sun.hide()
+		return
+	var point := Vector2(float(tip[0]), float(tip[1]))
+	var moving_mouth := _socket(seconds, point)
+	var release_mouth := _socket(float(spec.get("release", 0.0)) / fps, point)
+	_serpent_black_sun.call("sample", seconds, spec, moving_mouth, release_mouth, to_local(target_world), actor.get_world_visual_height() / 124.0, visible)
 
 # Breath uses Ember Serpent's sampled continuous-surface jaw socket.
 func _configure_serpent_breath() -> void:

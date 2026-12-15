@@ -39,3 +39,24 @@ They cannot validate engine shader compilation, real positions, rendering,
 contact, continuity, interruptions, shared defeat or revival. No Godot,
 headless engine or screenshots were run. Test those cases on PC, including one
 damage event and HUD/camera restoration.
+
+## Dedicated native redesign — unmerged, awaiting PC review
+Black Sun now has `EmberSerpentBlackSunVFX.gd`, its own C phase sampler/C++
+binding and `EmberSerpentBlackSun.gdshader`. A dark occluding core with an
+animated violet-orange corona charges at the moving jaw. At frame 48 its
+position is fixed to the sampled release jaw and the detached orb travels toward
+the torso target, reaching it at the existing contact frame 72. The separate
+contact corona and motes do not apply damage. The prior controller, composer
+and impact mapping are backed up in `Backups/EmberSerpentBlackSun_PreNative/`.
+Other serpent attacks, its continuous body, choreography and gameplay are
+untouched. The old feet-anchored launch ring is not stacked on the new effect.
+
+The shader is two bounded local instances and skips fine noise on mobile; neither
+this nor the 1440p design target is a performance/compatibility guarantee. The
+continuous-surface jaw is still an approximate mouth anchor. Offline Linux
+native debug/release builds and eager library loading, C phase/determinism and
+C++ linkage tests, GDScript parsing and static shader interface checks passed.
+Godot shader compilation, real rendering, continuous-to-cutout transitions,
+both facings, release-to-flight continuity, target placement, cancellation,
+VFX toggle and performance remain unverified. Back up saves, rebuild the native
+library, restart Godot and review the Umbra attack in Serpent Studio on PC.

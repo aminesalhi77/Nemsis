@@ -7,6 +7,7 @@
 #include "gravebound_tremor_node.h"
 #include "diver_hadal_grasp_node.h"
 #include "ember_serpent_breath_node.h"
+#include "ember_serpent_black_sun_node.h"
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/core/class_db.hpp>
 
@@ -23,6 +24,7 @@ static void initialize_campaign_fx(ModuleInitializationLevel level) {
         ClassDB::register_class<NemsisGraveboundTremor>();
         ClassDB::register_class<NemsisDiverHadalGrasp>();
         ClassDB::register_class<NemsisSerpentBreath>();
+        ClassDB::register_class<NemsisSerpentBlackSun>();
     }
 }
 
