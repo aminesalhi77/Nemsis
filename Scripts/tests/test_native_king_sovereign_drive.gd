@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	check(ClassDB.class_exists("NemsisKingSovereignDrive"), "Rebuild the native library")
+	check(ClassDB.class_has_method("NemsisKingSovereignDrive", "sample_motes"), "Native library lacks the Sovereign Drive samplers")
 	if not ClassDB.class_exists("NemsisKingSovereignDrive"):
 		quit(1)
 		return
@@ -38,6 +39,8 @@ func _run() -> void:
 		check(int(director.spec.return_end) == 60, "Return timing stays at frame 60")
 		var node := director.effect.get_node_or_null("SmokeAndMaterials/KingSovereignDrive") as Node2D
 		check(is_instance_valid(node), "Dedicated Sovereign Drive layer exists")
+		for child: String in ["DriveAxis/DriveField", "DriveAxis/DriveGather", "DriveAxis/DriveLance", "DriveAxis/DriveBurst", "DriveDustAxis/DustPuffs", "LaunchRing"]:
+			check(is_instance_valid(node.get_node_or_null(child)), "Missing Sovereign Drive layer %s" % child)
 		check(not is_instance_valid(director.effect.get_node_or_null("LightAndFilaments/LibraryMelee")), "Library melee study suppressed")
 		var fps: float = float(director.spec.fps)
 		director.sample(10.0 / fps)

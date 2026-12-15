@@ -24,6 +24,22 @@ static int any_alpha(const NemsisDriveParticle *p, int count) {
     return 0;
 }
 
+static int any_point_alpha(const NemsisDrivePoint *p, int count) {
+    int i;
+    for (i = 0; i < count; ++i) {
+        if (p[i].alpha > 0.0f) return 1;
+    }
+    return 0;
+}
+
+static int any_shard_alpha(const NemsisDriveShard *p, int count) {
+    int i;
+    for (i = 0; i < count; ++i) {
+        if (p[i].alpha > 0.0f) return 1;
+    }
+    return 0;
+}
+
 int main(void) {
     NemsisDriveTiming t = clip(), bad;
     NemsisDrivePhase p, q;
@@ -32,6 +48,13 @@ int main(void) {
     NemsisDriveParticle embers[NEMSIS_DRIVE_EMBERS];
     NemsisDriveParticle dust[NEMSIS_DRIVE_DUST];
     int step, i;
+    NemsisDrivePoint lance_ring[NEMSIS_DRIVE_RING_POINTS];
+    NemsisDrivePoint strands[NEMSIS_DRIVE_STRANDS * NEMSIS_DRIVE_STRAND_POINTS];
+    NemsisDrivePoint rays[NEMSIS_DRIVE_RAYS];
+    NemsisDrivePoint arcs[NEMSIS_DRIVE_ARCS * NEMSIS_DRIVE_ARC_SEGMENTS];
+    NemsisDrivePoint scorch[NEMSIS_DRIVE_SCORCH_POINTS];
+    NemsisDriveShard shards[NEMSIS_DRIVE_SHARDS];
+    NemsisDriveParticle pa[NEMSIS_DRIVE_MOTES];
 
     /* Invalid timing and input is rejected. */
     assert(!nemsis_drive_phase(NULL, 0, &p));
@@ -116,6 +139,151 @@ int main(void) {
         for (i = 0; i < NEMSIS_DRIVE_DUST; ++i) {
             assert(isfinite(dust[i].x) && isfinite(dust[i].y) && isfinite(dust[i].size));
             assert(dust[i].alpha >= 0.0f && dust[i].alpha <= 1.0f);
+        }
+    }
+
+    /* Eased reach: zero before the advance, monotone during it, settled at contact. */
+    {
+        double r0 = -1.0, r10 = -1.0, r20 = -1.0, r30 = -1.0, r39 = -1.0;
+        assert(nemsis_drive_reach(&t, 0, &r0) && r0 == 0.0);
+        assert(nemsis_drive_reach(&t, 10, &r10) && r10 == 0.0);
+        assert(nemsis_drive_reach(&t, 20, &r20) && r20 > 0.0 && r20 < 1.0);
+        assert(nemsis_drive_reach(&t, 30, &r30) && r30 == 1.0);
+        assert(nemsis_drive_reach(&t, 39, &r39) && r39 == 1.0);
+        assert(r20 > r10);
+        assert(!nemsis_drive_reach(&t, NAN, &r0));
+    }
+
+    /* Invalid inputs are rejected by every new sampler. */
+    {
+        NemsisDrivePoint pt[NEMSIS_DRIVE_RING_POINTS];
+        NemsisDriveShard sh[NEMSIS_DRIVE_SHARDS];
+        assert(!nemsis_drive_motes(&t, 0, 0.0, pa, NEMSIS_DRIVE_MOTES));
+        assert(!nemsis_drive_motes(&t, 0, 300.0, pa, NEMSIS_DRIVE_MOTES + 1));
+        assert(!nemsis_drive_ring(&t, 0, 300.0, pt, 4));
+        assert(!nemsis_drive_filaments(&t, 0, 300.0, pt, NEMSIS_DRIVE_STRANDS + 1, 8));
+        assert(!nemsis_drive_filaments(&t, 0, 300.0, pt, 1, 1));
+        assert(!nemsis_drive_whip(&t, 0, 300.0, pt, 1));
+        assert(!nemsis_drive_afterglow(&t, 0, INFINITY, pa, NEMSIS_DRIVE_AFTERGLOW));
+        assert(!nemsis_drive_shards(&t, 0, 300.0, sh, NEMSIS_DRIVE_SHARDS + 1));
+        assert(!nemsis_drive_rays(&t, NAN, 300.0, pt, NEMSIS_DRIVE_RAYS));
+    }
+
+    /* Motes gather at the staff and vanish at contact. */
+    assert(nemsis_drive_motes(&t, 6, 300.0, pa, NEMSIS_DRIVE_MOTES));
+    assert(any_alpha(pa, NEMSIS_DRIVE_MOTES));
+    assert(nemsis_drive_motes(&t, 40, 300.0, pa, NEMSIS_DRIVE_MOTES));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_MOTES));
+
+    /* Charge ring is visible while gathering and gone once the lance is out. */
+    assert(nemsis_drive_ring(&t, 4, 300.0, lance_ring, NEMSIS_DRIVE_RING_POINTS));
+    assert(any_point_alpha(lance_ring, NEMSIS_DRIVE_RING_POINTS));
+    assert(nemsis_drive_ring(&t, 30, 300.0, lance_ring, NEMSIS_DRIVE_RING_POINTS));
+    assert(!any_point_alpha(lance_ring, NEMSIS_DRIVE_RING_POINTS));
+
+    /* Filaments: all strands are written and they fade after the return. */
+    assert(nemsis_drive_filaments(&t, 25, 300.0, strands, NEMSIS_DRIVE_STRANDS, NEMSIS_DRIVE_STRAND_POINTS) == NEMSIS_DRIVE_STRANDS * NEMSIS_DRIVE_STRAND_POINTS);
+    assert(any_point_alpha(strands, NEMSIS_DRIVE_STRANDS * NEMSIS_DRIVE_STRAND_POINTS));
+    assert(nemsis_drive_filaments(&t, 100, 300.0, strands, NEMSIS_DRIVE_STRANDS, NEMSIS_DRIVE_STRAND_POINTS));
+    assert(!any_point_alpha(strands, NEMSIS_DRIVE_STRANDS * NEMSIS_DRIVE_STRAND_POINTS));
+
+    /* Whip: only after withdrawal begins, and it decays. */
+    assert(nemsis_drive_whip(&t, 20, 300.0, lance_ring, NEMSIS_DRIVE_WHIP_POINTS));
+    assert(!any_point_alpha(lance_ring, NEMSIS_DRIVE_WHIP_POINTS));
+    assert(nemsis_drive_whip(&t, 45, 300.0, lance_ring, NEMSIS_DRIVE_WHIP_POINTS));
+    assert(any_point_alpha(lance_ring, NEMSIS_DRIVE_WHIP_POINTS));
+
+    /* Afterglow: a comet trail during the advance only. */
+    assert(nemsis_drive_afterglow(&t, 5, 300.0, pa, NEMSIS_DRIVE_AFTERGLOW));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_AFTERGLOW));
+    assert(nemsis_drive_afterglow(&t, 25, 300.0, pa, NEMSIS_DRIVE_AFTERGLOW));
+    assert(any_alpha(pa, NEMSIS_DRIVE_AFTERGLOW));
+    assert(nemsis_drive_afterglow(&t, 45, 300.0, pa, NEMSIS_DRIVE_AFTERGLOW));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_AFTERGLOW));
+
+    /* Shards and rays are born at contact and die away. */
+    assert(nemsis_drive_shards(&t, 29, 300.0, shards, NEMSIS_DRIVE_SHARDS));
+    assert(!any_shard_alpha(shards, NEMSIS_DRIVE_SHARDS));
+    assert(nemsis_drive_shards(&t, 33, 300.0, shards, NEMSIS_DRIVE_SHARDS));
+    assert(any_shard_alpha(shards, NEMSIS_DRIVE_SHARDS));
+    assert(nemsis_drive_rays(&t, 29, 300.0, rays, NEMSIS_DRIVE_RAYS));
+    assert(!any_point_alpha(rays, NEMSIS_DRIVE_RAYS));
+    assert(nemsis_drive_rays(&t, 32, 300.0, rays, NEMSIS_DRIVE_RAYS));
+    assert(any_point_alpha(rays, NEMSIS_DRIVE_RAYS));
+    assert(nemsis_drive_rays(&t, 60, 300.0, rays, NEMSIS_DRIVE_RAYS));
+    assert(!any_point_alpha(rays, NEMSIS_DRIVE_RAYS));
+
+    /* Embers follow the return curve and disappear by the end of the return. */
+    assert(nemsis_drive_embers(&t, 120, 300.0, embers, NEMSIS_DRIVE_EMBERS));
+    assert(!any_alpha(embers, NEMSIS_DRIVE_EMBERS));
+
+    /* Gather arcs crackle only while the staff is charging. */
+    assert(nemsis_drive_arcs(&t, 6, 300.0, arcs, NEMSIS_DRIVE_ARCS, NEMSIS_DRIVE_ARC_SEGMENTS) == NEMSIS_DRIVE_ARCS * NEMSIS_DRIVE_ARC_SEGMENTS);
+    assert(any_point_alpha(arcs, NEMSIS_DRIVE_ARCS * NEMSIS_DRIVE_ARC_SEGMENTS));
+    assert(nemsis_drive_arcs(&t, 30, 300.0, arcs, NEMSIS_DRIVE_ARCS, NEMSIS_DRIVE_ARC_SEGMENTS));
+    assert(!any_point_alpha(arcs, NEMSIS_DRIVE_ARCS * NEMSIS_DRIVE_ARC_SEGMENTS));
+    assert(!nemsis_drive_arcs(&t, 6, 300.0, arcs, NEMSIS_DRIVE_ARCS + 1, NEMSIS_DRIVE_ARC_SEGMENTS));
+    assert(!nemsis_drive_arcs(&t, 6, 300.0, arcs, NEMSIS_DRIVE_ARCS, NEMSIS_DRIVE_ARC_SEGMENTS + 1));
+
+    /* Energy beads ride the lance while it is out, and leave with it. */
+    assert(nemsis_drive_beads(&t, 25, 300.0, pa, NEMSIS_DRIVE_BEADS));
+    assert(any_alpha(pa, NEMSIS_DRIVE_BEADS));
+    assert(nemsis_drive_beads(&t, 60, 300.0, pa, NEMSIS_DRIVE_BEADS));
+    assert(!any_alpha(pa, NEMSIS_DRIVE_BEADS));
+
+    /* Scorch burns in after contact and is gone by the end of the return. */
+    assert(nemsis_drive_scorch(&t, 29, 300.0, scorch, NEMSIS_DRIVE_SCORCH_POINTS));
+    assert(!any_point_alpha(scorch, NEMSIS_DRIVE_SCORCH_POINTS));
+    assert(nemsis_drive_scorch(&t, 40, 300.0, scorch, NEMSIS_DRIVE_SCORCH_POINTS));
+    assert(any_point_alpha(scorch, NEMSIS_DRIVE_SCORCH_POINTS));
+    assert(nemsis_drive_scorch(&t, 100, 300.0, scorch, NEMSIS_DRIVE_SCORCH_POINTS));
+    assert(!any_point_alpha(scorch, NEMSIS_DRIVE_SCORCH_POINTS));
+
+    /* Whole-clip bounds for every new layer. */
+    for (step = 0; step <= 1200; ++step) {
+        double frame = step / 10.0;
+        double r = -1.0;
+        assert(nemsis_drive_reach(&t, frame, &r) && r >= 0.0 && r <= 1.0);
+        assert(nemsis_drive_motes(&t, frame, 300.0, pa, NEMSIS_DRIVE_MOTES));
+        for (i = 0; i < NEMSIS_DRIVE_MOTES; ++i) {
+            assert(isfinite(pa[i].x) && isfinite(pa[i].y) && pa[i].alpha >= 0.0f && pa[i].alpha <= 1.0f && pa[i].size >= 0.0f);
+        }
+        assert(nemsis_drive_ring(&t, frame, 300.0, lance_ring, NEMSIS_DRIVE_RING_POINTS));
+        for (i = 0; i < NEMSIS_DRIVE_RING_POINTS; ++i) {
+            assert(isfinite(lance_ring[i].x) && isfinite(lance_ring[i].y) && lance_ring[i].alpha >= 0.0f && lance_ring[i].alpha <= 1.0f);
+        }
+        assert(nemsis_drive_filaments(&t, frame, 300.0, strands, NEMSIS_DRIVE_STRANDS, NEMSIS_DRIVE_STRAND_POINTS));
+        for (i = 0; i < NEMSIS_DRIVE_STRANDS * NEMSIS_DRIVE_STRAND_POINTS; ++i) {
+            assert(isfinite(strands[i].x) && isfinite(strands[i].y) && strands[i].width >= 0.0f);
+            assert(strands[i].alpha >= 0.0f && strands[i].alpha <= 1.0f);
+        }
+        assert(nemsis_drive_whip(&t, frame, 300.0, lance_ring, NEMSIS_DRIVE_WHIP_POINTS));
+        assert(nemsis_drive_afterglow(&t, frame, 300.0, pa, NEMSIS_DRIVE_AFTERGLOW));
+        for (i = 0; i < NEMSIS_DRIVE_AFTERGLOW; ++i) {
+            assert(isfinite(pa[i].x) && isfinite(pa[i].y) && pa[i].alpha >= 0.0f && pa[i].alpha <= 1.0f);
+        }
+        assert(nemsis_drive_shards(&t, frame, 300.0, shards, NEMSIS_DRIVE_SHARDS));
+        for (i = 0; i < NEMSIS_DRIVE_SHARDS; ++i) {
+            assert(isfinite(shards[i].x) && isfinite(shards[i].y) && isfinite(shards[i].angle) && shards[i].length >= 0.0f);
+            assert(shards[i].alpha >= 0.0f && shards[i].alpha <= 1.0f);
+        }
+        assert(nemsis_drive_rays(&t, frame, 300.0, rays, NEMSIS_DRIVE_RAYS));
+        for (i = 0; i < NEMSIS_DRIVE_RAYS; ++i) {
+            assert(isfinite(rays[i].x) && isfinite(rays[i].y) && rays[i].width >= 0.0f);
+            assert(rays[i].alpha >= 0.0f && rays[i].alpha <= 1.0f);
+        }
+        assert(nemsis_drive_arcs(&t, frame, 300.0, arcs, NEMSIS_DRIVE_ARCS, NEMSIS_DRIVE_ARC_SEGMENTS));
+        for (i = 0; i < NEMSIS_DRIVE_ARCS * NEMSIS_DRIVE_ARC_SEGMENTS; ++i) {
+            assert(isfinite(arcs[i].x) && isfinite(arcs[i].y) && arcs[i].alpha >= 0.0f && arcs[i].alpha <= 1.0f);
+        }
+        assert(nemsis_drive_beads(&t, frame, 300.0, pa, NEMSIS_DRIVE_BEADS));
+        for (i = 0; i < NEMSIS_DRIVE_BEADS; ++i) {
+            assert(isfinite(pa[i].x) && isfinite(pa[i].y) && pa[i].alpha >= 0.0f && pa[i].alpha <= 1.0f);
+        }
+        assert(nemsis_drive_scorch(&t, frame, 300.0, scorch, NEMSIS_DRIVE_SCORCH_POINTS));
+        for (i = 0; i < NEMSIS_DRIVE_SCORCH_POINTS; ++i) {
+            assert(isfinite(scorch[i].x) && isfinite(scorch[i].y) && scorch[i].width >= 0.0f);
+            assert(scorch[i].alpha >= 0.0f && scorch[i].alpha <= 1.0f);
         }
     }
 
