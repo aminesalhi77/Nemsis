@@ -29,7 +29,7 @@ func _run() -> void:
 	check(Mapping.style_for({"delivery": "ranged", "library_projectile": "mecha_plasma"}, "Other") == 7, "explicit mecha plasma")
 	check(Mapping.style_for({"delivery": "ground_wave", "library_projectile": "mecha_plasma"}, "Other") == -1, "plasma not added to ground waves")
 	check(Mapping.style_for({"delivery": "ranged", "library_projectile": "mecha_plasma"}, "RiftBellower") == -1, "rift plasma excluded")
-	var cases := {"Pyro": "attack_pyro", "Aqua": "attack_aqua", "Aether": "attack_aether", "Prism": "attack_prism", "Umbra": "attack_umbra", "CrowReactor": "attack_mecha"}
+	var cases := {"Pyro": "attack_pyro", "Aether": "attack_aether", "Prism": "attack_prism", "Umbra": "attack_umbra", "CrowReactor": "attack_mecha"}
 	for identity: String in cases:
 		for flipped: bool in [false, true]:
 			var slot := Node2D.new()

@@ -51,6 +51,11 @@ static func probe() -> Dictionary:
 	for method: String in ["sample_fissures", "sample_ridge", "sample_chunks", "sample_teeth", "sample_dust", "sample_shock", "sample_lights"]:
 		if not ClassDB.class_has_method("NemsisTerraFaultlineSlam", method):
 			return {"ok": false, "reason": "missing_native_terra_faultline_slam_rebuild_library"}
+	if not ClassDB.class_exists("NemsisAquaTidalSurge") or not ClassDB.can_instantiate("NemsisAquaTidalSurge"):
+		return {"ok": false, "reason": "missing_native_aqua_tidal_surge_rebuild_library"}
+	for method: String in ["sample_charge", "sample_orbit", "sample_body", "sample_crests", "sample_foam", "sample_droplets", "sample_bubbles", "sample_ripples", "sample_splash", "sample_rings", "sample_lights"]:
+		if not ClassDB.class_has_method("NemsisAquaTidalSurge", method):
+			return {"ok": false, "reason": "missing_native_aqua_tidal_surge_rebuild_library"}
 	if not ClassDB.class_exists(Stardust.CLASS_NAME):
 		return {"ok": false, "reason": "missing_class"}
 	var candidate: Variant = ClassDB.instantiate(Stardust.CLASS_NAME)

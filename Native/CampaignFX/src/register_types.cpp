@@ -11,6 +11,7 @@
 #include "king_sovereign_drive_node.h"
 #include "prism_spectrum_fracture_node.h"
 #include "terra_faultline_slam_node.h"
+#include "aqua_tidal_surge_node.h"
 #include "ember_serpent_breath_node.h"
 #include "ember_serpent_black_sun_node.h"
 #include <godot_cpp/godot.hpp>
@@ -33,6 +34,7 @@ static void initialize_campaign_fx(ModuleInitializationLevel level) {
         ClassDB::register_class<NemsisKingSovereignDrive>();
         ClassDB::register_class<NemsisPrismSpectrumFracture>();
         ClassDB::register_class<NemsisTerraFaultlineSlam>();
+        ClassDB::register_class<NemsisAquaTidalSurge>();
         ClassDB::register_class<NemsisSerpentBreath>();
         ClassDB::register_class<NemsisSerpentBlackSun>();
     }

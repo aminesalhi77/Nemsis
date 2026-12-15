@@ -21,6 +21,7 @@ const KingRoyalEclipseVFX = preload("res://Scripts/Mutants/KingRoyalEclipseVFX.g
 const KingSovereignDriveVFX = preload("res://Scripts/Mutants/KingSovereignDriveVFX.gd")
 const PrismSpectrumFractureVFX = preload("res://Scripts/Mutants/PrismSpectrumFractureVFX.gd")
 const TerraFaultlineSlamVFX = preload("res://Scripts/Mutants/TerraFaultlineSlamVFX.gd")
+const AquaTidalSurgeVFX = preload("res://Scripts/Mutants/AquaTidalSurgeVFX.gd")
 const GraveboundTremorVFX = preload("res://Scripts/Mutants/GraveboundTremorVFX.gd")
 const SovereignAetherfallVFX = preload("res://Scripts/Mutants/SovereignAetherfallVFX.gd")
 const SovereignFaultbreakerVFX = preload("res://Scripts/Mutants/SovereignFaultbreakerVFX.gd")
@@ -63,9 +64,11 @@ var _king_royal: Node2D
 var _is_native_sovereign_drive := false
 var _is_native_prism_fracture := false
 var _is_native_terra_faultline_slam := false
+var _is_native_aqua_tidal_surge := false
 var _king_drive: Node2D
 var _prism_fracture: Node2D
 var _terra_fault: Node2D
+var _aqua_tide: Node2D
 var _gravebound_grasp: Node2D
 var _is_native_gravebound_tremor := false
 var _gravebound_tremor: Node2D
@@ -93,6 +96,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_is_native_sovereign_drive = source.sheet_prefix == "SkeletonKing" and motion == "attack_mecha"
 	_is_native_prism_fracture = source.sheet_prefix == "Prism" and motion == "attack_prism"
 	_is_native_terra_faultline_slam = source.sheet_prefix == "Terra" and motion == "attack_terra"
+	_is_native_aqua_tidal_surge = source.sheet_prefix == "Aqua" and motion == "attack_aqua"
 	if _is_native_gravebound_grasp:
 		_replacement = {}
 	_is_native_gravebound_tremor = source.sheet_prefix == "Gravebound" and motion == "attack_terra"
@@ -126,6 +130,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_configure_king_sovereign_drive()
 	_configure_prism_fracture()
 	_configure_terra_faultline()
+	_configure_aqua_tidal_surge()
 	_configure_serpent_breath()
 	_configure_serpent_black_sun()
 	sample(0)
@@ -135,7 +140,7 @@ func sample(seconds: float) -> void:
 	sample_count += 1
 	visible = effects_enabled and is_instance_valid(actor) and is_instance_valid(actor.rig) and actor.rig.state == motion_key
 	commands = []
-	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame and not _is_native_sovereign_faultbreaker and not _is_native_sovereign_aetherfall and not _is_native_gravebound_tremor and not _is_native_gravebound_grasp and not _is_native_diver_hadal and not _is_native_serpent_breath and not _is_native_king_royal_eclipse and not _is_native_sovereign_drive and not _is_native_serpent_black_sun and not _is_native_prism_fracture and not _is_native_terra_faultline_slam:
+	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame and not _is_native_sovereign_faultbreaker and not _is_native_sovereign_aetherfall and not _is_native_gravebound_tremor and not _is_native_gravebound_grasp and not _is_native_diver_hadal and not _is_native_serpent_breath and not _is_native_king_royal_eclipse and not _is_native_sovereign_drive and not _is_native_serpent_black_sun and not _is_native_prism_fracture and not _is_native_terra_faultline_slam and not _is_native_aqua_tidal_surge:
 		var context: Dictionary = {
 			"unit": actor.get_world_visual_height() / 124.0,
 			"identity": actor.sheet_prefix,
@@ -160,12 +165,15 @@ func sample(seconds: float) -> void:
 	_sample_king_sovereign_drive(time)
 	_sample_prism_fracture(time)
 	_sample_terra_faultline(time)
+	_sample_aqua_tidal_surge(time)
 	_sample_serpent_breath(time)
 	_sample_serpent_black_sun(time)
 	if visible and _is_native_prism_fracture and is_instance_valid(_prism_fracture):
 		commands.append_array(_prism_fracture.call("light_commands", "impact"))
 	if visible and _is_native_terra_faultline_slam and is_instance_valid(_terra_fault):
 		commands.append_array(_terra_fault.call("light_commands", "impact"))
+	if visible and _is_native_aqua_tidal_surge and is_instance_valid(_aqua_tide):
+		commands.append_array(_aqua_tide.call("light_commands", "impact"))
 	if _surface != null:
 		_surface.set_commands(commands, "mix")
 		_light.set_commands(commands, "add")
@@ -176,7 +184,7 @@ func _configure_library_impact() -> void:
 	if is_instance_valid(_impact_study):
 		_impact_study.queue_free()
 		_impact_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge:
 		return
 	var style: int = int(_replacement.get("impact", -1)) if not _replacement.is_empty() else ImpactMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -213,7 +221,7 @@ func _configure_library_projectile() -> void:
 	if is_instance_valid(_projectile_study):
 		_projectile_study.queue_free()
 		_projectile_study = null
-	if not is_instance_valid(actor) or _surface == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam:
+	if not is_instance_valid(actor) or _surface == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge:
 		return
 	var style: int = int(_replacement.get("projectile", -1)) if not _replacement.is_empty() else ProjectileMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -260,7 +268,7 @@ func _configure_library_melee() -> void:
 	if is_instance_valid(_melee_study):
 		_melee_study.queue_free()
 		_melee_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_cleave or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge:
 		return
 	var style: int = int(_replacement.get("melee", -1)) if not _replacement.is_empty() else MeleeMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -301,7 +309,7 @@ func _configure_library_area() -> void:
 	if is_instance_valid(_area_study):
 		_area_study.queue_free()
 		_area_study = null
-	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_faultbreaker or _is_native_sovereign_aetherfall or _is_native_gravebound_tremor or _is_native_gravebound_grasp or _is_native_diver_hadal or _is_native_serpent_breath or _is_native_king_royal_eclipse or _is_native_sovereign_drive or _is_native_serpent_black_sun or _is_native_prism_fracture or _is_native_terra_faultline_slam or _is_native_aqua_tidal_surge:
 		return
 	var style: int = int(_replacement.get("area", -1)) if not _replacement.is_empty() else AreaMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -850,6 +858,35 @@ func _sample_prism_fracture(seconds: float) -> void:
 		return
 	var socket_point := _socket(seconds, Vector2(float(tip[0]), float(tip[1])))
 	_prism_fracture.call("sample", seconds, spec, socket_point, to_local(target_world), to_local(actor.global_position), actor.get_world_visual_height() / 124.0, visible)
+
+# Tidal Surge (PL5): an orb charge, then a torrent that travels from the orb to the
+# target, with foam, droplets, floor ripples and a contact splash. Native-only.
+# The surge space starts at the orb socket; the floor sits under the feet.
+func _configure_aqua_tidal_surge() -> void:
+	if is_instance_valid(_aqua_tide):
+		_aqua_tide.queue_free()
+		_aqua_tide = null
+	if not _is_native_aqua_tidal_surge:
+		return
+	_aqua_tide = AquaTidalSurgeVFX.new()
+	_aqua_tide.name = "AquaTidalSurge"
+	_surface.add_child(_aqua_tide)
+	if not bool(_aqua_tide.call("initialize")):
+		_aqua_tide.queue_free()
+		_aqua_tide = null
+
+func _sample_aqua_tidal_surge(seconds: float) -> void:
+	if not is_instance_valid(_aqua_tide):
+		return
+	if not is_instance_valid(actor) or not is_instance_valid(actor.rig):
+		_aqua_tide.hide()
+		return
+	var tip: Array = spec.get("tip", [0.0, 0.0])
+	if tip.size() < 2:
+		_aqua_tide.hide()
+		return
+	var socket_point := _socket(seconds, Vector2(float(tip[0]), float(tip[1])))
+	_aqua_tide.call("sample", seconds, spec, socket_point, to_local(target_world), to_local(actor.global_position), actor.get_world_visual_height() / 124.0, visible)
 
 # Faultline Slam (PL4): a ground wave from the Terra's home point, with cracks,
 # stone teeth, rock chunks, dust, a contact shock and warm light. Native-only.

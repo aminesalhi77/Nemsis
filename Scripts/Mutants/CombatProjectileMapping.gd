@@ -20,7 +20,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"Pyro":
 			if authored == "pyro_cinder_cast": return 0
 		"Aqua":
-			if authored == "aqua_tidal_surge": return 1
+			# PL5: the native NemsisAquaTidalSurge owns this attack. Restore "return 1" to roll back.
+			if authored == "aqua_tidal_surge": return -1
 		"Aether":
 			if authored == "aether_celestial_gale": return 5
 		"Umbra":

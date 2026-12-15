@@ -25,7 +25,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"Gravebound":
 			if delivery == "ground_wave" and style == "grave_tombstone_tremor": return 9
 		"Aqua":
-			if delivery == "ranged" and style == "aqua_tidal_surge": return 1
+			# PL5: the native NemsisAquaTidalSurge owns this attack. Restore "return 1" to roll back.
+			if delivery == "ranged" and style == "aqua_tidal_surge": return -1
 		"Umbra":
 			if delivery == "ranged" and style == "umbra_abyssal_maw": return 6
 		"Prism":

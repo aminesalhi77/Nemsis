@@ -21,6 +21,10 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 	# "return 4" for this attack only by removing this guard.
 	if authored_style == "terra_faultline_slam":
 		return -1
+	# PL5: Tidal Surge impacts come from the native NemsisAquaTidalSurge. Restore the
+	# gene-level "Aqua" return by removing this guard.
+	if authored_style == "aqua_tidal_surge":
+		return -1
 	var gene: String = str(spec.get("gene", ""))
 	if identity == "Gravebound" and gene == "Umbra":
 		return 9
