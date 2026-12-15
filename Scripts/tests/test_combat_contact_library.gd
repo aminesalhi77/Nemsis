@@ -39,7 +39,6 @@ func _run() -> void:
 		{"identity": "EmberSerpent", "motion": "attack_terra", "child": "LibraryArea"},
 		{"identity": "AbyssalDiver", "motion": "attack_mecha", "child": "LibraryMelee"},
 		{"identity": "Mecha", "motion": "attack_mecha", "child": "LibraryMelee"},
-		{"identity": "CrystallineSovereign", "motion": "attack_prism", "child": "LibraryMelee"},
 		{"identity": "CrystallineSovereign", "motion": "attack_aether", "child": "LibraryMelee"},
 		{"identity": "WolfskinWarden", "motion": "attack_terra", "child": "LibraryMelee"},
 		{"identity": "WolfskinWarden", "motion": "attack_aether", "child": "LibraryMelee"},

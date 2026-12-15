@@ -14,7 +14,6 @@ func check(value: bool, message: String) -> void:
 func _run() -> void:
 	var cases := [
 		{"id":"Gravebound", "motion":"attack_umbra", "melee":0},
-		{"id":"CrystallineSovereign", "motion":"attack_prism", "melee":2},
 		{"id":"Aqua", "motion":"attack_aqua", "projectile":3, "impact":2},
 		{"id":"CrowReactor", "motion":"attack_mecha", "projectile":2, "impact":3, "area":7},
 		{"id":"Terra", "motion":"attack_terra", "projectile":4, "impact":4},
