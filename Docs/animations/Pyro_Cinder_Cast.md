@@ -37,3 +37,94 @@ Static guards and GDScript parsing do not verify runtime, sockets, visuals or
 combat behavior. Godot, headless engine and screenshots were not run. Review
 both facings, neck, shoulders, jaw, orb, floor, attack-to-idle, interruption,
 impact, HUD/camera behavior, shared ash and revival on PC.
+
+---
+
+## PL6 native rebuild (supersedes the presentation notes above)
+
+Status: **built, unverified in Godot**. The user waived plan approval for this task. The native, shader and GDScript work was done in one pass. The motion record above still applies. The presentation notes above (identity-scoped orange rings, cinder arcs, and streaks) are superseded: they were removed from the composer. The old presentation is kept in `Backups/Pyro_PreNative/`. The sandbox cannot run Godot, so the PC visual test is still needed.
+
+### Why Pyro
+- Pyro has one attack folder: `Assets/Mutants/Pyro/Animations/attack_pyro.json`, label
+  "Cinder Cast", delivery `ranged`, `vfx_style: pyro_cinder_cast`, socket `orb`, tip `[0, -30]`.
+- Its look used the library projectile (style 0, `CombatProjectileMapping` identity Pyro) and
+  the library impact (style 0, gene Pyro), plus two identity-scoped composer helpers
+  (`_pyro_cinder_floor`, `_pyro_cinder_front`). There is no replacement entry.
+- `attack_pyro` is also used by EmberSerpent (native `NemsisSerpentBreath`), CrowReactor and
+  DreadCavalier. Those sheets keep their own code. The gene-level Pyro composer code
+  (`_pyro_charge`, `_pyro_flame`, `_pyro_impact`) is still used by them, so it is unchanged.
+
+### Current clip (traced)
+- 52 frames at 24 fps (2.17 s). Release frame 17 (0.71 s), contact frame 28 (1.17 s), authored
+  sustain end 33. The director uses `frames` (52) as the clip end.
+- The AttackDirector reads `frames`, `fps`, `release`, `impact` and `tip` from the authored motion.
+
+### Sequence (one clock, 52 frames)
+- Coil 0–17: a hot coil spins around the orb and tightens toward release. Motes orbit the orb.
+- Release 17: a launch burst of sparks is thrown from the orb. A cinder bolt appears (ramps in
+  over 1.5 frames), and it travels at constant speed toward the target. Wisps spiral behind the
+  head, embers are thrown backward, and dark smoke rises along the path. Floor rings open under the feet.
+- Contact 28: the bolt vanishes (1 frame). Two impact rings open, with a scorch mark under the
+  hit, falling sparks, and a warm contact flash.
+- Settle 28–52: sparks fall and fade, the rings close, the scorch cools over about 2 s, and the
+  light and smoke dissolve by the clip end.
+
+### Look
+- Core orange-to-white, with a red-orange halo. Dark warm smoke. Yellow-orange sparks and embers.
+- The bolt uses the same additive glow and `environment_light` path as Prism, Terra and Aqua.
+- No copied third-party art or code.
+
+### Rebuild (what was built)
+- Native: `Native/CampaignFX/src/pyro_cinder_cast.{h,c}` with 12 pure samplers: charge, motes,
+  bolt, wisps, embers, smoke, launch, floor, rings, scorch, sparks and lights. Node binding
+  `pyro_cinder_cast_node.{h,cpp}`, registered in `register_types.cpp`.
+- Coordinate spaces: bolt space (origin at the orb socket, +x toward the target), floor space
+  (under the feet), contact space (at the target, unrotated).
+- Shader: `Assets/VFX/Shaders/PyroCinderCast.gdshader` (hot core with a flicker along the bolt).
+- GDScript: `Scripts/Mutants/PyroCinderCastVFX.gd`. Bolt space is rotated toward the target. The
+  floor sits under the feet. The scorch, rings and sparks sit at the contact point.
+- Gate: `AttackVFX.gd` sets `_is_native_pyro_cinder_cast` only for `sheet_prefix == "Pyro"` and
+  `motion == "attack_pyro"`. EmberSerpent, CrowReactor and DreadCavalier are unchanged.
+- Removed: the composer's identity-scoped Pyro floor and front branches, and their two dead
+  functions. Gene-level Pyro branches stay.
+- Guards: `CombatProjectileMapping` (identity Pyro, `pyro_cinder_cast` returns -1) and
+  `CombatImpactMapping` (`vfx_style` guard for `pyro_cinder_cast`). These only match this
+  attack's style, which no other attack uses.
+- Probe: `NativeGameRequirement.probe()` checks the class and the 12 methods. The probe is only
+  called from tests, so a missing rebuild fails silently in game, as with the other rebuilds.
+
+### Backups
+- `Backups/Pyro_PreNative/`: seven `.txt` snapshots from `git show HEAD:` and a README.
+
+### Tests
+- C: `Native/CampaignFX/tests/test_pyro_cinder_cast.c`. Rejected input, phase timing, bounds,
+  determinism. Built with ASan and UBSan.
+- C++ link test: `tests/test_pyro_cinder_cast_link.cpp`.
+- Godot smoke test: `Scripts/tests/test_native_pyro_cinder_cast.gd` (not run here).
+- Updated: `test_combat_projectile_library.gd` (removed the Pyro case, which expected a library
+  projectile, and added a check that the native gate now skips the library).
+
+### Source budget
+- Attack-specific source (`pyro_cinder_cast.h`, `.c`, `_node.h`, `_node.cpp`,
+  `PyroCinderCastVFX.gd`, `PyroCinderCast.gdshader`): **1,154 raw lines, 919 non-blank
+  non-comment lines, about 781 logic lines**. Measured by `/tmp/pyro_budget.py`.
+- The repo rule asks for at least 2,000 lines. **This build is under it**, as PL3, PL4 and PL5 were.
+  It is reported, not padded.
+
+### Checks run
+- C compile with `-Wall -Wextra -Werror`. C test under ASan and UBSan, and the C++ link test.
+- Full SCons debug build for linux in `Native/CampaignFX`. No warnings. `strings` shows the class
+  and all 12 sampler names.
+- Node syntax check with `-Wno-unused-parameter`. `gdparse` on every changed `.gd` file.
+- `git diff --check`. Aqua's C test was re-run against the shared build, and it still passes.
+- Not run: Godot. The smoke tests need a PC run.
+
+### Known limits
+- The bolt flies in a straight line from the orb to the target point, and it does not curve.
+- The bolt uses the aim vector, so a target far above or below is shown along that line.
+- Mobile: smoke and wisp counts are halved on mobile, as in the other rebuilds.
+
+### Unverified until the PC test
+- Look and colour, timing against the 52-frame clip, environment light strength, shader compile,
+  floor ring placement under the feet, the orb socket position, mobile cost, and whether the
+  bolt reads at fight scale.

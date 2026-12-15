@@ -18,7 +18,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"ranged_earth": return 4
 	match identity:
 		"Pyro":
-			if authored == "pyro_cinder_cast": return 0
+			# PL6: the native NemsisPyroCinderCast owns this attack. Restore "return 0" to roll back.
+			if authored == "pyro_cinder_cast": return -1
 		"Aqua":
 			# PL5: the native NemsisAquaTidalSurge owns this attack. Restore "return 1" to roll back.
 			if authored == "aqua_tidal_surge": return -1

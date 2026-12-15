@@ -25,6 +25,10 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 	# gene-level "Aqua" return by removing this guard.
 	if authored_style == "aqua_tidal_surge":
 		return -1
+	# PL6: Cinder Cast impacts come from the native NemsisPyroCinderCast. Restore the
+	# gene-level "Pyro" return by removing this guard.
+	if authored_style == "pyro_cinder_cast":
+		return -1
 	var gene: String = str(spec.get("gene", ""))
 	if identity == "Gravebound" and gene == "Umbra":
 		return 9
