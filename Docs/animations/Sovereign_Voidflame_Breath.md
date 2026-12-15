@@ -49,3 +49,15 @@ compiled in Godot, and actual 1440p visual quality, mirroring, mouth/target
 placement, effects toggle, cancellation, combat contact and performance remain
 unverified. Back up saves before the studio because project autoloads may save.
 Run `Scenes/Dev/SovereignStudio.tscn` and choose UMBRA / Voidflame Breath.
+
+## Flame and visual-shake refinement — awaiting PC review
+The user rejected the initial native prototype as insufficiently flame-like and
+asked for shaking. The shader now uses multiple advected noise scales for
+moving curls, flame-edge breakup, internal hot pockets and a subtle deterministic
+visual tremor. The tremor affects the flame itself, fading in away from the mouth;
+it does not move the actor, target, camera, or gameplay hit. The initial shader
+is preserved in `Backups/SovereignVoidflame_PreRefinement/`. Mobile skips the
+fine noise scale, but this is not evidence of mobile performance. Godot shader
+compilation, real appearance, visual-shake intensity, GPU cost and mouth/impact
+alignment remain unverified and require user PC testing. Native source and ABI
+were not changed for this revision.
