@@ -35,6 +35,19 @@ func _ready() -> void:
 		root_control.theme = UIManagerScript.create_mobile_theme()
 		root_control.mouse_filter = Control.MOUSE_FILTER_STOP
 		root_control.modulate.a = 0.0
+		# Confine the loading cue to the status area, away from the portal art.
+		var fx: Control = preload("res://Scripts/UI/VFXAmbientStudy.gd").new()
+		fx.name = "LibraryLoadingAccent"
+		fx.set("style", 8)
+		fx.set("loop_animation", true)
+		fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fx.modulate.a = 0.35
+		root_control.add_child(fx)
+		fx.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		fx.offset_left = -100.0
+		fx.offset_right = 100.0
+		fx.offset_top = -180.0
+		fx.offset_bottom = -100.0
 
 func _process(delta: float) -> void:
 	_pulse += delta * 2.5

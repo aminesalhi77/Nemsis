@@ -6,6 +6,11 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 	if identity == "RiftBellower" or str(spec.get("vfx_style", "")).begins_with("rift_"):
 		return -1
 	var authored_style: String = str(spec.get("vfx_style", ""))
+	# Explicit opt-in for a future authored ice/lightning contact, independent
+	# of its existing character-specific visual style.
+	match str(spec.get("library_impact", "")):
+		"ice_fracture": return 2
+		"lightning_contact": return 3
 	match authored_style:
 		"ranged_fire": return 0
 		"ranged_ice": return 2

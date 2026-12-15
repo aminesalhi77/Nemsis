@@ -1568,18 +1568,31 @@ func purchase_daily_deal() -> Dictionary:
 	var cost: int = int(daily_deal_state.get("gem_cost", 10))
 	if str(daily_deal_state.get("type", "")) == "mutant_egg":
 		return _purchase_daily_larva(cost)
-	if not spend_gems(cost):
-		return {"ok": false}
-
-	daily_deal_state["purchased"] = true
+	# A decoration offer grants a stored level-one building item plus the
+	# advertised booster. Stage everything and roll it back if saving fails.
+	var proposal: Dictionary = preload("res://Scripts/World/DailyDealRules.gd").propose(daily_deal_state, premium_gems, inventory)
+	if not proposal.get("ok", false) or not SaveManager:
+		purchase_failed.emit("Daily offer unavailable: %s" % str(proposal.get("reason", "save_unavailable")))
+		return {"ok": false, "reason": str(proposal.get("reason", "save_unavailable"))}
+	var previous_inventory: Dictionary = inventory
+	var previous_deal: Dictionary = daily_deal_state
+	var previous_gems: int = premium_gems
+	premium_gems = int(proposal.gems)
+	inventory = proposal.inventory
+	daily_deal_state = proposal.deal
+	if not SaveManager.save_game():
+		premium_gems = previous_gems
+		inventory = previous_inventory
+		daily_deal_state = previous_deal
+		purchase_failed.emit("Daily offer could not be saved. No gems were charged.")
+		return {"ok": false, "reason": "save_failed"}
+	gems_changed.emit(premium_gems)
+	inventory_changed.emit()
+	daily_deal_updated.emit()
 	var result: Dictionary = daily_deal_state.duplicate(true)
 	result["ok"] = true
-	result["spawn_scene"] = str(result.get("scene", ""))
-	add_inventory_item("gold_booster", 1)
-
-	daily_deal_updated.emit()
-	if SaveManager:
-		SaveManager.save_game()
+	result["item_id"] = proposal.item_id
+	result["primary_written"] = SaveManager._last_primary_write_ok
 	return result
 
 ## A daily egg is stored as a larva, not silently hatched into the roster.

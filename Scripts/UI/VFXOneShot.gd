@@ -4,8 +4,10 @@ extends RefCounted
 const BuildingStudy = preload("res://Scripts/UI/VFXBuildingStudy.gd")
 const BreedingStudy = preload("res://Scripts/UI/VFXBreedingStudy.gd")
 const InteractionStudy = preload("res://Scripts/UI/VFXInteractionStudy.gd")
+const InventoryStudy = preload("res://Scripts/UI/VFXInventoryUIStudy.gd")
 const PanelStudy = preload("res://Scripts/UI/VFXPanelStudy.gd")
 const RewardStudy = preload("res://Scripts/UI/VFXRewardStudy.gd")
+const ProgressionStudy = preload("res://Scripts/UI/VFXProgressionStudy.gd")
 const AmbientStudy = preload("res://Scripts/UI/VFXAmbientStudy.gd")
 const StatusStudy = preload("res://Scripts/UI/VFXStatusStudy.gd")
 
@@ -44,14 +46,14 @@ static func world_breeding(owner: Node2D, style: int) -> void:
 	owner.add_child(fx)
 	_dispose_after(fx, BreedingStudy.DURATION)
 
-static func breeding_stage(stage: Control, style: int) -> void:
+static func breeding_stage(stage: Control, style: int, channel: String = "LibraryBreedingAccent") -> void:
 	if not is_instance_valid(stage) or not stage.is_inside_tree() or style < 0 or style > 9:
 		return
-	var old: Node = stage.get_node_or_null("LibraryBreedingAccent")
+	var old: Node = stage.get_node_or_null(channel)
 	if old:
 		old.free()
 	var fx: Control = BreedingStudy.new()
-	fx.name = "LibraryBreedingAccent"
+	fx.name = channel
 	fx.set("style", style)
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fx.modulate.a = 0.7
@@ -59,10 +61,45 @@ static func breeding_stage(stage: Control, style: int) -> void:
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dispose_after(fx, BreedingStudy.DURATION)
 
+# Follow the actual placement ghost after picking a building from inventory.
+# This visual does not consume or place an item and is freed with the ghost.
+static func world_inventory_pickup(owner: Node2D) -> void:
+	if not is_instance_valid(owner) or not owner.is_inside_tree():
+		return
+	_replace(owner, "LibraryInventoryPickup")
+	var fx: Control = InventoryStudy.new()
+	fx.name = "LibraryInventoryPickup"
+	fx.set("style", 2)
+	fx.set("show_reference", false)
+	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx.modulate.a = 0.6
+	fx.z_index = 12
+	fx.size = Vector2(280, 280)
+	fx.position = Vector2(-140, -190)
+	owner.add_child(fx)
+	_dispose_after(fx, InventoryStudy.DURATION)
+
+# Visual flourish for a real displayed mutant after a committed habitat assignment.
+# Position/size are habitat-local, so rig scaling does not scale the cue twice.
+static func world_arrival(owner: Node2D, center: Vector2, side: float) -> void:
+	if not is_instance_valid(owner) or not owner.is_inside_tree() or not is_finite(side):
+		return
+	_replace(owner, "LibraryMutantArrival")
+	var fx: Control = AmbientStudy.new()
+	fx.name = "LibraryMutantArrival"
+	fx.set("style", 9)
+	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx.modulate.a = 0.45
+	fx.z_index = 12
+	fx.size = Vector2.ONE * clampf(side, 60.0, 300.0)
+	fx.position = center - fx.size * Vector2(0.5, 0.51)
+	owner.add_child(fx)
+	_dispose_after(fx, AmbientStudy.DURATION)
+
 # At most one accent of each status per fighter, owned by the combat FX layer.
 # The model emits the event; this method never applies or extends a status.
 static func combat_status(layer: Node2D, fighter: CombatSpriteAnimator, style: int, speed: float) -> void:
-	if not is_instance_valid(layer) or not layer.is_inside_tree() or not is_instance_valid(fighter) or style not in [0, 3, 5, 6, 7]:
+	if not is_instance_valid(layer) or not layer.is_inside_tree() or not is_instance_valid(fighter) or style not in [0, 1, 2, 3, 4, 5, 6, 7, 8]:
 		return
 	var name: String = "LibraryStatus_%d_%d" % [fighter.get_instance_id(), style]
 	_replace(layer, name)
@@ -95,6 +132,10 @@ static func button_accent(button: Button, category: String, style: int) -> void:
 		fx = PanelStudy.new()
 		fx.set("show_reference", false)
 		duration = PanelStudy.DURATION
+	elif category == "selection" and style == 2:
+		fx = AmbientStudy.new()
+		fx.set("show_reference", false)
+		duration = AmbientStudy.DURATION
 	elif category == "node" and style in [3, 4]:
 		fx = AmbientStudy.new()
 		duration = AmbientStudy.DURATION
@@ -121,16 +162,31 @@ static func screen_accent(owner: Control, category: String, style: int) -> Contr
 		return null
 	var fx: Control
 	var duration: float
-	if category == "panel" and style == 1:
+	if category == "panel" and style in [1, 2]:
 		fx = PanelStudy.new()
 		fx.set("show_reference", false)
 		duration = PanelStudy.DURATION
+	elif category == "confirmation" and style == 2:
+		fx = InteractionStudy.new()
+		fx.set("show_reference", false)
+		duration = InteractionStudy.DURATION
 	elif category == "reward" and style in [0, 1, 2]:
 		fx = RewardStudy.new()
 		duration = RewardStudy.DURATION
 	elif category == "result" and style in [6, 7]:
 		fx = AmbientStudy.new()
 		duration = AmbientStudy.DURATION
+	elif category == "daily_offer" and style == 6:
+		fx = ProgressionStudy.new()
+		fx.set("show_reference", false)
+		duration = ProgressionStudy.DURATION
+	elif category == "progression" and style in [0, 1, 2, 3, 4, 5]:
+		fx = ProgressionStudy.new()
+		duration = ProgressionStudy.DURATION
+	elif category == "inventory" and style in [0, 1, 3]:
+		fx = InventoryStudy.new()
+		fx.set("show_reference", false)
+		duration = InventoryStudy.DURATION
 	else:
 		return null
 	_replace(owner, "LibraryScreenAccent")

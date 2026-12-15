@@ -1,11 +1,15 @@
 extends Control
-## Lab-only ambient and transition studies. No portals, combat, scene switches,
+## Ambient and transition motion studies. No portals, combat, scene switches,
 ## rewards, saves or shared grey-ash defeat behavior are modified.
 const COUNT := 32
 const DETAIL_COUNT := 12
 const DURATION := 2.0
 const COLORS := [Color("ff9b43"), Color("b6d6ff"), Color("a6e6ff"), Color("f6cc76"), Color("ff5a50"), Color("ff953d"), Color("f6d275"), Color("a1a8b4"), Color("9ad9ff"), Color("c6b2ff")]
 var style := 0
+var show_reference := true
+# Optional continuous mode for live ambient fields; lab playback stays finite.
+var loop_animation := false
+var _redraw_elapsed: float = 0.0
 var force_fallback := false
 var elapsed := 0.0
 var _native: RefCounted
@@ -19,7 +23,15 @@ func _ready() -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if elapsed < DURATION:
+	if not is_visible_in_tree():
+		return
+	if loop_animation:
+		elapsed = fposmod(elapsed + maxf(delta, 0.0), DURATION)
+		_redraw_elapsed += maxf(delta, 0.0)
+		if _redraw_elapsed >= 1.0 / 30.0:
+			_redraw_elapsed = fmod(_redraw_elapsed, 1.0 / 30.0)
+			queue_redraw()
+	elif elapsed < DURATION:
 		elapsed = minf(elapsed + maxf(delta, 0.0), DURATION)
 		queue_redraw()
 
@@ -49,8 +61,9 @@ func _draw() -> void:
 				draw_line(a, b, Color(tint, envelope * 0.16), 1.0 * unit, true)
 		2:
 			# A neutral silhouette reference, with a rising selection sweep.
-			var ref := Rect2(center + Vector2(-35, -65) * unit, Vector2(70, 130) * unit)
-			draw_rect(ref, Color(0.17, 0.22, 0.29, 0.65))
+			if show_reference:
+				var ref := Rect2(center + Vector2(-35, -65) * unit, Vector2(70, 130) * unit)
+				draw_rect(ref, Color(0.17, 0.22, 0.29, 0.65))
 			draw_arc(center, 90.0 * unit, -PI * 0.5 + t * 2.0, PI * 0.8 + t * 2.0, 48, Color(tint, envelope * 0.65), 2.0 * unit, true)
 		3:
 			# Node activation is a short expanding ring.

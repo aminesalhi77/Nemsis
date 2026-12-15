@@ -8,6 +8,9 @@ var _selection: Array[String] = ["", ""]
 var _was_active := false
 var _refreshing := false
 var _tick := 0.0
+# Only emit completion on a real observed waiting-to-ready transition.
+var _last_remaining: int = -1
+var _last_progress_bucket: int = -1
 var _confirmation: ConfirmationDialog
 var _last_message := ""
 var _offer_dialog: ConfirmationDialog
@@ -46,6 +49,8 @@ func attach_station(station: Node) -> bool:
 		_station.connect("breeding_state_changed", _refresh)
 	_selection = ["", ""]
 	_was_active = false
+	_last_remaining = -1
+	_last_progress_bucket = -1
 	_refresh()
 	return true
 
@@ -110,6 +115,19 @@ func _refresh_status() -> void:
 		return
 	if not raw.is_empty():
 		var remaining: int = int(_station.call("breeding_time_remaining"))
+		if remaining > 0 and _last_remaining < 0:
+			_view.play_breeding_accent(2) # Opened while incubating.
+		elif remaining == 0 and _last_remaining > 0:
+			_view.play_breeding_accent(9) # Observed completion, not a claim.
+		_last_remaining = remaining
+		# A brief cue only on an observed quarter milestone; opening mid-job
+		# establishes a baseline and never invents a completed transition.
+		var duration: int = int(raw.get("duration", 0))
+		if duration > 0 and remaining > 0:
+			var bucket: int = clampi(int(floor((1.0 - clampf(float(remaining) / float(duration), 0.0, 1.0)) * 4.0)), 0, 3)
+			if _last_progress_bucket >= 0 and bucket > _last_progress_bucket:
+				_view.play_breeding_accent(4)
+			_last_progress_bucket = bucket
 		if remaining > 0:
 			var message: String = "Breeding · %s remaining. Cancellation costs DNA based on elapsed time." % Building.format_seconds(remaining)
 			if not _last_message.is_empty():
@@ -121,6 +139,8 @@ func _refresh_status() -> void:
 				message += "\n" + _last_message
 			_view.set_operation("collect", message, true, false)
 		return
+	_last_remaining = -1
+	_last_progress_bucket = -1
 	if _selection[0].is_empty() or _selection[1].is_empty():
 		_view.set_operation("unavailable", _last_message if not _last_message.is_empty() else "Choose two different mutants with 100% DNA.", false, false)
 		return
@@ -143,6 +163,7 @@ func _on_start(first: String, second: String) -> void:
 	var result: Dictionary = _station.call("start_breeding", first, second)
 	if result.get("ok", false):
 		_view.play_breeding_accent(3)
+		_view.play_breeding_accent(0, "LibraryParentTransferAccent")
 	_last_message = "Could not start: %s" % str(result.get("reason", "unknown")) if not result.get("ok", false) else ""
 	if result.get("ok", false) and not result.get("primary_written", false):
 		_last_message = "Warning: only the backup save was written."
@@ -158,6 +179,7 @@ func _on_cancel() -> void:
 	var result: Dictionary = _station.call("cancel_breeding")
 	if result.get("ok", false):
 		_view.play_breeding_accent(5)
+		preload("res://Scripts/UI/VFXOneShot.gd").screen_accent(_view as Control, "confirmation", 2)
 	_last_message = "Could not cancel: %s" % str(result.get("reason", "unknown")) if not result.get("ok", false) else "Cancelled; parents retain %d%% DNA." % int(result.get("remaining", 0))
 	_refresh()
 

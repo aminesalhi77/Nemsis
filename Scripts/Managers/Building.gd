@@ -45,6 +45,8 @@ signal gold_collected(amount: int)
 var grid_position: Vector2i = Vector2i.ZERO
 var rotation_steps: int = 0 # 0, 1, 2, 3 (90-degree increments via 'R')
 var is_ghost: bool = false
+# Optional, non-punitive Gold Mine maintenance: does not affect yield.
+var maintenance_condition: int = 100
 var is_upgrading: bool = false
 var upgrade_time_remaining: float = 0.0
 var scene_path_override: String = ""
@@ -262,6 +264,9 @@ func collect_stored_gold() -> int:
 		return 0
 
 	stored_gold = maxi(0, stored_gold - added)
+	# Wear is incurred only on a successful collection from a placed mine.
+	if not is_ghost and building_name.to_lower().replace(" ", "") == "goldmine":
+		maintenance_condition = maxi(0, maintenance_condition - 1)
 	_update_overhead_badges()
 	storage_changed.emit(stored_gold, max_storage)
 	gold_collected.emit(added)
@@ -270,10 +275,54 @@ func collect_stored_gold() -> int:
 	_play_collect_pop_effect(added)
 	if building_name.to_lower().replace(" ", "") == "goldmine":
 		LibraryVFX.world_building(self, 4)
+	# Gold is a shared pool, not individual vault balances. Use the nearest
+	# placed Gold Vault as a single visual representative after a positive
+	# collection; no vault is chosen if there isn't a live placed one.
+	var nearest: Building = null
+	var best_distance: float = INF
+	for vault: Building in GameManager.placed_buildings:
+		if not is_instance_valid(vault) or vault.is_ghost or not vault.is_inside_tree():
+			continue
+		if vault.building_name.to_lower().replace(" ", "") != "goldvault":
+			continue
+		var distance: float = global_position.distance_squared_to(vault.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			nearest = vault
+	if is_instance_valid(nearest):
+		LibraryVFX.world_building(nearest, 5)
 	return added
+
+# Free, optional maintenance. Persist condition before presenting success;
+# repair is unavailable for previews, during upgrades or while saves are blocked.
+func repair_maintenance() -> bool:
+	if is_ghost or not is_inside_tree() or is_upgrading or maintenance_condition >= 100:
+		return false
+	if building_name.to_lower().replace(" ", "") != "goldmine" or not GameManager or not SaveManager:
+		return false
+	if not GameManager.placed_buildings.has(self):
+		return false
+	var before: int = maintenance_condition
+	maintenance_condition = 100
+	if not SaveManager.save_game():
+		maintenance_condition = before
+		GameManager.sync_placed_buildings_snapshot()
+		GameManager.purchase_failed.emit("Could not save maintenance; the mine was not repaired.")
+		return false
+	preload("res://Scripts/UI/VFXFutureEvents.gd").building_repaired(self)
+	if not SaveManager._last_primary_write_ok:
+		GameManager.purchase_failed.emit("Maintenance was saved to the backup; the primary save needs attention.")
+	return true
 
 # Presentation only: preserve the building's own scale on repeated taps.
 func play_selection_pop() -> void:
+	# Show the town signal on inspecting the actual Town Hall; an actual full
+	# vault gets its own cue only when the player selects a Gold Vault.
+	var key: String = building_name.to_lower().replace(" ", "")
+	if not is_ghost and key == "townhall":
+		LibraryVFX.world_building(self, 3)
+	elif not is_ghost and key == "goldvault" and GameManager and GameManager.is_gold_vault_full():
+		LibraryVFX.world_building(self, 6)
 	if _selection_tween and _selection_tween.is_valid():
 		_selection_tween.kill()
 		scale = _selection_base_scale
@@ -529,7 +578,8 @@ func serialize_building() -> Dictionary:
 		"income": get_income_per_tick(),
 		"upgrade_cost": upgrade_cost,
 		"is_upgrading": is_upgrading,
-		"upgrade_time_remaining": upgrade_time_remaining
+		"upgrade_time_remaining": upgrade_time_remaining,
+		"maintenance_condition": maintenance_condition
 	}
 	if _fine_footprint_factor > 1:
 		data["fine_footprint_factor"] = _fine_footprint_factor
@@ -541,6 +591,8 @@ func apply_saved_state(state: Dictionary) -> void:
 	grid_size = Vector2i(int(state.get("size_x", grid_size.x)), int(state.get("size_y", grid_size.y)))
 	current_level = clampi(int(state.get("current_level", 1)), 1, max_level)
 	stored_gold = maxi(0, int(state.get("stored_gold", 0)))
+	var condition_value: Variant = state.get("maintenance_condition", 100)
+	maintenance_condition = clampi(int(condition_value), 0, 100) if (condition_value is int or condition_value is float) and is_finite(float(condition_value)) else 100
 	max_storage = maxi(0, int(state.get("max_storage", max_storage)))
 	building_data["income"] = int(state.get("income", get_income_per_tick()))
 	upgrade_cost = maxi(0, int(state.get("upgrade_cost", upgrade_cost)))

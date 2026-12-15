@@ -574,6 +574,9 @@ func _commit_stored_placement(ghost: Building) -> bool:
 	for key in ["current_level", "stored_gold", "max_storage", "income", "upgrade_cost", "is_upgrading", "habitat_id", "habitat_gene", "habitat_slots", "fine_footprint_factor"]:
 		if record.has(key) != preview.has(key) or (record.has(key) and record[key] != preview[key]):
 			return false
+	# Older stored records predate maintenance; their implicit condition is full.
+	if int(record.get("maintenance_condition", 100)) != int(preview.get("maintenance_condition", 100)):
+		return false
 	if ghost.has_method("try_assign_mutant"):
 		if not bool(ghost.call("has_usable_habitat_identity")):
 			return false

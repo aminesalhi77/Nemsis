@@ -68,6 +68,7 @@ func _ready() -> void:
 
 	if AchievementManager:
 		AchievementManager.achievements_updated.connect(_refresh)
+		AchievementManager.achievement_unlocked.connect(_on_achievement_unlocked)
 
 	backdrop.hide()
 	panel.hide()
@@ -119,3 +120,9 @@ func _refresh() -> void:
 		lbl.add_theme_color_override("font_color", Color("8ef5a2") if unlocked else Color("dbe6f7"))
 		row.add_child(lbl)
 		list_vbox.add_child(row)
+
+# Only a real newly unlocked achievement while this panel is visible receives
+# the presentation cue; opening the list does not replay past unlocks.
+func _on_achievement_unlocked(_achievement: Dictionary) -> void:
+	if is_instance_valid(panel) and panel.visible and is_instance_valid(backdrop):
+		preload("res://Scripts/UI/VFXOneShot.gd").screen_accent(backdrop, "progression", 1)

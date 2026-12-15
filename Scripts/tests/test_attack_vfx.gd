@@ -21,6 +21,9 @@ func _run() -> void:
 	for gene: String in expected:
 		check(impact_mapping.style_for({"gene": gene}, "Other") == expected[gene], "element impact mapping: " + gene)
 	check(impact_mapping.style_for({"vfx_style": "ranged_ice"}, "Other") == 2, "ice requires explicit style")
+	check(impact_mapping.style_for({"library_impact": "ice_fracture"}, "Other") == 2, "future ice impact explicit")
+	check(impact_mapping.style_for({"library_impact": "lightning_contact"}, "Other") == 3, "future lightning impact explicit")
+	check(impact_mapping.style_for({"library_impact": "ice_fracture"}, "RiftBellower") == -1, "rift explicit impact disabled")
 	check(impact_mapping.style_for({"vfx_style": "ranged_lightning"}, "Other") == 3, "lightning requires explicit style")
 	check(impact_mapping.style_for({"gene": "Umbra"}, "Gravebound") == 9, "grave impact requires Gravebound Umbra")
 	check(impact_mapping.style_for({"gene": "Pyro"}, "RiftBellower") == -1, "Rift Bellower retains authored effects")
@@ -60,6 +63,11 @@ func _run() -> void:
 			director.start(actor,slot,MoveChoreography.aim_point(actor,target,key),key)
 			director.set_process(false)
 			var effect: AttackVFX = director.effect
+			# User-approved replacement is covered by the separate replacement
+			# smoke test; it deliberately has no legacy composer packets.
+			if not preload("res://Scripts/Mutants/CombatVFXReplacements.gd").for_motion(actor.sheet_prefix, str(key)).is_empty():
+				director.free()
+				continue
 			var contact: float = float(director.spec["impact"]) / float(director.spec["fps"])
 			var release: float = float(director.spec["release"]) / float(director.spec["fps"])
 			var valid: bool = true
@@ -132,7 +140,7 @@ func _run() -> void:
 	# Entire timelines are bounded: suitable for an effect pass, not hundreds of
 	# scene nodes or an unbounded particle simulation. Print actual worst case.
 	check(peak_commands <= 400 and peak_vertices <= 3200,"bounded effect packet budget (<=400 commands / 3200 vertices)")
-	check(signatures.size() == 6 and _unique_count(signatures) == 6,"six attacks have distinct visual packets, not one recolored impact")
+	check(signatures.size() == 5 and _unique_count(signatures) == 5,"five retained attacks have distinct visual packets, not one recolored impact")
 	# Run real studio frames with drawing batches attached for both normal and
 	# mirrored direction. This still does not replace graphical review.
 	var studio: Node = (load("res://Scenes/Dev/SovereignStudio.tscn") as PackedScene).instantiate()
@@ -149,9 +157,10 @@ func _run() -> void:
 	studio.call("_play","attack_prism")
 	preview = studio.get("director")
 	preview.set_process(false)
-	preview.sample(0.86)
+	preview.sample(1.05)
 	await process_frame
-	check(preview.effect.visible and preview.effect.commands.size() > 30,"mirrored studio attaches sampled blade/impact batches")
+	var cross_cut: Control = preview.effect.get_node_or_null("LightAndFilaments/LibraryMelee") as Control
+	check(preview.effect.visible and is_instance_valid(cross_cut) and cross_cut.visible and int(cross_cut.get("style")) == 2,"mirrored studio attaches replacement cross-cut")
 	studio.queue_free()
 	slot.queue_free()
 	target_slot.queue_free()

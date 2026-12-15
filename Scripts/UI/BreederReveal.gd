@@ -188,6 +188,15 @@ func _refresh(force: bool) -> void:
 			0: preload("res://Scripts/UI/VFXOneShot.gd").breeding_stage(self, 1)
 			2: preload("res://Scripts/UI/VFXOneShot.gd").breeding_stage(self, 6)
 			3: preload("res://Scripts/UI/VFXOneShot.gd").breeding_stage(self, 8)
+		if stage == 3:
+			# Only committed common/rare/epic results get their matching color;
+			# legendary has no matching study and keeps its existing reveal.
+			var rarity: String = str(_outcome.get("rarity", ""))
+			var reward_style: int = {"Common": 2, "Rare": 3, "Epic": 4}.get(rarity, -1)
+			if reward_style >= 0:
+				var reward_fx: Control = preload("res://Scripts/UI/VFXOneShot.gd").screen_accent(self, "progression", reward_style)
+				if reward_fx and is_instance_valid(_fx):
+					move_child(reward_fx, _fx.get_index() + 1)
 		var accent: Node = get_node_or_null("LibraryBreedingAccent")
 		if accent and is_instance_valid(_fx):
 			move_child(accent, _fx.get_index() + 1) # Under labels and portraits.

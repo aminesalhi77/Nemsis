@@ -1,5 +1,5 @@
 extends Control
-## Ten isolated elemental area/ultimate studies. Native motion, Godot drawing.
+## Ten elemental area studies. Native motion, Godot drawing.
 ## No gameplay, damage, enemy targeting, camera shake or save changes.
 const COUNT := 32
 const DURATION := 1.45

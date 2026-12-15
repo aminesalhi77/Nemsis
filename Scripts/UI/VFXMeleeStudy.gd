@@ -1,5 +1,5 @@
 extends Control
-## Lab-only melee motion studies. No image, gameplay state or combat hooks.
+## Procedural melee motion studies. No image, damage or game-state mutation.
 const COUNT := 40
 const WINDUP := 0.18
 const DURATION := 0.76

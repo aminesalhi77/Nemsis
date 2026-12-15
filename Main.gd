@@ -247,7 +247,7 @@ func _arena_i_attempt_finished(won: bool, level: int, _uids: Array, reason: Stri
 		return
 	var result: Dictionary = attempt.call("claim_victory")
 	if result.get("ok", false):
-		_show_arena_i_result(attempt, level, _arena_i_saved_reward_text(level, result), false, int(result.get("gold", 0)) > 0)
+		_show_arena_i_result(attempt, level, _arena_i_saved_reward_text(level, result), false, int(result.get("gold", 0)) > 0, bool(result.get("xp_awarded", false)), bool(result.get("boss_victory", false)))
 	else:
 		_show_arena_i_result(attempt, level, "Victory, but rewards could not be saved (%s). Retry before leaving." % str(result.get("reason", "unknown")), true)
 
@@ -273,7 +273,7 @@ func _arena_i_saved_reward_text(level: int, result: Dictionary) -> String:
 	lines.append("Rewards saved." if result.get("primary_written", true) else "Saved to backup; primary mirror failed.")
 	return "\n".join(lines)
 
-func _show_arena_i_result(attempt: Node, level: int, message: String, can_retry: bool, gold_awarded: bool = false) -> void:
+func _show_arena_i_result(attempt: Node, level: int, message: String, can_retry: bool, gold_awarded: bool = false, xp_awarded: bool = false, boss_victory: bool = false) -> void:
 	var existing := get_node_or_null("ArenaIResult")
 	if existing:
 		existing.queue_free()
@@ -287,6 +287,15 @@ func _show_arena_i_result(attempt: Node, level: int, message: String, can_retry:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if gold_awarded:
 		preload("res://Scripts/UI/VFXOneShot.gd").screen_accent(shade, "reward", 0)
+	# Separate owners avoid one result accent replacing another. Each is below
+	# the real result panel and exists only after the transaction was saved.
+	for accent in [[xp_awarded, "reward", 2], [boss_victory, "progression", 5]]:
+		if accent[0]:
+			var host := Control.new()
+			host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			shade.add_child(host)
+			host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			preload("res://Scripts/UI/VFXOneShot.gd").screen_accent(host, str(accent[1]), int(accent[2]))
 	var center := CenterContainer.new()
 	layer.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -317,7 +326,7 @@ func _show_arena_i_result(attempt: Node, level: int, message: String, can_retry:
 			var result: Dictionary = attempt.call("claim_victory")
 			if result.get("ok", false):
 				layer.queue_free()
-				_show_arena_i_result(attempt, level, _arena_i_saved_reward_text(level, result), false, int(result.get("gold", 0)) > 0)
+				_show_arena_i_result(attempt, level, _arena_i_saved_reward_text(level, result), false, int(result.get("gold", 0)) > 0, bool(result.get("xp_awarded", false)), bool(result.get("boss_victory", false)))
 			else:
 				status.text = "Still unable to save (%s). You may retry or leave without rewards." % str(result.get("reason", "unknown"))
 		)

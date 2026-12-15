@@ -167,6 +167,11 @@ var _filter_buttons: Dictionary = {}
 var _refresh_queued: bool = false
 var _last_gold: int = 0
 var _last_gems: int = 0
+var _daily_overlay: Control
+var _daily_title: Label
+var _daily_description: Label
+var _daily_status: Label
+var _daily_buy: Button
 
 
 func _ready() -> void:
@@ -176,6 +181,7 @@ func _ready() -> void:
 	_build_top_bar()
 	_build_content()
 	_build_dock()
+	_build_daily_offer()
 	_last_gold = GameManager.current_gold
 	_last_gems = GameManager.premium_gems
 	_connect_game_signals()
@@ -371,6 +377,13 @@ func _build_content() -> void:
 	_blurb_label.add_theme_color_override("font_color", Color("cbb9e2"))
 	_blurb_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(_blurb_label)
+	var daily := Button.new()
+	daily.name = "DailyOfferButton"
+	daily.text = "DAILY OFFER"
+	daily.custom_minimum_size = Vector2(150, 42)
+	daily.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	daily.pressed.connect(_open_daily_offer)
+	header.add_child(daily)
 
 	var filter_scroll := ScrollContainer.new()
 	filter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -1242,6 +1255,8 @@ func open_shop() -> void:
 
 
 func close_shop() -> void:
+	if is_instance_valid(_daily_overlay):
+		_daily_overlay.hide()
 	_set_visible(false)
 
 
@@ -1269,7 +1284,10 @@ func _set_visible(state: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _visible and event.is_action_pressed("ui_cancel"):
-		close_shop()
+		if is_instance_valid(_daily_overlay) and _daily_overlay.visible:
+			_daily_overlay.hide()
+		else:
+			close_shop()
 		get_viewport().set_input_as_handled()
 
 
@@ -1319,3 +1337,92 @@ func _begin_building_placement(scene_name: String, purchase_level: int = 1) -> v
 	manager.current_ghost.set_meta("purchase_cost", cost)
 	manager.current_ghost.set_meta("purchase_inventory_item", item_id if stored else "")
 	close_shop()
+
+
+# Daily deal uses the existing model. No purchase happens when showing it.
+# The VFX belongs to the overlay and never draws a fake offer card.
+func _build_daily_offer() -> void:
+	_daily_overlay = Control.new()
+	_daily_overlay.name = "DailyOfferOverlay"
+	_daily_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(_daily_overlay)
+	_daily_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color(0.01, 0.015, 0.04, 0.86)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_daily_overlay.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_daily_overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(320, 0)
+	panel.add_theme_stylebox_override("panel", ShopThemeScript.flat_plate(Color("182238"), ShopThemeScript.GOLD_DIM, 16))
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	panel.add_child(column)
+	_daily_title = Label.new()
+	_daily_title.add_theme_font_size_override("font_size", 21)
+	_daily_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_daily_title)
+	_daily_description = Label.new()
+	_daily_description.custom_minimum_size.x = 300
+	_daily_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_daily_description)
+	_daily_status = Label.new()
+	_daily_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_daily_status)
+	_daily_buy = Button.new()
+	_daily_buy.custom_minimum_size.y = 48
+	_daily_buy.pressed.connect(_confirm_daily_offer)
+	column.add_child(_daily_buy)
+	var close := Button.new()
+	close.text = "CLOSE"
+	close.custom_minimum_size.y = 44
+	close.pressed.connect(func() -> void: _daily_overlay.hide())
+	column.add_child(close)
+	_daily_overlay.hide()
+
+func _open_daily_offer() -> void:
+	if not _visible or not is_instance_valid(_daily_overlay):
+		return
+	_daily_overlay.show()
+	_refresh_daily_offer()
+	var fx: Control = preload("res://Scripts/UI/VFXFutureEvents.gd").daily_offer_revealed(_daily_overlay)
+	if fx:
+		_daily_overlay.move_child(fx, 1) # Above shade, below the real offer.
+
+func _refresh_daily_offer(message: String = "") -> void:
+	var deal: Dictionary = GameManager.get_daily_deal()
+	_daily_title.text = str(deal.get("title", "DAILY OFFER"))
+	_daily_description.text = str(deal.get("desc", "Offer unavailable."))
+	var purchased: bool = bool(deal.get("purchased", false))
+	var remaining: int = GameManager.get_daily_deal_seconds_remaining()
+	_daily_status.text = message if not message.is_empty() else ("Already purchased today." if purchased else "Refreshes in %s" % Building.format_seconds(remaining))
+	_daily_buy.disabled = purchased or deal.is_empty()
+	_daily_buy.text = "PURCHASED" if purchased else "BUY FOR %d GEMS" % int(deal.get("gem_cost", 0))
+
+func _confirm_daily_offer() -> void:
+	var expected: Dictionary = GameManager.get_daily_deal().duplicate(true)
+	if expected.is_empty() or bool(expected.get("purchased", false)):
+		_refresh_daily_offer()
+		return
+	ConfirmDialogScript.prompt(self, "Buy this daily offer for %d gems?" % int(expected.get("gem_cost", 0)), func() -> void:
+		if not _visible or not is_instance_valid(_daily_overlay) or not _daily_overlay.visible:
+			return
+		var current: Dictionary = GameManager.get_daily_deal()
+		for key: String in ["type", "scene", "mutant_id", "gem_cost", "expires_unix", "purchased"]:
+			if current.get(key) != expected.get(key):
+				_refresh_daily_offer("Offer changed. Review it before buying.")
+				return
+		var result: Dictionary = GameManager.purchase_daily_deal()
+		if result.get("ok", false):
+			var note := "Saved to inventory."
+			if not result.get("primary_written", false):
+				note += " Saved to backup; primary save needs attention."
+			_refresh_daily_offer(note)
+		else:
+			_refresh_daily_offer("Not purchased: %s." % str(result.get("reason", "unavailable")))
+	)

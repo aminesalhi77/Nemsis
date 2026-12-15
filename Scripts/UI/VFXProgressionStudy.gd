@@ -6,6 +6,7 @@ const COUNT := 20
 const DURATION := 1.4
 const TINTS := [Color("f3d57f"), Color("83e4ce"), Color("4ca9ff"), Color("ff9e36"), Color("c46cff"), Color("ffbd58"), Color("f3dca0")]
 var style := 0
+var show_reference := true # The offer-card stand-in is lab-only.
 var force_fallback := false
 var elapsed := 0.0
 var _native: RefCounted
@@ -80,12 +81,13 @@ func _draw() -> void:
 			var fade := minf(1.0, (1.0 - p) * 4.0)
 			var half_width := (4.0 + 56.0 * (1.0 - pow(1.0 - open, 3.0))) * unit
 			var rect := Rect2(center - Vector2(half_width, 75.0 * unit), Vector2(half_width * 2.0, 150.0 * unit))
-			draw_rect(rect, Color(0.12, 0.16, 0.23, fade * 0.8), true)
-			draw_rect(rect, Color(tint, fade * 0.8), false, 2.0 * unit, true)
-			if open > 0.7:
-				var line_alpha := fade * (open - 0.7) / 0.3
-				draw_line(center + Vector2(-30, 26) * unit, center + Vector2(30, 26) * unit, Color(tint, line_alpha * 0.7), 2.0 * unit, true)
-				draw_arc(center + Vector2(0, -16) * unit, 18.0 * unit, -PI * 0.5, -PI * 0.5 + TAU * clampf((p - 0.2) / 0.35, 0.0, 1.0), 32, Color(tint, line_alpha), 2.0 * unit, true)
+			if show_reference:
+				draw_rect(rect, Color(0.12, 0.16, 0.23, fade * 0.8), true)
+				draw_rect(rect, Color(tint, fade * 0.8), false, 2.0 * unit, true)
+				if open > 0.7:
+					var line_alpha := fade * (open - 0.7) / 0.3
+					draw_line(center + Vector2(-30, 26) * unit, center + Vector2(30, 26) * unit, Color(tint, line_alpha * 0.7), 2.0 * unit, true)
+					draw_arc(center + Vector2(0, -16) * unit, 18.0 * unit, -PI * 0.5, -PI * 0.5 + TAU * clampf((p - 0.2) / 0.35, 0.0, 1.0), 32, Color(tint, line_alpha), 2.0 * unit, true)
 	RewardDetails.draw_accents(self, _native, p, style + 3, center, radius, unit, tint)
 	for i: int in range(COUNT):
 		var j := i * 4

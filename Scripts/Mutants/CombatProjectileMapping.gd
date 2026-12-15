@@ -5,6 +5,17 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 	if str(spec.get("delivery", "")) != "ranged":
 		return -1
 	var authored: String = str(spec.get("vfx_style", ""))
+	# The existing generic ranged VFX contract explicitly names these styles.
+	# No current catalog motion uses them; support future authored moves without
+	# guessing from genes, or changing any existing special character effect.
+	if identity == "RiftBellower" or authored.begins_with("rift_"):
+		return -1
+	if str(spec.get("library_projectile", "")) == "mecha_plasma":
+		return 7
+	match authored:
+		"ranged_ice": return 3
+		"ranged_lightning": return 2
+		"ranged_earth": return 4
 	match identity:
 		"Pyro":
 			if authored == "pyro_cinder_cast": return 0
@@ -12,6 +23,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 			if authored == "aqua_tidal_surge": return 1
 		"Aether":
 			if authored == "aether_celestial_gale": return 5
+		"Umbra":
+			if authored == "umbra_abyssal_maw": return 6
 		"Prism":
 			if authored == "prism_spectrum_fracture": return 8
 		"Gravebound":

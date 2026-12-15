@@ -12,8 +12,10 @@ signal status_effect_triggered(combatant: CharacterStats, status_name: String, d
 signal combatant_defeated(combatant: CharacterStats, was_player_team: bool)
 signal combat_ended(player_won: bool)
 signal campaign_boss_ability_triggered(combatant: CharacterStats, ability: Dictionary)
+signal combat_rule_event(combatant: CharacterStats, event: String)
 
 const CampaignBossRules = preload("res://Scripts/Campaign/ArenaIBossRules.gd")
+const CombatMitigation = preload("res://Scripts/Campaign/CombatMitigation.gd")
 
 @export var player_team: Array[CharacterStats] = []
 @export var enemy_team: Array[CharacterStats] = []
@@ -193,6 +195,18 @@ func execute_turn(_use_special: bool = false, preferred_target: CharacterStats =
 		turn_ended_without_attack.emit(actor, "dot_death")
 		return
 
+	# Freeze and stun are distinct. A stun consumes one actor turn, even if
+	# the actor is also frozen; freeze itself remains for its own later turn.
+	if actor.stun_turns > 0:
+		actor.stun_turns = maxi(0, actor.stun_turns - 1)
+		status_effect_triggered.emit(actor, "Stun", 0, true)
+		status_effects_changed.emit(actor)
+		_prune_dead_from_queue()
+		if not _check_combat_end():
+			_advance_to_next_living_turn()
+		turn_ended_without_attack.emit(actor, "stunned_skip")
+		return
+
 	# Guard 2: Actor is Frozen and skips their turn!
 	if actor.freeze_turns > 0:
 		actor.freeze_turns = maxi(0, actor.freeze_turns - 1)
@@ -289,8 +303,11 @@ func perform_attack(attacker: CharacterStats, defender: CharacterStats, _is_spec
 	var defender_gene: String = MutantMoves.first_gene(defender)
 	var elemental_multiplier: float = GeneMatchups.multiplier(attack_gene, defender_gene)
 	var base_damage: int = maxi(0, int(move.get("damage", attacker.attack)))
-	var final_damage: int = maxi(0, int(round(float(base_damage) * elemental_multiplier)))
-	_pending_impact = {"defender": defender, "damage": final_damage}
+	var raw_damage: int = maxi(0, int(round(float(base_damage) * elemental_multiplier)))
+	var projected: Dictionary = CombatMitigation.resolve(raw_damage, defender.defense_buff_active, defender.shield_points)
+	var final_damage: int = int(projected.damage)
+	var stuns: bool = attacker.is_boss and attacker.campaign_boss_passive == "concussion" and attacker.campaign_boss_turns > 0 and attacker.campaign_boss_turns % 3 == 0
+	_pending_impact = {"defender": defender, "raw_damage": raw_damage, "stuns": stuns}
 	if not defer_damage_until_impact:
 		commit_attack_impact()
 	if AudioManager:
@@ -301,10 +318,22 @@ func commit_attack_impact() -> void:
 	if _pending_impact.is_empty():
 		return
 	var defender: CharacterStats = _pending_impact.get("defender") as CharacterStats
-	var damage: int = int(_pending_impact.get("damage", 0))
+	var raw_damage: int = int(_pending_impact.get("raw_damage", 0))
+	var stuns: bool = bool(_pending_impact.get("stuns", false))
 	_pending_impact.clear()
 	if defender and defender.is_alive():
-		defender.take_damage(damage)
+		var impact: Dictionary = CombatMitigation.resolve(raw_damage, defender.defense_buff_active, defender.shield_points)
+		defender.shield_points = int(impact.shield)
+		if int(impact.absorbed) > 0:
+			combat_rule_event.emit(defender, "armor_deflected")
+		if impact.shield_broken:
+			combat_rule_event.emit(defender, "shield_broken")
+		defender.take_damage(int(impact.damage))
+		if int(impact.absorbed) > 0:
+			status_effects_changed.emit(defender)
+		if stuns and defender.is_alive() and int(impact.damage) > 0:
+			defender.stun_turns = maxi(defender.stun_turns, 1)
+			status_effects_changed.emit(defender)
 		if not defender.is_alive():
 			defender.clear_status_effects()
 			status_effects_changed.emit(defender)

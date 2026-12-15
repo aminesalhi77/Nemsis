@@ -1,0 +1,32 @@
+extends RefCounted
+## Match authored deliveries, never infer area damage from a gene.
+static func style_for(spec: Dictionary, identity: String) -> int:
+	var delivery: String = str(spec.get("delivery", ""))
+	var style: String = str(spec.get("vfx_style", ""))
+	if identity == "RiftBellower" or style.begins_with("rift_"):
+		return -1
+	# Ground-anchored follow-through for future explicitly authored attacks.
+	# These are visual-only and never add targets or damage.
+	if delivery in ["ground_wave", "leap"]:
+		match str(spec.get("library_area", "")):
+			"flame_wave": return 0
+			"ice_field": return 2
+			"lightning_storm": return 3
+			"mecha_salvo": return 7
+	match identity:
+		"Terra":
+			if delivery == "ground_wave" and style == "terra_faultline_slam": return 4
+		"Cheester":
+			if delivery == "ground_wave" and style == "cheester_rindquake": return 4
+		"CrystallineSovereign":
+			if delivery == "ground_wave" and style == "sovereign_faultbreaker": return 4
+			if delivery == "leap" and style == "sovereign_aetherfall": return 5
+		"Gravebound":
+			if delivery == "ground_wave" and style == "grave_tombstone_tremor": return 9
+		"Aqua":
+			if delivery == "ranged" and style == "aqua_tidal_surge": return 1
+		"Umbra":
+			if delivery == "ranged" and style == "umbra_abyssal_maw": return 6
+		"Prism":
+			if delivery == "ranged" and style == "prism_spectrum_fracture": return 8
+	return -1

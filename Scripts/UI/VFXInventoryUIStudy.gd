@@ -1,10 +1,11 @@
 extends Control
-## Isolated unavailable, tooltip, pickup, placement interaction studies.
-## Mock shapes only: no item is consumed, granted, moved or saved.
+## Unavailable, tooltip, pickup and placement interaction studies.
+## Reference art is optional; the visual never mutates an item or save.
 const UIDetails = preload("res://Scripts/UI/VFXInteractionDetails.gd")
 const COUNT := 16
 const DURATION := 0.85
 var style := 0
+var show_reference := true
 var force_fallback := false
 var elapsed := 0.0
 var _native: RefCounted
@@ -31,15 +32,16 @@ func _draw() -> void:
 	var center := size * 0.5
 	var size_px := Vector2(110, 110) * unit
 	var rect := Rect2(center - size_px * 0.5, size_px)
-	draw_rect(rect, Color("283449"))
-	draw_rect(rect, Color("788491"), false, 2.0 * unit, true)
+	if show_reference:
+		draw_rect(rect, Color("283449"))
+		draw_rect(rect, Color("788491"), false, 2.0 * unit, true)
 	if style == 0:
 		# A damped horizontal shake and brief unavailable cross.
 		var shift := sin(t * 24.0) * (1.0 - t) * 8.0 * unit
 		var p := center + Vector2(shift, 0)
 		draw_line(p + Vector2(-15, -15) * unit, p + Vector2(15, 15) * unit, Color(1.0, 0.42, 0.34, fade), 4.0 * unit, true)
 		draw_line(p + Vector2(15, -15) * unit, p + Vector2(-15, 15) * unit, Color(1.0, 0.42, 0.34, fade), 4.0 * unit, true)
-	elif style == 1:
+	elif style == 1 and show_reference:
 		# Tooltip rises into view; this is a mock, not a live tooltip.
 		var slide := (1.0 - (1.0 - t) * (1.0 - t))
 		var pos := center + Vector2(55, -90 - 25 * slide) * unit
@@ -49,7 +51,7 @@ func _draw() -> void:
 		for row: int in range(2):
 			var start := pos + Vector2(12, 19 + row * 21) * unit
 			draw_line(start, start + Vector2(105 - row * 25, 0) * unit, Color(0.75, 0.82, 0.88, slide * 0.7), 2.0 * unit, true)
-	else:
+	elif style in [2, 3] and show_reference:
 		# Mock gem lifts from a slot or settles onto one; no inventory action.
 		var lift := (1.0 - pow(1.0 - t, 3.0))
 		var y := -55.0 * lift if style == 2 else -55.0 * (1.0 - lift)

@@ -63,6 +63,15 @@ func _ready() -> void:
 	near_stars.drift_multiplier = 2.2
 	near_stars.z_index = -2
 	add_child(near_stars)
+	var dust: Control = preload("res://Scripts/UI/VFXAmbientStudy.gd").new()
+	dust.name = "LibraryStardust"
+	dust.set("style", 1)
+	dust.set("loop_animation", true)
+	dust.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dust.modulate.a = 0.18
+	dust.size = field_size
+	dust.z_index = -2
+	add_child(dust)
 	if extra_space_life:
 		var life := FantasyLife.new()
 		life.name = "FantasySpaceLife"

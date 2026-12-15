@@ -217,6 +217,17 @@ func _change_habitat_assignment(uid: String, corner: int) -> Dictionary:
 		GameManager.sync_placed_buildings_snapshot()
 		return {"ok": false, "reason": "save_failed"}
 	_refresh_displayed_mutants()
+	if corner < 0:
+		# Only a successful saved assignment shows activity and arrival. Unknown
+		# or unrigged mutants do not receive a fabricated character flourish.
+		LibraryVFX.world_building(self, 7)
+		var assigned_corner: int = int(result.get("corner", -1))
+		for rig in _display_rigs:
+			if is_instance_valid(rig) and int(rig.get_meta("habitat_corner", -2)) == assigned_corner:
+				var height: float = float(rig.master_size.y) * absf(float(rig.scale.y))
+				var center: Vector2 = to_local(rig.global_position) + Vector2(0.0, -height * 0.5)
+				LibraryVFX.world_arrival(self, center, height * 1.5)
+				break
 	return {"ok": true, "corner": result.get("corner", corner), "primary_written": SaveManager._last_primary_write_ok}
 
 func _refresh_displayed_mutants() -> void:
