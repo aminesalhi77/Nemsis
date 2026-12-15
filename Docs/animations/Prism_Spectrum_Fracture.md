@@ -1,7 +1,8 @@
 # Prism: Spectrum Fracture (PL3) — plan
 
-Status: **planned**. Not implemented. Waiting for approval (project rule: plan first
-for a mutant attack rebuild).
+Status: **built, unverified in Godot**. Approved as "native + shader + GDScript" and built
+in one pass. The sandbox cannot run Godot, so the PC visual test is still needed. See
+"Implemented (PL3)" at the end.
 
 ## Current state (traced, not guessed)
 - Mutant `Prism`, only attack: `Assets/Mutants/Prism/Animations/attack_prism.json`,
@@ -58,3 +59,26 @@ for a mutant attack rebuild).
   until the library is rebuilt.
 - **Not verified here.** Godot isn't run in this sandbox. Appearance, timing, mobile
   cost, and the environment light need your PC test.
+
+## Implemented (PL3)
+- Native: `Native/CampaignFX/src/prism_spectrum_fracture.{h,c}` (twelve samplers, pure functions
+  of the authored frame), `prism_spectrum_fracture_node.{h,cpp}` (`NemsisPrismSpectrumFracture`),
+  registered in `register_types.cpp`.
+- Shader: `Assets/VFX/Shaders/PrismSpectrumFracture.gdshader` (additive, unshaded beam field).
+- GDScript: `Scripts/Mutants/PrismSpectrumFractureVFX.gd` (wrapper, colored light commands).
+  Wired in `AttackVFX.gd` through `_is_native_prism_fracture`, `_configure_prism_fracture`,
+  and `_sample_prism_fracture`. The library and composer layers are skipped for `attack_prism`.
+- Probe: `NativeGameRequirement.gd` checks the Prism class and its twelve methods.
+- Old path removed from `AttackVFXComposer.gd` (Prism charge, beam, shards, floor, impact).
+- Mappings: `CombatAreaMapping`, `CombatProjectileMapping`, `CombatImpactMapping` return -1 for
+  Prism, with a restore comment.
+- Smoke test: `Scripts/tests/test_native_prism_spectrum_fracture.gd` (run on PC).
+- Restore point: `Backups/Prism_PreNative/` (the pre-PL3 files, from `main` at 36c48d7).
+  Those files are reference copies only.
+
+### Not done or unverified
+- The SConstruct build against godot-cpp 4.4 (the link was not checked in this sandbox).
+- Godot load of the shader and the wrapper, and a visual check of the look.
+- Frame cost on mobile (`_mobile` halves the particle counts).
+- Environment light strength and falloff in battle.
+- The Sovereign's `prismatic_cleave` (`attack_prism` on `CrystallineSovereign`) is unchanged.

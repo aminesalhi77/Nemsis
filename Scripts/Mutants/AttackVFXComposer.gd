@@ -22,7 +22,6 @@ var _terra: bool
 var _aether: bool
 var _umbra: bool
 var _mecha: bool
-var _prism: bool
 var _grave: bool
 var _diver: bool
 var _king: bool
@@ -54,7 +53,6 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 	_aether = str(context["identity"]) == "Aether"
 	_umbra = str(context["identity"]) == "Umbra"
 	_mecha = str(context["identity"]) == "Mecha"
-	_prism = str(context["identity"]) == "Prism"
 	_grave = str(context["identity"]) == "Gravebound"
 	_diver = str(context["identity"]) == "AbyssalDiver"
 	_king = str(context["identity"]) == "SkeletonKing"
@@ -137,8 +135,6 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			_umbra_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 		elif _mecha:
 			_mecha_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
-		elif _prism:
-			_prism_charge(muzzle, smoothstep(3, float(spec["release"]), frame))
 	_role = "travel"
 	if _crow_pyro and seconds >= release:
 		_crow_furnace_floor(context["feet"], seconds - release)
@@ -156,8 +152,6 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 		_aether_gale_floor(context["feet"], seconds - release)
 	if _umbra and str(spec.get("vfx_style", "")) == "umbra_abyssal_maw" and seconds >= release:
 		_umbra_maw_floor(context["feet"], seconds - release)
-	if _prism and str(spec.get("vfx_style", "")) == "prism_spectrum_fracture" and seconds >= release:
-		_prism_fracture_floor(context["feet"], seconds - release)
 	if _grave and str(spec.get("vfx_style", "")) == "gravebound_grasp" and seconds >= release:
 		_grave_grasp_floor(context["feet"], seconds - release)
 	if _diver and str(spec.get("vfx_style", "")) == "diver_hadal_grasp" and seconds >= release:
@@ -268,10 +262,6 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 				_umbra_surge(muzzle, muzzle.lerp(target, reach), fade)
 				if str(spec.get("vfx_style", "")) == "umbra_abyssal_maw":
 					_umbra_maw_front(muzzle.lerp(target, reach), direction, fade)
-			elif _prism:
-				_prism_beam(muzzle, muzzle.lerp(target, reach), fade)
-				if str(spec.get("vfx_style", "")) == "prism_spectrum_fracture":
-					_prism_fracture_shards(muzzle.lerp(target, reach), direction, fade)
 			else:
 				_voidflame(muzzle, muzzle.lerp(target, reach), fade)
 	if delivery == "ground_wave" and seconds >= release:
@@ -309,8 +299,6 @@ func compose(spec: Dictionary, seconds: float, context: Dictionary, socket_query
 			"Prism":
 				if _sovereign_cleave:
 					_sovereign_cleave_impact(target, direction, age)
-				elif _prism:
-					_prism_impact(target, direction, age)
 				else:
 					_crystal_impact(target, direction, age)
 			"Pyro":
@@ -517,93 +505,6 @@ func _punch(spec: Dictionary, frame: float, tip: Vector2, direction: Vector2) ->
 # core accents use the additive batch. Everything derives from sampled time.
 # Mecha's heavier reactor punch, identity-scoped so Cheester stays unchanged.
 # All rings, lightning and fragments are pure sampled-clock packets.
-# Prism base mutant's own rainbow beam; the Sovereign keeps its existing move.
-# Each bounded render packet is derived from the shared absolute attack clock.
-func _prism_charge(point: Vector2, amount: float) -> void:
-	_light(point, (55.0 + amount * 115.0) * _unit, Color("d1e9ff"), amount * .35)
-	_stamp("flare", point, Vector2.ONE * (30.0 + amount * 52.0) * _unit, _time, Color(Color("ffffff"), amount * .75), "add")
-	for ring in range(6):
-		var color := Color.from_hsv(float(ring) / 6.0, .68, 1.0)
-		var rotation: float = _time * (1.5 if ring % 2 == 0 else -1.2)
-		_arc(point, (13.0 + ring * 6.0 + amount * 12.0) * _unit, rotation, rotation + TAU * .72, color, amount * .58, 1.8 * _unit, .8)
-	for i in range(12):
-		var phase: float = fposmod(_time * 1.0 + i / 12.0, 1.0)
-		var angle: float = i * TAU / 12.0 + _time * 1.4
-		var at: Vector2 = point + Vector2.from_angle(angle) * (50.0 - 30.0 * phase) * _unit
-		_diamond(at, Vector2(2.0, 5.0) * _unit, angle, Color(Color.from_hsv(float(i) / 12.0, .6, 1.0), amount * sin(phase * PI) * .7), true)
-
-# Spectrum Fracture: clip-scoped release ring and sampled beam-front shards.
-func _prism_fracture_floor(feet: Vector2, age: float) -> void:
-	var fade: float = _fade(age, .8)
-	if fade <= 0.0:
-		return
-	for ring in range(3):
-		var radius: float = (25.0 + age * (115.0 + float(ring) * 25.0)) * _unit
-		for segment in range(8):
-			var points := PackedVector2Array()
-			for i in range(7):
-				var angle: float = float(segment) * TAU / 8.0 + float(i) * .09 + age * .3
-				points.append(feet + Vector2(cos(angle) * radius, sin(angle) * radius * .2))
-			var color := Color.from_hsv(float(segment) / 8.0, .65, 1.0, fade * .6)
-			_line(points, color, (3.2 - float(ring) * .5) * _unit, "add")
-
-func _prism_fracture_shards(point: Vector2, direction: Vector2, opacity: float) -> void:
-	var normal: Vector2 = direction.orthogonal()
-	for i in range(14):
-		var phase: float = fposmod(_time * 1.1 + float(i) * .19, 1.0)
-		var at: Vector2 = point - direction * phase * 90.0 * _unit + normal * sin(float(i) * 2.1 + _time * 4.0) * (10.0 + phase * 30.0) * _unit
-		var color := Color.from_hsv(float(i) / 14.0, .65, 1.0, opacity * (1.0 - phase) * .8)
-		_diamond(at, Vector2(3.5, 11.0) * _unit * (1.0 - phase * .5), direction.angle() + _time, color, true)
-
-func _prism_beam(start: Vector2, end: Vector2, opacity: float) -> void:
-	var delta: Vector2 = end - start
-	if delta.length() < _unit:
-		return
-	var direction: Vector2 = delta.normalized()
-	var normal: Vector2 = direction.orthogonal()
-	for strand in range(5):
-		var previous_a := Vector2.ZERO
-		var previous_b := Vector2.ZERO
-		var color := Color.from_hsv(float(strand) / 5.0, .68, 1.0)
-		for i in range(15):
-			var u: float = float(i) / 14.0
-			var spread: float = (strand - 2.0) * (4.0 + u * 9.0) * _unit
-			var wave: float = sin(u * 13.0 - _time * 7.0 + strand * 1.3) * (2.0 + u * 7.0) * _unit
-			var center: Vector2 = start.lerp(end, u) + normal * (spread + wave)
-			var width: float = (4.0 + u * 7.0) * _unit
-			var a: Vector2 = center + normal * width
-			var b: Vector2 = center - normal * width
-			if i > 0:
-				var edge := Color(color, opacity * .14)
-				var inner := Color(color.lightened(.4), opacity * .3)
-				_triangle(previous_a, previous_b, a, edge, inner, edge)
-				_triangle(previous_b, b, a, inner, inner, edge)
-				_line(PackedVector2Array([previous_a, a]), Color(color.lightened(.5), opacity * .52), 1.5 * _unit, "add")
-			previous_a = a
-			previous_b = b
-	for i in range(18):
-		var phase: float = fposmod(_time * 1.35 + i * .137, 1.0)
-		var at: Vector2 = start.lerp(end, phase) + normal * sin(i * 4.1 + _time * 4.0) * (8.0 + phase * 42.0) * _unit
-		var color := Color.from_hsv(float(i) / 18.0, .65, 1.0)
-		_diamond(at, Vector2(2.0, 5.0) * _unit, _time + i, Color(color, opacity * sin(phase * PI) * .75), true)
-	_light(end, 105.0 * _unit, Color("cceaff"), opacity * .25)
-
-func _prism_impact(point: Vector2, direction: Vector2, age: float) -> void:
-	var fade: float = _fade(age, .9)
-	if fade <= 0.0:
-		return
-	_light(point, (110.0 + age * 90.0) * _unit, Color("e2edff"), fade * .38)
-	if age < .28:
-		_stamp("flare", point, Vector2.ONE * (80.0 + age * 95.0) * _unit, direction.angle(), Color(Color("ffffff"), _fade(age, .28) * .82), "add")
-	for ring in range(6):
-		var color := Color.from_hsv(float(ring) / 6.0, .66, 1.0)
-		_arc(point, (12.0 + age * (90.0 + ring * 15.0)) * _unit, age * (1.0 + ring * .3), age * (1.0 + ring * .3) + TAU * .82, color, fade * .62, 1.7 * _unit, .8)
-	for i in range(24):
-		var ray := Vector2.from_angle(i * TAU / 24.0 + _hash(i) * .3)
-		var at: Vector2 = point + ray * age * (50.0 + _hash(i + 10) * 110.0) * _unit + Vector2(0, age * age * 35.0) * _unit
-		var color := Color.from_hsv(float(i) / 24.0, .62, 1.0)
-		_diamond(at, Vector2(2.4, 6.0) * _unit * fade, age * 4.0 + i, Color(color, fade * .8), true)
-
 func _mecha_charge(point: Vector2, amount: float) -> void:
 	_light(point, (55.0 + amount * 105.0) * _unit, Color("57eaff"), amount * .4)
 	_stamp("glow", point, Vector2.ONE * (32.0 + amount * 50.0) * _unit, 0.0, Color(Color("2dd8ff"), amount * .48), "add")

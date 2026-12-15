@@ -55,3 +55,9 @@ Before writing any effect, confirm it is actually reached in game:
   from 2.5 s to 4.0 s. Find all users and state it before changing it.
 - **Growing effects run off screen.** Rays, rings, light, and shards that grew with
   age reached far past the screen. Cap them and fade them.
+- **Plan merged before approval.** A docs-only plan PR was merged before the user approved
+  it. Fix: merge a plan PR only after the user approves it, even if the PR is docs-only.
+- **Configure-time gates.** A native flag must gate both the sample call and the
+  `_configure_*` library builders. Check the builders too, or the old study still builds.
+- **Backups follow the repo convention.** Use `Backups/<Name>_PreNative/` with `.txt`
+  snapshots and a README. Do not invent a new folder shape.

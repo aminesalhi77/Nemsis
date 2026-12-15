@@ -26,7 +26,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"Aether": return 5
 		"Umbra": return 6
 		"Mecha": return 7
-		"Prism": return 8
+			# PL3: Prism impacts come from the native NemsisPrismSpectrumFracture. Restore "return 8" to roll back.
+		"Prism": return -1
 	return -1
 
 static func contact_age(spec: Dictionary, seconds: float) -> float:
