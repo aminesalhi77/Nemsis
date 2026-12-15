@@ -66,8 +66,15 @@ void fragment() {
         vec3 pearl = vec3(0.78, 0.92, 1.0);
         glow += deep * shell * 0.35 + cold * body * 0.58;
         glow += pearl * (edge * 0.56 + inner * 0.19 + filaments * 0.24 + tip * 0.42);
+        // Fine, moving spectral refractions live within the existing blade.
+        // Reuse existing noise: no new texture lookups or larger screen area.
+        float refraction = 0.5 + 0.5 * sin(a * 13.0 - r * 21.0 + drift * 5.0 + n2 * 2.0);
+        float glancing = body * (0.25 + 0.75 * progress) * refraction * 0.15;
+        glow += mix(deep, pearl, refraction) * glancing;
         // Short impact core, expanding refraction and sparse animated glints.
+        // The additional pinpoint fades with the native contact envelope.
         float core = exp(-r * 16.0) * impact;
+        float contact_flash = core * core * 0.34;
         float halo = exp(-r * 5.0) * (impact * 0.60 + fracture * 0.16);
         float ring_r = 0.10 + clamp(attack_age, 0.0, 0.65) * 0.44;
         float ring = soft_band(r - ring_r, 0.020 + 0.014 * n) * fracture * 0.23;
@@ -79,10 +86,23 @@ void fragment() {
         vec2 cell = floor(field);
         vec2 local = fract(field) - 0.5;
         vec2 jitter = vec2(hash21(cell + 4.1), hash21(cell + 17.7)) - 0.5;
-        float spark = exp(-length(local - jitter * 0.6) * 26.0);
-        spark *= step(0.78, hash21(cell + 38.2)) * shards * smoothstep(0.04, 0.20, r) * 0.30;
-        glow += cold * (halo + ring + cracks + spark);
-        glow += pearl * core * 0.78;
+        vec2 spark_pos = local - jitter * 0.6;
+        float selection = step(0.78, hash21(cell + 38.2));
+        float visibility = shards * smoothstep(0.04, 0.20, r) * selection;
+        float spark = exp(-length(spark_pos) * 26.0) * visibility * 0.30;
+        // A few bright crystal flecks appear on contact. Their cell field
+        // expands outwards and their slender tails fade independently later.
+        vec2 radial_seed = cell + jitter + vec2(0.001, 0.002);
+        vec2 radial = radial_seed * inversesqrt(max(dot(radial_seed, radial_seed), 0.0001));
+        float along = dot(spark_pos, radial);
+        float across = abs(dot(spark_pos, vec2(-radial.y, radial.x)));
+        float shard_shape = 1.0 - smoothstep(0.11, 0.19, abs(along) * 0.65 + across * 1.8);
+        float crystal_fragment = shard_shape * selection * impact * smoothstep(0.06, 0.22, r) * 0.23;
+        float tail_shape = (1.0 - smoothstep(0.0, 0.45, abs(along + 0.13))) * (1.0 - smoothstep(0.0, 0.12, across));
+        float tail_fade = smoothstep(0.02, 0.18, attack_age) * (1.0 - smoothstep(0.50, 0.85, attack_age));
+        float spark_tail = tail_shape * visibility * tail_fade * 0.16;
+        glow += cold * (halo + ring + cracks + spark + spark_tail);
+        glow += pearl * (core * 0.78 + contact_flash + crystal_fragment);
         // Local background contrast is deliberately limited so combat remains
         // legible. Premultiplied blending makes the darkening and glow one pass.
         shadow = (1.0 - smoothstep(0.35, 0.88, r)) * fracture * 0.18;
