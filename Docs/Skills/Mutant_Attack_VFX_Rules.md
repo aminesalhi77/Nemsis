@@ -6,8 +6,10 @@ Read `VFX_Quality_Rules.md` and `MGG_Animation_Reference.md` as well.
 ## Approval and identity
 - Work one mutant attack at a time. Inspect the exact mutant, gene, authored
   motion, socket, delivery, release, contact, sustain and recovery first.
-- Describe the full proposed visual sequence and wait for user approval before
-  implementation, unless that attack's description was already approved.
+- Number VFX plans PL0, PL1, PL2, and so on. Plan and reason about the visual
+  sequence before implementation; describe it fully and wait for user approval
+  unless that attack's description was already approved. These are plan labels,
+  not GitHub pull request numbers.
 - Use the user's Sovereign's Cleave PR 140 + 141 result as a visual quality
   baseline, not an effect to recolor. It was liked visually; FPS, 1440p and
   phone compatibility were not established by that feedback.

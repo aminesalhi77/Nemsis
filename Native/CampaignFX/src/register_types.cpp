@@ -5,6 +5,7 @@
 #include "sovereign_faultbreaker_node.h"
 #include "sovereign_aetherfall_node.h"
 #include "gravebound_tremor_node.h"
+#include "gravebound_grasp_node.h"
 #include "diver_hadal_grasp_node.h"
 #include "ember_serpent_breath_node.h"
 #include "ember_serpent_black_sun_node.h"
@@ -22,6 +23,7 @@ static void initialize_campaign_fx(ModuleInitializationLevel level) {
         ClassDB::register_class<NemsisSovereignFaultbreaker>();
         ClassDB::register_class<NemsisSovereignAetherfall>();
         ClassDB::register_class<NemsisGraveboundTremor>();
+        ClassDB::register_class<NemsisGraveboundGrasp>();
         ClassDB::register_class<NemsisDiverHadalGrasp>();
         ClassDB::register_class<NemsisSerpentBreath>();
         ClassDB::register_class<NemsisSerpentBlackSun>();
