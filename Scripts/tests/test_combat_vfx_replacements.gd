@@ -17,10 +17,11 @@ func _run() -> void:
 		{"id":"CrowReactor", "motion":"attack_mecha", "projectile":2, "impact":3, "area":7},
 		{"id":"Terra", "motion":"attack_terra", "projectile":4, "impact":4},
 		{"id":"AbyssalDiver", "motion":"attack_aqua", "area":2},
-		{"id":"SkeletonKing", "motion":"attack_terra", "area":3},
+
 	]
 	check(not Replacements.for_motion("Gravebound", "attack_umbra").is_empty(), "Previous Gravebound mapping retained for backup")
 	check(Replacements.for_motion("RiftBellower", "attack_terra").is_empty(), "Rift unchanged")
+	check(Replacements.for_motion("SkeletonKing", "attack_terra").is_empty(), "Crownfall uses the composer, not the library area replacement")
 	check(Replacements.for_motion("Aqua", "attack_other").is_empty(), "unknown motion unchanged")
 	for item: Dictionary in cases:
 		for flipped: bool in [false, true]:
