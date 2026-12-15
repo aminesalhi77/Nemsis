@@ -81,3 +81,14 @@ phase/bounds and C/C++ linkage checks plus static parsing passed. Godot shader c
 visual appearance, both facings, marker/floor alignment, cancellation, effects
 toggle and GPU/device performance have not been verified. Back up saves and
 rebuild the native library before any eventual PC test.
+
+## Canvas-free tremor (presentation change, Gravebound Tremor)
+
+Requested: no canvas look for any mutant attack except Terra. This covers the two canvas helpers of the Gravebound Tremor attack. The wrapper, shader and native samples are unchanged.
+
+- `Scripts/Mutants/GraveboundTremorTerrain.gd` has no `draw_*` call. Each grave marker and stone chip is one pooled `Sprite2D`. A generated mask (red = face, green = bevelled side, blue = fracture line) is coloured per instance by the new `Assets/VFX/Shaders/GraveboundTremorStone.gdshader`. Marker edges and the two rune strokes are stretched glow strokes (edges normal blend, runes additive).
+- The three marker asymmetries (by index % 3) and the chip shape are baked into the masks. The packet's per-object sizes, angles and glow still drive position, size and tint.
+- `Scripts/Mutants/GraveboundTremorSpirits.gd` has no `draw_*` call. Each wisp is a stretched soft glow with an additive core. Each mote is a stretched glow.
+- Mobile still thins the same secondary objects (terrain index 12 and up, spirits index 20 and up, on odd indexes).
+- Backups: `Backups/GraveboundTremor_PreCanvas/GraveboundTremorTerrain.gd.txt` and `GraveboundTremorSpirits.gd.txt`.
+- Not run in Godot. Check the marker silhouettes, rune strokes and wisp brightness on PC and mobile.
