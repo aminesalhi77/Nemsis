@@ -44,7 +44,7 @@ check real playback, impact placement and timing, camera/HUD, recovery and
 interruption, VFX brightness, both facings and joint continuity. Numeric tests
 cannot establish visual quality or a complete animation approval.
 
-## Dedicated native redesign — unmerged, PC review pending
+## Dedicated native redesign — PC review pending
 Aetherfall now has an attack-specific `SovereignAetherfallVFX.gd`, C phase
 sampler/C++ binding and `SovereignAetherfall.gdshader`. Separate local shader
 instances follow the home launch position, animated sword tip and target ground

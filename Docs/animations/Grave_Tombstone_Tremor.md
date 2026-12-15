@@ -38,7 +38,7 @@ visual quality. No Godot, headless engine or screenshots were run. PC review
 must include both facings, wave direction/timing, floor placement, seams,
 HUD/zoom, damage timing, interruption, return to idle, shared defeat and revival.
 
-## Dedicated native redesign — unmerged, awaiting PC review
+## Dedicated native redesign — awaiting PC review
 The current batch replaces this attack's old generic visuals with a separate
 `GraveboundTremorVFX.gd`, C phase sampler/C++ binding and
 `GraveboundTombstoneTremor.gdshader`. Ground sigils, a traveling fissure,

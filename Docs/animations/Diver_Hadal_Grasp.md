@@ -39,7 +39,7 @@ No Godot, headless engine or screenshots were run. PC review must include both
 facings, effect direction and alignment, seams, HUD/zoom, damage timing,
 interruptions, return to idle, shared ash defeat and revival.
 
-## Dedicated native redesign — unmerged, awaiting PC review
+## Dedicated native redesign — awaiting PC review
 `DiverHadalGraspVFX.gd`, its own C sampler/C++ binding and the bounded
 `DiverHadalGrasp.gdshader` replace the generic layers for this exact attack.
 Deep-violet and teal spectral tendrils deform as they travel from the moving

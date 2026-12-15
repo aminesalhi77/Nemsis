@@ -40,7 +40,7 @@ contact, continuity, interruptions, shared defeat or revival. No Godot,
 headless engine or screenshots were run. Test those cases on PC, including one
 damage event and HUD/camera restoration.
 
-## Dedicated native redesign — unmerged, awaiting PC review
+## Dedicated native redesign — awaiting PC review
 Black Sun now has `EmberSerpentBlackSunVFX.gd`, its own C phase sampler/C++
 binding and `EmberSerpentBlackSun.gdshader`. A dark occluding core with an
 animated violet-orange corona charges at the moving jaw. At frame 48 its

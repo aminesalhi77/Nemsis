@@ -39,7 +39,7 @@ quality. No Godot, headless engine or screenshots were run. Review both facings,
 flame origin, ring placement, continuous-to-cutout transitions, camera/HUD,
 interruptions, one damage contact and shared ash defeat/revival on PC.
 
-## Dedicated native redesign — unmerged, awaiting PC review
+## Dedicated native redesign — awaiting PC review
 This attack now calls its own `EmberSerpentBreathVFX.gd`, C phase sampler,
 C++ binding and `EmberSerpentBreath.gdshader`. The bounded shader deforms its
 orange flame edge and internal rolling heat continuously, with a jaw charge,
