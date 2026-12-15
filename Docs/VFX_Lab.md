@@ -1,5 +1,12 @@
 # Nemsis VFX Lab
 
+> **Native foundation update:** The normal game requires the native library at
+> startup. The floating sanctuary's `+` stardust also requires the
+> native `NemsisCampaignFX` extension. The active descriptor is tracked, but
+> each platform must build its matching library; see `Native/CampaignFX/README.md`.
+> The lab itself retains its force-fallback comparison. Extension loading and
+> the missing-library/save safeguards have not been tested in Godot.
+
 Open `Scenes/UI/VFXLab.tscn` in Godot and use **Run Current Scene** (F6).
 The lab itself does not modify campaign, combat, breeding or inventory, but
 project autoloads still start: SaveManager loads and autosaves, including on

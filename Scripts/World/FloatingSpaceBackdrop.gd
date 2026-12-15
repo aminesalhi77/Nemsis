@@ -11,6 +11,8 @@ const SHIP: Texture2D = preload("res://Assets/Environment/FloatingIslands/Spaces
 # Optional isolated preview overrides. Defaults preserve the live world.
 @export var atmosphere_texture: Texture2D
 @export var extra_space_life: bool = false
+# Live island enables this; isolated art previews need not load native code.
+@export var require_native_stardust: bool = false
 @export_range(0.0, 200.0, 1.0) var ship_speed: float = 28.0
 @export_range(0.05, 1.0, 0.01) var ship_scale: float = 0.09
 
@@ -63,15 +65,30 @@ func _ready() -> void:
 	near_stars.drift_multiplier = 2.2
 	near_stars.z_index = -2
 	add_child(near_stars)
-	var dust: Control = preload("res://Scripts/UI/VFXAmbientStudy.gd").new()
-	dust.name = "LibraryStardust"
-	dust.set("style", 1)
-	dust.set("loop_animation", true)
-	dust.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dust.modulate.a = 0.18
-	dust.size = field_size
-	dust.z_index = -2
-	add_child(dust)
+	if require_native_stardust:
+		# The live field owns its simulation and drawing in native code.
+		var dust: Node2D = ClassDB.instantiate("NemsisIslandStardust") as Node2D
+		if dust:
+			dust.name = "LibraryStardust"
+			dust.set("field_size", field_size)
+			dust.z_index = -2
+			add_child(dust)
+		else:
+			if SaveManager:
+				SaveManager._island_transition_in_progress = true
+			push_error("Native island stardust could not be instantiated; saving paused.")
+			call_deferred("_native_stardust_failed")
+	else:
+		# Isolated art previews retain the original GDScript study.
+		var dust: Control = preload("res://Scripts/UI/VFXAmbientStudy.gd").new()
+		dust.name = "LibraryStardust"
+		dust.set("style", 1)
+		dust.set("loop_animation", true)
+		dust.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dust.modulate.a = 0.18
+		dust.size = field_size
+		dust.z_index = -2
+		add_child(dust)
 	if extra_space_life:
 		var life := FantasyLife.new()
 		life.name = "FantasySpaceLife"
@@ -82,6 +99,10 @@ func _ready() -> void:
 	_add_ship("DistantSpaceship", 1.0, 1.0, 0.25, 0.18)
 	_add_ship("DistantSpaceship2", 0.78, 0.70, 0.42, 0.46)
 	_add_ship("DistantSpaceship3", 0.62, 1.25, 0.70, 0.75)
+
+func _native_stardust_failed() -> void:
+	OS.alert("Native island stardust could not be initialized. Saving has been paused. Rebuild the matching library and restart Godot.", "Native game library required")
+	get_tree().quit(1)
 
 func _add_ship(node_name: String, scale_factor: float, speed_factor: float, lane: float, phase: float) -> void:
 	var size: float = ship_scale * scale_factor

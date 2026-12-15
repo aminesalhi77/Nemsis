@@ -1,6 +1,7 @@
 extends Control
 ## Ambient and transition motion studies. No portals, combat, scene switches,
 ## rewards, saves or shared grey-ash defeat behavior are modified.
+const NativeRequirement = preload("res://Scripts/World/NativeStardustRequirement.gd")
 const COUNT := 32
 const DETAIL_COUNT := 12
 const DURATION := 2.0
@@ -11,19 +12,25 @@ var show_reference := true
 var loop_animation := false
 var _redraw_elapsed: float = 0.0
 var force_fallback := false
+# Only the real island opts in. The lab can still explicitly compare fallback.
+var require_native := false
+var _native_failed := false
 var elapsed := 0.0
 var _native: RefCounted
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not force_fallback and ClassDB.class_exists("NemsisCampaignFX"):
+	if (require_native or not force_fallback) and ClassDB.class_exists("NemsisCampaignFX"):
 		var candidate := ClassDB.instantiate("NemsisCampaignFX") as RefCounted
 		if candidate and candidate.has_method("sample_ambient_motes"):
 			_native = candidate
+	if require_native and not NativeRequirement.inspect_candidate(_native).get("ok", false):
+		_fail_native("Native stardust could not be initialized.")
+		return
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree():
+	if _native_failed or not is_visible_in_tree():
 		return
 	if loop_animation:
 		elapsed = fposmod(elapsed + maxf(delta, 0.0), DURATION)
@@ -37,7 +44,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var unit := minf(size.x, size.y) / 500.0
-	if unit <= 0.0 or elapsed >= DURATION:
+	if _native_failed or unit <= 0.0 or elapsed >= DURATION:
 		return
 	var t := clampf(elapsed / DURATION, 0.0, 1.0)
 	var envelope := maxf(0.0, sin(PI * t))
@@ -46,8 +53,13 @@ func _draw() -> void:
 	var tint: Color = COLORS[clampi(style, 0, 9)]
 	var motes := PackedFloat32Array()
 	if _native:
-		motes = _native.call("sample_ambient_motes", t, style, COUNT)
-	if motes.size() != COUNT * 4:
+		var sampled: Variant = _native.call("sample_ambient_motes", t, style, COUNT)
+		if sampled is PackedFloat32Array:
+			motes = sampled
+	if not NativeRequirement.valid_samples(motes, COUNT):
+		if require_native:
+			_fail_native("Native stardust returned invalid particle data.")
+			return
 		motes = _fallback(t)
 	match style:
 		0:
@@ -104,8 +116,13 @@ func _draw() -> void:
 				draw_arc(center, (95.0 - 45.0 * t) * unit, a, a + 0.9, 24, Color(tint, envelope * 0.75), 3.0 * unit, true)
 	var details := PackedFloat32Array()
 	if _native and _native.has_method("sample_ambient_details"):
-		details = _native.call("sample_ambient_details", t, style, DETAIL_COUNT)
-	if details.size() != DETAIL_COUNT * 4:
+		var sampled: Variant = _native.call("sample_ambient_details", t, style, DETAIL_COUNT)
+		if sampled is PackedFloat32Array:
+			details = sampled
+	if not NativeRequirement.valid_samples(details, DETAIL_COUNT):
+		if require_native:
+			_fail_native("Native stardust returned invalid detail data.")
+			return
 		details = _fallback_details(t)
 	_draw_details(center, extent, unit, t, tint, details)
 	for i: int in range(COUNT):
@@ -220,3 +237,20 @@ func _fallback(t: float) -> PackedFloat32Array:
 				point = Vector2(cos(a) * r, sin(a) * r * 0.75)
 		result.append_array(PackedFloat32Array([point.x, point.y, envelope * sin(PI * life), 0.7 + 0.15 * float(i % 3)]))
 	return result
+
+# Never continue with fallback for the live island. Pausing save writes first
+# protects the snapshot if an extension fails while the world is loading.
+func _fail_native(reason: String) -> void:
+	if _native_failed:
+		return
+	_native_failed = true
+	set_process(false)
+	var saver: Node = get_node_or_null("/root/SaveManager")
+	if saver:
+		saver.set("_island_transition_in_progress", true)
+	push_error(reason + " " + NativeRequirement.MESSAGE)
+	call_deferred("_show_native_failure", reason)
+
+func _show_native_failure(reason: String) -> void:
+	OS.alert(reason + "\n\n" + NativeRequirement.MESSAGE, "Native stardust required")
+	get_tree().quit(1)

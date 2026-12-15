@@ -5,6 +5,7 @@ const GROUND_TEX_PATH: String = "res://Assets/Environment/GroundedMap_BG.png"
 const IslandLayout = preload("res://Scripts/World/FloatingIslandLayout.gd")
 const IslandAdapter = preload("res://Scripts/World/IslandWorldAdapter.gd")
 const IslandBackdrop = preload("res://Scripts/World/FloatingSpaceBackdrop.gd")
+const NativeStardustRequirement = preload("res://Scripts/World/NativeStardustRequirement.gd")
 const MigrationPreflight = preload("res://Scripts/World/IslandMigrationPreflight.gd")
 const MigrationDraft = preload("res://Scripts/World/IslandMigrationDraft.gd")
 const FineGridDraft = preload("res://Scripts/World/IslandFineGridDraft.gd")
@@ -107,10 +108,20 @@ var style_score: int = 0
 
 func _ready() -> void:
 	if GameManager.world_layout in ["floating_islands_v1", "floating_islands_v2"]:
+		# Also guard direct scene launches, before restoring the island snapshot.
+		if not NativeStardustRequirement.probe().get("ok", false):
+			if SaveManager:
+				SaveManager._island_transition_in_progress = true
+			push_error(NativeStardustRequirement.MESSAGE)
+			call_deferred("_native_stardust_unavailable")
+			return
 		_setup_floating_islands()
 		if not _island_placement_adapter:
 			SaveManager._island_transition_in_progress = true
 			push_error("Island world could not be configured; saving paused to protect the snapshot")
+			return
+		if not get_node_or_null("IslandSpaceBackdrop/LibraryStardust"):
+			# The backdrop already blocked saves and scheduled an error.
 			return
 	else:
 		_setup_ground()
@@ -120,6 +131,10 @@ func _ready() -> void:
 	call_deferred("_initialize_sanctuary_entities")
 	queue_redraw()
 	call_deferred("_consume_menu_handoff")
+
+func _native_stardust_unavailable() -> void:
+	OS.alert(NativeStardustRequirement.MESSAGE, "Native stardust required")
+	get_tree().quit(1)
 
 ## The main menu can ask the hub to raise one of its overlay panels on arrival
 ## (ROSTER in the menu's nav strip). The request is a static on the menu script
@@ -164,6 +179,7 @@ func _setup_floating_islands() -> void:
 	backdrop.field_size = ISLAND_ART_SIZE + space_margin * 2.0
 	backdrop.atmosphere_texture = ISLAND_SPACE
 	backdrop.extra_space_life = true
+	backdrop.require_native_stardust = true
 	backdrop.position = art_origin - space_margin * ISLAND_SCALE
 	backdrop.scale = Vector2.ONE * ISLAND_SCALE
 	backdrop.z_index = -55
@@ -433,6 +449,10 @@ func _offer_floating_island_migration() -> void:
 	_island_migration_dialog.popup_centered()
 
 func _confirm_floating_island_migration() -> void:
+	# Do not migrate or save a layout that cannot be entered on this build.
+	if not NativeStardustRequirement.probe().get("ok", false):
+		_show_migration_message(NativeStardustRequirement.MESSAGE)
+		return
 	var bm: BuildingManager = get_node_or_null("BuildingManager") as BuildingManager
 	var main: Node = get_parent()
 	if not bm or bm.is_placing or bm.is_moving or not main or not main.has_method("go_to_base"):
