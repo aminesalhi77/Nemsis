@@ -50,37 +50,28 @@ void fragment() {
         float ahead=1.0-smoothstep(reach-0.07,reach+0.025,x);
         float inside=smoothstep(-0.035,0.04,x)*(1.0-smoothstep(0.98,1.04,x));
         float trail=inside*ahead*fissure;
-        light+=(amber*glow*0.30+hot*cut*0.48)*trail;
-        // Layered crystal teeth emerge as the wave reaches each local cell.
-        vec2 grid=vec2(x*13.0, y);
-        float cell=floor(grid.x), local=fract(grid.x)-0.5;
-        float seed=hash21(vec2(cell,3.2));
-        float arrived=smoothstep(cell/13.0-0.06,cell/13.0+0.035,reach)*trail;
-        float tooth_height=(0.14+seed*0.38)*arrived;
-        float side=abs(local+(y*0.7)*(seed-0.5));
-        float tooth=(1.0-smoothstep(0.21,0.25,side))*smoothstep(-0.03,0.03,-y)*
-                    (1.0-smoothstep(tooth_height-0.04,tooth_height+0.02,-y));
-        float facets=0.35+0.55*step(local,0.0)+fine*0.15;
-        light+=(dark*0.75+amber*0.35)*tooth*facets*arrived;
-        opacity+=tooth*0.65*arrived;
+        // Branching hairline fractures and a hot leading pulse cool behind
+        // the wave. Fine structure adds detail without extra full-screen passes.
+        float branch_curve=0.09*sin(x*23.0+n*4.0)+(n-0.5)*0.12;
+        float branch_distance=abs(y-path-branch_curve);
+        float branch=exp(-branch_distance*75.0)*smoothstep(0.38,0.72,fine);
+        float front_pulse=exp(-abs(x-reach)*38.0);
+        float cooling=0.38+0.62*exp(-max(0.0,reach-x)*6.0);
+        light+=(amber*glow*0.23+hot*cut*0.36*cooling+amber*branch*0.19)*trail;
+        light+=hot*front_pulse*exp(-dist*13.0)*trail*0.30;
+        // Native-sampled faceted fragments form the physical wave above this
+        // shader. Keep the emissive fracture beneath them instead of doubling
+        // the older procedural triangles.
         vec2 src=vec2((uv.x-source_u)*aspect_ratio,uv.y-0.64);
         vec2 dst=vec2((uv.x-target_u)*aspect_ratio,uv.y-0.64);
         float sr=length(src), dr=length(dst);
         float blast=exp(-dr*12.0)*impact;
         float shock=exp(-abs(dr-(0.04+(1.0-impact)*0.28))*42.0)*impact;
+        float source_shock=exp(-abs(length(vec2(src.x,src.y*2.3))-(0.05+(1.0-origin)*0.26))*42.0)*origin;
+        float target_shock=exp(-abs(length(vec2(dst.x,dst.y*2.2))-(0.08+(1.0-impact)*0.37))*34.0)*impact;
         light+=hot*(exp(-sr*18.0)*origin*0.55+blast*0.7)+amber*(exp(-sr*6.0)*origin*0.35+shock*0.5);
-        // Faceted target spires grow at contact, not during travel.
-        float bx=dst.x*8.0;
-        float shard_id=floor(bx+0.5);
-        float shard_x=fract(bx+0.5)-0.5;
-        float shard_seed=hash21(vec2(shard_id,17.0));
-        float shard_height=(0.14+shard_seed*0.28)*impact;
-        float shard_width=max(0.01,0.34-abs(dst.y)*1.2);
-        float shard=(1.0-smoothstep(shard_width,shard_width+0.08,abs(shard_x)))*
-                    smoothstep(-0.02,0.02,-dst.y)*(1.0-smoothstep(shard_height-0.04,shard_height+0.02,-dst.y));
-        shard*=(1.0-smoothstep(0.15,0.75,abs(dst.x)*4.0))*impact;
-        light+=(dark*0.75+amber*(0.35+0.35*step(shard_x,0.0)))*shard;
-        opacity+=shard*0.55;
+        light+=amber*(source_shock*0.24+target_shock*0.35);
+        // Contact debris is emitted by the attack-specific fragment sampler.
         float dust_noise=noise2(vec2(uv.x*17.0-elapsed*0.4,uv.y*12.0+elapsed*0.9));
         float dust=(exp(-sr*7.0)*origin+exp(-dr*5.0)*debris)*smoothstep(0.24,0.75,dust_noise);
         opacity+=dust*0.14;

@@ -60,3 +60,36 @@ VFX toggle, cancellation and GPU cost. Two local bounded shader instances and a
 lower-detail mobile path do not guarantee speed or mobile compatibility. Linux
 native builds, eager library load, C phase tests, linkage, static parsing and
 shader interface checks are not shader compilation or visual/runtime testing.
+
+## Substantial rebuild — PC review pending
+The user rejected PR 145's presentation and requested a per-effect minimum of
+2,000 source lines. The previous native effect is backed up in
+`Backups/SovereignFaultbreaker_PR145/`; the pre-native backup also remains.
+The dedicated sources total 2,633 lines including comments and blank lines;
+2,078 of those are the profile-bank file, primarily static silhouette data,
+not 2,000 lines of simulation logic. No visual quality is implied by the count.
+
+The first stage adds an attack-specific native, deterministic, absolute-frame
+fragment sampler and separate faceted geometry renderer. It stages 18 rising
+wave rocks, 18 target shards and 10 source fragments; the shader now emphasizes
+branching hot cracks rather than duplicating its old triangular rock shapes.
+Mobile skips half of the secondary shards while preserving the leading wave.
+Release and impact remain on frames 28 and 38; the new fragments apply no damage.
+The old single-pass design and these new pieces are not proof of visual quality.
+
+Design references consulted: VFXDoc's authoring guide describes anticipation,
+impact, sustain and release, and varying sizes/speeds/rhythms
+(https://vfxdoc.readthedocs.io/en/latest/vfx/authoringvfx/). Magic Media's
+real-time VFX guide discusses preserving readable timing and profiling particle
+density, overdraw and lighting on target hardware
+(https://magicmedia.studio/news-insights/how-to-optimize-real-time-vfx-for-pc-console-and-mobile-games/).
+These are design references only; no assets or code were copied and no reference
+animation is claimed to have been watched.
+
+The static profile bank supplies 256 deterministic variations of tip lean,
+shoulder height, facet position and light. Native phase, fragment and profile
+bounds/linkage checks, Linux debug/release builds and eager loading passed.
+No Godot or visual test has been run. The base home/target anchors still need
+a PC check for sword-to-ground connection, both directions, impact timing,
+scrubbing, cancellation, VFX toggle, visual quality and GPU cost. Back up saves
+and rebuild the native extension before opening Sovereign Studio.
