@@ -43,3 +43,23 @@ VFX guards. No Godot, headless runtime or screenshots were used. PC review must
 check real playback, impact placement and timing, camera/HUD, recovery and
 interruption, VFX brightness, both facings and joint continuity. Numeric tests
 cannot establish visual quality or a complete animation approval.
+
+## Dedicated native redesign — unmerged, PC review pending
+Aetherfall now has an attack-specific `SovereignAetherfallVFX.gd`, C phase
+sampler/C++ binding and `SovereignAetherfall.gdshader`. Separate local shader
+instances follow the home launch position, animated sword tip and target ground
+for an animated launch seal, moving sword filaments and landing ring/column with
+motes. The old generic VFX composer and impact are suppressed for this attack;
+`WeaponTrail` remains. The previous controller, composer and impact mapping are
+saved in `Backups/SovereignAetherfall_PreNative/`. The existing leap and single
+contact at frame 38 are unchanged. The landing is gated by that contact and
+not an additional hit. If no target-ground argument is provided, the existing
+fallback uses target position, which may need alignment review.
+
+Native Linux debug/release builds, eager load, native phase/linkage, GDScript
+parsing and static shader checks do not prove Godot compilation, visuals, 1440p
+quality, mobile support, performance or timing in-engine. PC review must check
+both directions, moving sword attachment, landing location, disabled effects,
+cancellation and camera framing. Three bounded shader instances with a reduced
+mobile detail path are not a performance guarantee. Rebuild the native library
+and restart Godot before review; back up saves before the Sovereign Studio.
