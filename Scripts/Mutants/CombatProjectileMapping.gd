@@ -26,7 +26,8 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"Umbra":
 			if authored == "umbra_abyssal_maw": return 6
 		"Prism":
-			if authored == "prism_spectrum_fracture": return 8
+			# PL3: the native NemsisPrismSpectrumFracture owns this attack. Restore "return 8" to roll back.
+			if authored == "prism_spectrum_fracture": return -1
 		"Gravebound":
 			if authored == "gravebound_grasp": return 9
 	return -1

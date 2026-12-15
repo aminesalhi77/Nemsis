@@ -28,5 +28,6 @@ static func style_for(spec: Dictionary, identity: String) -> int:
 		"Umbra":
 			if delivery == "ranged" and style == "umbra_abyssal_maw": return 6
 		"Prism":
-			if delivery == "ranged" and style == "prism_spectrum_fracture": return 8
+			# PL3: the native NemsisPrismSpectrumFracture owns this attack. Restore "return 8" to roll back.
+			if delivery == "ranged" and style == "prism_spectrum_fracture": return -1
 	return -1

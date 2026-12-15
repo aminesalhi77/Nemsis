@@ -41,6 +41,11 @@ static func probe() -> Dictionary:
 		return {"ok": false, "reason": "missing_native_serpent_breath_rebuild_library"}
 	if not ClassDB.class_exists("NemsisSerpentBlackSun") or not ClassDB.can_instantiate("NemsisSerpentBlackSun") or not ClassDB.class_has_method("NemsisSerpentBlackSun", "sample"):
 		return {"ok": false, "reason": "missing_native_serpent_black_sun_rebuild_library"}
+	if not ClassDB.class_exists("NemsisPrismSpectrumFracture") or not ClassDB.can_instantiate("NemsisPrismSpectrumFracture"):
+		return {"ok": false, "reason": "missing_native_prism_spectrum_fracture_rebuild_library"}
+	for method: String in ["sample_crystal", "sample_motes", "sample_bands", "sample_core", "sample_riders", "sample_glints", "sample_shafts", "sample_burst", "sample_rings", "sample_flares", "sample_caustic", "sample_lights"]:
+		if not ClassDB.class_has_method("NemsisPrismSpectrumFracture", method):
+			return {"ok": false, "reason": "missing_native_prism_spectrum_fracture_rebuild_library"}
 	if not ClassDB.class_exists(Stardust.CLASS_NAME):
 		return {"ok": false, "reason": "missing_class"}
 	var candidate: Variant = ClassDB.instantiate(Stardust.CLASS_NAME)
