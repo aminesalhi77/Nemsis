@@ -35,7 +35,8 @@ func _run() -> void:
 		var field := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor/GroundWave/TombstoneField") as ColorRect
 		var markers := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor/GroundWave/RisingMarkers") as Node2D
 		var spirits := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor/GroundWave/SpectralWisps") as Node2D
-		check(is_instance_valid(node) and is_instance_valid(field) and is_instance_valid(markers) and is_instance_valid(spirits), "Dedicated GraveboundTremor layers exist")
+		var ritual := director.effect.get_node_or_null("SmokeAndMaterials/GraveboundTremor/GroundWave/ContactRitual") as ColorRect
+		check(is_instance_valid(node) and is_instance_valid(field) and is_instance_valid(markers) and is_instance_valid(spirits) and is_instance_valid(ritual), "Dedicated GraveboundTremor layers exist")
 		check(not is_instance_valid(director.effect.get_node_or_null("LightAndFilaments/LibraryImpact")), "Old generic impact suppressed")
 		if is_instance_valid(node) and is_instance_valid(field):
 			var mat := field.material as ShaderMaterial
@@ -43,6 +44,8 @@ func _run() -> void:
 			director.sample(10.0 / fps)
 			check(node.visible, "Gathering enabled")
 			director.sample(24.0 / fps)
+			if is_instance_valid(ritual):
+				check(not ritual.visible, "Contact ritual waits for impact")
 			check(float(mat.get_shader_parameter("reach")) > 0.0 and float(mat.get_shader_parameter("reach")) < 1.0, "Wave travels")
 			if is_instance_valid(markers):
 				var packet: PackedFloat32Array = markers.get("_packet")
@@ -56,6 +59,8 @@ func _run() -> void:
 					check(spirit_packet[12 * 8 + 3] == 0.0, "Contact wisps wait until contact")
 			check(is_zero_approx(float(mat.get_shader_parameter("contact"))), "No impact before contact")
 			director.sample(30.0 / fps)
+			if is_instance_valid(ritual):
+				check(ritual.visible, "Contact ritual appears on impact")
 			check(float(mat.get_shader_parameter("contact")) > 0.0, "Impact aligns with authored contact")
 			check(director.effect.commands.is_empty(), "Legacy composer suppressed")
 			director.effect.effects_enabled = false

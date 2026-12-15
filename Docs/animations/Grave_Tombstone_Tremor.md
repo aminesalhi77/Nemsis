@@ -69,9 +69,11 @@ shader markers. Release 18, contact 30 and gameplay are untouched.
 
 The next stage adds a separate deterministic spirit sampler and renderer:
 traveling grave wisps, post-contact wisps and small drifting motes have distinct
-lifetimes, spawn gates and trajectories. The dedicated production source
-currently has 634 lines including comments and blanks, not 2,000 lines of
-attack-specific logic. Further work is required; do not
+lifetimes, spawn gates and trajectories. A separate local ritual shader adds a
+gathering seal and a contact-gated plume and ring, with radial edge fades to
+avoid visible rectangular bounds. The dedicated production source currently has
+757 lines including comments and blanks, not 2,000 lines of attack-specific
+logic. Further work is required; do not
 inflate the count with data tables or present this as user-approved quality.
 Native debug/release builds, eager loads, deterministic terrain and spirit
 phase/bounds and C/C++ linkage checks plus static parsing passed. Godot shader compilation,
