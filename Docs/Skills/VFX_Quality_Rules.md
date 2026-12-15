@@ -49,8 +49,10 @@ claim that those effects are complete or approved.
 - Use C/C++ for reusable bounded, deterministic motion/simulation where suitable;
   Godot/GPU shaders/particles/geometry perform rendering. Explain honestly which
   part is native. Do not assert that C/C++ or Vulkan automatically makes an
-  effect better-looking or faster. Include a safe fallback and report unavailable
-  native methods accurately. Build binaries separately for each target.
+  effect better-looking or faster. Report unavailable native methods accurately.
+  The game foundation and live native attacks are mandatory; do not silently
+  fall back there. Lab studies may retain their separate fallback. Build binaries
+  separately for each target.
 - Preserve the current renderer and support game target hardware; profile and
   optimize overdraw, particle counts, allocations and shader cost. Do not change
   project renderer settings or enable new gameplay effects without review.

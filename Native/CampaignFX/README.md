@@ -7,9 +7,9 @@ an error and exits. This is a native foundation, not a rewrite of gameplay or
 UI: those systems remain in GDScript. The extension currently implements VFX
 sampling in C with C++ Godot bindings. The floating sanctuary's `+` stardust
 uses a dedicated C simulation and C++ Node2D renderer, without fallback; the lab remains a separate developer entrypoint with
-fallback comparison. Sovereign's Cleave also uses a dedicated native C/C++ effect. Rebuild the
-extension after pulling its source changes; an older binary does not contain
-the required renderer. Direct editor scene launches are not a production startup
+fallback comparison. Sovereign's Cleave and Voidflame Breath each have dedicated native C/C++
+phase code. Rebuild the extension after pulling their source changes; an older
+binary does not contain the required classes. Direct editor scene launches are not a production startup
 path and may have their own checks.
 
 `campaign_fx.gdextension` is the **active, tracked** descriptor. The compiled

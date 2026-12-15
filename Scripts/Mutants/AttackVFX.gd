@@ -13,6 +13,7 @@ var time: float = 0.0
 var effects_enabled: bool = true
 var sample_count: int = 0
 var commands: Array[Dictionary] = []
+const SovereignVoidflameShader: Shader = preload("res://Assets/VFX/Shaders/SovereignVoidflame.gdshader")
 const SovereignEnergyShader: Shader = preload("res://Assets/VFX/Shaders/SovereignCleaveEnergy.gdshader")
 const SovereignChargeShader: Shader = preload("res://Assets/VFX/Shaders/SovereignCleaveCharge.gdshader")
 const Replacements = preload("res://Scripts/Mutants/CombatVFXReplacements.gd")
@@ -37,6 +38,10 @@ var _sovereign_charge: ColorRect
 var _native_sovereign_cleave: Node2D
 var _is_native_sovereign_cleave := false
 var _mobile_sovereign_cleave := false
+var _is_native_sovereign_voidflame := false
+var _native_sovereign_voidflame: RefCounted
+var _voidflame_root: Node2D
+var _voidflame_field: ColorRect
 
 func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion: String, target_ground: Vector2 = Vector2(INF, INF)) -> void:
 	actor = source
@@ -46,6 +51,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	motion_key = motion
 	_replacement = Replacements.for_motion(source.sheet_prefix, motion)
 	_is_native_sovereign_cleave = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_prism"
+	_is_native_sovereign_voidflame = source.sheet_prefix == "CrystallineSovereign" and motion == "attack_umbra"
 	_mobile_sovereign_cleave = OS.has_feature("mobile")
 	spec = actor.rig.motions[motion]
 	z_index = 8
@@ -64,6 +70,7 @@ func setup(source: CombatSpriteAnimator, target: Vector2, home: Vector2, motion:
 	_configure_library_area()
 	_configure_extra_studies()
 	_configure_native_sovereign_cleave()
+	_configure_native_voidflame()
 	sample(0)
 
 func sample(seconds: float) -> void:
@@ -71,7 +78,7 @@ func sample(seconds: float) -> void:
 	sample_count += 1
 	visible = effects_enabled and is_instance_valid(actor) and is_instance_valid(actor.rig) and actor.rig.state == motion_key
 	commands = []
-	if visible and _replacement.is_empty():
+	if visible and _replacement.is_empty() and not _is_native_sovereign_voidflame:
 		var context: Dictionary = {
 			"unit": actor.get_world_visual_height() / 124.0,
 			"identity": actor.sheet_prefix,
@@ -86,6 +93,7 @@ func sample(seconds: float) -> void:
 	_sample_library_area(time)
 	_sample_extra_studies(time)
 	_sample_native_sovereign_cleave(time)
+	_sample_native_voidflame(time)
 	if _surface != null:
 		_surface.set_commands(commands, "mix")
 		_light.set_commands(commands, "add")
@@ -96,7 +104,7 @@ func _configure_library_impact() -> void:
 	if is_instance_valid(_impact_study):
 		_impact_study.queue_free()
 		_impact_study = null
-	if not is_instance_valid(actor) or _light == null:
+	if not is_instance_valid(actor) or _light == null or _is_native_sovereign_voidflame:
 		return
 	var style: int = int(_replacement.get("impact", -1)) if not _replacement.is_empty() else ImpactMapping.style_for(spec, actor.sheet_prefix)
 	if style < 0:
@@ -348,6 +356,81 @@ func _sample_native_sovereign_cleave(seconds: float) -> void:
 		mat.set_shader_parameter("fracture", clampf(phases[4], 0.0, 1.0))
 		mat.set_shader_parameter("shards", clampf(phases[5], 0.0, 1.0) if age >= 0.0 else 0.0)
 		_sovereign_energy.visible = true
+
+# Sovereign's original ranged motion owns the clock and the mouth socket. The
+# native phase sampler and a single bounded GPU pass never touch combat signals.
+func _configure_native_voidflame() -> void:
+	if is_instance_valid(_voidflame_root):
+		_voidflame_root.queue_free()
+		_voidflame_root = null
+	_voidflame_field = null
+	_native_sovereign_voidflame = null
+	if not _is_native_sovereign_voidflame:
+		return
+	if not ClassDB.class_exists("NemsisSovereignVoidflame") or not ClassDB.can_instantiate("NemsisSovereignVoidflame") or not ClassDB.class_has_method("NemsisSovereignVoidflame", "sample"):
+		push_error("Voidflame Breath requires the updated native library. Rebuild and restart Godot.")
+		return
+	_native_sovereign_voidflame = ClassDB.instantiate("NemsisSovereignVoidflame") as RefCounted
+	if not _native_sovereign_voidflame:
+		push_error("Could not initialize native Voidflame Breath.")
+		return
+	_voidflame_root = Node2D.new()
+	_voidflame_root.name = "NativeSovereignVoidflame"
+	_voidflame_root.hide()
+	_surface.add_child(_voidflame_root)
+	_voidflame_field = _make_sovereign_shader_layer("VoidflameField", SovereignVoidflameShader, _voidflame_root)
+
+func _sample_native_voidflame(seconds: float) -> void:
+	if not is_instance_valid(_voidflame_root) or not is_instance_valid(_voidflame_field) or not is_instance_valid(_native_sovereign_voidflame):
+		return
+	_voidflame_root.hide()
+	_voidflame_field.hide()
+	if not visible:
+		return
+	var fps: float = float(spec.get("fps", 0.0))
+	var release: float = float(spec.get("release", -1.0))
+	var impact: float = float(spec.get("impact", -1.0))
+	var sustain: float = float(spec.get("sustain_end", impact))
+	if not is_finite(fps) or fps <= 0.0:
+		return
+	var phases: Variant = _native_sovereign_voidflame.call("sample", seconds * fps, release, impact, sustain)
+	if not phases is PackedFloat32Array or phases.size() != 5:
+		return
+	for value: float in phases:
+		if not is_finite(value):
+			return
+	if phases[0] <= 0.001 and phases[2] <= 0.001 and phases[3] <= 0.001 and phases[4] <= 0.001:
+		return
+	var tip: Array = spec.get("tip", [0.0, 0.0])
+	if tip.size() < 2:
+		return
+	var muzzle: Vector2 = _socket(seconds, Vector2(float(tip[0]), float(tip[1])))
+	var target: Vector2 = to_local(target_world)
+	var delta: Vector2 = target - muzzle
+	var distance: float = delta.length()
+	if not is_finite(distance) or distance < 1.0 or distance > 3000.0:
+		return
+	var unit: float = clampf(actor.get_world_visual_height() / 124.0, 0.2, 4.0)
+	var padding: float = 84.0 * unit
+	var height: float = (205.0 if _mobile_sovereign_cleave else 240.0) * unit
+	var width: float = distance + padding * 2.0
+	_voidflame_root.position = muzzle
+	_voidflame_root.rotation = delta.angle()
+	_voidflame_field.position = Vector2(-padding, -height * 0.5)
+	_voidflame_field.size = Vector2(width, height)
+	var mat := _voidflame_field.material as ShaderMaterial
+	mat.set_shader_parameter("elapsed", seconds)
+	mat.set_shader_parameter("source_u", padding / width)
+	mat.set_shader_parameter("target_u", (padding + distance) / width)
+	mat.set_shader_parameter("aspect_ratio", width / height)
+	mat.set_shader_parameter("charge", clampf(phases[0], 0.0, 1.0))
+	mat.set_shader_parameter("reach", clampf(phases[1], 0.0, 1.0))
+	mat.set_shader_parameter("stream", clampf(phases[2], 0.0, 1.0))
+	mat.set_shader_parameter("contact", clampf(phases[3], 0.0, 1.0))
+	mat.set_shader_parameter("embers", clampf(phases[4], 0.0, 1.0))
+	mat.set_shader_parameter("detail_level", 0.0 if _mobile_sovereign_cleave else 1.0)
+	_voidflame_root.show()
+	_voidflame_field.show()
 
 # Additional visual phases reuse the native-sampled library studies, without
 # touching the original replacement or the combat signal. They live only for

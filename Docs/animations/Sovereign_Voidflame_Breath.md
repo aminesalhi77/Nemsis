@@ -27,19 +27,25 @@ jaw, neck, tail, sword and both facings in PC playback; repair art/rig if needed
 In particular verify that the existing head-local muzzle really sits at the
 moving mouth, because no visual or runtime test has been performed.
 
-## VFX and verification
-Identity- and move-scoped Umbra charge has inward shadow crystals and broken
-floor sigils. A broad layered violet-black vapor stream travels from sampled
-mouth to target, with dark smoke and faceted embers; a sustained shadow-crystal
-burst and broken halo appear only from contact onward. Effects are pure sampled
-clock packets and cannot deal damage. The generic voidflame stream is augmented
-by unique Sovereign layers; the generic target burn is retained under the unique
-impact. No timing or effect of another mutant is intentionally changed.
+## Native voidflame prototype — PC review pending
+The user-approved direction is a continuously deforming dark-violet breath,
+with a brighter inner flow, curling motes and a brief contact flare. This attack
+alone now uses `sovereign_voidflame.c/.h` for bounded native phase timing,
+`sovereign_voidflame_node.cpp/.h` for Godot binding, and the dedicated bounded
+GPU shader `SovereignVoidflame.gdshader` for the animated field. GDScript
+passes the authored presentation time, mouth socket and target to the shader.
+The old composer and generic contact visual are no longer stacked on this
+attack; snapshots remain in `Backups/SovereignVoidflame_PreNative/`.
 
-Static checks validate split registration, clip timings, planted tracks, bounded
-jaw/tail rotations, identity/style guards, impact ordering and unchanged other
-clips. They cannot confirm runtime rendering, packet quality, muzzle alignment,
-visual joint continuity, actual HUD/camera behavior or gameplay damage timing.
-On PC inspect both sides, target arrival/contact, interruption and revival, and
-readability of the flame at combat scale. No Godot, headless engine or screenshots
-were used during this step.
+Release 24, contact 34 and sustain 46 are taken from the authored clip. No
+rig, damage, attack events, hit count, delivery or other mutant is changed.
+The moving head-local mouth anchor needs visual verification on both sides.
+The field uses one bounded shader pass and skips a secondary noise sample on
+mobile feature-tagged builds; this is not a performance or device guarantee.
+
+C timing/bounds and C/C++ linkage checks, Linux native builds, eager library
+loading and static GDScript checks are offline only. The shader has not been
+compiled in Godot, and actual 1440p visual quality, mirroring, mouth/target
+placement, effects toggle, cancellation, combat contact and performance remain
+unverified. Back up saves before the studio because project autoloads may save.
+Run `Scenes/Dev/SovereignStudio.tscn` and choose UMBRA / Voidflame Breath.
