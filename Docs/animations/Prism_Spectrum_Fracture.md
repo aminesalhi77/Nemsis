@@ -1,40 +1,60 @@
-# Prism — Spectrum Fracture (Prism)
+# Prism: Spectrum Fracture (PL3) — plan
 
-## Intent and reference
-The small rainbow-crystal creature stays planted and fires a refracted beam
-from its chest toward the opponent. It is distinct from Crystalline Sovereign.
-The MGG animation skill was reread. Inspected viewer source illustrates nested
-poses, transport and timed effects, but comparable Prism attack playback was
-not observed. Motion and procedural effects are original. No MGG or
-MyCreativeFX assets were used; MyCreativeFX redistribution terms remain
-unverified.
+Status: **planned**. Not implemented. Waiting for approval (project rule: plan first
+for a mutant attack rebuild).
 
-## Motion and combat integration
-The dedicated `Animations/attack_prism.json` is 56 frames at 24 fps. Frames
-0–16 gather; release is 17; the beam reaches its target and the director emits
-one contact at 28; sustain ends at 33; remaining frames settle. Ranged movement
-keeps the actor at home. Root, torso and legs stay fixed locally; head, arms and
-tail rotate modestly. Idle, personality, hurt, inline legacy fallback,
-HUD/camera and inherited shared ash defeat are unchanged.
+## Current state (traced, not guessed)
+- Mutant `Prism`, only attack: `Assets/Mutants/Prism/Animations/attack_prism.json`,
+  `vfx_style: prism_spectrum_fracture`, delivery `ranged`.
+- Clip: 56 frames at 24 fps (2.33 s). Release 17 (0.71 s), contact 28 (1.17 s),
+  sustain end 33, socket `torso`, tip `[40, -15]`.
+- Composer path runs (no `CombatVFXReplacements` entry for Prism). The composer draws
+  a charge, a beam with five strands, shards on the beam, a floor ring after release,
+  and an impact flare with rings.
+- Library layers also draw for Prism: projectile style 8, impact style 8, area style 8
+  (`CombatProjectileMapping`, `CombatImpactMapping`, `CombatAreaMapping`). They stack
+  under the composer. A rebuild must gate them off, the same way native attacks do.
+- No native C/C++ module exists for Prism. Repo rule: each attack owns native source.
 
-The sampled torso socket `[40,-15]` is an estimate, not a verified chest
-emitter. The attacker feet anchor is not a verified floor point; ranged targets
-are torso-height rather than defender ground. A prior local alpha audit found no
-direct parent-child overlap near head, shoulder and arm pivots. Pivots may lie
-away from seams and overlays were not measured; this neither proves gaps nor
-continuity. Torso, hips and tail are separate root children. No artwork or rig
-repair was made. Review both facings, neck, arms, waist, tail and emitter on PC.
+## Sequence (all from one clock, 56 frames)
+- **Anticipation 0–17:** spectral motes converge on the torso socket. A faceted
+  crystal shard orbits the torso. The core cycles through the spectrum. Caustic light
+  falls on the floor beneath the Prism.
+- **Delivery 17–28:** the beam leaves the socket as a white core. It splits into five
+  dispersion bands along the path, each wobbling with secondary motion. Prismatic
+  shards ride the beam front. Light shafts fan out from the core.
+- **Contact 28:** a refracted cross-flare, three offset chromatic rings, spectrum
+  shards thrown off the target, and a colored environment-light pulse at the target.
+- **Dissipation 28–56:** caustic lines on the floor fade over about 1.4 s. Motes drift
+  up and fade. Crystal shards settle and dissolve. Light falls back to rest by frame 56.
 
-## Effects and testing
-Existing prism charge, beam and target impact remain. A rainbow ring appears at
-the attacker feet anchor at release, while colored shards follow the advancing
-beam endpoint. New VFX require Prism identity and `prism_spectrum_fracture`
-style, leaving the legacy fallback unchanged. Effects are cosmetic and do not
-deal damage. The endpoint follows moving socket-to-target interpolation, not a
-separately simulated projectile or a defender-floor point.
+## "Terraria RTX" look (what it means here)
+- Dynamic light: colored light sources that tint the battlefield through the existing
+  `environment_light` path (`CombatVisualController`), with soft falloff, not flat glow.
+- Additive layered glow with bloom-like halos and light shafts, kept bounded.
+- Refraction: dispersion bands with per-band offset, plus a shader for the caustic
+  floor and beam glow.
+- No copied third-party art or code. Terraria screenshots are inspiration only.
 
-Static checks cover separation, preserved clips, scoped VFX, timing, hierarchy
-and ranged/single-contact contracts, not engine behavior or visuals. No Godot,
-headless engine or screenshots were run. PC review must include both facings,
-effect direction and alignment, seams, HUD/zoom, damage timing, interruptions,
-return to idle, shared ash defeat and revival.
+## Implementation plan (if approved)
+- **Native C (`prism_spectrum_fracture.c/.h`):** deterministic beam dispersion and
+  shard trajectories. Bounded counts, no allocations per frame.
+- **Native node + bindings:** `NemsisPrismSpectrumFracture` with `sample_*` methods.
+  Added to the campaign FX extension and to its probe.
+- **Shader (`PrismSpectrumFracture.gdshader`):** beam glow, dispersion, caustic floor.
+- **GDScript (`PrismSpectrumFractureVFX.gd`):** connects the clock, socket and contact;
+  gates off the library layers for Prism; emits environment light.
+- **Gates:** `AttackVFX.gd` native gate for Prism, following the Sovereign Drive pattern.
+- **Tests:** C test under ASan/UBSan; link test; GDScript smoke test.
+- **Doc:** this file, updated with the build steps and a PC test checklist.
+
+## Scope and budget
+- Project rule: at least 2,000 lines of attack-specific source for a rebuilt attack,
+  counted as logic separately from data, comments, generated tables and tests.
+- Crownfall fell short of this budget. Report that honestly on the next pass.
+
+## Needs from you
+- **Native rebuild on your PC.** Same SCons command as PL2. The game fails visibly
+  until the library is rebuilt.
+- **Not verified here.** Godot isn't run in this sandbox. Appearance, timing, mobile
+  cost, and the environment light need your PC test.
