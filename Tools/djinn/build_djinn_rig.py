@@ -17,6 +17,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 from scipy.spatial import Delaunay
+from skimage.filters import sobel
+from skimage.segmentation import watershed
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DJINN = os.path.join(ROOT, "Assets", "Mutants", "Djinn")
@@ -106,6 +108,37 @@ def label_map(alpha_mask, shape):
     return labels
 
 
+def refine_labels(arr, labels, alpha_mask):
+    """Snap part borders to real image edges with a watershed.
+
+    The hand-placed regions only seed the watershed. Each seed is shrunk so
+    the border can move, and the flood follows the edges of the picture.
+    """
+    lum = arr[..., :3].astype(float).mean(axis=2)
+    edges = sobel(ndimage.gaussian_filter(lum, 0.8))
+    markers = np.zeros(labels.shape, np.int32)
+    for index in range(len(REGIONS)):
+        region = labels == index
+        if not region.any():
+            continue
+        core = ndimage.binary_erosion(region, iterations=3)
+        if not core.any():
+            core = ndimage.binary_erosion(region, iterations=1)
+        if not core.any():
+            core = region
+        markers[core & alpha_mask] = index + 1
+    refined = watershed(edges, markers, mask=alpha_mask) - 1
+    refined[~alpha_mask] = -1
+    # Smooth the borders: blur each part's mask and let the strongest one win.
+    count = len(REGIONS)
+    probs = np.zeros((count,) + labels.shape, np.float32)
+    for index in range(count):
+        probs[index] = ndimage.gaussian_filter((refined == index).astype(np.float32), 2.5)
+    smooth = probs.argmax(axis=0).astype(np.int32)
+    smooth[~alpha_mask] = -1
+    return smooth
+
+
 def bone_segments(names):
     segments = []
     for name in names:
@@ -174,6 +207,7 @@ def main():
     h, w = arr.shape[:2]
     alpha_mask = arr[..., 3] > 16
     labels = label_map(alpha_mask, (h, w))
+    labels = refine_labels(arr, labels, alpha_mask)
 
     review = np.zeros((h, w, 4), np.uint8)
     palette = [(255, 80, 80), (80, 200, 255), (255, 200, 60), (255, 140, 40), (120, 255, 120), (60, 220, 80), (200, 120, 255), (255, 255, 80), (80, 255, 220), (40, 160, 255), (255, 80, 200), (200, 60, 255), (160, 160, 160), (220, 220, 220), (255, 255, 255), (255, 160, 200)]
@@ -192,7 +226,8 @@ def main():
         x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
         # Export the part's own pixels (no neighbour bleed), 1px pad.
         crop = arr[y0:y1, x0:x1].copy()
-        crop_mask = mask[y0:y1, x0:x1]
+        bleed = ndimage.binary_dilation(mask, iterations=1) & alpha_mask
+        crop_mask = bleed[y0:y1, x0:x1]
         crop[..., 3] = np.where(crop_mask, crop[..., 3], 0)
         Image.fromarray(crop, "RGBA").save(os.path.join(PARTS_DIR, f"{name}.png"))
         entry = {"name": name, "bbox": [x0, y0, x1, y1], "texture": f"res://Assets/Mutants/Djinn/Parts/{name}.png"}

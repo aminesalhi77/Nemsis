@@ -5,11 +5,13 @@ extends Node2D
 ##
 ## The seven techniques, each in one place below:
 ##   1. Weighted mesh deformation   -> skinned Polygon2D parts (torso, arms, legs)
-##   2. Secondary motion (springs)  -> tails, smoke, wind and head lag behind the body
-##   3. Idle life                   -> breathing, hip bob, phase-offset noise on every joint
-##   4. Animation principles        -> cast anticipation, strike squash, follow-through
+##   2. Secondary motion (springs)  -> tails, smoke, wind, hand and head lag behind the body
+##   3. Idle life                   -> breathing, hip bob, noise on every joint, blinks,
+##                                     wandering gaze, wind orbit, drifting motes
+##   4. Animation principles        -> cast anticipation, strike squash, follow-through,
+##                                     hand and tail flicks
 ##   5. Expression parameters       -> params dictionary drives every layer
-##   6. 2.5D depth layers           -> back, body and front layers shift with head_yaw
+##   6. 2.5D depth layers           -> back, body and front layers shift with the gaze
 ##   7. Shader motion               -> Assets/VFX/Shaders/Djinn.gdshader on smoke, wind, head
 
 const RIG_PATH := "res://Assets/Mutants/Djinn/Rig/djinn_rig.json"
@@ -19,18 +21,20 @@ const WAVE_SHADER: Shader = preload("res://Assets/VFX/Shaders/Djinn.gdshader")
 const BACK_LAYER := ["tail_l", "tail_r", "smoke"]
 const FRONT_LAYER := ["hand_l", "hand_r", "wind", "sash", "head"]
 const SHADED_PARTS := ["tail_l", "tail_r", "smoke", "wind", "head"]
-const SPRING_STIFFNESS := {"tail_l": 60.0, "tail_r": 60.0, "smoke": 40.0, "wind": 90.0, "head": 80.0}
+const SPRING_STIFFNESS := {"tail_l": 60.0, "tail_r": 60.0, "smoke": 40.0, "wind": 90.0, "head": 80.0, "hand_l": 70.0}
 const SPRING_DAMPING := 9.0
 const IDLE_BONES := ["spine", "neck", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r", "wrist_l", "wrist_r", "hip_l", "hip_r", "knee_l", "knee_r", "ankle_l", "ankle_r"]
 const CAST_STRIKE := 0.18
 const CAST_FOLLOW := 0.36
 const CAST_END := 1.4
+const BLINK_TIME := 0.2
+const GLOW_SIZE := 32
 
 # 5. Expression parameters. Animations and gameplay only change these values.
 var params := {
 	"breath": 0.6,      # 0..1 how much the chest and hip rise
-	"head_yaw": 0.0,    # -1..1 turn of the head, drives depth parallax
-	"wind": 0.6,        # 0..1 how strongly the smoke and wind move
+	"head_yaw": 0.0,    # -1..1 turn the head toward a side; 0 lets it wander
+	"wind": 0.6,        # 0..1 how strongly the smoke, wind and motes move
 	"glow": 1.0,        # 0..2 gem and smoke brightness
 	"mood": 0.0,        # -1..1 calm to agitated, speeds shimmer and wind
 }
@@ -49,6 +53,12 @@ var _cast_struck := false
 var _squash := 0.0
 var _hip_prev := Vector2.ZERO
 var _hip_vel := Vector2.ZERO
+var _gaze := 0.0
+var _blink_t := -1.0
+var _blink_timer := 2.0
+var _flick_timer := 6.0
+var _tail_timer := 7.0
+var _motes: CPUParticles2D
 var _rig: Dictionary = {}
 
 
@@ -58,6 +68,7 @@ func _ready() -> void:
 		push_error("Djinn rig data is missing or invalid: " + RIG_PATH)
 		return
 	_build()
+	_build_motes()
 
 
 func set_param(key: String, value: float) -> void:
@@ -170,7 +181,7 @@ func _layer_z(part_name: String) -> int:
 	return 0
 
 
-# 6. Depth: back layers move most with head_yaw, front layers least.
+# 6. Depth: back layers move most with the gaze, front layers least.
 func _layer_depth(part_name: String) -> float:
 	if part_name in BACK_LAYER:
 		return 0.6
@@ -185,15 +196,82 @@ func _wave_material() -> ShaderMaterial:
 	return mat
 
 
+func _glow_texture() -> Texture2D:
+	var image := Image.create(GLOW_SIZE, GLOW_SIZE, false, Image.FORMAT_RGBA8)
+	var half := float(GLOW_SIZE) * 0.5
+	for y in range(GLOW_SIZE):
+		for x in range(GLOW_SIZE):
+			var d := Vector2(float(x) + 0.5 - half, float(y) + 0.5 - half).length() / half
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * a))
+	return ImageTexture.create_from_image(image)
+
+
+# 3. Idle life: motes that drift up around the body, in additive light.
+func _build_motes() -> void:
+	_motes = CPUParticles2D.new()
+	_motes.name = "Motes"
+	_motes.position = Vector2(240.0, 330.0)
+	_motes.z_index = 3
+	_motes.amount = 24
+	_motes.lifetime = 3.2
+	_motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_motes.emission_rect_extents = Vector2(150.0, 300.0)
+	_motes.direction = Vector2(0.0, -1.0)
+	_motes.spread = 25.0
+	_motes.gravity = Vector2(0.0, -6.0)
+	_motes.initial_velocity_min = 4.0
+	_motes.initial_velocity_max = 14.0
+	_motes.scale_amount_min = 0.25
+	_motes.scale_amount_max = 0.6
+	_motes.color = Color(0.7, 0.9, 1.0, 0.7)
+	_motes.texture = _glow_texture()
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_motes.material = mat
+	add_child(_motes)
+
+
 func _process(delta: float) -> void:
 	if skeleton == null or _rig.is_empty():
 		return
 	_time += delta
+	_update_life(delta)
 	_update_idle()
 	_update_cast(delta)
 	_update_springs(delta)
 	_update_parallax()
 	_update_shader()
+
+
+# 3. Blink, gaze wander and the timed flicks that keep the figure from freezing.
+func _update_life(delta: float) -> void:
+	_blink_timer -= delta
+	if _blink_timer <= 0.0 and _blink_t < 0.0:
+		_blink_t = 0.0
+		_blink_timer = randf_range(2.5, 5.0)
+	if _blink_t >= 0.0:
+		_blink_t += delta
+		if _blink_t >= BLINK_TIME:
+			_blink_t = -1.0
+	var closing := 0.0
+	if _blink_t >= 0.0:
+		closing = sin(PI * clampf(_blink_t / BLINK_TIME, 0.0, 1.0))
+	var head_mat := sprites["head"].material as ShaderMaterial
+	head_mat.set_shader_parameter("blink", closing)
+
+	var yaw: float = params["head_yaw"]
+	var wander := 0.5 * sin(_time * 0.37) + 0.25 * sin(_time * 0.91)
+	_gaze = clampf(yaw + wander * (1.0 - absf(yaw)), -1.0, 1.0)
+
+	_flick_timer -= delta
+	if _flick_timer <= 0.0:
+		_flick_timer = randf_range(5.0, 9.0)
+		_add_impulse("hand_l", 2.5)
+	_tail_timer -= delta
+	if _tail_timer <= 0.0:
+		_tail_timer = randf_range(6.0, 10.0)
+		_add_impulse("tail_r", 3.0)
 
 
 # 3. Idle life: breathing, hip bob and per-joint noise that never repeats in step.
@@ -261,7 +339,8 @@ func _update_springs(delta: float) -> void:
 		"tail_r": -_hip_vel.x * 0.0015 + wind * 0.12 * sin(_time * 1.7 * shiver + 1.3),
 		"smoke": wind * 0.05 * sin(_time * 1.1 * shiver),
 		"wind": wind * 0.25 * sin(_time * 2.2 * shiver),
-		"head": params["head_yaw"] * 0.12,
+		"head": _gaze * 0.12,
+		"hand_l": 0.0,
 	}
 	for part_name in targets:
 		var angle := _step_spring(part_name, targets[part_name], dt)
@@ -284,16 +363,19 @@ func _add_impulse(part_name: String, velocity: float) -> void:
 	_spring[part_name] = state
 
 
-# 6. Parallax: back layers slide with head_yaw more than front layers do.
+# 6. Parallax follows the gaze, and the wind swirl orbits the casting hand.
 func _update_parallax() -> void:
-	var yaw: float = params["head_yaw"]
+	var wind: float = params["wind"]
 	for part_name in pivots:
 		var depth: float = _depth.get(part_name, 0.3)
 		var pivot: Node2D = pivots[part_name]
-		pivot.position = Vector2(yaw * 8.0 * depth, 0.0)
+		var offset := Vector2(_gaze * 8.0 * depth, 0.0)
+		if part_name == "wind":
+			offset += Vector2(cos(_time * 1.3), sin(_time * 1.3) * 0.6) * 5.0 * wind
+		pivot.position = offset
 
 
-# 7. Shader motion: pulse the gem and shimmer the smoke. The shader is shared.
+# 7. Shader motion: pulse the gem, shimmer the smoke, and close the eyelids.
 func _update_shader() -> void:
 	var glow: float = params["glow"]
 	var wind: float = params["wind"]
