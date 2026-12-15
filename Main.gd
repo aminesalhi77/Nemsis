@@ -17,14 +17,17 @@ var game_data: Dictionary = {}
 var mutants_pool: Array = []
 var _is_transitioning: bool = false
 var _squad_selector: SquadSelectUI
+var _native_failure_details: String = ""
 
 func _ready() -> void:
 	# Block the normal game before the menu or any world can modify a save.
 	# Developer scenes such as the VFX lab are intentionally separate entrypoints.
-	if not NativeGameRequirement.probe().get("ok", false):
+	var native_result := NativeGameRequirement.probe()
+	if not native_result.get("ok", false):
+		_native_failure_details = NativeStardustRequirement.describe_failure(native_result)
 		if SaveManager:
 			SaveManager._island_transition_in_progress = true
-		push_error(NativeGameRequirement.MESSAGE)
+		push_error(NativeGameRequirement.MESSAGE + "\n" + _native_failure_details)
 		call_deferred("_native_game_unavailable")
 		return
 	_setup_custom_gauntlet_cursor()
@@ -34,7 +37,7 @@ func _ready() -> void:
 	_play_title_splash_once()
 
 func _native_game_unavailable() -> void:
-	OS.alert(NativeGameRequirement.MESSAGE, "Native game library required")
+	OS.alert(NativeGameRequirement.MESSAGE + "\n\n" + _native_failure_details, "Native game library required")
 	get_tree().quit(1)
 
 ## Opening beat: two teams squared up across the arena. The menu is already

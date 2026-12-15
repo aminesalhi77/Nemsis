@@ -13,11 +13,17 @@ const METHODS := [
 ]
 
 static func probe() -> Dictionary:
-	if not ClassDB.class_exists("NemsisIslandStardust") or not ClassDB.can_instantiate("NemsisIslandStardust"):
-		return {"ok": false, "reason": "missing_stardust_renderer"}
+	var renderer := Stardust.probe()
+	if not renderer.get("ok", false):
+		return renderer
 	if not ClassDB.class_exists(Stardust.CLASS_NAME):
 		return {"ok": false, "reason": "missing_class"}
-	return inspect_candidate(ClassDB.instantiate(Stardust.CLASS_NAME))
+	var candidate: Variant = ClassDB.instantiate(Stardust.CLASS_NAME)
+	if not candidate is Object or not is_instance_valid(candidate):
+		return {"ok": false, "reason": "unavailable"}
+	# Other effect samplers are checked by their own callers. They are not a
+	# prerequisite for opening the menu or rendering the native island field.
+	return {"ok": true}
 
 static func inspect_candidate(candidate: Variant) -> Dictionary:
 	if not candidate is Object or not is_instance_valid(candidate):
