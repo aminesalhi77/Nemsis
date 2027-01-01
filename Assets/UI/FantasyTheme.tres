@@ -1,28 +1,25 @@
 [gd_resource type="Theme" format=3 uid="uid://b0je4ihggj0"]
 
-[ext_resource type="FontFile" path="res://Assets/UI/Fonts/GameFont_Bold.ttf" id="1_font"]
-[ext_resource type="Texture2D" path="res://Assets/UI/UI_HP_Bar_BG.png" id="3_hpbg"]
-[ext_resource type="Texture2D" path="res://Assets/UI/UI_HP_Bar_Fill.png" id="4_hpfl"]
+[ext_resource type="FontFile" uid="uid://yvm0dixb7mps" path="res://Assets/UI/Fonts/GameFont_Bold.ttf" id="1_font"]
+[ext_resource type="Texture2D" uid="uid://cwsrx7r0duh" path="res://Assets/UI/UI_HP_Bar_BG.png" id="3_hpbg"]
+[ext_resource type="Texture2D" uid="uid://berjm4j8tfe" path="res://Assets/UI/UI_HP_Bar_Fill.png" id="4_hpfl"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_disabled"]
 content_margin_left = 14.0
 content_margin_top = 10.0
 content_margin_right = 14.0
 content_margin_bottom = 10.0
-bg_color = Color(0.0941176, 0.133333, 0.207843, 1)
+bg_color = Color(0.0666667, 0.0941176, 0.14902, 0.82)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.85098, 0.658824, 0.305882, 1)
+border_color = Color(0.231373, 0.286275, 0.388235, 0.9)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 corner_detail = 1
-shadow_color = Color(0, 0, 0, 0.5)
-shadow_size = 3
-shadow_offset = Vector2(0, 2)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_hover"]
 content_margin_left = 14.0
@@ -35,6 +32,26 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(1, 0.878431, 0.509804, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 1
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 3
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.0941176, 0.133333, 0.207843, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85098, 0.658824, 0.305882, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
@@ -61,23 +78,6 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 corner_detail = 1
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_disabled"]
-content_margin_left = 14.0
-content_margin_top = 10.0
-content_margin_right = 14.0
-content_margin_bottom = 10.0
-bg_color = Color(0.0666667, 0.0941176, 0.14902, 0.82)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.231373, 0.286275, 0.388235, 0.9)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-corner_detail = 1
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 16.0
 content_margin_top = 14.0
@@ -91,8 +91,8 @@ border_width_bottom = 2
 border_color = Color(0.85098, 0.658824, 0.305882, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
-corner_radius_bottom_left = 8
 corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 corner_detail = 1
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pb_bg"]

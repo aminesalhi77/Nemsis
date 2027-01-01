@@ -3,10 +3,9 @@
 [ext_resource type="Script" uid="uid://cj0fakfpc38r2" path="res://CombatScene.gd" id="1_s1qhn"]
 [ext_resource type="Script" uid="uid://cdt2uh3akkyfo" path="res://Scripts/Managers/CombatVisualController.gd" id="4_m6gpj"]
 [ext_resource type="Script" uid="uid://c5vxit1ufmw4y" path="res://TurnManager.gd" id="5_tm9k1"]
-[ext_resource type="Texture2D" path="res://Assets/Environment/ArenaFloor.png" id="7_flr1"]
-[ext_resource type="Texture2D" path="res://Assets/Environment/ArenaHall.png" id="10_ah"]
+[ext_resource type="Texture2D" uid="uid://cuv8pj2vkpqbf" path="res://Assets/Environment/ArenaHall.png" id="10_ah"]
 [ext_resource type="PackedScene" path="res://Scenes/Characters/Referee.tscn" id="11_ref"]
-[ext_resource type="Script" path="res://Scripts/Tools/DiagnoseArena.gd" id="12_diag"]
+[ext_resource type="Script" uid="uid://dm5yve85knvf2" path="res://Scripts/Tools/DiagnoseArena.gd" id="12_diag"]
 
 [node name="CombatScene" type="Node" unique_id=199260502]
 script = ExtResource("1_s1qhn")
@@ -27,21 +26,14 @@ stretch_mode = 6
 
 [node name="CombatCamera" type="Camera2D" parent="." unique_id=199260504]
 position = Vector2(640, 360)
-enabled = true
 
-[node name="ArenaFloor" type="Sprite2D" parent="." unique_id=199260506]
-z_index = -5
-z_as_relative = false
-position = Vector2(640, 450)
-texture = ExtResource("7_flr1")
-
-[node name="RefereeSkeleton" parent="." instance=ExtResource("11_ref") unique_id=199260999]
+[node name="RefereeSkeleton" parent="." unique_id=199260999 instance=ExtResource("11_ref")]
 z_index = -3
 z_as_relative = false
-position = Vector2(640, 200.0)
-scale = Vector2(1.35, 1.35)
+position = Vector2(950, 400)
+scale = Vector2(0.2, 0.2)
 
-[node name="DiagnoseArena" parent="." type="Node" unique_id=199260998]
+[node name="DiagnoseArena" type="Node" parent="." unique_id=199260998]
 script = ExtResource("12_diag")
 
 [node name="StadiumLightLeft" type="PointLight2D" parent="." unique_id=199260508]
@@ -111,10 +103,11 @@ color = Color(1, 1, 1, 0)
 script = ExtResource("4_m6gpj")
 turn_manager = NodePath("../TurnManager")
 
-[node name="CombatUI" type="CanvasLayer" parent="."]
+[node name="CombatUI" type="CanvasLayer" parent="." unique_id=1249878877]
 layer = 20
 
-[node name="CombatHudRoot" type="Control" parent="CombatUI"]
+[node name="CombatHudRoot" type="Control" parent="CombatUI" unique_id=1478504995]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

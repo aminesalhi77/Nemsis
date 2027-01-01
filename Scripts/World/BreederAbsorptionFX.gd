@@ -68,7 +68,7 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, 36.0 + pulse * 6.0, 0.0, TAU, 40, Color(0.48, 1.0, 0.65, 0.32), 2.5, true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var points := PackedFloat32Array()
-		var phase := _elapsed + float(side) * 3.0
+		var phase := _elapsed * 20.0 + float(side) * 3.0
 		if _native_fx:
 			points = _native_fx.call("sample_embers", 100.0, 200.0, phase, 0.9, 10)
 		if points.size() != 40:

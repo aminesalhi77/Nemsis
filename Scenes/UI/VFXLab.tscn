@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bsrydsktk40du"]
 
-[ext_resource type="Script" path="res://Scripts/UI/VFXLab.gd" id="1"]
+[ext_resource type="Script" uid="uid://diil0y78xdnw2" path="res://Scripts/UI/VFXLab.gd" id="1"]
 
-[node name="VFXLab" type="Control"]
+[node name="VFXLab" type="Control" unique_id=182843483]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

@@ -1,7 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dioaacn21sga1"]
 
-[ext_resource type="Script" path="res://Scenes/ShopCard.gd" id="1"]
+[ext_resource type="Script" uid="uid://bq5mddxrexxhk" path="res://Scenes/ShopCard.gd" id="1"]
 
-[node name="ShopCard" type="Control"]
+[node name="ShopCard" type="Control" unique_id=78459547]
 custom_minimum_size = Vector2(320, 568)
+layout_mode = 3
+anchors_preset = 0
 script = ExtResource("1")
